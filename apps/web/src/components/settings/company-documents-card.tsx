@@ -1,12 +1,13 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileBadge, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileBadge, FileText, Paperclip, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
+import { MediaLink } from '@/components/ui/media-viewer';
 import { Badge, Card, CardHeader } from '@/components/ui/misc';
 import { api, post, put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -22,6 +23,7 @@ interface Doc {
   note: string;
   version: number;
   state: 'NO_DATE' | 'VALID' | 'DUE_SOON' | 'EXPIRED';
+  file: { id: string; name: string; mime: string } | null;
 }
 const TONE = { NO_DATE: 'neutral', VALID: 'success', DUE_SOON: 'warning', EXPIRED: 'danger' } as const;
 const KEY = ['company-documents'];
@@ -101,6 +103,7 @@ export function CompanyDocumentsCard() {
                   {[r.docNo && t('no', { no: r.docNo }), r.validUntil && t('until', { date: d.date(r.validUntil) })].filter(Boolean).join(' · ')}
                 </p>
                 {r.note && <p className="mt-0.5 break-words whitespace-pre-line">{r.note}</p>}
+                <DocFile doc={r} canEdit={canEdit} onChanged={(next) => qc.setQueryData(KEY, next)} />
               </div>
               {canEdit && (
                 <div className="flex shrink-0 gap-1">
@@ -185,5 +188,61 @@ export function CompanyDocumentsCard() {
         }
       />
     </Card>
+  );
+}
+
+/** Belgenin taranmış hâli: aç, ekle/değiştir, kaldır (kaldırılan dosya silinmez). */
+function DocFile({ doc, canEdit, onChanged }: { doc: Doc; canEdit: boolean; onChanged: (rows: Doc[]) => void }) {
+  const t = useTranslations('settings.companyDocs');
+  const errorText = useErrorText();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (work: () => Promise<Doc[]>, done: string) => {
+    setBusy(true);
+    try {
+      onChanged(await work());
+      toast.success(done);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  };
+  const upload = (f: File | undefined) => {
+    if (!f) return;
+    const form = new FormData();
+    form.append('file', f);
+    void run(() => api<Doc[]>(`/company-documents/${doc.id}/file`, { method: 'POST', form }), t('fileAdded'));
+  };
+  if (!doc.file && !canEdit) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5" data-testid="company-document-file">
+      {doc.file && (
+        <MediaLink
+          // Dosya değişince eski dosya önbellekten açılmasın diye kimliği adrese eklenir.
+          items={[{ url: `/api/v1/company-documents/${doc.id}/file?v=${doc.file.id}`, label: doc.file.name, kind: doc.file.mime.startsWith('image/') ? 'image' : 'file' }]}
+          index={0}
+          className="inline-flex min-h-8 max-w-full items-center gap-1.5 font-medium text-brand hover:underline"
+        >
+          <FileText className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">{doc.file.name}</span>
+        </MediaLink>
+      )}
+      {canEdit && (
+        <>
+          <Button size="sm" variant="ghost" loading={busy} onClick={() => input.current?.click()}>
+            <Paperclip className="size-4" aria-hidden />
+            {doc.file ? t('fileReplace') : t('fileAdd')}
+          </Button>
+          {doc.file && (
+            <Button size="sm" variant="ghost" disabled={busy} aria-label={t('fileRemove')} title={t('fileRemove')} onClick={() => void run(() => post<Doc[]>(`/company-documents/${doc.id}/file/remove`, {}), t('fileRemoved'))}>
+              <X className="size-4" aria-hidden />
+            </Button>
+          )}
+          <input ref={input} type="file" accept="image/*,application/pdf" hidden aria-label={t('fileAdd')} onChange={(e) => upload(e.target.files?.[0])} />
+        </>
+      )}
+    </div>
   );
 }

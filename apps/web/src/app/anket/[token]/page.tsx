@@ -110,7 +110,7 @@ export default function SurveyPage({ params }: { params: Promise<{ token: string
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={3} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />}
         </Field>
         {error && <Alert>{error}</Alert>}
-        <Button className="h-12 text-base" loading={busy} onClick={() => void send()}>
+        <Button size="lg" loading={busy} onClick={() => void send()}>
           <Send className="size-5" aria-hidden />
           {t('send')}
         </Button>

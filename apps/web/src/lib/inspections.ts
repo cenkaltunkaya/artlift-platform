@@ -172,28 +172,6 @@ export type PortalInspection = {
   }[];
 };
 
-export const LABEL_STATUS_TONE: Record<LabelStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
-  VALID: 'success',
-  DUE_SOON: 'warning',
-  EXPIRED: 'danger',
-  NO_DATE: 'warning',
-  NONE: 'neutral',
-};
-
-export const DEFECT_STATUS_TONE: Record<DefectStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  OPEN: 'warning',
-  QUOTED: 'brand',
-  FIXED: 'success',
-  DECLINED: 'neutral',
-};
-
-export const APPOINTMENT_STATUS_TONE: Record<AppointmentStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  PLANNED: 'brand',
-  POSTPONED: 'warning',
-  DONE: 'success',
-  CANCELLED: 'neutral',
-};
-
 export const inspectionFileUrl = (inspectionId: string, fileId: string) => `/api/v1/inspections/${inspectionId}/files/${fileId}`;
 export const portalInspectionFileUrl = (inspectionId: string, fileId: string) => `/api/v1/portal/inspections/${inspectionId}/files/${fileId}`;
 

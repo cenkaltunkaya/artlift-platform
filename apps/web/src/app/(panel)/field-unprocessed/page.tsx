@@ -10,9 +10,10 @@ import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/m
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { MobileTabSelect } from '@/components/ui/mobile-filters';
-import { errorReason, UNPROCESSED_TONE, type UnprocessedPage } from '@/lib/field-unprocessed';
+import { errorReason, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { fullName, useDate } from '@/lib/format';
 import { LoadError } from '@/components/ui/load-error';
+import { UNPROCESSED_STATUS_TONE } from '@/lib/status-tones';
 
 const TABS = ['OPEN', 'LINKED', 'CLOSED', 'ALL'] as const;
 type Tab = (typeof TABS)[number];
@@ -95,7 +96,7 @@ function UnprocessedList() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{t(`action.${r.action}`)}</span>
-                      <Badge tone={UNPROCESSED_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
+                      <Badge tone={UNPROCESSED_STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
                       {r.fileCount > 0 && (
                         <Badge>
                           <Paperclip className="size-3.5" aria-hidden />
@@ -103,12 +104,12 @@ function UnprocessedList() {
                         </Badge>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-[13px] text-muted">
+                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
                       {r.user ? fullName(r.user) : '—'} · {t('occurredAt', { time: d.dateTime(r.occurredAt) })}
                     </span>
-                    <span className="block text-[13px] text-muted">{errorReason(r.errorCode, r.errorStatus, tr)}</span>
+                    <span className="block text-[0.8125rem] text-muted">{errorReason(r.errorCode, r.errorStatus, tr)}</span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

@@ -57,12 +57,12 @@ export default function AnnouncementsPage() {
                       <LevelBadge level={a.level} />
                       <span className="truncate font-medium">{a.title}</span>
                     </span>
-                    <span className="mt-0.5 block truncate text-[13px] text-muted">{a.body}</span>
-                    <span className="mt-1 block text-[13px] text-muted">
+                    <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">{a.body}</span>
+                    <span className="mt-1 block text-[0.8125rem] text-muted">
                       {[a.withdrawnAt ? t('withdrawn') : null, t('sentTo', { count: a.recipientCount }), t('readBy', { count: a.readCount }), a.sms ? t('smsSent', { count: a.smsCount }) : null, d.dateTime(a.createdAt), a.createdBy].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

@@ -1,7 +1,7 @@
 'use client';
 import { useHideTabBar } from '@/lib/immersive';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDown, Camera, CheckCircle2, Minus, PencilLine, Phone, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowDown, Camera, CheckCircle2, Minus, PencilLine, Phone, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -12,8 +12,9 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { formatPhone } from '@/lib/format';
+import { formatPhone, useDate } from '@/lib/format';
 import { compressImage, type Draft } from '@/lib/maintenance';
+import type { PartWarranty } from '@/lib/part-requests';
 import { toNumber, useStockFormat, type PartOption } from '@/lib/stock';
 
 export const PHOTO_MAX = 3;
@@ -25,21 +26,35 @@ type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
  * Kullanılan parçalar. Parça listeden seçilir (aracımdakiler önce, "araçta: N"; sonra "Bakım" etiketliler); dokununca 1 eklenir,
  * miktar −/+ ile değişir. Listede olmayan parça elle yazılabilir (stoktan düşmez, ofiste "kayıtsız parça").
  * Çekim yoksa liste gelmez; elle yazma açılır ve taslak telefonda kalır.
+ * `elevatorId` verilirse bu asansörde garantisi süren parçalar listede ve seçilince işaretlenir (urun-19; yalnız uyarı, engellemez).
  */
 export function PartsCard({
   draft,
   update,
   title,
   hint,
+  elevatorId,
 }: {
   draft: Pick<Draft, 'parts'>;
   update: (patch: Pick<Draft, 'parts'>) => void;
   /** Başlık ve açıklama (acil parça talebinde farklı metin) */
   title?: string;
   hint?: string;
+  elevatorId?: string | null;
 }) {
   const t = useTranslations('field.form');
   const f = useStockFormat();
+  const d = useDate();
+  // Asansör kartındaki "Garantisi süren parçalar" ile aynı veri; gelmezse (çekim yok) uyarı sessizce atlanır.
+  const warranties = useQuery({
+    queryKey: ['elevator', elevatorId, 'part-warranties'],
+    queryFn: () => api<{ items: PartWarranty[] }>(`/elevators/${elevatorId}/part-warranties`),
+    enabled: !!elevatorId,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const underWarranty = new Map((elevatorId ? (warranties.data?.items ?? []) : []).map((w) => [w.materialId, w]));
+  const warrantyOf = (materialId: string | null | undefined) => (materialId ? underWarranty.get(materialId) : undefined);
   const [q, setQ] = useState('');
   const [manual, setManual] = useState(false);
   const [open, setOpen] = useState(false);
@@ -86,7 +101,9 @@ export function PartsCard({
       <div className="flex flex-col gap-3 p-4">
         {draft.parts.length > 0 && (
           <ul className="divide-y divide-line rounded-lg border border-line">
-            {draft.parts.map((p, i) => (
+            {draft.parts.map((p, i) => {
+              const w = warrantyOf(p.materialId);
+              return (
               <li key={`${p.materialId ?? 'm'}-${i}`} className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <span className="min-w-0 flex-1 basis-40">
                   <span className="block font-medium">{p.name}</span>
@@ -131,8 +148,15 @@ export function PartsCard({
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </span>
+                {w && (
+                  <p className="flex basis-full items-start gap-1.5 text-[13px] font-medium text-warning" role="status" data-testid="part-under-warranty">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {t('underWarranty', { usedOn: d.date(w.usedOn), until: d.date(w.warrantyUntil) })}
+                  </p>
+                )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
 
@@ -178,6 +202,11 @@ export function PartsCard({
                             <span className="flex items-center gap-2">
                               <span className="truncate font-medium">{o.name}</span>
                               {o.showInField && <FieldListTag className="shrink-0" />}
+                              {warrantyOf(o.id) && (
+                                <Badge tone="warning" className="shrink-0">
+                                  {t('warrantyTag')}
+                                </Badge>
+                              )}
                             </span>
                             <span className="block truncate text-xs text-muted">
                               {[o.code, o.brand].filter(Boolean).join(' · ')}
@@ -198,7 +227,7 @@ export function PartsCard({
                     ))
                   )}
                 </ul>
-                <Button variant="secondary" className="h-11" onClick={() => setOpen(false)}>
+                <Button variant="secondary" size="touch" onClick={() => setOpen(false)}>
                   {t('partsDone')}
                 </Button>
               </>
@@ -215,7 +244,7 @@ export function PartsCard({
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) addManual();
             }}
           >
-            <p className="text-[13px] text-muted">{t('manualHint')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('manualHint')}</p>
             <div className="flex gap-2">
               <Input
                 aria-label={t('partName')}
@@ -239,7 +268,7 @@ export function PartsCard({
               />
               <Button
                 variant="secondary"
-                className="h-12"
+                size="lg"
                 disabled={!name.trim() || !(toNumber(qty) > 0)}
                 onClick={addManual}
               >
@@ -249,7 +278,7 @@ export function PartsCard({
             </div>
           </div>
         ) : (
-          <Button variant="ghost" className="h-11 self-start" onClick={() => setManual(true)}>
+          <Button variant="ghost" size="touch" className="self-start" onClick={() => setManual(true)}>
             <PencilLine className="size-4" aria-hidden />
             {t('notInList')}
           </Button>
@@ -363,7 +392,7 @@ export function ManagerCard({ draft, update, manager }: Props & { manager: { nam
           {draft.signature ? (
             <Field label={t('signerName')}>{(id) => <Input id={id} value={draft.signerName} onChange={(e) => update({ signerName: e.target.value })} autoComplete="off" />}</Field>
           ) : (
-            <p className="text-[13px] text-muted">{t('unsignedSms')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('unsignedSms')}</p>
           )}
         </div>
       </div>
@@ -404,15 +433,15 @@ export function CompleteBar({
               data-compact
               title={hint}
               onClick={() => document.getElementById(hintTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="flex min-w-0 items-center justify-center gap-1 text-[13px] font-medium text-brand"
+              className="flex min-w-0 items-center justify-center gap-1 text-[0.8125rem] font-medium text-brand"
             >
               <span className="truncate">{hint}</span>
               <ArrowDown className="size-3.5 shrink-0" aria-hidden />
             </button>
           ) : (
-            <p className="truncate text-center text-[13px] text-muted" title={hint}>{hint}</p>
+            <p className="truncate text-center text-[0.8125rem] text-muted" title={hint}>{hint}</p>
           ))}
-        <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
+        <Button size="lg" className="w-full" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />
           {label ?? t('complete')}
         </Button>

@@ -1,5 +1,6 @@
 'use client';
-import type { PerformancePeriod } from '@artlift/shared';
+import { LIST_CAP, type PerformancePeriod } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HandCoins, Plus, UserCog } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -92,6 +93,7 @@ function AccountTab({ userId }: { userId: string }) {
             }
           />
           <AdvanceRows items={advances.data} loading={advances.isLoading} />
+          <ListCapNote count={advances.data?.length} cap={LIST_CAP.advances} />
         </Card>
       )}
       <Dialog open={open} onOpenChange={setOpen} title={t('onBehalf')}>
@@ -165,7 +167,7 @@ function Card_({ id }: { id: string }) {
   const tabs = TABS.filter((x) => show[x]);
   const expenses = useQuery({
     queryKey: ['expenses', 'user', id],
-    queryFn: () => api<{ items: Expense[] }>(`/expenses?userId=${id}&limit=200`),
+    queryFn: () => api<{ items: Expense[] }>(`/expenses?userId=${id}&limit=${LIST_CAP.advances}`),
     enabled: tab === 'expenses',
   });
   const assignments = useQuery({
@@ -225,6 +227,7 @@ function Card_({ id }: { id: string }) {
         {tab === 'expenses' && (
           <Card>
             <ExpenseRows items={expenses.data?.items} loading={expenses.isLoading} />
+            <ListCapNote count={expenses.data?.items.length} cap={LIST_CAP.advances} />
           </Card>
         )}
         {tab === 'assets' && (

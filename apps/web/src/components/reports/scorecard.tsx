@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { FileDown, Gauge } from 'lucide-react';
+import { Columns3, FileDown, Gauge } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { SCORECARD_PERIODS, splitMinutes, type LabelStatus, type ScorecardMetrics, type ScorecardPeriod } from '@artlift/shared';
@@ -8,9 +8,11 @@ import { LabelStatusBadge } from '@/components/inspections/badges';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { PdfButton } from '@/components/pdf-actions';
 import { useAccordionItem } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
 import { Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { useDay } from '@/lib/quotes';
 import type { Elevator } from '@/lib/types';
 
@@ -145,6 +147,10 @@ export function ScorecardView({ data }: { data: Scorecard }) {
   const day = useDay();
   const f = useFmt();
   const T = data.totals;
+  // Tablet (1280 altı): en önemli sütunlar görünür, kalanı "Tüm sütunlar" ile açılır; asansör adı kaydırınca da yerinde kalır (ekran-tablet-15).
+  const tc = useTranslations('common');
+  const [allCols, setAllCols] = useState(false);
+  const extra = allCols ? '' : 'max-xl:hidden';
   if (!data.elevators.length) return <EmptyState icon={<Gauge />} title={t('empty')} />;
   const up = (m: { uptimePercent: number | null; uptimeInsufficient: boolean }) => (m.uptimeInsufficient ? t('uptimeInsufficient') : f.pct(m.uptimePercent, 2));
   const tiles = [
@@ -168,42 +174,48 @@ export function ScorecardView({ data }: { data: Scorecard }) {
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {tiles.map((x) => (
           <div key={x.label} className="rounded-lg border border-line p-3">
-            <dt className="text-[12px] leading-tight text-muted">{x.label}</dt>
+            <dt className="text-xs leading-tight text-muted">{x.label}</dt>
             <dd className="text-lg font-semibold tabular-nums">{x.value}</dd>
-            {x.hint && <dd className="text-[12px] text-muted tabular-nums">{x.hint}</dd>}
+            {x.hint && <dd className="text-xs text-muted tabular-nums">{x.hint}</dd>}
           </div>
         ))}
       </dl>
+      <div className="flex justify-end xl:hidden">
+        <Button variant="ghost" size="sm" aria-pressed={allCols} onClick={() => setAllCols((v) => !v)}>
+          <Columns3 className="size-4" aria-hidden />
+          {allCols ? tc('fewerColumns') : tc('allColumns')}
+        </Button>
+      </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[48rem] text-sm">
+        <table className={cn('w-full text-sm', allCols ? 'min-w-[48rem]' : 'xl:min-w-[48rem]')} data-testid="scorecard-table">
           <caption className="sr-only">{t('byElevator')}</caption>
-          <thead className="text-start text-[12px] text-muted">
+          <thead className="text-start text-xs text-muted">
             <tr className="border-b border-line">
-              <th className="py-2 pe-3 text-start font-medium">{t('elevator')}</th>
+              <th className="sticky start-0 z-10 bg-surface py-2 pe-3 text-start font-medium">{t('elevator')}</th>
               <th className="py-2 pe-3 text-end font-medium">{t('uptimeShort')}</th>
               <th className="py-2 pe-3 text-end font-medium">{t('faultsShort')}</th>
-              <th className="py-2 pe-3 text-end font-medium">{t('avgArrivalShort')}</th>
-              <th className="py-2 pe-3 text-end font-medium">{t('targetShort')}</th>
+              <th className={cn('py-2 pe-3 text-end font-medium', extra)}>{t('avgArrivalShort')}</th>
+              <th className={cn('py-2 pe-3 text-end font-medium', extra)}>{t('targetShort')}</th>
               <th className="py-2 pe-3 text-end font-medium">{t('maintenanceShort')}</th>
-              <th className="py-2 pe-3 text-end font-medium">{t('signedShort')}</th>
-              <th className="py-2 pe-3 text-end font-medium">{t('surveyShort')}</th>
+              <th className={cn('py-2 pe-3 text-end font-medium', extra)}>{t('signedShort')}</th>
+              <th className={cn('py-2 pe-3 text-end font-medium', extra)}>{t('surveyShort')}</th>
               <th className="py-2 text-start font-medium">{t('labelShort')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line tabular-nums">
             {data.elevators.map((e) => (
               <tr key={e.id}>
-                <td className="py-2 pe-3">
+                <td className="sticky start-0 z-10 bg-surface py-2 pe-3">
                   <span className="font-medium">{e.name}</span> <span className="text-muted">({e.code})</span>
-                  <span className="block text-[12px] text-muted">{e.building.name}</span>
+                  <span className="block text-xs text-muted">{e.building.name}</span>
                 </td>
                 <td className="py-2 pe-3 text-end">{up(e)}</td>
                 <td className="py-2 pe-3 text-end">{e.faults}</td>
-                <td className="py-2 pe-3 text-end">{f.dur(e.avgArrivalMinutes)}</td>
-                <td className="py-2 pe-3 text-end">{f.pct(e.targetPercent)}</td>
+                <td className={cn('py-2 pe-3 text-end', extra)}>{f.dur(e.avgArrivalMinutes)}</td>
+                <td className={cn('py-2 pe-3 text-end', extra)}>{f.pct(e.targetPercent)}</td>
                 <td className="py-2 pe-3 text-end">{f.pct(e.maintenanceOnTimePercent)}</td>
-                <td className="py-2 pe-3 text-end">{f.pct(e.signedPercent)}</td>
-                <td className="py-2 pe-3 text-end">{e.surveyResponses ? `${f.rating(e.avgSurveyRating)} (${e.surveyResponses})` : '—'}</td>
+                <td className={cn('py-2 pe-3 text-end', extra)}>{f.pct(e.signedPercent)}</td>
+                <td className={cn('py-2 pe-3 text-end', extra)}>{e.surveyResponses ? `${f.rating(e.avgSurveyRating)} (${e.surveyResponses})` : '—'}</td>
                 <td className="py-2">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <LabelBadge color={e.label.color} validUntil={e.label.validUntil} />
@@ -215,7 +227,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
           </tbody>
         </table>
       </div>
-      <p className="text-[12px] text-muted">
+      <p className="text-xs text-muted">
         {day(data.period.from)} – {day(data.period.to)} · {t('definitions', { trapped: data.targets.trappedMinutes, urgent: data.targets.urgentMinutes, normal: data.targets.normalMinutes })}
       </p>
     </div>

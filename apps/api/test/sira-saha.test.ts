@@ -364,6 +364,16 @@ describe('backend-saha-14 ve -15: yapılmayan eski bakımlar, devir', () => {
     expect(await sql(`SELECT id FROM audit_log WHERE action = 'maintenance.skip'`)).toHaveLength(2);
     // Ofis kaydı açınca "yapılmadı" işaretini ve gerekçeyi görür.
     expect((await owner.get(`/maintenance/${old1}`)).body).toMatchObject({ skipReason: 'Bina tadilattaydı', skippedAt: expect.any(String), deletedAt: expect.any(String) });
+    // Kalan (24.12): asansörün bakım geçmişinde "Yapılmadı" satırı; normal listede yok, "Yapılmadı" süzgecinde var.
+    const history = (await owner.get(`/maintenance?elevatorId=${s.e.id}&includeSkipped=true`)).body.items as { id: string; skippedAt: string | null; skipReason: string; overdue: boolean }[];
+    expect(history.filter((m) => m.skippedAt).map((m) => m.id)).toEqual([old1, old2]);
+    expect(history.find((m) => m.id === old1)).toMatchObject({ skipReason: 'Bina tadilattaydı', overdue: false });
+    expect((await owner.get(`/maintenance?elevatorId=${s.e.id}`)).body.items.map((m: { id: string }) => m.id)).toEqual([current.id]);
+    const filtered = (await owner.get(`/maintenance?period=${shift(thisMonth(), -1)}&flag=SKIPPED`)).body;
+    expect(filtered.items.map((m: { id: string }) => m.id)).toEqual([old1]);
+    expect(filtered.counts.PLANNED).toBe(0);
+    // Ay özeti: geçen ayda 1 "yapılmadı", geciken 0.
+    expect((await owner.get(`/reports/month-overview?month=${shift(thisMonth(), -1)}`)).body.work.maintenance).toMatchObject({ skipped: { value: 1 }, overdue: { value: 0 }, planned: { value: 0 } });
     // İkinci basış bir şey kapatmaz.
     expect((await owner.post('/maintenance/skip', { ids: [old1, old2], reason: 'Bina tadilattaydı' })).body).toEqual({ skipped: 0, ignored: 2 });
 

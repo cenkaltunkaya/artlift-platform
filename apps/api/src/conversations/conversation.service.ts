@@ -308,7 +308,30 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
 
   // ---------- Personel tarafı ----------
 
-  private staffView(c: ConvRow, last?: { body: string; side: string; internal: boolean } | null) {
+  /** backend-saha-17: bu kişinin konuşmaları en son açtığı anlar. */
+  private async readTimes(tx: Tx, userId: string, ids: string[]) {
+    if (!ids.length) return new Map<string, Date>();
+    return new Map((await tx.conversationRead.findMany({ where: { userId, conversationId: { in: ids } }, select: { conversationId: true, readAt: true } })).map((r) => [r.conversationId, r.readAt]));
+  }
+
+  private async markRead(tx: Tx, auth: AuthContext, conversationId: string, readAt: Date) {
+    await tx.conversationRead.upsert({
+      where: { tenantId_conversationId_userId: { tenantId: auth.tenantId, conversationId, userId: auth.userId } },
+      create: { tenantId: auth.tenantId, conversationId, userId: auth.userId, readAt },
+      update: { readAt },
+    });
+  }
+
+  /**
+   * Bu kişi için okunmamış mı: müşterinin son mesajından sonra ne kişi konuşmayı açtı ne de bir personel yanıtladı.
+   * Başkasının yalnız okuması kişiyi "okudu" yapmaz; yanıtlanmış mesaj ise kimseye okunmamış görünmez. Kişi bazlı kayıt
+   * başlamadan önce okunup yanıtlanmamış mesaj herkese bir kez daha okunmamış görünür (kimin okuduğu bilinmiyordu).
+   */
+  private unreadFor(c: { lastCustomerMessageAt: Date | null; lastStaffMessageAt: Date | null }, readAt: Date | undefined) {
+    return after(c.lastCustomerMessageAt, c.lastStaffMessageAt) && after(c.lastCustomerMessageAt, readAt ?? null);
+  }
+
+  private staffView(c: ConvRow, readAt: Date | undefined, last?: { body: string; side: string; internal: boolean } | null) {
     return {
       id: c.id,
       number: c.number,
@@ -323,7 +346,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
       resolvedAt: c.resolvedAt,
       createdAt: c.createdAt,
       lastMessageAt: c.lastMessageAt,
-      unread: after(c.lastCustomerMessageAt, c.staffReadAt),
+      unread: this.unreadFor(c, readAt),
       waiting: after(c.lastCustomerMessageAt, c.lastStaffMessageAt) && c.status === 'OPEN',
       lastMessage: last ? { body: preview(last.body), side: last.side, internal: last.internal } : null,
     };
@@ -362,7 +385,8 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
       const rows = await tx.conversation.findMany({ where, include: convInclude, orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }], take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
       const page = rows.slice(0, q.limit);
       const lasts = await this.lastMessages(tx, page.map((r) => r.id), true);
-      return { items: page.map((r) => this.staffView(r, lasts.get(r.id))), nextCursor: rows.length > q.limit ? page.at(-1)!.id : null };
+      const reads = await this.readTimes(tx, auth.userId, page.map((r) => r.id));
+      return { items: page.map((r) => this.staffView(r, reads.get(r.id), lasts.get(r.id))), nextCursor: rows.length > q.limit ? page.at(-1)!.id : null };
     });
   }
 
@@ -372,7 +396,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
       const scope = await this.staffScope(tx, auth);
       const rows = await tx.conversation.findMany({
         where: { AND: [{ archivedAt: null }, scope, ...(customerId ? [{ customerId }] : [])] },
-        select: { status: true, assigneeId: true, technicianId: true, lastCustomerMessageAt: true, staffReadAt: true },
+        select: { id: true, status: true, assigneeId: true, technicianId: true, lastCustomerMessageAt: true, lastStaffMessageAt: true, reads: { where: { userId: auth.userId }, select: { readAt: true } } },
       });
       const open = rows.filter((r) => r.status === 'OPEN');
       return {
@@ -381,7 +405,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
         open: open.length,
         resolved: rows.length - open.length,
         all: rows.length,
-        unread: open.filter((r) => after(r.lastCustomerMessageAt, r.staffReadAt)).length,
+        unread: open.filter((r) => this.unreadFor(r, r.reads[0]?.readAt)).length,
       };
     });
   }
@@ -391,10 +415,18 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
       const c = await this.staffConversation(tx, auth, id);
       const msgs = await tx.conversationMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: 'asc' }, include: { author: userName } });
       const role = await tx.roleAssignment.findFirst({ where: { userId: c.createdById, role: { side: 'CUSTOMER' } }, select: { role: { select: { systemKey: true, name: true } } } });
-      if (!auth.viewAs && after(c.lastCustomerMessageAt, c.staffReadAt)) await tx.conversation.update({ where: { id }, data: { staffReadAt: new Date() } });
+      if (!auth.viewAs) {
+        const now = new Date();
+        const mine = (await this.readTimes(tx, auth.userId, [id])).get(id);
+        if (after(c.lastMessageAt, mine ?? null)) await this.markRead(tx, auth, id, now);
+        if (after(c.lastCustomerMessageAt, c.staffReadAt)) await tx.conversation.update({ where: { id }, data: { staffReadAt: now } });
+      }
+      const readers = await tx.conversationRead.findMany({ where: { conversationId: id }, orderBy: { readAt: 'desc' }, include: { user: userName } });
       return {
-        ...this.staffView(c),
+        ...this.staffView(c, undefined),
         unread: false,
+        /** Müşterinin son mesajını açmış personel (yalnız panelde; müşteriye dönmez). */
+        readers: readers.filter((r) => !after(c.lastCustomerMessageAt, r.readAt)).map((r) => ({ id: r.userId, name: fullName(r.user), readAt: r.readAt })),
         createdByRole: role ? { key: role.role.systemKey, name: role.role.name } : null,
         messages: msgs.map((m) => ({ id: m.id, side: m.side, internal: m.internal, mine: m.authorId === auth.userId, author: fullName(m.author), body: m.body, createdAt: m.createdAt })),
       };
@@ -411,6 +443,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
         where: { id },
         data: { lastMessageAt: now, staffReadAt: now, ...(internal ? {} : { lastStaffMessageAt: now }), ...(!c.assigneeId && !internal ? { assigneeId: auth.userId } : {}), version: { increment: 1 } },
       });
+      await this.markRead(tx, auth, id, now);
       if (!internal) await notifyUsers(tx, auth.tenantId, [c.createdById], 'portal.message_reply', { url: `/portal/messages?conversation=${id}`, conversationId: id, number: c.number });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: internal ? 'conversation.note' : 'conversation.reply', entityType: 'conversation', entityId: id, after: { number: c.number }, ip });
       return { id };

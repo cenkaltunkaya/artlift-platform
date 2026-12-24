@@ -300,7 +300,7 @@ export function TechnicianSelect({ id, describedBy, value, onChange, emptyLabel,
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 text-start text-[15px] transition-colors hover:border-muted/50 focus:border-brand focus:ring-3 focus:ring-brand/15 focus:outline-none disabled:bg-canvas disabled:text-muted"
+        className="flex h-10 w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 text-start text-base transition-colors hover:border-muted/50 focus:border-brand focus:ring-3 focus:ring-brand/15 focus:outline-none disabled:bg-canvas disabled:text-muted"
       >
         <span className={cn('min-w-0 flex-1 truncate', !value && 'text-muted')}>{name}</span>
         <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
@@ -359,7 +359,7 @@ export function TechnicianMultiSelect({ values, onChange, exclude = [], from, to
         aria-haspopup="dialog"
         aria-label={label}
         onClick={() => setOpen(true)}
-        className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-start text-[15px] hover:border-muted/50 focus:border-brand focus:ring-3 focus:ring-brand/15 focus:outline-none"
+        className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-start text-base hover:border-muted/50 focus:border-brand focus:ring-3 focus:ring-brand/15 focus:outline-none"
       >
         <span className={cn('min-w-0 flex-1', !shown.length && 'text-muted')}>{shown.length ? shown.map(nameOf).join(', ') : t('noneSelected')}</span>
         <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />

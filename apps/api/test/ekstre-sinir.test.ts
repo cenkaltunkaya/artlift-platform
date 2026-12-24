@@ -1,9 +1,10 @@
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { istanbulDate } from '@artlift/shared';
+import { istanbulDate, LIST_CAP } from '@artlift/shared';
 import { STATEMENT_LIMIT } from '../src/account/account.service.js';
 import { loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { portalUser } from './portal-kit.js';
 
 /**
  * Denetim 24.12.2026, backend-para-20: ekstre satır sınırını aşınca kapanış bakiyesi ve toplamlar yanlış çıkıyordu
@@ -67,6 +68,22 @@ describe('Ekstre satır sınırı', () => {
       await expect(db.query(`UPDATE quote_line SET currency = 'EUR' WHERE quote_id = $1`, [q.body.id])).rejects.toThrow(/quote_line_currency_try/);
     } finally {
       await db.end();
+    }
+  });
+
+  it('sayfalanmayan listeler ortak sınırla (LIST_CAP) kesilir ve en yeni kayıtlar gelir; ekran sınıra ulaşınca not gösterir', async () => {
+    const c = (await owner.post('/customers', { name: 'Uzun Liste Sitesi' })).body;
+    const b = (await owner.post('/buildings', { customerId: c.id, name: 'A Blok' })).body;
+    const manager = await portalUser(app, owner, 'CUSTOMER', c.id, 'building_manager', '0532 700 20 01', 'Yönetici');
+    expect(b.id).toBeTruthy();
+    for (const amount of ['10', '20', '30']) expect((await owner.post('/payments', { customerId: c.id, amount, method: 'CASH', payerName: 'Ödeyen' })).status).toBe(201);
+    const before = LIST_CAP.portalPayments;
+    LIST_CAP.portalPayments = 2;
+    try {
+      const rows = (await manager.web.get(`/portal/account/${c.id}/payments`)).body as { amount: string }[];
+      expect(rows.map((r) => r.amount)).toEqual(['30.00', '20.00']);
+    } finally {
+      LIST_CAP.portalPayments = before;
     }
   });
 });

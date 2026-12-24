@@ -388,7 +388,7 @@ export function WorkItemsEditor({
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
-                className="h-11 sm:h-10"
+                size="touch"
                 disabled={!s}
                 onClick={() => setPickOpen(true)}
               >
@@ -397,7 +397,7 @@ export function WorkItemsEditor({
               </Button>
               <Button
                 variant="secondary"
-                className="h-11 sm:h-10"
+                size="touch"
                 onClick={() =>
                   setEn81((xs) => [
                     ...xs,
@@ -559,7 +559,7 @@ export function WorkItemsView({
                 <En81Dot color={i.color} className="mt-1" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{i.title}</span>
-                  <span className="block text-[13px] text-muted">
+                  <span className="block text-[0.8125rem] text-muted">
                     {[
                       i.group,
                       i.elevator?.code,
@@ -568,7 +568,7 @@ export function WorkItemsView({
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
-                  {i.note && <span className="block text-[13px]">{i.note}</span>}
+                  {i.note && <span className="block text-[0.8125rem]">{i.note}</span>}
                 </span>
               </li>
             ))}

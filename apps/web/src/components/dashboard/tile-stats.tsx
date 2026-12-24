@@ -92,7 +92,7 @@ export function HeroStats({ className }: { className?: string }) {
               )}
             >
               <span className="text-base leading-none font-semibold tabular-nums">{s.value}</span>
-              <span className="flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap text-white/70">
+              <span className="flex items-center gap-1.5 text-[0.8125rem] leading-tight whitespace-nowrap text-white/70">
                 <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dot[s.tone])} />
                 {t(`tile.${s.key}`)}
               </span>

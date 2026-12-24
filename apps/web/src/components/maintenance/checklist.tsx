@@ -85,13 +85,13 @@ export function ChecklistEditor({
                 onClick={() => setClosed((s) => (s.has(g.id) ? new Set([...s].filter((x) => x !== g.id)) : new Set([...s, g.id])))}
                 className="flex min-w-0 flex-1 items-center gap-2 text-start"
               >
-                <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', !open && '-rotate-90 rtl:rotate-90')} aria-hidden />
+                <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', !open && '-rotate-90')} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-semibold">
                     {full && !faults && <Check className="size-4 shrink-0 text-success" aria-hidden />}
                     <span className="min-w-0">{g.title}</span>
                   </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px]">
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[0.8125rem]">
                     <span className={cn('tabular-nums', full ? 'font-medium text-success' : 'text-muted')}>{allNa ? t('allNa') : t('progress', { done, total: ids.length })}</span>
                     {faults > 0 && <span className="font-medium text-danger">· {t('faultCount', { count: faults })}</span>}
                   </span>
@@ -159,7 +159,7 @@ export function ChecklistView({ checklist, answers }: { checklist: Checklist; an
               className={cn('flex min-h-12 w-full items-center gap-3 px-5 py-2.5 text-start hover:bg-canvas/60', isOpen && 'bg-brand-soft/40')}
             >
               <span className="min-w-0 flex-1 text-sm font-semibold">{g.title}</span>
-              <span className="flex shrink-0 items-center gap-2 text-[13px] tabular-nums">
+              <span className="flex shrink-0 items-center gap-2 text-[0.8125rem] tabular-nums">
                 {faults > 0 && <span className="font-medium text-danger">{t('faultCount', { count: faults })}</span>}
                 <span className="text-muted">{na === g.items.length ? t('allNa') : t('okOf', { ok, total: g.items.length - na })}</span>
               </span>

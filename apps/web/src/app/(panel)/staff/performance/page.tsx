@@ -1,16 +1,18 @@
 'use client';
 import type { PerformancePeriod } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BarChart3 } from 'lucide-react';
+import { ArrowRight, BarChart3, Columns3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { MonthPicker, Tabs } from '@/components/staff/parts';
 import { PeriodPicker, RecordsDialog, useMetricText } from '@/components/staff/performance';
 import { PerformanceCards } from '@/components/staff/performance-cards';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { METRIC_GROUPS, thisMonth, type PerformanceList } from '@/lib/staff';
 
@@ -24,6 +26,7 @@ export default function PerformancePage() {
   const t = useTranslations('hr.performance');
   const tm = useTranslations('hr.metric');
   const tg = useTranslations('hr.performance.group');
+  const tc = useTranslations('common');
   const text = useMetricText();
   const [period, setPeriod] = useState<PerformancePeriod>('MONTH');
   const [month, setMonth] = useState(thisMonth);
@@ -41,6 +44,10 @@ export default function PerformancePage() {
     !(r.context.assignedElevators ?? 0) && !(r.context.onCallWeeks ?? 0) && Object.values(r.metrics).every((v) => !v || (typeof v === 'object' && Object.values(v as object).every((x) => !x)));
   const idleCount = q.data?.items.filter(isIdle).length ?? 0;
   const rows = (q.data?.items ?? []).filter((r) => showIdle || !isIdle(r));
+  // Tablet ve telefon (1280 altı): ilk 4 ölçüt ve sorumlu asansör görünür, kalanı "Tüm sütunlar" ile açılır (ekran-tablet-15).
+  const [allCols, setAllCols] = useState(false);
+  const extra = allCols ? '' : 'max-xl:hidden';
+  const metricCol = (i: number) => (i >= 4 ? extra : '');
   const scroller = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
   useEffect(() => {
@@ -51,7 +58,7 @@ export default function PerformancePage() {
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [group, rows.length, q.data]);
+  }, [group, rows.length, q.data, allCols]);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<BarChart3 />} title={t('listTitle')} description={t('listHint')} />
@@ -69,13 +76,17 @@ export default function PerformancePage() {
           <EmptyState icon={<BarChart3 />} title={t('empty')} />
         ) : (
           <>
-          {(idleCount > 0 || overflow) && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-[13px] text-muted">
+          {rows.length > 0 && (
+            <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-sm text-muted', idleCount === 0 && !overflow && 'xl:hidden')}>
               {idleCount > 0 && <Checkbox label={t('showIdle', { count: idleCount })} checked={showIdle} onChange={(e) => setShowIdle(e.target.checked)} />}
+              <Button variant="ghost" size="sm" className="ms-auto xl:hidden" aria-pressed={allCols} onClick={() => setAllCols((v) => !v)}>
+                <Columns3 className="size-4" aria-hidden />
+                {allCols ? tc('fewerColumns') : tc('allColumns')}
+              </Button>
               {overflow && (
-                <span className="ms-auto inline-flex items-center gap-1" data-testid="performance-scroll-hint">
+                <span className="xl:ms-auto inline-flex items-center gap-1" data-testid="performance-scroll-hint">
                   {t('scrollHint')}
-                  <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
+                  <ArrowRight className="size-4" aria-hidden />
                 </span>
               )}
             </div>
@@ -91,14 +102,14 @@ export default function PerformancePage() {
                   <th scope="col" className="max-w-24 px-2 py-2 text-end font-medium">
                     {t('context.assignedElevators')}
                   </th>
-                  <th scope="col" className="max-w-24 px-2 py-2 text-end font-medium">
+                  <th scope="col" className={cn('max-w-24 px-2 py-2 text-end font-medium', extra)}>
                     {t('context.leaveDays')}
                   </th>
-                  <th scope="col" className="max-w-24 px-2 py-2 text-end font-medium">
+                  <th scope="col" className={cn('max-w-24 px-2 py-2 text-end font-medium', extra)}>
                     {t('context.onCallWeeks')}
                   </th>
-                  {metrics.map((m) => (
-                    <th key={m.key} scope="col" className="min-w-20 max-w-28 px-2 py-2 text-end align-bottom font-medium">
+                  {metrics.map((m, i) => (
+                    <th key={m.key} scope="col" className={cn('min-w-20 max-w-28 px-2 py-2 text-end align-bottom font-medium', metricCol(i))}>
                       {tm(m.key)}
                     </th>
                   ))}
@@ -118,14 +129,14 @@ export default function PerformancePage() {
                     <td className="px-2 py-2.5 text-end text-muted tabular-nums">
                       {r.context.assignedElevators ?? 0}
                     </td>
-                    <td className="px-2 py-2.5 text-end text-muted tabular-nums">
+                    <td className={cn('px-2 py-2.5 text-end text-muted tabular-nums', extra)}>
                       {r.context.leaveDays ?? 0}
                     </td>
-                    <td className="px-2 py-2.5 text-end text-muted tabular-nums">
+                    <td className={cn('px-2 py-2.5 text-end text-muted tabular-nums', extra)}>
                       {r.context.onCallWeeks ?? 0}
                     </td>
-                    {metrics.map((m) => (
-                      <td key={m.key} className="px-2 py-2.5 text-end tabular-nums">
+                    {metrics.map((m, i) => (
+                      <td key={m.key} className={cn('px-2 py-2.5 text-end tabular-nums', metricCol(i))}>
                         {m.records && r.metrics[m.key] ? (
                           <button
                             type="button"

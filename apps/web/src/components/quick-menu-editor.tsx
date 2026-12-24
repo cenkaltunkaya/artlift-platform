@@ -328,7 +328,7 @@ export function QuickMenuEditor() {
         title={t('listTitle')}
         description={t('hint')}
         actions={
-          <span id={live} role="status" aria-live="polite" className="text-[13px] text-muted">
+          <span id={live} role="status" aria-live="polite" className="text-[0.8125rem] text-muted">
             {status === 'saving' ? t('saving') : status === 'saved' ? t('saved') : ''}
           </span>
         }
@@ -346,8 +346,8 @@ export function QuickMenuEditor() {
           <RotateCcw className="size-4" aria-hidden />
           {t('reset')}
         </Button>
-        {sectionCount >= QUICK_MAX_SECTIONS && <p className="w-full text-[13px] text-muted">{t('tooMany', { max: QUICK_MAX_SECTIONS })}</p>}
-        {pageCount >= QUICK_MAX_PAGES && <p className="w-full text-[13px] text-muted">{t('tooManyPages', { max: QUICK_MAX_PAGES })}</p>}
+        {sectionCount >= QUICK_MAX_SECTIONS && <p className="w-full text-[0.8125rem] text-muted">{t('tooMany', { max: QUICK_MAX_SECTIONS })}</p>}
+        {pageCount >= QUICK_MAX_PAGES && <p className="w-full text-[0.8125rem] text-muted">{t('tooManyPages', { max: QUICK_MAX_PAGES })}</p>}
       </div>
       <PagePicker open={picking} onOpenChange={setPicking} pages={pages} added={added} onPick={addPage} />
       {adding && (
@@ -388,7 +388,7 @@ export function QuickMenuEditor() {
                       {arrows(i, name)}
                     </div>
                   )}
-                  {empty && <p className="px-3 pb-2.5 text-[13px] text-muted">{t('emptySection')}</p>}
+                  {empty && <p className="px-3 pb-2.5 text-[0.8125rem] text-muted">{t('emptySection')}</p>}
                 </li>
               </FragmentRow>
             );
@@ -402,8 +402,8 @@ export function QuickMenuEditor() {
                 {a && <ItemIcon a={a} off={r.off} />}
                 <span className={cn('min-w-0 flex-1 ps-1', r.off && 'opacity-55')}>
                   <span className="line-clamp-2 block text-sm leading-5 font-medium break-words">{name}</span>
-                  {a?.hint && <span className="block truncate text-[12px] text-muted">{a.hint}</span>}
-                  {a?.page && <span className="block truncate text-[12px] text-muted">{t('pageBadge')}</span>}
+                  {a?.hint && <span className="block truncate text-xs text-muted">{a.hint}</span>}
+                  {a?.page && <span className="block truncate text-xs text-muted">{t('pageBadge')}</span>}
                 </span>
                 {a?.page && (
                   <button type="button" data-action="remove" onClick={() => removePage(i)} aria-label={t('removePage', { name })} className={cn(ICON_BTN, 'size-9 hover:text-danger')}>
@@ -473,7 +473,7 @@ function PagePicker({ open, onOpenChange, pages, added, onPick }: { open: boolea
         <div className="-my-2 flex flex-col gap-3" data-testid="quick-page-picker">
           {groups.map((g) => (
             <section key={g.key} role="group" aria-label={tn(`group.${g.key}` as 'group.general')}>
-              <h3 className="pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{tn(`group.${g.key}` as 'group.general')}</h3>
+              <h3 className="pb-1 text-xs font-semibold tracking-wider text-muted uppercase">{tn(`group.${g.key}` as 'group.general')}</h3>
               <ul className="flex flex-col">
                 {g.items.map((p) => {
                   const done = added.has(p.itemKey);
@@ -491,10 +491,10 @@ function PagePicker({ open, onOpenChange, pages, added, onPick }: { open: boolea
                         </span>
                         <span className={cn('min-w-0 flex-1', done && 'opacity-60')}>
                           <span className="block truncate text-sm font-medium text-ink">{p.label}</span>
-                          {p.parent && <span className="block truncate text-[12px] text-muted">{p.parent}</span>}
+                          {p.parent && <span className="block truncate text-xs text-muted">{p.parent}</span>}
                         </span>
                         {done ? (
-                          <span className="flex items-center gap-1 text-[12px] text-muted">
+                          <span className="flex items-center gap-1 text-xs text-muted">
                             <Check className="size-4" aria-hidden />
                             {t('pickerAdded')}
                           </span>

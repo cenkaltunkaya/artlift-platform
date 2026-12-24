@@ -1,6 +1,15 @@
 {
   "common": {
     "shareDescription": "Elevator maintenance and fault tracking",
+    "share": {
+      "elevator": "Elevator info and fault report",
+      "survey": "Satisfaction survey",
+      "document": "Your document",
+      "portal": "Customer page",
+      "register": "Customer page sign-up",
+      "unsubscribe": "Email preference",
+      "deleteAccount": "Account deletion request"
+    },
     "shareImageAlt": "Artlift: elevator maintenance and fault tracking",
     "close": "Close",
     "cancel": "Cancel",
@@ -106,7 +115,10 @@
     "noAccessCustomerTitle": "This section is not available to you",
     "noAccessCustomerStaffText": "This page is for company staff. Please contact us for details.",
     "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us.",
-    "clearSearch": "Clear search and filters"
+    "clearSearch": "Clear search and filters",
+    "listCapped": "Only {count} records are shown; there may be more that are not listed here.",
+    "recordInfo": "Details",
+    "recordInfoEdit": "Edit details"
   },
   "locale": {
     "choose": "Choose language",
@@ -929,7 +941,12 @@
         "VALID": "Valid",
         "DUE_SOON": "Expiring soon",
         "EXPIRED": "Expired"
-      }
+      },
+      "fileAdd": "Add file",
+      "fileReplace": "Replace file",
+      "fileRemove": "Remove file",
+      "fileAdded": "File added",
+      "fileRemoved": "File removed"
     },
     "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
     "retentionMessageMonths": "Message texts (months)",
@@ -1139,7 +1156,8 @@
     },
     "contract": {
       "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}",
-      "auto_renewed": "Contract renewed for a year at the old price: {number}. Prepare a renewal quote if the price should change."
+      "auto_renewed": "Contract renewed for a year at the old price: {number}. Prepare a renewal quote if the price should change.",
+      "renewal_draft": "A renewal quote draft with a {percent}% increase is ready for contract {number}. Review and send it."
     },
     "workorder": {
       "assigned": "You were assigned to work order {number} ({building}), starts {plannedStart}",
@@ -1215,7 +1233,9 @@
       "conversation_assigned": "Customer message assigned to you ({number})",
       "staff_handover_unowned": "A departing staff member left unassigned work: {faults} faults, {workOrders} work orders, {onCallWeeks} on-call weeks",
       "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders",
-      "contract_auto_renewed": "Contract renewed at the old price: {number}"
+      "contract_auto_renewed": "Contract renewed at the old price: {number}",
+      "field_search_burst": "A staff member ran many customer/elevator searches today.",
+      "contract_renewal_draft": "Renewal quote draft ready: {number}"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1274,7 +1294,8 @@
       "unprocessed_created": "An unprocessed field record arrived",
       "qr_permission_requested": "QR not reading, permission requested: {elevator} · {building}",
       "qr_permission_approved": "The office granted QR permission: {elevator}. You can start once without QR.",
-      "qr_permission_rejected": "The office did not grant QR permission: {elevator}"
+      "qr_permission_rejected": "The office did not grant QR permission: {elevator}",
+      "search_burst": "Many searches: {name} ran {count} different customer/elevator searches today."
     },
     "user": {
       "deletion_requested": "{name} asked for their account to be deleted"
@@ -1394,7 +1415,9 @@
         "sms_test": "Test SMS sent",
         "staff": "Staff settings changed",
         "stock": "Stock settings changed",
-        "workorder": "Work order settings changed"
+        "workorder": "Work order settings changed",
+        "company_document_file": "File added to company document",
+        "company_document_file_remove": "File removed from company document"
       },
       "customer": {
         "create": "Customer added",
@@ -1525,7 +1548,8 @@
         "backup_restore_failed": "Restore failed",
         "backup_restore_rejected": "Restore request rejected",
         "backup_alert": "Backup or disk alert sent",
-        "diagnostic_fix": "Troubleshooting: fix applied"
+        "diagnostic_fix": "Troubleshooting: fix applied",
+        "backup_requested": "New backup requested before bulk cleanup"
       },
       "account": {
         "charge_maintenance": "Maintenance fee charged to customer",
@@ -1601,7 +1625,8 @@
         "renew": "Contract renewed",
         "terminate": "Contract terminated",
         "update": "Contract updated",
-        "price_review_dismiss": "\"No price change this term\" decided for a renewed contract"
+        "price_review_dismiss": "\"No price change this term\" decided for a renewed contract",
+        "renewal_draft": "Renewal quote draft prepared for an auto-renewed contract"
       },
       "depot": {
         "archive": "Depot archived",
@@ -1637,7 +1662,8 @@
         "unprocessed_link": "Unprocessed field record linked to a record",
         "qr_permission_request": "QR not read, permission requested from office",
         "qr_permission_approve": "QR permission granted",
-        "qr_permission_reject": "QR permission rejected"
+        "qr_permission_reject": "QR permission rejected",
+        "search_alert": "Warning for many customer searches"
       },
       "inspection": {
         "appointment_cancel": "Inspection appointment cancelled",
@@ -1917,7 +1943,7 @@
     "invalid_phone_code": "The verification code is wrong or expired. Request a new one.",
     "phone_code_required": "Enter the verification code sent to your phone.",
     "totp_reset_self": "You cannot reset your own two-step verification here; turn it off from My profile.",
-    "cleanup_needs_backup": "There is no healthy backup from the last 26 hours. Bulk cleanup will not start without a recent backup so that it can be undone. Check the Backups page first.",
+    "cleanup_needs_backup": "There is no healthy backup taken right before the cleanup. Bulk cleanup will not start without a new backup so that it can be undone. Check the Backups page and try again.",
     "form_link_expired": "This link has expired. Please call the company for the document.",
     "file_missing": "File not found. If the problem continues, tell your administrator.",
     "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
@@ -2539,7 +2565,13 @@
     },
     "archiveConfirm": "Archive {name}?",
     "archiveConfirmText": "The contact leaves the directory and stays in the Archive tab; you can restore it any time.",
-    "restoreConfirm": "Restore {name} from the archive?"
+    "restoreConfirm": "Restore {name} from the archive?",
+    "col": {
+      "name": "Contact",
+      "role": "Role / place",
+      "phone": "Phone",
+      "email": "Email"
+    }
   },
   "calls": {
     "title": "Calls",
@@ -3363,7 +3395,8 @@
     "status": {
       "PLANNED": "Pending",
       "IN_PROGRESS": "In progress",
-      "COMPLETED": "Completed"
+      "COMPLETED": "Completed",
+      "SKIPPED": "Not done"
     },
     "statusPlural": {
       "PLANNED": "Pending",
@@ -3376,7 +3409,8 @@
       "FAR": "Away / no location",
       "FAULTS": "Has items not OK",
       "faultCount": "{count} not OK",
-      "MISSING": "No location"
+      "MISSING": "No location",
+      "SKIPPED": "Not done (closed by office)"
     },
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
@@ -3628,7 +3662,9 @@
       "notInList": "Not in the list, type it",
       "partsDone": "Close list",
       "restOk": "Remaining {count} OK",
-      "gotoMissing": "Go to missing item"
+      "gotoMissing": "Go to missing item",
+      "underWarranty": "This part is under warranty on this elevator: fitted on {usedOn}, warranty until {until}. Tell the office.",
+      "warrantyTag": "Under warranty"
     },
     "signature": {
       "hint": "Sign here with your finger",
@@ -4138,7 +4174,15 @@
       "DAMAGED": "Label damaged / unreadable",
       "CAMERA": "Camera not working"
     },
-    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}"
+    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}",
+    "col": {
+      "elevator": "Elevator",
+      "status": "Status",
+      "description": "Problem",
+      "technician": "Technician",
+      "region": "Region",
+      "opened": "Opened"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -6185,7 +6229,9 @@
       "warningDays": "End warning (days)",
       "warningHint": "How many days before the end the office is warned",
       "defaultTerms": "Default terms",
-      "save": "Save contract settings"
+      "save": "Save contract settings",
+      "autoRenewalPercent": "Draft increase for auto-renewed contracts (%)",
+      "autoRenewalHint": "When a contract renews itself at the old price, a renewal quote draft is prepared with this increase. It is not sent to the customer; you review and send it. Leave empty for no drafts."
     },
     "elevator": {
       "title": "Maintenance contract",
@@ -10567,7 +10613,8 @@
       "realProfit": "Real profit",
       "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included. Advances are deducted from salary, so they are not counted as an expense.",
       "costMissing": "Some items have no purchase price; cost may be incomplete.",
-      "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers."
+      "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers.",
+      "maintenanceSkipped": "{count} not done"
     },
     "scorecard": {
       "title": "Performance scorecard",
@@ -12138,7 +12185,9 @@
       "dialogText": "Everything linked to the selected records is listed below in order. Nothing changes until you confirm; then it is done at once (all or nothing).",
       "confirm": "{n, plural, one {Confirm # step} other {Confirm # steps}}",
       "nothing": "Nothing left to do for the selected records (already cancelled and hidden).",
-      "doneToast": "{n, plural, one {Cleaned up: # step done.} other {Cleaned up: # steps done.}}"
+      "doneToast": "{n, plural, one {Cleaned up: # step done.} other {Cleaned up: # steps done.}}",
+      "backingUp": "Taking a new backup first; this may take a few minutes. Cleanup starts by itself once the backup is ready, keep this window open.",
+      "backupFailed": "The backup could not be taken, so nothing was cleaned up. Check the Backups page and try again."
     }
   },
   "firstLocation": {
@@ -13092,7 +13141,8 @@
     "cardLast": "Last message {when}",
     "cardEmpty": "No messages",
     "cardEmptyHint": "This customer's portal/app users have not written yet.",
-    "cardAll": "See all messages"
+    "cardAll": "See all messages",
+    "readBy": "Latest message read by: {names}"
   },
   "quickMenu": {
     "title": "Quick menu",
@@ -13217,6 +13267,13 @@
     "namePlaceholder": "E.g. Overdue maintenance this month",
     "saved": "View saved.",
     "deleted": "View deleted.",
-    "delete": "Delete view {name}"
+    "delete": "Delete view {name}",
+    "section": "Saved views"
+  },
+  "recordSplit": {
+    "label": "Side list",
+    "hide": "Hide list",
+    "show": "Show list beside",
+    "empty": "No records in the list."
   }
 }

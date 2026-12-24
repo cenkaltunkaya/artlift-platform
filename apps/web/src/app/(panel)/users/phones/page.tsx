@@ -78,7 +78,7 @@ export default function PhonesPage() {
                     <Link href={`/users/${u.id}`} className="font-medium hover:text-brand hover:underline">
                       {fullName(u)}
                     </Link>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {app ? (
                         <>
                           {t(`platform.${app.platform}`)} · <span className="ltr-nums">{t('version', { version: app.appVersion })}</span> · {t('lastSeen', { time: d.relative(app.lastSeenAt) })}

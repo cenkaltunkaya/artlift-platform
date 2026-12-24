@@ -31,12 +31,12 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
       data-back-link=""
       data-testid="back-link"
       className={cn(
-        'group mb-4 inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface ps-2 pe-3.5 text-sm font-medium text-ink shadow-xs transition-colors hover:border-brand/40 hover:text-brand-strong',
+        'group mb-4 inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface ps-2 pe-3.5 text-sm font-medium text-ink shadow-sm transition-colors hover:border-brand/40 hover:text-brand-strong',
         lifted && 'max-lg:hidden',
       )}
     >
       <span className="flex size-6 items-center justify-center rounded-md bg-canvas text-muted transition-colors group-hover:bg-brand-soft group-hover:text-brand">
-        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+        <ArrowLeft className="size-4" aria-hidden />
       </span>
       {target.delta ? target.label : children}
     </Link>

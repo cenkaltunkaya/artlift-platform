@@ -132,6 +132,49 @@ describe('Firma belgeleri', () => {
   });
 });
 
+describe('Firma belgesi dosyası (urun-18)', () => {
+  const PDF = Buffer.from('%PDF-1.4\n%deneme\n');
+  const upload = (c: Client, id: string, buf: Buffer, name: string, type: string) =>
+    c.agent.post(`/api/v1/company-documents/${id}/file`).set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' }).attach('file', buf, { filename: name, contentType: type });
+
+  it('PDF yüklenir, açılır, değişir, ayrılır; tür denetlenir; belge silinince dosya açılmaz', async () => {
+    const id = (await owner.post('/company-documents', { name: 'TSE HYB' })).body[0].id as string;
+    expect((await owner.get(`/company-documents/${id}/file`)).status).toBe(404);
+    expect((await upload(owner, id, Buffer.from('<html></html>'), 'belge.pdf', 'application/pdf')).body.code).toBe('INVALID_FILE_TYPE');
+    const r = await upload(owner, id, PDF, 'hyb.pdf', 'application/pdf');
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(r.body[0].file).toMatchObject({ name: 'hyb.pdf', mime: 'application/pdf', size: PDF.length });
+    expect(JSON.stringify(r.body)).not.toContain('storageKey');
+    const got = await owner.get(`/company-documents/${id}/file`);
+    expect(got.status).toBe(200);
+    expect(got.headers['content-type']).toContain('application/pdf');
+    // Bilgi düzeltilince dosya kalır.
+    const row = (await owner.get('/company-documents')).body[0];
+    expect((await owner.put(`/company-documents/${id}`, { name: 'TSE HYB 2027', version: row.version })).body[0].file).toMatchObject({ name: 'hyb.pdf' });
+    const second = await upload(owner, id, PDF, 'hyb-yeni.pdf', 'application/pdf');
+    expect(second.body[0].file.name).toBe('hyb-yeni.pdf');
+    expect((await owner.post(`/company-documents/${id}/file/remove`)).body[0].file).toBeNull();
+    expect((await owner.get(`/company-documents/${id}/file`)).status).toBe(404);
+    await upload(owner, id, PDF, 'hyb.pdf', 'application/pdf');
+    await owner.post(`/company-documents/${id}/delete`);
+    expect((await owner.get(`/company-documents/${id}/file`)).status).toBe(404);
+  });
+
+  it('yetki: ofis açar ama yükleyemez ve ayıramaz; teknisyen ve başka firma açamaz', async () => {
+    const id = (await owner.post('/company-documents', { name: 'TSE HYB' })).body[0].id as string;
+    await upload(owner, id, PDF, 'hyb.pdf', 'application/pdf');
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    expect((await office.client.get(`/company-documents/${id}/file`)).status).toBe(200);
+    expect((await upload(office.client, id, PDF, 'x.pdf', 'application/pdf')).status).toBe(403);
+    expect((await office.client.post(`/company-documents/${id}/file/remove`)).status).toBe(403);
+    expect((await tech.client.get(`/company-documents/${id}/file`)).status).toBe(403);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get(`/company-documents/${id}/file`)).status).toBe(404);
+    expect((await upload(other, id, PDF, 'x.pdf', 'application/pdf')).status).toBe(404);
+  });
+});
+
 /** Denetim 24.12.2026 (urun-33): kayıtlı liste görünümleri (kişiye özel). */
 describe('Kayıtlı görünümler', () => {
   it('görünüm kaydedilir, sayfasına göre listelenir, silinir; aynı ad ve geçersiz adres reddedilir', async () => {

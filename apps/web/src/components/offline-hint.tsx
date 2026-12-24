@@ -11,7 +11,7 @@ export function NeedsInternet({ className }: { className?: string }) {
   const offline = useOffline();
   if (!offline) return null;
   return (
-    <p data-testid="needs-internet" className={cn('flex items-center gap-1.5 text-[13px] text-muted', className)}>
+    <p data-testid="needs-internet" className={cn('flex items-center gap-1.5 text-[0.8125rem] text-muted', className)}>
       <WifiOff className="size-4 shrink-0" aria-hidden />
       {t('needsInternet')}
     </p>
@@ -22,7 +22,7 @@ export function NeedsInternet({ className }: { className?: string }) {
 export function WaitingToSend({ text, className }: { text?: string; className?: string }) {
   const t = useTranslations('offline');
   return (
-    <p data-testid="waiting-to-send" className={cn('flex items-center gap-1.5 text-[13px] font-medium text-warning', className)}>
+    <p data-testid="waiting-to-send" className={cn('flex items-center gap-1.5 text-[0.8125rem] font-medium text-warning', className)}>
       <CloudUpload className="size-4 shrink-0" aria-hidden />
       {text ?? t('waiting')}
     </p>

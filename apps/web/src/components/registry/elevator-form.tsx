@@ -127,7 +127,7 @@ function BuildingPicker({ value, onChange, error }: { value: string; onChange: (
                       className={cn('flex w-full flex-col items-start px-3 py-2 text-start text-sm hover:bg-canvas', b.id === value && 'bg-brand-soft/50')}
                     >
                       <span className="font-medium">{b.name}</span>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-[0.8125rem] text-muted">
                         {b.customer.name}
                         {b.region ? ` · ${b.region}` : ''}
                       </span>
@@ -318,7 +318,7 @@ export function ElevatorForm({
               {text('labelValidUntil', t('elevators.form.labelValidUntil'), { type: 'date' })}
             </>
           ) : (
-            <p className="text-[13px] text-muted sm:col-span-3">{t('elevators.form.labelFromInspections')}</p>
+            <p className="text-[0.8125rem] text-muted sm:col-span-3">{t('elevators.form.labelFromInspections')}</p>
           )}
           <Field label={t('elevators.warranty._label')}>
             {(id) => (

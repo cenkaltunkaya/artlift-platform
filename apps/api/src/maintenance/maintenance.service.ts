@@ -44,7 +44,7 @@ import { notifyUsers } from '../messaging/outbox.js';
 
 type StartInput = z.output<typeof startMaintenanceSchema>;
 type CompleteInput = z.output<typeof completeMaintenanceSchema>;
-type ListQuery = z.output<typeof maintenanceListSchema> & { elevatorId?: string };
+type ListQuery = z.output<typeof maintenanceListSchema> & { elevatorId?: string; includeSkipped?: boolean };
 
 /** Bakım listesinde sütuna göre sıralama (ekran-masaustu-saha-04); bilinmeyen anahtar varsayılan sıra. */
 function maintenanceOrder(sort: string | undefined): Prisma.MaintenanceOrderByWithRelationInput[] {
@@ -132,6 +132,8 @@ const listSelect = {
   assignedTechnicianId: true,
   reassignedAt: true,
   plannedDate: true,
+  skippedAt: true,
+  skipReason: true,
   performedBy: userRef,
   assignedTechnician: userRef,
   elevator: elevatorRef,
@@ -153,8 +155,8 @@ function responsible<U extends { id: string }>(m: { performedBy: U | null; reass
  * Gecikti: bakım bitmedi ve planlanan günü geçti ya da kendi ayı geçti (önceki aydan kalan; saha taraması 19.12, hata 11).
  * Önceki aydan kalan bakım günü verilmemiş olsa da gecikmiştir.
  */
-function isOverdue(m: { status: string; period: Date }, planned: string | null, today: string) {
-  if (m.status === 'COMPLETED') return false;
+function isOverdue(m: { status: string; period: Date; skippedAt?: Date | null }, planned: string | null, today: string) {
+  if (m.status === 'COMPLETED' || m.skippedAt) return false;
   return Boolean((planned && planned < today) || periodText(m.period) < today.slice(0, 7));
 }
 
@@ -167,7 +169,7 @@ function listView(m: ListRow, today = istanbulDate()) {
     plannedDate: planned,
     overdue: isOverdue(m, planned, today),
     /** Önceki aydan kalan, yapılmamış bakım (içinde bulunulan ayın listesinde görünür). */
-    carriedOver: m.status !== 'COMPLETED' && periodText(m.period) < today.slice(0, 7),
+    carriedOver: m.status !== 'COMPLETED' && !m.skippedAt && periodText(m.period) < today.slice(0, 7),
     responsible: responsible(m),
     signed: Boolean(m.signatureFileId),
     signatureFileId: undefined,
@@ -264,6 +266,13 @@ export class MaintenanceService {
     if (q.flag === 'QR_SKIPPED') where.startMethod = 'MANUAL';
     if (q.flag === 'FAR') where.locationStatus = { in: ['FAR', 'MISSING'] };
     if (q.flag === 'FAULTS') where.faultCount = { gt: 0 };
+    // Denetim 24.12.2026 (backend-saha-14): "yapılmadı" kapatılan bakım gizlidir (deleted_at dolu); yalnız "Yapılmadı"
+    // süzgecinde ve asansörün bakım geçmişinde (`includeSkipped`) ayrı satır olarak görünür.
+    if (q.flag === 'SKIPPED') Object.assign(where, { deletedAt: undefined, skippedAt: { not: null } });
+    else if (q.elevatorId && q.includeSkipped) {
+      delete where.deletedAt;
+      and.push({ OR: [{ deletedAt: null }, { skippedAt: { not: null } }] });
+    }
     return where;
   }
 
@@ -284,6 +293,8 @@ export class MaintenanceService {
       unsigned: await tx.maintenance.count({ where: q({ flag: 'UNSIGNED' }) }),
       qrSkipped: await tx.maintenance.count({ where: q({ flag: 'QR_SKIPPED', status: 'COMPLETED' }) }),
       far: await tx.maintenance.count({ where: q({ flag: 'FAR', status: 'COMPLETED' }) }),
+      /** Ofisin "yapılmadı" kapattığı bakımlar (toplama girmez). */
+      skipped: await tx.maintenance.count({ where: q({ flag: 'SKIPPED' }) }),
     };
   }
 

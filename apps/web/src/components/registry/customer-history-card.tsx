@@ -133,10 +133,10 @@ function Row({ href, title, badge, meta, end }: { href: string; title: ReactNode
             {title}
             {badge}
           </span>
-          <span className="mt-0.5 line-clamp-2 text-[13px] break-words text-muted">{meta.filter(Boolean).join(' · ')}</span>
+          <span className="mt-0.5 line-clamp-2 text-[0.8125rem] break-words text-muted">{meta.filter(Boolean).join(' · ')}</span>
         </span>
         {end && <span className="shrink-0 text-end text-sm font-medium tabular-nums">{end}</span>}
-        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
       </Link>
     </li>
   );

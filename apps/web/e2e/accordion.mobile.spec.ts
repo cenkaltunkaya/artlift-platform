@@ -136,8 +136,11 @@ test.describe('geniş ekran', () => {
     await expect(page.locator('[aria-expanded]').filter({ hasText: 'Binalar' })).toHaveCount(0);
 
     await page.goto(`/elevators/${e.id}`);
-    await expect(page.getByLabel('Marka')).toBeVisible();
-    await expect(page.getByLabel('Montaj yılı')).toBeVisible();
+    // 24.12.2026 (ekran-masaustu-saha-09): geniş ekranda bilgi okunur, form "Düzenle" penceresinde.
+    await expect(page.getByTestId('record-info')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Teknik özellikler/ })).toHaveCount(0);
+    await page.getByTestId('elevator-edit').click();
+    await expect(page.getByRole('dialog').getByLabel('Marka')).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('button', { name: /^Teknik özellikler/ })).toHaveCount(0);
   });
 });

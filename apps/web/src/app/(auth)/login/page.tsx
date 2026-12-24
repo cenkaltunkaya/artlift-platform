@@ -65,7 +65,7 @@ function LoginForm() {
               autoComplete="tel"
               placeholder="05XX XXX XX XX"
               dir="ltr"
-              className="text-start rtl:text-end"
+              className="text-start"
               autoFocus
               {...form.register('phone')}
             />
@@ -99,7 +99,7 @@ function LoginForm() {
             {t('forgotPassword')}
           </Link>
         </div>
-        <Button type="submit" loading={isSubmitting} className="mt-1 h-11">
+        <Button type="submit" loading={isSubmitting} size="touch" className="mt-1">
           {t('login')}
         </Button>
         <p className="text-center text-sm text-muted">

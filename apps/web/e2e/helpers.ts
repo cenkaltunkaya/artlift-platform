@@ -47,6 +47,36 @@ export async function resetOwnerLocale(browser: Browser) {
   }
 }
 
+/*
+ * Denetim test-21: testlerde elle yazılmış takvim tarihi yerine bugünden hesaplanan tarih kullanılır (Türkiye saati);
+ * yıl değişince test eskimez. Yalnız taklit (route.fulfill) verisindeki tarihler sabit kalabilir.
+ */
+
+/** Bugünden n gün sonrası/öncesi: "2026-12-24". */
+export const istanbulDay = (n = 0) => new Date(Date.now() + 3 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Bu aydan n ay sonrası/öncesi: "2026-12". */
+export const istanbulMonth = (n = 0) => {
+  const [y, m] = istanbulDay().split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1 + n, 1)).toISOString().slice(0, 7);
+};
+
+/** Bu yılın ilk ve son günü. */
+export const istanbulYear = () => ({ from: `${istanbulDay().slice(0, 4)}-01-01`, to: `${istanbulDay().slice(0, 4)}-12-31` });
+
+/**
+ * İzin testleri için ileri tarihli iki iş günü: gelecek haziranın ikinci salı ve çarşambası.
+ * Haziranda sabit resmî tatil yok; Ramazan ve Kurban bayramları da 2027'den sonra uzun yıllar hazirana gelmiyor.
+ */
+export const twoWorkdaysAhead = (): [string, string] => {
+  const [y, m] = istanbulDay().split('-').map(Number);
+  const year = m! < 6 ? y! : y! + 1;
+  const first = new Date(Date.UTC(year, 5, 1)).getUTCDay();
+  const tuesday = 1 + ((2 - first + 7) % 7) + 7;
+  const iso = (d: number) => new Date(Date.UTC(year, 5, d)).toISOString().slice(0, 10);
+  return [iso(tuesday), iso(tuesday + 1)];
+};
+
 /** Her çalıştırmada farklı bir test telefonu (05 39X ...). */
 export const randomPhone = () => `0539${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
 

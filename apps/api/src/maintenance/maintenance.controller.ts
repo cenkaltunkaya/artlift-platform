@@ -12,7 +12,7 @@ import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type Auth
 import { FILE_MAX_BYTES, PHOTO_MAX, MaintenanceService } from './maintenance.service.js';
 import { MaintenancePdfService } from './maintenance-pdf.service.js';
 
-const listQuery = maintenanceListSchema.extend({ elevatorId: z.uuid().optional() });
+const listQuery = maintenanceListSchema.extend({ elevatorId: z.uuid().optional(), includeSkipped: z.stringbool().optional() });
 const upload = FileFieldsInterceptor(
   [
     { name: 'photos', maxCount: PHOTO_MAX },

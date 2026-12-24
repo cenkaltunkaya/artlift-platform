@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { portalInspectionFileUrl, type PortalInspection } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 /** Bina yöneticisi: onaylı denetim kaydı, rapor/etiket dosyaları ve kusur listesi (iç notlar yok). */
 export default function PortalInspectionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -73,7 +74,7 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
                 {images.map((f, i) => (
                   <MediaLink key={f.id} items={images.map((x, k) => ({ url: portalInspectionFileUrl(r.id, x.id), label: t('photoN', { n: k + 1 }) }))} index={i}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src={portalInspectionFileUrl(r.id, f.id)} alt={t('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={thumbUrl(portalInspectionFileUrl(r.id, f.id))} alt={t('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 ))}
               </div>
@@ -100,17 +101,17 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
                   <ResponsibilityBadge value={d.responsibility} />
                   <DefectStatusBadge status={d.status} />
                   {d.quote && (
-                    <Link href={`/portal/quotes/${d.quote.id}`} className="font-mono text-[13px] text-brand hover:underline">
+                    <Link href={`/portal/quotes/${d.quote.id}`} className="font-mono text-[0.8125rem] text-brand hover:underline">
                       {d.quote.number}
                     </Link>
                   )}
                 </span>
                 <p className="mt-1 text-sm font-medium">{d.title}</p>
-                {d.group && <p className="text-[13px] text-muted">{d.group}</p>}
+                {d.group && <p className="text-[0.8125rem] text-muted">{d.group}</p>}
                 {d.photoFileId && (
                   <MediaLink items={[{ url: portalInspectionFileUrl(r.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src={portalInspectionFileUrl(r.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={thumbUrl(portalInspectionFileUrl(r.id, d.photoFileId))} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 )}
               </li>

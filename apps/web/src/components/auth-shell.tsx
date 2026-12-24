@@ -39,8 +39,8 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
           <img src="/logo-white.svg" alt="Artlift" className="relative h-9 w-auto self-start sm:h-12" />
         )}
         <div className="relative max-w-[62%] sm:max-w-md">
-          <p className="line-clamp-2 text-[13px] leading-snug font-medium text-white/75 sm:text-2xl sm:leading-tight sm:font-semibold sm:tracking-tight sm:whitespace-normal sm:text-white">{t('tagline')}</p>
-          <p className="mt-2 text-[15px] leading-relaxed text-white/65 max-sm:hidden">{t('taglineSub')}</p>
+          <p className="line-clamp-2 text-[0.8125rem] leading-snug font-medium text-white/75 sm:text-2xl sm:leading-tight sm:font-semibold sm:tracking-tight sm:whitespace-normal sm:text-white">{t('tagline')}</p>
+          <p className="mt-2 text-base leading-relaxed text-white/65 max-sm:hidden">{t('taglineSub')}</p>
         </div>
       </header>
       <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
@@ -56,14 +56,14 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
         )}
         <div className="relative max-w-md">
           <p className="text-3xl leading-tight font-semibold tracking-tight">{t('tagline')}</p>
-          <p className="mt-4 text-[15px] leading-relaxed text-white/65">{t('taglineSub')}</p>
+          <p className="mt-4 text-base leading-relaxed text-white/65">{t('taglineSub')}</p>
           <ul className="mt-10 flex flex-col gap-4">
             {FEATURES.map(([key, Icon]) => (
               <li key={key} className="flex items-center gap-3.5">
                 <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-white ring-1 ring-white/10 ring-inset">
                   <Icon className="size-5" />
                 </span>
-                <span className="text-[15px] text-white/80">{t(`features.${key}`)}</span>
+                <span className="text-base text-white/80">{t(`features.${key}`)}</span>
               </li>
             ))}
           </ul>
@@ -72,8 +72,8 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
       </aside>
       <main className="flex flex-col bg-surface px-5 py-6 sm:px-10">
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10 sm:max-lg:justify-start sm:max-lg:pt-14">
-          <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>}
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-1.5 text-base text-muted">{subtitle}</p>}
           <div className="mt-8">{children}</div>
         </div>
         {/* Cenk 22.12.2026: dil seçimi göze batmasın; girişten önce hesap bilinmediği için burada küçük bir bağlantı olarak kalır. */}

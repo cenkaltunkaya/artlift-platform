@@ -71,8 +71,8 @@ export function buildingDefaultsFromCustomer(base: BuildingFormValues, c: Pick<C
   // Kişi rehberi: yönetici caride seçili kişiden gelirse aynı kişiye bağlanır.
   const managerFromCustomer = !base.managerName?.trim() && !!c.contactName;
   return {
-    managerContactId: managerFromCustomer ? (c.contactId ?? null) : (base.managerContactId ?? null),
     ...base,
+    managerContactId: managerFromCustomer ? (c.contactId ?? null) : (base.managerContactId ?? null),
     name: fill(base.name, first ? c.name.replace(/\s+y[öo]netimi$/i, '') : ''),
     address: fill(base.address, first ? c.address : ''),
     city: fill(base.city, c.city),
@@ -130,7 +130,7 @@ export function BuildingForm({
 
   const text = (k: 'name' | 'region' | 'city' | 'district' | 'managerName' | 'managerPhone' | 'managerEmail', label: string, opts: { hint?: string; type?: string; list?: string; className?: string; ltr?: boolean } = {}) => (
     <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
-      {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} list={opts.list} autoComplete="off" dir={opts.ltr ? 'ltr' : undefined} className={opts.ltr ? 'text-start rtl:text-end' : undefined} {...form.register(k)} />}
+      {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} list={opts.list} autoComplete="off" dir={opts.ltr ? 'ltr' : undefined} className={opts.ltr ? 'text-start' : undefined} {...form.register(k)} />}
     </Field>
   );
 
@@ -188,7 +188,7 @@ export function BuildingForm({
             {text('managerEmail', t('buildings.form.managerEmail'), { type: 'email', ltr: true, hint: t('buildings.form.managerEmailHint'), className: 'sm:col-span-2' })}
             <div className="sm:col-span-2">
               <Checkbox label={t('buildings.form.residentsSeeBalance')} {...form.register('residentsSeeBalance')} />
-              <p className="mt-1 text-[13px] text-muted">{t('buildings.form.residentsSeeBalanceHint')}</p>
+              <p className="mt-1 text-sm text-muted">{t('buildings.form.residentsSeeBalanceHint')}</p>
             </div>
           </div>
         </FormSection>
@@ -206,7 +206,7 @@ export function BuildingForm({
           }}
         />
         {(e.latitude || e.longitude) && (
-          <p className="mt-2 text-[13px] text-danger" role="alert">
+          <p className="mt-2 text-sm text-danger" role="alert">
             {t('errors.invalid_coordinate')}
           </p>
         )}

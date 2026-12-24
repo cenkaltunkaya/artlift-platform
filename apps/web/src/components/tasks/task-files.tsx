@@ -11,6 +11,7 @@ import { MediaLink, type MediaItem } from '@/components/ui/media-viewer';
 import { api } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import type { Task } from '@/lib/tasks';
+import { thumbUrl } from '@/lib/thumb';
 
 /**
  * Görev ekleri (24.12.2026, 3. adım): fotoğraf veya PDF, en çok 10 dosya. Dokununca görüntüleyicide açılır.
@@ -85,11 +86,11 @@ export function TaskFiles({ task, manage, meId }: { task: Task; manage: boolean;
               <MediaLink items={items} index={i} className="block aspect-square overflow-hidden rounded-lg border border-line bg-canvas" aria-label={f.name}>
                 {f.mime.startsWith('image/') ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={url(f.id)} alt="" loading="lazy" className="size-full object-cover" />
+                  <img src={thumbUrl(url(f.id))} alt="" loading="lazy" className="size-full object-cover" />
                 ) : (
                   <span className="flex size-full flex-col items-center justify-center gap-1 p-1.5 text-center">
                     <FileText className="size-6 text-brand" aria-hidden />
-                    <span className="line-clamp-2 text-[11px] break-all text-muted">{f.name}</span>
+                    <span className="line-clamp-2 text-xs break-all text-muted">{f.name}</span>
                   </span>
                 )}
               </MediaLink>

@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_WORK_HOURS, istanbulDate } from '@artlift/shared';
 import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
@@ -91,6 +92,47 @@ describe('test-14 Arıza fotoğrafı ve imzası: GET /faults/:id/files/:fileId',
     const f2 = (await owner.post('/faults', { elevatorId: elevator.id, description: 'Işık yanmıyor' })).body;
     expect((await owner.get(`/faults/${f2.id}/files/${got.photoFileIds[0]}`)).status).toBe(404);
     expect((await owner.get(`/faults/${f.id}/files/${randomUUID()}`)).status).toBe(404);
+  });
+});
+
+describe('web-kod-21 Küçük önizleme: fotoğraf adresi + ?w=320', () => {
+  it('yetkili küçük kopyayı alır, asıl dosya aynen kalır; yetkisize önizleme de kapalı; üretilemeyen dosyada asıl gelir', async () => {
+    // Gerçekçi ayrıntı için gürültülü 1600x1200 JPEG
+    const big = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: '#888', noise: { type: 'gaussian', mean: 128, sigma: 30 } } }).jpeg({ quality: 80 }).toBuffer();
+    const a = await owner.post('/assets', { name: 'Matkap', type: 'TOOL' });
+    expect(a.status, JSON.stringify(a.body)).toBe(201);
+    const up = (buf: Buffer, contentType: string) => owner.agent.post(`/api/v1/assets/${a.body.id}/photos`).set(H(owner)).attach('photos', buf, { filename: 'f', contentType });
+    expect((await up(big, 'image/jpeg')).status).toBe(201);
+    const bytes = async (c: Client, u: string) => {
+      const r = await c.agent.get(`/api/v1${u}`).set(H(c)).buffer(true).parse((res, cb) => {
+        const parts: Buffer[] = [];
+        res.on('data', (d: Buffer) => parts.push(d));
+        res.on('end', () => cb(null, Buffer.concat(parts)));
+      });
+      return { status: r.status, mime: r.headers['content-type'] as string, cache: r.headers['cache-control'] as string, body: r.body as Buffer };
+    };
+    const id = ((await owner.get(`/assets/${a.body.id}`)).body.photoFileIds as string[])[0]!;
+    const url = `/assets/${a.body.id}/files/${id}`;
+    const small = await bytes(owner, `${url}?w=320`);
+    expect(small.status).toBe(200);
+    expect(small.mime).toContain('image/webp');
+    expect(small.cache).toContain('private');
+    const meta = await sharp(small.body).metadata();
+    expect(Math.min(meta.width!, meta.height!)).toBe(320);
+    expect(small.body.length).toBeLessThan(big.length / 4);
+    // Asıl dosya değişmedi; tanınmayan boy asıl dosyayı verir
+    for (const u of [url, `${url}?w=5000`]) {
+      const full = await bytes(owner, u);
+      expect(full.mime).toContain('image/jpeg');
+      expect(full.body.equals(big)).toBe(true);
+    }
+    await expectClosed(`${url}?w=320`, { tech2: tech2.client, resident, stranger, other, anon });
+    // Çok küçük görselde kopya asıldan küçük çıkmaz: asıl gelir
+    expect((await up(PNG, 'image/png')).status).toBe(201);
+    const ids = (await owner.get(`/assets/${a.body.id}`)).body.photoFileIds as string[];
+    const tiny = await bytes(owner, `/assets/${a.body.id}/files/${ids.find((x) => x !== id)}?w=320`);
+    expect(tiny.status).toBe(200);
+    expect(tiny.body.equals(PNG) || tiny.mime.includes('webp')).toBe(true);
   });
 });
 

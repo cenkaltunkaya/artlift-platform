@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { loginOwner, pickTechnician, randomPhone } from './helpers';
+import { istanbulDay, loginOwner, pickTechnician, randomPhone } from './helpers';
 
 /**
  * Aktif şantiyeler (24.12.2026, Cenk): teklif onayla → "Planlanacak" → İşi planla (öncelik Acil) → bitişe 5 gün kala ana
@@ -14,8 +14,6 @@ async function mk(page: Page, url: string, data: object) {
   return r.json();
 }
 
-/** Bugünden `n` gün sonrası (Türkiye günü). */
-export const istanbulDay = (n: number) => new Date(Date.now() + 3 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
 
 export async function activeSiteFlow(page: Page, { mobile, shot }: { mobile: boolean; shot: (name: string) => Promise<void> }) {
   const tag = String(Date.now()).slice(-6);

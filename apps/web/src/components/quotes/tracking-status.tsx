@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/misc';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu';
 import { cn } from '@/lib/cn';
-import { QUOTE_STATUS_TONE } from '@/lib/quotes';
+import { QUOTE_STATUS_TONE } from '@/lib/status-tones';
 import { useCan } from '@/lib/session';
 
 /** Satırdaki seçiciden seçilebilen işlemler (geçersiz geçiş listede hiç yoktur; asıl kural sunucuda). */

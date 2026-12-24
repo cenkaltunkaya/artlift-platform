@@ -142,7 +142,7 @@ export function CustomerForm({
           aria-invalid={!!e[k]}
           type={opts.type ?? 'text'}
           dir={opts.ltr ? 'ltr' : undefined}
-          className={opts.ltr ? 'text-start rtl:text-end' : undefined}
+          className={opts.ltr ? 'text-start' : undefined}
           autoComplete="off"
           {...form.register(k)}
         />

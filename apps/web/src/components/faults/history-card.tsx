@@ -38,9 +38,9 @@ export function FaultHistoryCard({ elevatorId }: { elevatorId: string }) {
                     <FaultStatusBadge status={f.status} />
                     <span className="truncate text-sm">{f.description}</span>
                   </span>
-                  <span className="block text-[13px] text-muted">{d.dateTime(f.createdAt)}</span>
+                  <span className="block text-[0.8125rem] text-muted">{d.dateTime(f.createdAt)}</span>
                 </span>
-                <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted" aria-hidden />
               </Link>
             </li>
           ))}
@@ -82,12 +82,12 @@ export function CustomerOpenFaultsCard({ customerId }: { customerId: string }) {
                     <FaultFlags f={{ trapped: f.trapped, urgent: f.urgent, outOfHours: false, status: f.status }} />
                     <span className="text-sm font-medium">{f.elevator.building.name} – {f.elevator.name}</span>
                   </span>
-                  <span className="block truncate text-[13px] text-muted">
+                  <span className="block truncate text-[0.8125rem] text-muted">
                     {t('openedAt', { time: d.dateTime(f.createdAt) })}
                     {f.description ? ` · ${f.description}` : ''}
                   </span>
                 </span>
-                <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 text-muted" aria-hidden />
               </Link>
             </li>
           ))}

@@ -83,7 +83,7 @@ export default function AssignmentPage({ params }: { params: Promise<{ id: strin
       </Card>
       <div className="flex flex-wrap gap-2">
         {!a.signed && !a.returnedAt && (own || can('asset.manage')) && (
-          <Button className="h-12 flex-1 text-base sm:flex-none" onClick={() => setSign(true)}>
+          <Button size="lg" className="flex-1 sm:flex-none" onClick={() => setSign(true)}>
             <PenLine className="size-5" aria-hidden />
             {t('signButton')}
           </Button>

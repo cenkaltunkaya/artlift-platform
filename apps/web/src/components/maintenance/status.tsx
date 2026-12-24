@@ -7,8 +7,10 @@ import type { MaintenanceRow } from '@/lib/maintenance';
 import { MAINTENANCE_STATUS_TONE } from '@/lib/status-tones';
 
 
-export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
+export function MaintenanceStatusBadge({ status, skipped }: { status: MaintenanceStatus; skipped?: boolean }) {
   const t = useTranslations('maintenance.status');
+  // backend-saha-14: ofisin "yapılmadı" kapattığı bakım "Bekliyor" görünmesin.
+  if (skipped) return <Badge tone="warning">{t('SKIPPED')}</Badge>;
   return <Badge tone={MAINTENANCE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 

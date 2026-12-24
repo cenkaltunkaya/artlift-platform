@@ -219,6 +219,9 @@ test('web-kod-18/19: bildirim kaydı açılışta sessizce eşitlenir, çıkış
   await page.getByTestId('user-menu').click();
   await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
   await page.waitForURL(/\/login/);
+  // Çıkıştan sonra menü sayaçlarının geciken isteği sayfayı "geri dönüş adresiyle" yeniden yüklemez.
+  await page.waitForTimeout(1500);
+  expect(new URL(page.url()).search).toBe('');
   expect(removed).toEqual(['https://push.example.test/send/abc']);
   expect(await page.evaluate(() => localStorage.getItem('test.unsubscribed'))).toBe('1');
   expect(await page.evaluate(() => localStorage.getItem('artlift.push.wanted'))).toBeTruthy();
@@ -294,13 +297,13 @@ test('web-kod-16: portal kaydı onaylanınca menüdeki Onaylar sayısı hemen ta
   const row = page.locator('li, tr').filter({ hasText: `Kapici${tag}` }).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1500); // açılış sorguları bitsin
-  // Onaydan sonra aynı adres iki kez istenir: sayfanın kendi listesi + menü rozeti (60 sn'lik tazelemeyi beklemeden).
+  // Onaydan sonra menü rozetinin sayı isteği (mimari-10) 60 sn'lik tazelemeyi beklemeden yenilenir.
   let hits = 0;
   page.on('request', (r) => {
-    if (r.url().endsWith('/customer-users?status=PENDING')) hits++;
+    if (r.url().endsWith('/me/approval-counts')) hits++;
   });
   await row.getByRole('button', { name: 'Onayla' }).click();
-  await expect.poll(() => hits, { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => hits, { timeout: 8000 }).toBeGreaterThanOrEqual(1);
 });
 
 test('hiz-erisilebilirlik-04: sayfa HTML\'i çeviri verisini taşımaz, metinler yine doğru dilde gelir', async ({ page, request }) => {
@@ -326,9 +329,9 @@ test('hiz-erisilebilirlik-05: menü rozet sorguları sayfanın kendi sorgusundan
   await page.goto('/calendar');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const at = (part: string) => seen.find((s) => s.url.includes(part))?.at;
-  await expect.poll(() => at('/customer-users?status=PENDING'), { timeout: 15_000 }).toBeTruthy();
+  await expect.poll(() => at('/me/approval-counts'), { timeout: 15_000 }).toBeTruthy();
   // Rozet sorgusu, oturum sorgusundan en az 2 sn sonra gider (eskiden aynı anda).
-  expect(at('/customer-users?status=PENDING')! - at('/api/v1/me')!).toBeGreaterThan(2000);
+  expect(at('/me/approval-counts')! - at('/api/v1/me')!).toBeGreaterThan(2000);
   // Ana sayfa: üst şerit ve sayfadaki kutu aynı sorguyu paylaşır.
   seen.length = 0;
   await page.goto('/');

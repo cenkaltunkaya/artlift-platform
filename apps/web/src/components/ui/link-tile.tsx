@@ -16,9 +16,9 @@ export function LinkTile({ href, icon, title, text, badge }: { href: string; ico
             {title}
             {badge}
           </span>
-          {text && <span className="block text-[13px] text-muted">{text}</span>}
+          {text && <span className="block text-sm text-muted">{text}</span>}
         </span>
-        <ChevronRight className="size-5 text-muted rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-5 text-muted" aria-hidden />
       </Card>
     </Link>
   );

@@ -75,6 +75,7 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   const cached = res.headers.get('x-artlift-cached') === '1';
   noteNetwork(!cached);
   const isAuthCall = path.startsWith('/auth/');
+  if (res.ok && isAuthCall) loggedOut = path === '/auth/logout';
   if (res.status === 401 && !isAuthCall && opts.retry !== false) {
     const r = await refreshOnce();
     if (r === 'ok') return api<T>(path, { ...opts, retry: false });
@@ -136,8 +137,14 @@ export function goToLogin() {
   }
 }
 
+/**
+ * Kişi "Çıkış yap" dedi: arkada kalan bir istek (ör. menü sayaçları) 401 alınca "oturum düştü" sayılmaz. Yoksa giriş
+ * sayfası ikinci kez, öncekinin sayfasına dönüş adresiyle yüklenirdi (ortak telefon). Yeni girişte sıfırlanır.
+ */
+let loggedOut = false;
+
 function onSessionExpired() {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || loggedOut) return;
   if (sessionExpiredHandler?.()) return;
   goToLogin();
 }

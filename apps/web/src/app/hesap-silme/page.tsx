@@ -53,7 +53,7 @@ function AccountDeletionInfo() {
         </div>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-          <p className="mt-1.5 text-[15px] text-muted">{t('intro', { company: brand?.name ?? 'Artlift' })}</p>
+          <p className="mt-1.5 text-base text-muted">{t('intro', { company: brand?.name ?? 'Artlift' })}</p>
         </div>
 
         {deleted && (
@@ -98,14 +98,14 @@ function AccountDeletionInfo() {
             me.isFetched && (
               <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
                 <p className="flex-1 text-sm">{t('loginText')}</p>
-                <LinkButton href={`/login?next=${encodeURIComponent('/hesap-silme')}`} className="h-12 text-base sm:h-10 sm:text-sm">
+                <LinkButton href={`/login?next=${encodeURIComponent('/hesap-silme')}`} size="touch" className="text-base sm:text-sm">
                   <LogIn className="size-4" aria-hidden />
                   {t('login')}
                 </LinkButton>
               </Card>
             )
           ))}
-        <p className="text-[13px] text-muted">{t('legal')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('legal')}</p>
         <CompanyFooter className="border-t border-line pt-4 pb-4" />
       </div>
     </main>

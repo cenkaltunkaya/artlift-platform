@@ -42,7 +42,7 @@ function PushIndicator({ user, push }: { user: User; push: Map<string, PushSumma
         </span>
       )}
       {pending > 0 && (
-        <span title={t('pending', { count: pending })} className="inline-flex items-center gap-0.5 rounded-md bg-warning-soft px-1 text-[11px] font-semibold text-warning tabular-nums">
+        <span title={t('pending', { count: pending })} className="inline-flex items-center gap-0.5 rounded-md bg-warning-soft px-1 text-xs font-semibold text-warning tabular-nums">
           <Smartphone className="size-3.5" aria-hidden />
           <span aria-hidden>{pending}</span>
           <span className="sr-only">{t('pending', { count: pending })}</span>
@@ -172,7 +172,7 @@ export default function UsersPage() {
                       <UserStatusBadge status={u.status} />
                     </td>
                     <td className="pe-3 text-muted">
-                      <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                      <ChevronRight className="size-4" aria-hidden />
                     </td>
                   </tr>
                 ))}

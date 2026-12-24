@@ -81,7 +81,7 @@ export default function LiftdeskContractsPage() {
                     {r.reason ? ` · ${t.has(`reason.${r.reason}`) ? t(`reason.${r.reason}`) : r.reason}` : ''}
                   </span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>
           ))}
@@ -103,7 +103,7 @@ export default function LiftdeskContractsPage() {
         </ul>
         {!allowed && <Alert tone="warning">{t('noPermission')}</Alert>}
         {!preview && (
-          <Button className="h-12" loading={busy} disabled={!allowed} onClick={loadPreview}>
+          <Button size="lg" loading={busy} disabled={!allowed} onClick={loadPreview}>
             <Eye className="size-4" aria-hidden />
             {report ? t('previewAgain') : t('preview')}
           </Button>
@@ -121,11 +121,11 @@ export default function LiftdeskContractsPage() {
             {preview.missingPriceCount > 0 && <p className="mt-1 text-sm text-warning">{t('previewMissingPrice', { count: preview.missingPriceCount })}</p>}
             <p className="mt-1 text-sm text-muted">{t('previewSkipped', { already: preview.alreadyGenerated, active: preview.hasActiveContract.length, missing: preview.missingData.length })}</p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <Button className="h-12" loading={busy} disabled={!preview.contractCount} onClick={run}>
+              <Button size="lg" loading={busy} disabled={!preview.contractCount} onClick={run}>
                 <Upload className="size-4" aria-hidden />
                 {t('confirm', { count: preview.contractCount })}
               </Button>
-              <Button variant="secondary" className="h-12" disabled={busy} onClick={() => setPreview(null)}>
+              <Button variant="secondary" size="lg" disabled={busy} onClick={() => setPreview(null)}>
                 {t('previewCancel')}
               </Button>
             </div>
@@ -171,7 +171,7 @@ export default function LiftdeskContractsPage() {
                           <span className="font-mono">{c.number}</span> · {day(c.startDate)} – {day(c.endDate)} · {t('elevatorCount', { count: c.elevatorCount })}
                         </span>
                       </span>
-                      <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                      <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                     </Link>
                   </li>
                 ))}

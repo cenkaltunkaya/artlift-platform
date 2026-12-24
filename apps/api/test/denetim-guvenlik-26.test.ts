@@ -32,6 +32,8 @@ describe('guvenlik-26: diskte olmayan dosya', () => {
     const onErr = (e: unknown) => uncaught.push(e);
     process.on('uncaughtException', onErr);
     try {
+      // Küçük önizleme istenirken de aynı (web-kod-21)
+      expect((await owner.agent.get(`${up.body.photoUrl}&w=320`).set(H(owner))).status).toBe(404);
       const gone = await owner.agent.get(up.body.photoUrl).set(H(owner));
       expect(gone.status).toBe(404);
       expect(gone.body).toMatchObject({ code: 'FILE_MISSING', messageKey: 'errors.file_missing' });

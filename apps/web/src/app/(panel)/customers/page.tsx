@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Building, FilePlus2, FileText, PauseCircle, Phone, PlayCircle, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
@@ -138,6 +139,7 @@ function CustomersList() {
           </>
         }
       />
+      <SavedViews path="/customers" />
       <Card>
         <ListToolbar
           archived={archived}

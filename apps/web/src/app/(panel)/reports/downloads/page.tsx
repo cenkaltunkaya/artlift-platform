@@ -111,11 +111,11 @@ function DownloadsView() {
                   {r.format === 'pdf' ? <FileText className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden /> : <FileSpreadsheet className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />}
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{reportName(r.report)}</span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {r.user ? fullName(r.user) : '—'} · {d.dateTime(r.at)}
                       {r.rows !== null && ` · ${t('rows', { count: r.rows })}`}
                     </span>
-                    <span className="block truncate text-[12px] text-muted">{filterText(r.filters)}</span>
+                    <span className="block truncate text-xs text-muted">{filterText(r.filters)}</span>
                     <span className="mt-1 block">{flags(r)}</span>
                   </span>
                 </li>

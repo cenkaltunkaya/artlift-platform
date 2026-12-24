@@ -239,17 +239,22 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
   /** Denetim 24.12.2026 (urun-02): "Zam bekliyor" sözleşmeler (kendiliğinden eski fiyatla uzamış; Onaylar kutusu). */
   priceReview(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const ids = await tx.$queryRaw<{ id: string }[]>`
-        SELECT c.id FROM contract c
-        WHERE c.status = 'ACTIVE' AND c.auto_renewed_from IS NOT NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM contract_elevator ce JOIN contract_price p ON p.contract_elevator_id = ce.id
-            WHERE ce.contract_id = c.id AND p.valid_from >= c.auto_renewed_from)
-        ORDER BY c.auto_renewed_from, c.id
-        LIMIT 500`;
+      const ids = await this.priceReviewIds(tx);
       const rows = ids.length ? await tx.contract.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select: contractSelect, orderBy: [{ autoRenewedFrom: 'asc' }, { id: 'asc' }] }) : [];
       return { count: rows.length, items: rows.map((c) => ({ ...listItem(c), renewedFrom: dayOrNull(c.autoRenewedFrom) })) };
     });
+  }
+
+  /** "Zam bekliyor" sözleşmelerin kimliği ve uzadıkları dönemin başı. */
+  async priceReviewIds(tx: Tx): Promise<{ id: string; renewedFrom: string }[]> {
+    return tx.$queryRaw<{ id: string; renewedFrom: string }[]>`
+      SELECT c.id, c.auto_renewed_from::text AS "renewedFrom" FROM contract c
+      WHERE c.status = 'ACTIVE' AND c.auto_renewed_from IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM contract_elevator ce JOIN contract_price p ON p.contract_elevator_id = ce.id
+          WHERE ce.contract_id = c.id AND p.valid_from >= c.auto_renewed_from)
+      ORDER BY c.auto_renewed_from, c.id
+      LIMIT 500`;
   }
 
   /** "Bu dönem zam yok": işaret kalkar (sözleşme aynı fiyatla sürer); işlem geçmişine yazılır. */

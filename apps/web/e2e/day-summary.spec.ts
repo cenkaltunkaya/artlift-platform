@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { istanbulDay, loginOwner } from './helpers';
 
 /** 20.12 ofis gün sonu özeti: Raporlar'dan açılır, bugün açılan arıza listede, Kopyala düz metin üretir. */
 test('gün sonu özeti: raporlardan açılır, bugünkü arıza görünür, kopyalanır', async ({ page, context }) => {
@@ -39,7 +39,7 @@ test('gün sonu özeti: telefonda taşmaz, geçmiş gün başlıkları, görüş
   await page.getByRole('button', { name: 'Diğer işlemler' }).click();
   await expect(page.getByRole('button', { name: 'Kopyala' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Yazdır' })).toBeVisible();
-  await page.getByLabel('Gün').fill('2026-01-05');
+  await page.getByLabel('Gün').fill(istanbulDay(-30));
   await expect(page.getByText('O gün açılan arızalar')).toBeVisible();
   await expect(page.getByText('O güne planlı, yapılmadı')).toBeVisible();
   await expect(page.getByText('Bugün açılan arızalar')).toHaveCount(0);

@@ -87,7 +87,7 @@ export function ListToolbar({
         )}
       </Field>
       {/* Sayfanın süzgeçleri telefonda tam genişlik ve büyük dokunma alanıyla. */}
-      {children && <div className="flex flex-col gap-3 [&_select]:h-11! [&_select]:w-full! [&_select]:max-w-none! [&_select]:text-[15px]! [&>button]:h-11! [&>button]:justify-center">{children}</div>}
+      {children && <div className="flex flex-col gap-3 [&_select]:h-11! [&_select]:w-full! [&_select]:max-w-none! [&_select]:text-base! [&>button]:h-11! [&>button]:justify-center">{children}</div>}
     </FilterBar>
   );
 }

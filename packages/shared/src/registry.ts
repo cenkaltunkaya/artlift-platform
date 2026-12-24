@@ -414,6 +414,12 @@ export function rescueTrainingState(lastTrainedOn: string | null, today: string)
 }
 
 /**
+ * 24.12.2026 denetim (guvenlik-04): "yalnız kendi işleri" kapsamındaki kişi bir günde bundan çok FARKLI arama yaparsa
+ * yetkiliye bir kez bildirim gider (arama engellenmez).
+ */
+export const SCOPED_SEARCH_DAILY_ALERT = 60;
+
+/**
  * 24.12.2026 denetim (urun-18): firmanın kendi belgeleri (TSE hizmet yeterlilik belgesi, sorumluluk sigortası, yetki
  * belgeleri). Bitişe 60 ve 30 gün kala kaydı girene hatırlatma görevi açılır (`remind`).
  */
@@ -425,6 +431,8 @@ export const companyDocumentSchema = z.object({
   note: z.string().trim().max(500).optional().default(''),
   remind: z.boolean().default(true),
 });
+/** Belge dosyası: fotoğraf ya da PDF. */
+export const COMPANY_DOCUMENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
 /** Belgenin durumu: bitiş tarihi yok / geçerli / 60 gün içinde bitiyor / süresi doldu. */
 export function companyDocumentState(validUntil: string | null, today: string): 'NO_DATE' | 'VALID' | 'DUE_SOON' | 'EXPIRED' {
   if (!validUntil) return 'NO_DATE';

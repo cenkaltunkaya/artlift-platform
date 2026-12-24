@@ -208,7 +208,7 @@ function Tracking() {
                   <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
                 </div>
               </div>
-              <p className="text-[13px] text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>
+              <p className="text-[0.8125rem] text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>
             </div>
           }
           leading={<MobileTabSelect label={t('tabs')} value={tab} onChange={setTab} tabs={tabs} />}
@@ -221,7 +221,7 @@ function Tracking() {
             setType('');
             setSort('date_desc');
           }}
-          below={<p className="text-[13px] text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>}
+          below={<p className="text-[0.8125rem] text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>}
         >
           <Field label={tl('type')}>
             {(id) => (
@@ -290,8 +290,8 @@ function Tracking() {
                             {r.customer.name}
                           </Link>
                           <ProspectBadge status={r.customer.status} className="ms-2" />
-                          <span className="block text-[13px] text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
-                          {reason && <span className="block text-[13px] text-danger">{t('reason', { reason })}</span>}
+                          <span className="block text-[0.8125rem] text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
+                          {reason && <span className="block text-[0.8125rem] text-danger">{t('reason', { reason })}</span>}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-muted">
                           {d.date(r.createdAt)}
@@ -301,7 +301,7 @@ function Tracking() {
                         <td className="px-3 py-3 text-end tabular-nums">{e.count ?? '—'}</td>
                         <td className="px-3 py-3 text-end tabular-nums">{e.stops ?? '—'}</td>
                         <td className="px-3 py-3 text-end whitespace-nowrap tabular-nums">{e.capacity ? t('kg', { kg: e.capacity }) : '—'}</td>
-                        <td className="px-3 py-3 font-mono text-[13px] whitespace-nowrap">{r.displayNumber}</td>
+                        <td className="px-3 py-3 font-mono text-[0.8125rem] whitespace-nowrap">{r.displayNumber}</td>
                         <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(r.totals.grandTotal, r.currency)}</td>
                         <td className="px-4 py-2">
                           <TrackingStatusPicker status={r.status} number={r.displayNumber} onPick={(a) => pick(r, a)} />
@@ -323,12 +323,12 @@ function Tracking() {
                           <span className="truncate font-medium">{r.customer.name}</span>
                           <ProspectBadge status={r.customer.status} />
                         </span>
-                        <span className="block text-[13px] text-muted">
+                        <span className="block text-[0.8125rem] text-muted">
                           <span className="font-mono">{r.displayNumber}</span> · {tt(r.type)} · {d.date(r.createdAt)}
                         </span>
-                        <span className="block text-[13px] text-muted">{elevatorText(r)}</span>
-                        {dateMeta(r) && <span className="block text-[13px] text-muted">{dateMeta(r)}</span>}
-                        {reason && <span className="block text-[13px] text-danger">{t('reason', { reason })}</span>}
+                        <span className="block text-[0.8125rem] text-muted">{elevatorText(r)}</span>
+                        {dateMeta(r) && <span className="block text-[0.8125rem] text-muted">{dateMeta(r)}</span>}
+                        {reason && <span className="block text-[0.8125rem] text-danger">{t('reason', { reason })}</span>}
                       </span>
                       <span className="shrink-0 text-end font-medium tabular-nums">{f.money(r.totals.grandTotal, r.currency)}</span>
                     </Link>

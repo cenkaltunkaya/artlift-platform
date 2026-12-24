@@ -147,7 +147,7 @@ export function MaterialForm({
           inputMode={opts.decimal ? 'decimal' : opts.numeric ? 'numeric' : undefined}
           maxLength={opts.maxLength}
           dir={opts.ltr ? 'ltr' : undefined}
-          className={opts.ltr ? 'text-start rtl:text-end' : undefined}
+          className={opts.ltr ? 'text-start' : undefined}
           autoComplete="off"
           list={opts.list}
           {...form.register(k)}
@@ -210,7 +210,7 @@ export function MaterialForm({
             {text('shelfLocation', { hint: t('shelfLocationHint') })}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <Checkbox label={t('showInField')} {...form.register('showInField')} />
-              <p className="ps-7 text-[13px] text-muted">{t('showInFieldHint')}</p>
+              <p className="ps-7 text-[0.8125rem] text-muted">{t('showInFieldHint')}</p>
             </div>
           </div>
         </FormSection>

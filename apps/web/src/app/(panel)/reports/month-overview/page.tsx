@@ -21,7 +21,7 @@ type MonthOverview = {
   previousMonth: string;
   current: boolean;
   work: {
-    maintenance: { planned: Vs<number>; completed: Vs<number>; overdue: Vs<number> } | null;
+    maintenance: { planned: Vs<number>; completed: Vs<number>; overdue: Vs<number>; skipped: Vs<number> } | null;
     faults: {
       opened: Vs<number>;
       closed: Vs<number>;
@@ -159,7 +159,7 @@ export default function MonthOverviewPage() {
         <Skeleton className="h-64" />
       ) : (
         <>
-          {!d.current && <p className="text-[13px] text-muted">{t('pastMonthNote')}</p>}
+          {!d.current && <p className="text-[0.8125rem] text-muted">{t('pastMonthNote')}</p>}
           {(w.maintenance || w.faults || w.approvals !== null) &&
             section(
               'mo-work',
@@ -168,11 +168,11 @@ export default function MonthOverviewPage() {
                 {w.maintenance && (
                   <>
                     <StatTile compact icon={<Wrench />} tone="success" label={t('maintenanceCompleted')} value={n(w.maintenance.completed.value)} href={d.current ? '/maintenance' : `/maintenance?period=${d.month}`}>
-                      <span className="mt-1 block text-[12px] text-muted">{t('maintenanceCompletedOf', { planned: w.maintenance.planned.value })}</span>
+                      <span className="mt-1 block text-xs text-muted">{t('maintenanceCompletedOf', { planned: w.maintenance.planned.value })}{w.maintenance.skipped.value > 0 && ` · ${t('maintenanceSkipped', { count: w.maintenance.skipped.value })}`}</span>
                       {vsLine(w.maintenance.completed, n)}
                     </StatTile>
                     <StatTile compact icon={<Clock />} tone="warning" alert={w.maintenance.overdue.value > 0} label={t('maintenanceOverdue')} value={n(w.maintenance.overdue.value)} href={d.current ? '/maintenance?when=OVERDUE' : undefined}>
-                      <span className="mt-1 block text-[12px] text-muted">{t(d.current ? 'maintenanceOverdueNow' : 'maintenanceOverdueEnd')}</span>
+                      <span className="mt-1 block text-xs text-muted">{t(d.current ? 'maintenanceOverdueNow' : 'maintenanceOverdueEnd')}</span>
                       {vsLine(w.maintenance.overdue, n, true)}
                     </StatTile>
                   </>
@@ -192,18 +192,18 @@ export default function MonthOverviewPage() {
                       {vsLine(w.faults.trapped, n, true)}
                     </StatTile>
                     <StatTile compact icon={<Timer />} tone="neutral" label={t('avgArrival')} value={minutes(w.faults.avgArrivalMinutes.value)}>
-                      <span className="mt-1 block text-[12px] text-muted">{t('avgArrivalHint', { count: w.faults.arrivalCount })}</span>
+                      <span className="mt-1 block text-xs text-muted">{t('avgArrivalHint', { count: w.faults.arrivalCount })}</span>
                       {vsLine(w.faults.avgArrivalMinutes, minutes, true)}
                     </StatTile>
                     <StatTile compact icon={<Timer />} tone="danger" alert={w.faults.overTarget.value > 0} label={t('overTarget')} value={n(w.faults.overTarget.value)}>
-                      <span className="mt-1 block text-[12px] text-muted">{t('overTargetHint')}</span>
+                      <span className="mt-1 block text-xs text-muted">{t('overTargetHint')}</span>
                       {vsLine(w.faults.overTarget, n, true)}
                     </StatTile>
                   </>
                 )}
                 {w.approvals !== null && (
                   <StatTile compact icon={<Inbox />} tone="warning" alert={w.approvals > 0} label={t('approvals')} value={n(w.approvals)} href="/staff/approvals">
-                    <span className="mt-1 block text-[12px] text-muted">{t('approvalsHint')}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('approvalsHint')}</span>
                   </StatTile>
                 )}
               </>,
@@ -215,37 +215,37 @@ export default function MonthOverviewPage() {
               <>
                 {m.expectedMonthly && (
                   <StatTile compact icon={<FileSignature />} label={t('expectedMonthly')} value={f.moneyShort(m.expectedMonthly.value)} href="/reports/maintenance-revenue">
-                    <span className="mt-1 block text-[12px] text-muted">{t('expectedMonthlyHint', { count: m.expectedMonthly.elevators })}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('expectedMonthlyHint', { count: m.expectedMonthly.elevators })}</span>
                     {vsLine(m.expectedMonthly, f.moneyShort)}
                   </StatTile>
                 )}
                 {m.revenue && (
                   <StatTile compact icon={<TrendingUp />} label={t('revenue')} value={f.moneyShort(m.revenue.value)} href={`/reports/revenue?period=custom&from=${d.month}-01&to=${d.month}-${new Date(Date.UTC(Number(d.month.slice(0, 4)), Number(d.month.slice(5, 7)), 0)).getUTCDate()}`}>
-                    <span className="mt-1 block text-[12px] text-muted">{t('revenueHint')}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('revenueHint')}</span>
                     {vsLine(m.revenue, f.moneyShort)}
                   </StatTile>
                 )}
                 {m.payments && (
                   <StatTile compact icon={<Wallet />} tone="success" label={t('payments')} value={f.moneyShort(m.payments.value)}>
-                    <span className="mt-1 block text-[12px] text-muted">{t('paymentsHint', { count: m.payments.count })}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('paymentsHint', { count: m.payments.count })}</span>
                     {vsLine(m.payments, f.moneyShort)}
                   </StatTile>
                 )}
                 {m.collectionRate && (
                   <StatTile compact icon={<Wallet />} tone="success" label={t('collectionRate')} value={f.pct(m.collectionRate.value)}>
-                    <span className="mt-1 block text-[12px] text-muted">{t('collectionRateHint')}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('collectionRateHint')}</span>
                     {vsLine(m.collectionRate, f.pct)}
                   </StatTile>
                 )}
                 {m.staffExpense && (
                   <StatTile compact icon={<Receipt />} tone="warning" label={t('staffExpense')} value={f.moneyShort(m.staffExpense.value)} href="/staff/expenses">
-                    <span className="mt-1 block text-[12px] text-muted">{t('staffExpenseHint', { count: m.staffExpense.count })}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('staffExpenseHint', { count: m.staffExpense.count })}</span>
                     {vsLine(m.staffExpense, f.moneyShort, true)}
                   </StatTile>
                 )}
                 {m.advancesPaid && (
                   <StatTile compact icon={<HandCoins />} tone="neutral" label={t('advancesPaid')} value={f.moneyShort(m.advancesPaid.value)}>
-                    <span className="mt-1 block text-[12px] text-muted">{t('advancesPaidHint', { count: m.advancesPaid.count })}</span>
+                    <span className="mt-1 block text-xs text-muted">{t('advancesPaidHint', { count: m.advancesPaid.count })}</span>
                   </StatTile>
                 )}
               </>,
@@ -268,11 +268,11 @@ export default function MonthOverviewPage() {
                   value={f.moneyShort(m.profit.realProfit.value)}
                   href="/reports/profit"
                 >
-                  <span className="mt-1 block text-[12px] text-muted">{t('realProfitHint', { revenue: f.moneyShort(m.profit.revenue) })}</span>
+                  <span className="mt-1 block text-xs text-muted">{t('realProfitHint', { revenue: f.moneyShort(m.profit.revenue) })}</span>
                   {vsLine(m.profit.realProfit, f.moneyShort)}
                 </StatTile>
               </div>
-              <Card className="px-4 py-3 text-[13px] text-muted sm:px-5">
+              <Card className="px-4 py-3 text-[0.8125rem] text-muted sm:px-5">
                 <p>{t('profitNote')}</p>
                 {m.profit.costMissing && <p className="mt-1 text-warning">{t('costMissing')}</p>}
               </Card>

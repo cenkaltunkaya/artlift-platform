@@ -55,7 +55,7 @@ export default function MyPaymentsPage() {
               <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{p.customer.name}</span>
-                  <span className="block text-[13px] text-muted">
+                  <span className="block text-[0.8125rem] text-muted">
                     {p.number} · {day(p.paidOn)} · {ta(`method.${p.method}`)}
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1.5">
@@ -75,7 +75,7 @@ export default function MyPaymentsPage() {
         )}
       </Card>
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
-        <LinkButton href="/field/payments/new" className="h-12 w-full text-base">
+        <LinkButton href="/field/payments/new" size="lg" className="w-full">
           <Plus className="size-5" aria-hidden />
           {t('collect')}
         </LinkButton>

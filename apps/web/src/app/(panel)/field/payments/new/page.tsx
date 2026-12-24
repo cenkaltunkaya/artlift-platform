@@ -167,7 +167,7 @@ function Collect() {
           {!done.queued && (
             <PdfButton className="h-12 w-full" url={`/api/v1/payments/${done.payment.id}/receipt.pdf`} filename={`${done.payment.number}-makbuz.pdf`} label={t('receipt')} icon={<FileDown className="size-5" aria-hidden />} />
           )}
-          <LinkButton href="/field/payments" className="h-12 w-full">
+          <LinkButton href="/field/payments" size="lg" className="w-full">
             {t('toMine')}
           </LinkButton>
           <Link href={back} className="text-sm text-brand hover:underline">
@@ -214,7 +214,7 @@ function Collect() {
             </Field>
             {Number(customer.balance) > 0 && !d.amount && (
               // Tam genişlikte büyük düğme (denetim 24.12.2026, ekran-telefon-15): ince yazıya basarken tutar kutusu açılıyordu.
-              <Button variant="secondary" className="-mt-2 h-12 w-full text-base" onClick={() => set({ amount: customer.balance.replace('.', ',') })}>
+              <Button variant="secondary" size="lg" className="-mt-2 w-full" onClick={() => set({ amount: customer.balance.replace('.', ',') })}>
                 {t('fillBalance', { amount: money(customer.balance) })}
               </Button>
             )}
@@ -231,7 +231,7 @@ function Collect() {
               {(id, dd) => <Input id={id} aria-describedby={dd} aria-invalid={!!errors.payerName} value={d.payerName} onChange={(e) => set({ payerName: e.target.value })} className="h-12 text-base" autoComplete="name" />}
             </Field>
             {managerName && !picked && !d.payerName.trim() && (
-              <Button variant="secondary" className="-mt-2 h-12 w-full justify-start text-base" onClick={() => set({ payerName: managerName })}>
+              <Button variant="secondary" size="lg" className="-mt-2 w-full justify-start" onClick={() => set({ payerName: managerName })}>
                 <UserRound className="size-5 shrink-0" aria-hidden />
                 <span className="truncate">{t('payerManager', { name: managerName })}</span>
               </Button>

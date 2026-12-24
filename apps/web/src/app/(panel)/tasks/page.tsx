@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { istanbulDate, parseQuickTask, taskDueIso, taskGroup, TASK_DEFAULT_TIME, TASK_GROUPS, TASK_REF_TYPES, type TaskGroup, type TaskRefType, type TaskView } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, ChevronRight, ListTodo, PhoneCall, Plus, Repeat, Search } from 'lucide-react';
@@ -22,8 +23,10 @@ import { useDate } from '@/lib/format';
 import { serverNow } from '@/lib/server-clock';
 import { useCan, useMe } from '@/lib/session';
 import { useTaskList, type Task, type TaskListParams } from '@/lib/tasks';
+import { pickParam, useParamInUrl } from '@/lib/url-filters';
 
 type Filter = 'open' | 'overdue' | 'done';
+const VIEWS: TaskView[] = ['mine', 'created', 'all'];
 const FILTERS: Filter[] = ['open', 'overdue', 'done'];
 
 /**
@@ -37,8 +40,15 @@ export default function TasksPage() {
   const t = useTranslations('tasks');
   const can = useCan();
   const { scoped, manage } = useTaskScope();
-  const [view, setView] = useState<TaskView>('mine');
-  const [filter, setFilter] = useState<Filter>('open');
+  const [view, setView] = useState<TaskView>(() => (typeof window === 'undefined' ? 'mine' : pickParam(new URLSearchParams(window.location.search), 'view', VIEWS) || 'mine'));
+  const [filter, setFilter] = useState<Filter>(() => {
+    if (typeof window === 'undefined') return 'open';
+    const s = new URLSearchParams(window.location.search);
+    return s.get('status') === 'cancelled' ? 'done' : pickParam(s, 'status', FILTERS) || 'open';
+  });
+  // Görünüm ve durum adreste durur: kayıtlı görünüm (urun-33) ve geri dönüşte aynı süzgeç.
+  useParamInUrl('view', scoped ? 'mine' : view, 'mine');
+  useParamInUrl('status', filter, 'open');
   const [record, setRecord] = useState<Pick<TaskListParams, 'refType' | 'refId' | 'customerId'> | null>(null);
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
@@ -46,11 +56,6 @@ export default function TasksPage() {
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    const v = p.get('view');
-    if (v === 'mine' || v === 'created' || v === 'all') setView(v);
-    const s = p.get('status');
-    if (s && (FILTERS as string[]).includes(s)) setFilter(s as Filter);
-    if (s === 'cancelled') setFilter('done');
     const id = p.get('task');
     if (id && /^[0-9a-f-]{36}$/i.test(id)) setOpenId(id);
     const refType = p.get('refType');
@@ -109,6 +114,7 @@ export default function TasksPage() {
           )
         }
       />
+      <SavedViews path="/tasks" />
       {openCallbacks > 0 && (
         <Link
           href="/calls?status=open"
@@ -117,7 +123,7 @@ export default function TasksPage() {
         >
           <PhoneCall className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">{t('callbacks', { count: openCallbacks })}</span>
-          <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
         </Link>
       )}
       <Card>
@@ -146,7 +152,7 @@ export default function TasksPage() {
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  'h-8 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'h-8 shrink-0 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors',
                   filter === f ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
                 )}
               >
@@ -156,11 +162,11 @@ export default function TasksPage() {
             {filter === 'done' && (
               <div className="relative ms-auto min-w-40 flex-1 sm:max-w-64">
                 <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchDone')} aria-label={t('searchDone')} className="h-8 ps-8 text-[13px]" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchDone')} aria-label={t('searchDone')} className="h-8 ps-8 text-sm" />
               </div>
             )}
             {record && (
-              <button type="button" onClick={() => setRecord(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[13px] font-medium whitespace-nowrap text-brand-strong">
+              <button type="button" onClick={() => setRecord(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-sm font-medium whitespace-nowrap text-brand-strong">
                 {t('recordFilterClear')}
               </button>
             )}

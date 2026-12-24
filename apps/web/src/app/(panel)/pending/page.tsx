@@ -135,18 +135,18 @@ export default function PendingOpsPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium break-words">{name(o)}</p>
-                      <p className="text-[13px] text-muted">{meta.join(' · ')}</p>
+                      <p className="text-[0.8125rem] text-muted">{meta.join(' · ')}</p>
                       <p className="mt-1.5">
                         <Badge tone={TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
                       </p>
-                      {err && <p className={`mt-1.5 text-[13px] ${o.status === 'failed' ? 'text-danger' : 'text-muted'}`}>{err}</p>}
-                      {o.status === 'failed' && <p className="mt-1 text-[13px] text-muted">{t('failedHelp')}</p>}
+                      {err && <p className={`mt-1.5 text-[0.8125rem] ${o.status === 'failed' ? 'text-danger' : 'text-muted'}`}>{err}</p>}
+                      {o.status === 'failed' && <p className="mt-1 text-[0.8125rem] text-muted">{t('failedHelp')}</p>}
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-2 sm:flex-col lg:flex-row">
                     <Button
                       variant={o.status === 'failed' ? 'primary' : 'secondary'}
-                      className="h-11 flex-1 sm:flex-none"
+                      size="touch" className="flex-1 sm:flex-none"
                       loading={o.status === 'sending'}
                       disabled={!online || busyAll}
                       title={online ? undefined : t('offlineHint')}
@@ -158,7 +158,7 @@ export default function PendingOpsPage() {
                     {(o.status === 'failed' || !!o.lastError) && (
                       <Button
                         variant="dangerOutline"
-                        className="h-11 flex-1 sm:flex-none"
+                        size="touch" className="flex-1 sm:flex-none"
                         onClick={() =>
                           confirm({
                             title: t('removeTitle'),
@@ -184,7 +184,7 @@ export default function PendingOpsPage() {
         )}
       </Card>
       {storage !== 'unknown' && (
-        <p data-testid="storage-status" data-state={storage} className={`flex items-center gap-2 px-1 text-[13px] ${storage === 'low' ? 'font-medium text-danger' : 'text-muted'}`}>
+        <p data-testid="storage-status" data-state={storage} className={`flex items-center gap-2 px-1 text-[0.8125rem] ${storage === 'low' ? 'font-medium text-danger' : 'text-muted'}`}>
           <HardDrive className="size-4 shrink-0" aria-hidden />
           {t(storage === 'low' ? 'storageLow' : 'storageOk')}
         </p>

@@ -758,6 +758,11 @@ describe('Acil parça talebi: müşteri onayı, kapanış, borç', () => {
 
     // Aynı asansörde ikinci arıza: aynı kart yeniden istenir → uyarı
     const f2 = await onSite(s);
+    // Sahadaki parça seçici aynı uçtan okur: atanmış teknisyen görür, fiyat yok
+    const field = await s.tech.client.get(`/elevators/${s.e.id}/part-warranties`);
+    expect(field.status).toBe(200);
+    expect(field.body.items).toEqual([expect.objectContaining({ materialId: withWarranty.id, usedOn: today })]);
+    expect(hasKey(field.body, PRICE_KEYS)).toBeNull();
     const r = (
       await requestParts(s.tech.client, f2.id, {
         lines: [

@@ -130,11 +130,11 @@ function Payments() {
               </Select>
               {/* Tarih kutularının başlığı görünür: hangisi başlangıç, hangisi bitiş belli olsun (gorsel-13). */}
               <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-                <label className="flex items-center gap-2 text-[13px] text-muted">
+                <label className="flex items-center gap-2 text-[0.8125rem] text-muted">
                   <span className="shrink-0">{t('statement.from')}</span>
                   <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
                 </label>
-                <label className="flex items-center gap-2 text-[13px] text-muted">
+                <label className="flex items-center gap-2 text-[0.8125rem] text-muted">
                   <span className="shrink-0">{t('statement.to')}</span>
                   <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
                 </label>
@@ -197,7 +197,7 @@ function Payments() {
             <Field label={t('statement.from')}>{(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-11" />}</Field>
             <Field label={t('statement.to')}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-11" />}</Field>
           </div>
-          <label className="flex min-h-12 items-center gap-3 rounded-lg border border-line px-3 text-[15px]">
+          <label className="flex min-h-12 items-center gap-3 rounded-lg border border-line px-3 text-base">
             <Checkbox checked={undelivered} onChange={(e) => setUndelivered(e.target.checked)} className="size-5" />
             {t('payments.undeliveredOnly')}
           </label>
@@ -223,7 +223,7 @@ function Payments() {
                         {p.undelivered && <Badge tone="warning">{(p.daysAtStaff ?? 0) > 0 ? t('payments.atStaff', { days: p.daysAtStaff ?? 0 }) : t('payments.atStaffToday')}</Badge>}
                         {p.cheque && <Badge>{t(`chequeStatus.${p.cheque.status}`)}</Badge>}
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[0.8125rem] text-muted">
                         {/* Personel kasasının adı tahsil edenin adıyla aynıysa iki kez yazılmaz (ekran-masaustu-para-17). */}
                         {[day(p.paidOn), t(`method.${p.method}`), p.cashAccount.name, p.collectedBy ? (fullName(p.collectedBy) === p.cashAccount.name ? null : fullName(p.collectedBy)) : t(`source.${p.source}`)].filter(Boolean).join(' · ')}
                       </span>

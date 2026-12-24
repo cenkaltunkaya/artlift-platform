@@ -70,7 +70,7 @@ export default function TwoFactorSetupPage() {
             <Input id={id} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" dir="ltr" className="text-center tracking-[0.4em]" />
           )}
         </Field>
-        <Button type="submit" loading={busy} disabled={code.length !== 6} className="h-11">
+        <Button type="submit" loading={busy} disabled={code.length !== 6} size="touch">
           {t('confirm')}
         </Button>
       </form>

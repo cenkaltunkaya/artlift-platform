@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, ExternalLink, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState, type ReactNode } from 'react';
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
@@ -125,14 +126,17 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col gap-6">
       {reversing && <ReverseDialog m={m} onClose={() => setReversing(false)} />}
-      <div>
-        <BackLink href="/stock/movements">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="flex flex-wrap items-center gap-2 title-record">
+      <RecordHeader
+        back={<BackLink href="/stock/movements">{t('back')}</BackLink>}
+        icon={<ArrowLeftRight />}
+        title={
+          <>
             <span dir="ltr">{m.number}</span>
             <MovementTypeBadge type={m.type} />
             {m.reversedById && <Badge>{t('reversedBadge')}</Badge>}
-          </h1>
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {/* Sevk / çıkış / giriş fişi: teslim eden ve alan imzalar; fiyat yok. */}
             {(m.type === 'TRANSFER' || m.type === 'OUT' || m.type === 'IN') && (
@@ -146,8 +150,8 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
             )}
             {!deleted && can('stock.move') && m.type !== 'REVERSAL' && <DeleteButton path={`/stock/movements/${m.id}`} listHref="/stock/movements" />}
           </div>
-        </div>
-      </div>
+        }
+      />
       <DeletedBanner record={m} path={`/stock/movements/${m.id}`} canRestore={can('stock.move')} />
       {m.reversedById && (
         <Alert tone="warning">

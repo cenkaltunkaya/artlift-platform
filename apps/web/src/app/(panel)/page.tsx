@@ -31,7 +31,7 @@ function ManagementPanelLink() {
         <span className="block truncate font-semibold text-brand-strong">{t('reportsPanel.title')}</span>
         <span className="block text-sm text-muted max-sm:hidden">{t('reportsPanel.text')}</span>
       </span>
-      <ChevronRight className="size-5 shrink-0 text-brand rtl:rotate-180" aria-hidden />
+      <ChevronRight className="size-5 shrink-0 text-brand" aria-hidden />
     </Link>
   );
 }
@@ -50,9 +50,9 @@ function MonthOverviewLink() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{t('monthCard.title')}</span>
-        <span className="block truncate text-[13px] text-muted max-sm:hidden">{t('monthCard.text')}</span>
+        <span className="block truncate text-[0.8125rem] text-muted max-sm:hidden">{t('monthCard.text')}</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+      <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
     </Link>
   );
 }
@@ -125,7 +125,7 @@ export default function DashboardPage() {
         >
           <TriangleAlert className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">{t('companyPhoneMissing')}</span>
-          <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
         </Link>
       )}
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}

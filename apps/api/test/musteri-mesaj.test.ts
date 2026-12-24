@@ -114,6 +114,33 @@ describe('Müşteri mesajları: görünürlük', () => {
   });
 });
 
+describe('backend-saha-17: mesajı kimin okuduğu kişi kişi tutulur', () => {
+  it('ofisin okuması yetkiliyi "okudu" yapmaz; okuyanlar görünür; yanıtlanınca kimseye okunmamış görünmez; müşteri okuyanları görmez', async () => {
+    const s = await setup();
+    const c = (await s.m1.web.post('/portal/conversations', { subject: 'Kapı', body: 'Kapı ses yapıyor', recipient: 'OFFICE', buildingId: s.b1.id })).body;
+    const unread = async (x: Client) => [(await x.get('/conversations/summary')).body.unread, ((await x.get('/conversations?filter=all')).body.items as { unread: boolean }[])[0]!.unread];
+    const read = await s.office.client.get(`/conversations/${c.id}`);
+    expect((read.body.readers as { id: string }[]).map((r) => r.id)).toEqual([s.office.id]);
+    expect(await unread(s.office.client)).toEqual([0, false]);
+    expect(await unread(owner)).toEqual([1, true]);
+
+    const byOwner = await owner.get(`/conversations/${c.id}`);
+    expect(byOwner.body.readers).toHaveLength(2);
+    expect(await unread(owner)).toEqual([0, false]);
+
+    // Müşteri yeniden yazınca herkes için yeniden okunmamış; ofis yanıtlayınca yetkiliye de okunmamış görünmez.
+    await s.m1.web.post(`/portal/conversations/${c.id}/messages`, { body: 'Hâlâ bekliyorum' });
+    expect(await unread(s.office.client)).toEqual([1, true]);
+    expect(await unread(owner)).toEqual([1, true]);
+    expect((await s.office.client.post(`/conversations/${c.id}/messages`, { body: 'Yarın geliyoruz', internal: false })).status).toBe(201);
+    expect(await unread(owner)).toEqual([0, false]);
+
+    const portal = (await s.m1.web.get(`/portal/conversations/${c.id}`)).body;
+    expect(portal.readers).toBeUndefined();
+    expect((await s.tech2.client.get(`/conversations/${c.id}`)).status).toBe(404);
+  });
+});
+
 describe('Müşteri mesajları: yanıt, iç not, çözüldü, atama', () => {
   it('personel yanıtı müşteriye bildirim + uygulama bildirimi; iç not müşteriye görünmez; müşteri yanıtı çözülmüşü yeniden açar', async () => {
     const s = await setup();

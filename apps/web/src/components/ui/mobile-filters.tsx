@@ -65,7 +65,7 @@ export function MobileTabSelect<K extends string>({
         data-testid="mobile-tab-select"
         onClick={() => setOpen(true)}
         className={cn(
-          'inline-flex h-11 max-w-[50%] shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface ps-3 pe-2 text-[15px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          'inline-flex h-11 max-w-[50%] shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface ps-3 pe-2 text-base font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           inBar ? 'xl:hidden' : 'lg:hidden',
           className,
         )}
@@ -97,7 +97,7 @@ export function MobileTabSelect<K extends string>({
                     if (!on) onChange(x.key);
                   }}
                   className={cn(
-                    'flex h-12 w-full items-center gap-3 rounded-lg px-3 text-start text-[15px] transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand',
+                    'flex h-12 w-full items-center gap-3 rounded-lg px-3 text-start text-base transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand',
                     on ? 'bg-brand-soft font-semibold text-brand-strong' : 'text-ink',
                     !on && hot(x) && 'text-danger',
                   )}
@@ -194,7 +194,7 @@ export function FilterBar({
             aria-label={count ? t('buttonActive', { count }) : t('button')}
             onClick={() => setOpen(true)}
             className={cn(
-              'relative inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              'relative inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
               count
                 ? 'border-brand bg-brand-soft text-brand-strong'
                 : 'border-line bg-surface text-ink hover:bg-canvas',
@@ -219,7 +219,7 @@ export function FilterBar({
         <ul className="flex flex-wrap gap-1.5" aria-label={t('title')}>
           {chips.map((c) => (
             <li key={c.key}>
-              <span className="inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-brand-soft ps-3 pe-0.5 text-[13px] text-brand-strong">
+              <span className="inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-brand-soft ps-3 pe-0.5 text-sm text-brand-strong">
                 <span className="truncate">{c.label}</span>
                 <button
                   type="button"
@@ -242,11 +242,11 @@ export function FilterBar({
           title={t('title')}
           footer={
             <>
-              <Button className="h-11" onClick={() => setOpen(false)}>
+              <Button size="touch" onClick={() => setOpen(false)}>
                 {t('done')}
               </Button>
               {onClear && (
-                <Button variant="secondary" className="h-11" disabled={!count} onClick={onClear}>
+                <Button variant="secondary" size="touch" disabled={!count} onClick={onClear}>
                   {t('clear')}
                 </Button>
               )}

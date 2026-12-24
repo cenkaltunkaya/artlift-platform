@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -17,7 +19,7 @@ export default function MyExpensesPage() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['expenses', 'mine'],
-    queryFn: () => api<{ items: Expense[]; total: string }>('/expenses?limit=100'),
+    queryFn: () => api<{ items: Expense[]; total: string }>(`/expenses?limit=${LIST_CAP.myExpenses}`),
   });
   return (
     <div className="flex flex-col gap-4">
@@ -32,6 +34,7 @@ export default function MyExpensesPage() {
       </LinkButton>
       <Card>
         <ExpenseRows items={q.data?.items} loading={q.isLoading} />
+        <ListCapNote count={q.data?.items.length} cap={LIST_CAP.myExpenses} />
       </Card>
     </div>
   );

@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CHECKLIST, DEFAULT_WORK_HOURS } from '@artlift/shared';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, startApp, STRONG, type Client } from './helpers.js';
 
 /** Denetim 24.12.2026 — ürün analisti maddeleri (urun-…). Kararlar: docs/01 "Ürün denetimi kararları". */
 
@@ -185,6 +185,47 @@ describe('urun-02: kendiliğinden uzayan sözleşme "zam bekliyor" olarak işare
     expect((await owner.post(`/contracts/${k2.id}/price-review/dismiss`, {})).body.code).toBe('CONTRACT_NO_PRICE_REVIEW');
     const audit = await owner.get(`/audit-logs?entityType=contract&entityId=${k2.id}`);
     expect(audit.body.items.map((i: { action: string }) => i.action)).toContain('contract.price_review_dismiss');
+  });
+
+  it('oran girilmişse uzayan sözleşme için yenileme teklifi TASLAĞI açılır: müşteriye gitmez, ücret değişmez, silinirse yeniden açılmaz', async () => {
+    const s = await base();
+    const k = await contract(s.c.id, s.e.id);
+    const { ContractService } = await import('../src/contracts/contract.service.js');
+    const { QuoteService } = await import('../src/quotes/quote.service.js');
+    // Saat ileri alınır: dönem başı kuralı (dönemin ilk yarısı) içinde bulunulan güne bakar.
+    vi.useFakeTimers({ now: new Date('2027-01-02T09:00:00Z'), toFake: ['Date'] });
+    try {
+      // Saat 9 gün ilerledi: eski oturum düşer, yeniden girilir.
+      owner = await loginAs(app, OWNER.phone, STRONG);
+      const tech = await createStaff(app, owner, 'Teknisyen', '0533 715 09 09');
+      const { PrismaService } = await import('../src/db/prisma.service.js');
+      const tenantId = (await app.get(PrismaService).client.tenant.findUniqueOrThrow({ where: { slug: 'artlift' } })).id;
+      const quotes = app.get(QuoteService);
+      await app.get(ContractService).dailyScan(new Date());
+      // Oran yok: kapalı.
+      expect(await quotes.autoRenewalDrafts(tenantId)).toBe(0);
+      expect((await owner.put('/settings/contracts', { renewalWarningDays: 30, defaultTerms: '', autoRenewalPercent: '0' })).status).toBe(422);
+      expect((await owner.put('/settings/contracts', { renewalWarningDays: 30, defaultTerms: '', autoRenewalPercent: '25' })).status).toBe(200);
+      expect(await quotes.autoRenewalDrafts(tenantId)).toBe(1);
+      const list = (await owner.get(`/quotes`)).body.items.filter((q: { title: string }) => q.title === `${k.number} yenileme`) as { id: string; status: string }[];
+      expect(list).toHaveLength(1);
+      const q = (await owner.get(`/quotes/${list[0]!.id}`)).body;
+      expect(q).toMatchObject({ status: 'DRAFT', sentAt: null });
+      expect(q.lines.map((l: { unitPrice: string }) => l.unitPrice)).toEqual(['1250.00']);
+      expect((await owner.get(`/contracts/${k.id}`)).body).toMatchObject({ monthlyTotal: '1000.00', priceReviewPending: true });
+      expect((await sentSms(app)).filter((m) => /teklif/i.test(m.text))).toHaveLength(0);
+      const notes = (await owner.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'contract.renewal_draft');
+      expect(notes).toHaveLength(1);
+      expect(notes[0].data).toMatchObject({ quoteId: q.id, percent: '25' });
+      expect(await quotes.autoRenewalDrafts(tenantId)).toBe(0);
+      // Ofis taslağı silerse program yeniden açmaz.
+      expect((await owner.post(`/quotes/${q.id}/delete`, {})).status).toBeLessThan(300);
+      expect(await quotes.autoRenewalDrafts(tenantId)).toBe(0);
+      // Oranı yalnız ayar yetkilisi değiştirir.
+      expect((await tech.client.put('/settings/contracts', { renewalWarningDays: 30, defaultTerms: '', autoRenewalPercent: '5' })).status).toBe(403);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('yetki: teknisyen listeyi göremez, "zam yok" diyemez', async () => {

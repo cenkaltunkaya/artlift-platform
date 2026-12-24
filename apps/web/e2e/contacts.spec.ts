@@ -28,12 +28,13 @@ test('cari yetkilisi rehbere girer; rehberden seçilen kişi cariye ve binaya ba
   await expect(header.getByRole('link', { name: `E2E Ayşe ${tag} kişisini ara` })).toHaveAttribute('href', `tel:+90${digits}`);
   await expect(header.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', `https://wa.me/90${digits}`);
   // Düzenleme formunda kişi kart olarak görünür.
+  await page.getByTestId('record-edit').click();
   await expect(page.getByTestId('contact-picked')).toContainText(`E2E Ayşe ${tag}`);
 
   // Rehberde Türkçe harfsiz arama ile bulunur; nerede görevli olduğu yazar.
   await page.goto('/contacts');
   await page.getByPlaceholder('Ad, telefon, e-posta veya kurum ara').fill(`ayse ${tag}`);
-  const row = page.getByTestId('contact-list').getByRole('listitem').filter({ hasText: `E2E Ayşe ${tag}` });
+  const row = page.getByTestId('contact-list').getByRole('row').filter({ hasText: `E2E Ayşe ${tag}` });
   await expect(row).toContainText(`Bina yöneticisi · ${cari}`);
   await expect(row.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', `https://wa.me/90${digits}`);
 

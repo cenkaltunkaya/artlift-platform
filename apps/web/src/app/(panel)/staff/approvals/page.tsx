@@ -7,7 +7,7 @@ import { useCategoryText, useLeaveDays } from '@/components/staff/parts';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
-import { useApprovalInbox } from '@/lib/approval-inbox';
+import { useApprovalInboxLists } from '@/lib/approval-inbox';
 import { BulkBar, DecisionRow, RejectDialog, useDecisions, type DecisionItem } from '@/components/staff/approval-actions';
 import { Checkbox } from '@/components/ui/field';
 import { useCan, useMe } from '@/lib/session';
@@ -47,10 +47,10 @@ function Row({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium max-sm:line-clamp-2">{title}</span>
-          <span className="block truncate text-[13px] text-muted">{text}</span>
+          <span className="block truncate text-[0.8125rem] text-muted">{text}</span>
         </span>
         {end && <span className="flex shrink-0 items-center gap-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-start">{end}</span>}
-        <ChevronRight className="size-4 shrink-0 text-muted max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 rtl:rotate-180" aria-hidden />
+        <ChevronRight className="size-4 shrink-0 text-muted max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1" aria-hidden />
       </Link>
     </li>
   );
@@ -78,7 +78,7 @@ function Section({ kind, count, shown, children, actions }: { kind: Kind; count:
   return (
     <Card id={`onay-${kind}`} className="scroll-mt-24 overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           {t(`group.${kind}`)}
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums">{count}</span>
         </h2>
@@ -112,7 +112,7 @@ export default function ApprovalsPage() {
   const tq = useTranslations('quotes.type');
   const dt = useDate();
   const can = useCan();
-  const inbox = useApprovalInbox();
+  const inbox = useApprovalInboxLists();
   const d = inbox.data.staff;
   const { counts, visible, total } = inbox;
   const kinds = KINDS.filter((k) => visible[k]);
@@ -139,7 +139,7 @@ export default function ApprovalsPage() {
               href={counts[k] ? `#onay-${k}` : undefined}
               aria-disabled={!counts[k]}
               className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium',
+                'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium',
                 counts[k] ? 'border-warning/30 bg-warning-soft text-ink hover:border-warning' : 'border-line bg-surface text-muted',
               )}
             >

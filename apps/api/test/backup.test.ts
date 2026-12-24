@@ -277,24 +277,72 @@ describe('guvenlik-11: aylık geri yükleme denemesi', () => {
   });
 });
 
-/** Denetim 24.12.2026, guvenlik-24: toplu temizlik güncel yedek yokken başlamaz. */
+/** Denetim 24.12.2026, guvenlik-24: toplu temizlik, hemen önce alınmış yeni yedek olmadan başlamaz. */
 describe('guvenlik-24: toplu temizlik ve yedek', () => {
   const body = { selection: { customerIds: ['01940000-0000-7000-8000-000000000001'] }, planHash: 'a'.repeat(64), password: STRONG };
+  const FRESH = 'artlift-20261218-101500-elle';
+  const report = (id: string, durum: string, ad: string | null = null, zaman = new Date().toISOString()) => {
+    mkdirSync(join(STATE, 'on-yedek'), { recursive: true });
+    writeFileSync(join(STATE, 'on-yedek', `${id}.json`), JSON.stringify({ id, durum, ad, hata: null, zaman }));
+  };
+  const listFresh = (dogrulandi = true) => writeFileSync(join(STATE, 'yedekler.json'), JSON.stringify({ yedekler: [{ ad: FRESH, tur: 'elle', olusturma: new Date().toISOString(), boyut: 1000, dogrulandi }] }));
 
-  it('yedek sistemi kurulu ve son yedek eski/başarısızsa toplu temizlik başlamaz', async () => {
-    writeState({ lastOk: false });
+  it('gece yedeği taze olsa da yeni yedek istenmeden temizlik başlamaz; şifre yanlışsa önce şifre reddedilir', async () => {
+    expect((await owner.post('/system/data-cleanup/run', { ...body, password: 'Yanlis123' })).status).toBe(422);
     const r = await owner.post('/system/data-cleanup/run', body);
     expect(r.status).toBe(409);
     expect(r.body.code).toBe('CLEANUP_NEEDS_BACKUP');
   });
 
-  it('yedek güncelse yedek engeline takılmaz (plan denetimine geçer); şifre yanlışsa önce şifre reddedilir', async () => {
-    writeState();
-    const wrong = await owner.post('/system/data-cleanup/run', { ...body, password: 'Yanlis123' });
-    expect(wrong.status).toBe(422);
-    const r = await owner.post('/system/data-cleanup/run', body);
-    expect(r.body.code).not.toBe('CLEANUP_NEEDS_BACKUP');
-    expect(r.status).not.toBe(201);
+  it('yedek isteği imzalı dosya bırakır (geri dönüş sayılmaz); hazır olunca yedek engeli kalkar', async () => {
+    expect((await owner.post('/system/data-cleanup/backup', { password: 'Yanlis123' })).status).toBe(422);
+    expect(existsSync(REQ) ? readdirSync(REQ) : []).toEqual([]);
+    const r = await owner.post('/system/data-cleanup/backup', { password: STRONG });
+    expect(r.status).toBe(202);
+    const id = r.body.requestId as string;
+    const f = JSON.parse(readFileSync(join(REQ, `yedek-${id}.json`), 'utf8')) as Record<string, string>;
+    expect(f).toMatchObject({ v: 1, id, backup: 'yeni-yedek', tenant: 'artlift' });
+    expect(f.sig).toBe(createHmac('sha256', SECRET).update(`v1|${id}|yeni-yedek|artlift|${f.userId}|${f.createdAt}|${f.expiresAt}`).digest('hex'));
+    expect((await owner.get('/system/backups/restore/status')).body.restore).toBeNull();
+    expect(await sql(`SELECT 1 FROM audit_log WHERE action = 'system.backup_requested'`)).toHaveLength(1);
+
+    const state = async () => (await owner.get(`/system/data-cleanup/backup/${id}`)).body;
+    expect(await state()).toEqual({ status: 'PENDING', backupId: null });
+    report(id, 'CALISIYOR');
+    expect(await state()).toMatchObject({ status: 'PENDING' });
+    expect((await owner.post('/system/data-cleanup/run', { ...body, backupRequestId: id })).body.code).toBe('CLEANUP_NEEDS_BACKUP');
+    // "Başarılı" dense de listede doğrulanmış değilse sayılmaz; çok eskiyse de.
+    report(id, 'BASARILI', FRESH);
+    listFresh(false);
+    expect(await state()).toMatchObject({ status: 'FAILED' });
+    listFresh();
+    expect(await state()).toEqual({ status: 'READY', backupId: FRESH });
+    const run = await owner.post('/system/data-cleanup/run', { ...body, backupRequestId: id });
+    expect(run.status).not.toBe(201);
+    expect(run.body.code).not.toBe('CLEANUP_NEEDS_BACKUP');
+    report(id, 'BASARILI', FRESH, new Date(Date.now() - 31 * 60_000).toISOString());
+    expect((await owner.post('/system/data-cleanup/run', { ...body, backupRequestId: id })).body.code).toBe('CLEANUP_NEEDS_BACKUP');
+    report(id, 'BASARISIZ');
+    expect(await state()).toMatchObject({ status: 'FAILED' });
+  });
+
+  it('yetki: ofis yedek isteyemez; başka oturum başkasının isteğini göremez ve kullanamaz', async () => {
+    const id = (await owner.post('/system/data-cleanup/backup', { password: STRONG })).body.requestId as string;
+    report(id, 'BASARILI', FRESH);
+    listFresh();
+    const { client: office } = await createStaff(app, owner, 'Ofis Personeli', '+905301110002');
+    expect((await office.post('/system/data-cleanup/backup', { password: STRONG })).status).toBe(403);
+    expect((await office.get(`/system/data-cleanup/backup/${id}`)).status).toBe(403);
+    const again = await loginAs(app, OWNER.phone, STRONG);
+    expect((await again.get(`/system/data-cleanup/backup/${id}`)).status).toBe(404);
+    expect((await again.post('/system/data-cleanup/run', { ...body, backupRequestId: id })).status).toBe(404);
+  });
+
+  it('yedek sistemi kurulu değilse (yerel kurulum) yedek istenmez, temizlik eskisi gibi çalışır', async () => {
+    rmSync(STATE, { recursive: true, force: true });
+    const r = await owner.post('/system/data-cleanup/backup', { password: STRONG });
+    expect(r.body).toEqual({ requestId: null });
+    expect((await owner.post('/system/data-cleanup/run', body)).body.code).not.toBe('CLEANUP_NEEDS_BACKUP');
   });
 });
 

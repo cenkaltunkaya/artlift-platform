@@ -143,6 +143,7 @@ model User {
   announcementInbox     AnnouncementRecipient[]  @relation("AnnouncementRecipientUser")
   conversationsOpened   Conversation[]           @relation("ConversationCreator")
   conversationsAssigned Conversation[]           @relation("ConversationAssignee")
+  conversationReads     ConversationRead[]       @relation("ConversationReader")
   conversationsAsTech   Conversation[]           @relation("ConversationTechnician")
   conversationMessages  ConversationMessage[]    @relation("ConversationMessageAuthor")
 
@@ -325,6 +326,7 @@ model StoredFile {
   /// Dosya diskten silindi (kullanılmayan profil fotoğrafı); satır kayıt olarak kalır.
   removedAt  DateTime?  @map("removed_at") @db.Timestamptz(3)
   taskFiles  TaskFile[]
+  companyDocuments CompanyDocument[]
 
   @@map("stored_file")
 }
@@ -595,6 +597,24 @@ model Building {
   @@map("building")
 }
 
+/// 24.12.2026 denetim (guvenlik-04): "yalnız kendi işleri" kapsamındaki kişinin gün içindeki farklı arama sayısı.
+model ScopedSearchDay {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// Türkiye günü
+  day       DateTime  @db.Date
+  count     Int       @default(0)
+  /// Yalnız sonuncu kelime (yazarken uzayan aramayı tek saymak için); arama geçmişi tutulmaz.
+  lastTerm  String    @default("") @map("last_term")
+  /// Yetkiliye bildirim gittiği an (günde bir kez)
+  alertedAt DateTime? @map("alerted_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId, day])
+  @@map("scoped_search_day")
+}
+
 /// 24.12.2026 denetim (urun-33): kişinin kayıtlı liste görünümü (sayfa + süzgeç sorgusu). Kişiye özel.
 model SavedView {
   id        String    @id @default(uuid(7)) @db.Uuid
@@ -621,6 +641,9 @@ model CompanyDocument {
   note        String    @default("")
   /// Açılan hatırlatma görevleri (60 ve 30 gün kala)
   taskIds     String[]  @default([]) @map("task_ids") @db.Uuid
+  /// Belgenin taranmış hâli (fotoğraf ya da PDF). Değişince eskisi saklanır, işlem geçmişinde kimliği kalır.
+  fileId      String?   @map("file_id") @db.Uuid
+  file        StoredFile? @relation(fields: [fileId], references: [id], onDelete: Restrict)
   createdById String    @map("created_by_id") @db.Uuid
   version     Int       @default(1)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -3333,6 +3356,7 @@ model Conversation {
   version               Int       @default(1)
 
   messages ConversationMessage[]
+  reads    ConversationRead[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status, lastMessageAt])
@@ -3342,6 +3366,21 @@ model Conversation {
   @@index([tenantId, technicianId])
   @@index([tenantId, assigneeId])
   @@map("conversation")
+}
+
+/// Denetim 24.12.2026 (backend-saha-17): konuşmayı hangi personel en son ne zaman açtı (kişi başına tek satır).
+model ConversationRead {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("ConversationReader", fields: [userId], references: [id], onDelete: Restrict)
+  readAt         DateTime     @map("read_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, conversationId, userId])
+  @@index([tenantId, userId])
+  @@map("conversation_read")
 }
 
 /// Konuşmadaki mesaj. internal = personelin iç notu (müşteriye hiçbir yanıtta dönmez).

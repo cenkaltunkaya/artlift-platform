@@ -24,6 +24,7 @@ import { fullName, useDate } from '@/lib/format';
 import { inspectionFileUrl, useInspectionSettings, type InspectionDetail } from '@/lib/inspections';
 import { useDay } from '@/lib/quotes';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 const toValues = (r: InspectionDetail): InspectionValues => ({
   inspectedOn: r.inspectedOn ?? '',
@@ -204,7 +205,7 @@ function AddFiles({ r, onSaved }: { r: InspectionDetail; onSaved: (x: Inspection
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[13px] text-muted">{label}</dt>
+      <dt className="text-[0.8125rem] text-muted">{label}</dt>
       <dd className="mt-0.5 text-sm break-words">{children || '—'}</dd>
     </div>
   );
@@ -262,7 +263,7 @@ function Detail({ id }: { id: string }) {
               <span className="text-muted">· {r.customer.name}</span>
               <RunStateBadge state={r.elevatorRunState} />
             </p>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
               {td('elevatorLabel')}: <ColorName color={r.elevator.labelColor} /> <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} color={r.elevator.labelColor} fixDaysLeft={r.elevator.fixDaysLeft} />
             </p>
           </div>
@@ -409,7 +410,7 @@ function Detail({ id }: { id: string }) {
                 {images.map((f, i) => (
                   <MediaLink key={f.id} items={images.map((x, k) => ({ url: inspectionFileUrl(r.id, x.id), label: td('photoN', { n: k + 1 }) }))} index={i} className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img loading="lazy" decoding="async" src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={thumbUrl(inspectionFileUrl(r.id, f.id))} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 ))}
               </div>
@@ -437,12 +438,12 @@ function Detail({ id }: { id: string }) {
                 <li key={h.id} className="px-5 py-3 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{ACTION_KEYS.includes(h.action) ? td(`action.${h.action.replace('inspection.', '')}`) : h.action}</span>
-                    <span className="text-[13px] text-muted">
+                    <span className="text-[0.8125rem] text-muted">
                       {h.by ? fullName(h.by) : ''} · {d.dateTime(h.at)}
                     </span>
                   </span>
                   {h.action === 'inspection.correct' && (
-                    <span className="mt-1 block text-[13px] text-muted">
+                    <span className="mt-1 block text-[0.8125rem] text-muted">
                       {typeof after.reason === 'string' && <Badge>{after.reason}</Badge>}{' '}
                       {Object.keys(after)
                         .filter((k) => k !== 'reason')

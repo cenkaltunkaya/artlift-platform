@@ -124,7 +124,7 @@ export function DepotDialog({ open, onOpenChange, depot, onSaved }: { open: bool
         </Field>
         {vehicle && (
           <Field label={t('plate')} error={errors.plate}>
-            {(id, d) => <Input id={id} aria-describedby={d} value={plate} onChange={(e) => setPlate(e.target.value.toLocaleUpperCase('tr'))} dir="ltr" className="text-start rtl:text-end" autoComplete="off" />}
+            {(id, d) => <Input id={id} aria-describedby={d} value={plate} onChange={(e) => setPlate(e.target.value.toLocaleUpperCase('tr'))} dir="ltr" className="text-start" autoComplete="off" />}
           </Field>
         )}
         <Field label={t('note')} error={errors.note}>

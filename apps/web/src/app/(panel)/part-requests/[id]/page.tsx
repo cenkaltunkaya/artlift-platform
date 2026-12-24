@@ -40,7 +40,6 @@ import {
   CardHeader,
   EmptyState,
   FactStrip,
-  HeaderIcon,
   Skeleton,
 } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
@@ -49,7 +48,6 @@ import { fullName, useDate } from '@/lib/format';
 import { PART_REQUEST_TONE, waitingText, type PartRequestDetail } from '@/lib/part-requests';
 import {
   normDecimal,
-  QUOTE_STATUS_TONE,
   useQuoteFormat,
   type QuoteDetail,
   type QuoteTotalsView,
@@ -57,6 +55,9 @@ import {
 import { useCan, useMe } from '@/lib/session';
 import { useStockFormat } from '@/lib/stock';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
+import { RecordHeader } from '@/components/ui/record-header';
+import { QUOTE_STATUS_TONE } from '@/lib/status-tones';
 
 type Line = {
   key: string;
@@ -301,8 +302,8 @@ function QuoteComposer({ r, onSent }: { r: PartRequestDetail; onSent: (d: PartRe
           <Alert tone="warning">{t('warning.NO_SMS_PHONE')}</Alert>
         )}
         {can('quote.send') ? (
-          <Button className="h-12 w-full text-base" disabled={invalid} loading={busy} onClick={send}>
-            <Send className="size-5 rtl:-scale-x-100" aria-hidden />
+          <Button size="lg" className="w-full" disabled={invalid} loading={busy} onClick={send}>
+            <Send className="size-5" aria-hidden />
             {t('send')}
           </Button>
         ) : (
@@ -388,24 +389,16 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="flex flex-col gap-6">
       {dialog}
-      <div>
-        <BackLink href="/part-requests">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon tone={awaiting ? 'danger' : 'brand'}>
-              <PackageSearch />
-            </HeaderIcon>
-            <h1 className="title-record">
-              {r.building.name} – {r.elevator.name}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span>{t('subtitle')}</span>·
-              <Link href={`/faults/${r.fault.id}`} className="font-mono text-brand hover:underline">
-                {r.fault.number}
-              </Link>
-              ·<span>{r.customer.name}</span>
-            </p>
-          </div>
+      <RecordHeader
+        back={<BackLink href="/part-requests">{t('back')}</BackLink>}
+        icon={<PackageSearch />}
+        tone={awaiting ? 'danger' : 'brand'}
+        title={
+          <>
+            {r.building.name} – {r.elevator.name}
+          </>
+        }
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             {awaiting && !mineClaim && (
               <Button
@@ -433,8 +426,16 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
             )}
             {!deleted && r.status !== 'INSTALLED' && can('quote.create') && <DeleteButton path={`/fault-part-requests/${r.id}`} listHref="/part-requests" />}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <span>{t('subtitle')}</span>·
+          <Link href={`/faults/${r.fault.id}`} className="font-mono text-brand hover:underline">
+            {r.fault.number}
+          </Link>
+          ·<span>{r.customer.name}</span>
+        </p>
+      </RecordHeader>
       <DeletedBanner record={r} path={`/fault-part-requests/${r.id}`} canRestore={can('quote.create')} />
       <LinkedRecordsBand type="part_request" id={r.id} listHref="/part-requests" />
 
@@ -504,7 +505,8 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="@container">
+      <div className="grid gap-6 lg:@3xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardHeader
@@ -551,7 +553,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                       <MediaLink key={fid} items={r.photoFileIds.map((x, k) => ({ url: photo(x), label: t('photo', { n: k + 1 }) }))} index={i} className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img loading="lazy" decoding="async"
-                          src={photo(fid)}
+                          src={thumbUrl(photo(fid))}
                           alt={t('photo', { n: i + 1 })}
                           className="aspect-square w-full rounded-lg border border-line object-cover"
                         />
@@ -648,7 +650,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                             <span className="text-xs text-muted">{tf(`cause.${x.cause as 'ORDINARY'}`)}</span>
                           )}
                         </span>
-                        <span className="block truncate text-[13px] text-muted">
+                        <span className="block truncate text-sm text-muted">
                           {d.date(x.createdAt)} · {x.description || '—'}
                         </span>
                       </span>
@@ -697,7 +699,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                     <Alert tone="warning">{t('warning.NO_SMS_PHONE')}</Alert>
                   )}
                   {canDecide && (
-                    <Button className="h-12 w-full text-base sm:h-10" onClick={() => setDecisionOpen(true)}>
+                    <Button size="touch" className="w-full text-base" onClick={() => setDecisionOpen(true)}>
                       <Gavel className="size-4" aria-hidden />
                       {t('recordDecision')}
                     </Button>
@@ -721,6 +723,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
             </Card>
           )}
         </div>
+      </div>
       </div>
 
       {quote && canDecide && (

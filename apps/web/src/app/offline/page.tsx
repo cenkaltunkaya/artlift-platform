@@ -17,11 +17,11 @@ export default function OfflinePage() {
       <h1 className="mt-6 title-record">{t('pageTitle')}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">{t('pageText')}</p>
       <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
-        <Button className="h-12 text-base" onClick={() => window.location.assign('/')}>
+        <Button size="lg" onClick={() => window.location.assign('/')}>
           <House className="size-4" aria-hidden />
           {t('pageHome')}
         </Button>
-        <Button variant="secondary" className="h-12" onClick={() => window.location.reload()}>
+        <Button variant="secondary" size="lg" onClick={() => window.location.reload()}>
           {t('pageRetry')}
         </Button>
       </div>

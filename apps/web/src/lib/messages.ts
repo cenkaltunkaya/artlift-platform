@@ -114,17 +114,6 @@ export type SendResult = { id: string | null; status?: MessageStatus; skipReason
 
 export type { MessagingSettings };
 
-export const STATUS_TONE: Record<MessageStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  QUEUED: 'warning',
-  SENDING: 'brand',
-  SENT: 'brand',
-  DELIVERED: 'success',
-  UNDELIVERED: 'danger',
-  SKIPPED: 'neutral',
-  FAILED: 'danger',
-  CANCELLED: 'neutral',
-};
-
 /** Mesajın ilgili kaydına giden adres (kişinin o ekranı görme izni varsa). */
 export function refHref(ref: MessageRow['ref'], can: (p: Permission) => boolean): string | null {
   if (!ref) return null;

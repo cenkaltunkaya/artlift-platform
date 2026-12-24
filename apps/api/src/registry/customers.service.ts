@@ -11,6 +11,7 @@ import { balancesOf, money } from '../account/ledger.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
+import { SearchWatchService } from '../field/search-watch.service.js';
 import { customerScopeWhere, limitCustomerView, ownCustomerIds, requireScopedSearch } from '../field/assigned-scope.js';
 import { resolveContact } from './contacts.service.js';
 
@@ -29,11 +30,13 @@ export class CustomersService {
     private readonly audit: AuditService,
     private readonly account: AccountService,
     private readonly portal: PortalService,
+    private readonly searchWatch: SearchWatchService,
   ) {}
 
-  list(auth: AuthContext, q: ListQuery) {
+  async list(auth: AuthContext, q: ListQuery) {
     // Ar-Ge tur 8 (22.12): teknisyen cari listesine göz atamaz, yalnız arar.
     requireScopedSearch(auth, q.q);
+    if (!q.cursor) await this.searchWatch.record(auth, q.q);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin carilerini görür.
       const where: Prisma.CustomerWhereInput = { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: [...searchWhere(q.q), await customerScopeWhere(tx, auth)] };

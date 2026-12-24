@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { istanbulDay, loginOwner, randomPhone } from './helpers';
 
 const H = { 'x-requested-with': 'artlift' };
 test.use({ actionTimeout: 15_000 });
@@ -98,7 +98,7 @@ test('Açılış Fişi yükleme sihirbazı: eşleşen iki cariye fiş, eşleşme
   await page.getByLabel('Unvan', { exact: true }).selectOption('unvan');
   await page.getByRole('radio', { name: /Tek bakiye sütunu/ }).check();
   await page.getByLabel('Bakiye', { exact: true }).selectOption('bakiye');
-  await page.getByLabel('Açılış tarihi').fill('2027-02-01');
+  await page.getByLabel('Açılış tarihi').fill(istanbulDay(40));
   await page.getByRole('button', { name: 'Önizle' }).click();
 
   await expect(page.getByRole('button', { name: /^2\s*Eşleşti/ })).toBeVisible();

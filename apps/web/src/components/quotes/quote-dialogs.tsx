@@ -48,15 +48,15 @@ export function ShareDialog({ quote, open, onOpenChange, justSent }: { quote: Qu
     <Dialog open={open} onOpenChange={onOpenChange} title={justSent ? t('sentTitle', { number: quote.displayNumber }) : t('title')} description={t('description')}>
       <div className="flex flex-col gap-3">
         {smsInfo && <Alert tone={c?.smsEnabled && c.status === 'ACTIVE' ? 'success' : 'warning'}>{smsInfo}</Alert>}
-        <Button className="h-12 w-full text-base" loading={busy} onClick={share}>
+        <Button size="lg" className="w-full" loading={busy} onClick={share}>
           <Share2 className="size-5" aria-hidden />
           {t('share')}
         </Button>
-        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-12 w-full text-base' })}>
+        <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', size: 'lg', className: 'w-full' })}>
           <MessageCircle className="size-5" aria-hidden />
           {t('whatsapp')}
         </a>
-        <a href={pdfUrl} download className={buttonClass({ variant: 'secondary', className: 'h-12 w-full text-base' })}>
+        <a href={pdfUrl} download className={buttonClass({ variant: 'secondary', size: 'lg', className: 'w-full' })}>
           <Download className="size-5" aria-hidden />
           {t('download')}
         </a>
@@ -223,17 +223,17 @@ export function DecisionDialog({
               ))}
             </div>
             {fields.byRole && (
-              <p className="mt-1 text-[13px] text-danger" role="alert">
+              <p className="mt-1 text-[0.8125rem] text-danger" role="alert">
                 {t('byRoleRequired')}
               </p>
             )}
           </fieldset>
           <Field label={t('phone')} hint={t('phoneHint')} error={fields.phone}>
             {(id, d) => (
-              <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" />
+              <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="text-start" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" />
             )}
           </Field>
-          {personMissing && <p className="text-[13px] text-muted">{t('personRequired')}</p>}
+          {personMissing && <p className="text-[0.8125rem] text-muted">{t('personRequired')}</p>}
         </div>
         <Field label={reasonRequired ? t('rejectReason') : t('note')} hint={reasonRequired ? t('rejectReasonHint') : undefined}>
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-required={reasonRequired || undefined} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}
@@ -334,7 +334,7 @@ export function SimpleDialog({
                 value={value}
                 onChange={(e) => setValue(kind === 'days' ? e.target.value.replace(/\D/g, '').slice(0, 3) : e.target.value)}
                 dir="ltr"
-                className="text-start rtl:text-end"
+                className="text-start"
               />
             )
           }

@@ -551,3 +551,9 @@ export const fieldChargeChargeSchema = z.object({
   note: z.string().trim().max(500, 'errors.too_long').default(''),
 });
 export const fieldChargeWaiveSchema = z.object({ note: z.string().trim().min(3, 'errors.required').max(500, 'errors.too_long') });
+
+/**
+ * Denetim 24.12.2026 (backend-para-20): sayfalanmayan listelerin satır sınırı. Dönen satır sayısı sınıra ulaştıysa ekran
+ * "devamı olabilir" notunu gösterir (kayıt sessizce kesilmesin). Uç ve ekran aynı değeri kullanır.
+ */
+export const LIST_CAP = { missingPrice: 1000, redLabelHolds: 1000, repairQuotes: 500, workOrderBilling: 500, portalQuotes: 200, portalPayments: 200, advances: 200, myAdvances: 50, myExpenses: 100 };

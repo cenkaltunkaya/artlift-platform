@@ -2,7 +2,8 @@
 import type { ContractStatus, QuoteStatus } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
-import { CONTRACT_STATUS_TONE, QUOTE_STATUS_TONE, type CustomerStatus } from '@/lib/quotes';
+import { type CustomerStatus } from '@/lib/quotes';
+import { CONTRACT_STATUS_TONE, QUOTE_STATUS_TONE } from '@/lib/status-tones';
 
 /** `portal`: müşteri ekranında iç dil yerine müşteri dili ("İşe dönüştü" yerine "Onaylandı, sözleşme hazırlandı"; ekran-portal-18). */
 export function QuoteStatusBadge({ status, portal = false }: { status: QuoteStatus; portal?: boolean }) {

@@ -19,7 +19,7 @@ export const userPhotoSrc = (u: { id: string; photoFileId?: string | null }) => 
 
 const SIZES = {
   sm: 'size-8 text-xs',
-  md: 'size-9 text-[13px]',
+  md: 'size-9 text-sm',
   lg: 'size-10 text-sm',
   xl: 'size-14 text-lg',
   '2xl': 'size-20 text-2xl',

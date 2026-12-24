@@ -232,14 +232,14 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     const scan = app.get(QuoteService);
     const day = 86_400_000;
 
-    expect(await scan.dailyScan(new Date(Date.now() + 3 * day))).toEqual({ expired: 0, reminded: 0 });
-    expect(await scan.dailyScan(new Date(Date.now() + 8 * day))).toEqual({ expired: 0, reminded: 1 });
-    expect(await scan.dailyScan(new Date(Date.now() + 9 * day))).toEqual({ expired: 0, reminded: 0 });
+    expect(await scan.dailyScan(new Date(Date.now() + 3 * day))).toMatchObject({ expired: 0, reminded: 0 });
+    expect(await scan.dailyScan(new Date(Date.now() + 8 * day))).toMatchObject({ expired: 0, reminded: 1 });
+    expect(await scan.dailyScan(new Date(Date.now() + 9 * day))).toMatchObject({ expired: 0, reminded: 0 });
     const notes = await office.client.get('/notifications');
     expect(notes.body.items.some((n: { type: string; data: { number: string } }) => n.type === 'quote.reminder' && n.data.number === q.number)).toBe(true);
     expect((await owner.get('/notifications')).body.items.some((n: { type: string }) => n.type === 'quote.reminder')).toBe(true);
 
-    expect(await scan.dailyScan(new Date(Date.now() + 12 * day))).toEqual({ expired: 1, reminded: 0 });
+    expect(await scan.dailyScan(new Date(Date.now() + 12 * day))).toMatchObject({ expired: 1, reminded: 0 });
     const expired = (await owner.get(`/quotes/${q.id}`)).body;
     expect(expired.status).toBe('EXPIRED');
     // Ofis süreyi uzatıp yeniden gönderebilir.

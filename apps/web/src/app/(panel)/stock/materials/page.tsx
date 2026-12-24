@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Percent, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
 import { useRecordMenu } from '@/components/ui/record-menu';
@@ -170,6 +171,7 @@ function MaterialsList() {
           </>
         }
       />
+      <SavedViews path="/stock/materials" />
       <Card>
         <ListToolbar
           archived={archived}
@@ -284,7 +286,7 @@ function MaterialsList() {
               <tbody className="divide-y divide-line">
                 {rows.map((m) => (
                   <tr key={m.id} {...menu.bind(m)} className="relative hover:bg-canvas/60">
-                    <td className="px-4 py-3 font-mono text-[13px] whitespace-nowrap text-muted">{m.code}</td>
+                    <td className="px-4 py-3 font-mono text-sm whitespace-nowrap text-muted">{m.code}</td>
                     <td className="px-4 py-3">
                       <Link href={`/stock/materials/${m.id}`} className="font-medium after:absolute after:inset-0">
                         {m.name}

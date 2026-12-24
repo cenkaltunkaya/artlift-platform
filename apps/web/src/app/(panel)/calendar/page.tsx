@@ -370,7 +370,7 @@ function CalendarView() {
                 {/* Ekran okuyucu tam tarihi, ardından görünen etiketleri okur (hiz-erisilebilirlik-14). */}
                 <span className="sr-only">{dayLabel(d)}</span>
                 {chips.slice(0, full ? 12 : 4)}
-                {chips.length > (full ? 12 : 4) && <span className="text-[11px] text-muted">{t('more', { count: chips.length - (full ? 12 : 4) })}</span>}
+                {chips.length > (full ? 12 : 4) && <span className="text-xs text-muted">{t('more', { count: chips.length - (full ? 12 : 4) })}</span>}
               </button>
             );
           })}
@@ -435,13 +435,13 @@ function CalendarView() {
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-0.5">
           <Button size="sm" variant="ghost" aria-label={t(`prev.${view}`)} onClick={() => move(-1)}>
-            <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+            <ChevronLeft className="size-4" aria-hidden />
           </Button>
           <span data-testid="calendar-title" className="min-w-36 text-center text-sm font-medium capitalize tabular-nums">
             {title}
           </span>
           <Button size="sm" variant="ghost" aria-label={t(`next.${view}`)} onClick={() => move(1)}>
-            <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+            <ChevronRight className="size-4" aria-hidden />
           </Button>
         </div>
         <Button

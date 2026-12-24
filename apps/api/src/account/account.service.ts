@@ -7,6 +7,7 @@ import {
   AGING_BUCKETS,
   calculateCharge,
   firstWorkdayOfMonth,
+  LIST_CAP,
   monthRange,
   previousPeriod,
   proportionalTaxes,
@@ -784,7 +785,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
           AND (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date >= COALESCE(c.opening_date, ${s.startDate}::date, '-infinity'::date)
           AND NOT EXISTS (SELECT 1 FROM account_entry x WHERE x.ref_type = 'MAINTENANCE' AND x.ref_id = m.id)
         ORDER BY m.completed_at
-        LIMIT 1000`;
+        LIMIT ${LIST_CAP.redLabelHolds}`;
       return rows.map((r) => ({
         id: r.id,
         number: r.number,
@@ -860,7 +861,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         AND (m.completed_at AT TIME ZONE 'Europe/Istanbul')::date >= COALESCE(c.opening_date, ${startDate}::date, '-infinity'::date)
         AND NOT EXISTS (SELECT 1 FROM account_entry x WHERE x.ref_type = 'MAINTENANCE' AND x.ref_id = m.id)
       ORDER BY m.completed_at
-      LIMIT 1000`;
+      LIMIT ${LIST_CAP.missingPrice}`;
     return rows.map((r) => ({
       id: r.id,
       number: r.number,
@@ -896,7 +897,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         where: { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] }, workDoneAt: null, workOrderId: null },
         select: { id: true, number: true, revision: true, type: true, title: true, decidedAt: true, faultId: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, customer: { select: { id: true, name: true } }, building: { select: { id: true, name: true } } },
         orderBy: [{ decidedAt: 'asc' }],
-        take: 500,
+        take: LIST_CAP.repairQuotes,
       });
       return rows.map((q) => ({ ...q, netTotal: money(q.netTotal), vatTotal: money(q.vatTotal), withholdingTotal: money(q.withholdingTotal), grandTotal: money(q.grandTotal) }));
     });
@@ -1010,7 +1011,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         where: { status: { not: 'CANCELLED' }, ...(status && status !== 'OPEN' ? { billingStatus: status } : { billingStatus: { in: ['PARTIAL', 'PENDING'] } }) },
         select: { id: true },
         orderBy: { createdAt: 'desc' },
-        take: 500,
+        take: LIST_CAP.workOrderBilling,
       });
       // Satır başına ayrı sorgu yerine toplu okuma (denetim 24.12.2026, backend-para-20): iş emirleri, yazılan borçlar ve cariler üç sorguda.
       const ids = rows.map((r) => r.id);

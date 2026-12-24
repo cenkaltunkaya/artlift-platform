@@ -183,7 +183,7 @@ export function AccountView({
                       </Badge>
                     )}
                   </span>
-                  <span className="block truncate text-[13px] text-muted">
+                  <span className="block truncate text-[0.8125rem] text-muted">
                     {day(e.entryDate)}
                     {e.reason ? ` · ${e.reason}` : ''}
                   </span>

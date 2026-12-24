@@ -14,6 +14,8 @@ import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { fileUrl, type Asset } from '@/lib/staff';
+import { thumbUrl } from '@/lib/thumb';
+import { MediaLink } from '@/components/ui/media-viewer';
 
 /** Demirbaş kartı: bilgiler, şu an kimde, zimmet geçmişi ve tutanaklar. */
 export default function AssetPage({ params }: { params: Promise<{ id: string }> }) {
@@ -82,13 +84,16 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
       {a.photoFileIds.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {a.photoFileIds.map((fid, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img loading="lazy" decoding="async"
-              key={fid}
-              src={fileUrl.asset(a.id, fid)}
-              alt={t('photoAlt', { n: i + 1 })}
-              className="aspect-square w-full rounded-lg border border-line object-cover"
-            />
+            <MediaLink key={fid} items={a.photoFileIds.map((x, k) => ({ url: fileUrl.asset(a.id, x), label: t('photoAlt', { n: k + 1 }) }))} index={i}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                loading="lazy"
+                decoding="async"
+                src={thumbUrl(fileUrl.asset(a.id, fid))}
+                alt={t('photoAlt', { n: i + 1 })}
+                className="aspect-square w-full rounded-lg border border-line object-cover"
+              />
+            </MediaLink>
           ))}
         </div>
       )}

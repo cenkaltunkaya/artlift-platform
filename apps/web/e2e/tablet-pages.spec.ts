@@ -274,3 +274,71 @@ test('ekran-tablet-09: müşteri mesajında yatay tablette solda liste, sağda y
   await expect(side).toHaveCount(0);
   await expect(thread).toBeVisible();
 });
+
+test('ekran-tablet-15: personel performansı ve müşteri karnesi tablette az sütunla sığar, "Tüm sütunlar" kalanını açar', async ({ page }) => {
+  await loginOwner(page);
+  const tag = Date.now().toString(36).slice(-5);
+  const c = await mk(page, '/customers', { name: `Karne ${tag} Cari` });
+  const b = await mk(page, '/buildings', { customerId: c.id, name: `Karne ${tag} Blok` });
+  await mk(page, '/elevators', { buildingId: b.id, name: 'Yolcu' });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`/customers/${c.id}`);
+  const card = page.getByTestId('scorecard');
+  const table = page.getByTestId('scorecard-table');
+  await expect(table).toBeVisible();
+  expect(await table.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
+  await expect(table.getByRole('columnheader', { name: 'Hedef' })).toBeHidden();
+  await card.getByRole('button', { name: 'Tüm sütunlar' }).click();
+  await expect(table.getByRole('columnheader', { name: 'Hedef' })).toBeVisible();
+  await page.goto('/staff/performance');
+  await page.getByText(/saha işi olmayanları da göster/).click({ timeout: 5000 }).catch(() => undefined);
+  const perf = page.getByTestId('performance-table');
+  await expect(perf).toBeVisible();
+  expect(await perf.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
+  const visible = () => perf.locator('thead th:visible').count();
+  const few = await visible();
+  expect(few).toBeLessThanOrEqual(6);
+  await page.getByRole('button', { name: 'Tüm sütunlar' }).click();
+  expect(await visible()).toBeGreaterThan(few);
+});
+
+test('ekran-tablet-09: listeden açılan kaydın solunda liste durur; sıradakine geçilir, geri listeye döner, gizlenebilir', async ({ page }) => {
+  await loginOwner(page);
+  const tag = `Yan${Date.now().toString(36).slice(-5)}`;
+  const c = await mk(page, '/customers', { name: `${tag} Cari` });
+  const b = await mk(page, '/buildings', { customerId: c.id, name: `${tag} Blok` });
+  const e1 = await mk(page, '/elevators', { buildingId: b.id, name: 'Birinci' });
+  const e2 = await mk(page, '/elevators', { buildingId: b.id, name: 'İkinci' });
+  const f1 = await mk(page, '/faults', { elevatorId: e1.id, description: `${tag} bir` });
+  const f2 = await mk(page, '/faults', { elevatorId: e2.id, description: `${tag} iki` });
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const side = page.getByTestId('record-side-list');
+  // Süzgeçli listeden girilir: yandaki liste aynı süzgeçle gelir.
+  for (const [path, one, two] of [
+    ['/elevators', e1.id, e2.id],
+    ['/faults', f1.id, f2.id],
+  ] as const) {
+    await page.goto(`${path}?q=${tag}`);
+    await page.locator(`main a[href="${path}/${one}"]:visible`).first().click();
+    await expect(side.locator('a[aria-current=true]')).toHaveAttribute('href', `${path}/${one}`);
+    await expect(side.getByRole('listitem')).toHaveCount(2);
+    await side.locator(`a[href="${path}/${two}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${path}/${two}$`));
+    await expect(side.locator('a[aria-current=true]')).toHaveAttribute('href', `${path}/${two}`);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByTestId('back-link').click();
+    await expect(page).toHaveURL(new RegExp(`${path}\\?q=${tag}$`));
+  }
+  await page.locator(`main a[href="/faults/${f1.id}"]:visible`).first().click();
+  await side.getByRole('button', { name: 'Listeyi gizle' }).click();
+  await expect(side).toHaveCount(0);
+  await page.getByRole('button', { name: 'Listeyi yanda göster' }).click();
+  await expect(side).toBeVisible();
+  // Dikey tablette ve listeden gelinmeyen kayıtta yan liste yok.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(side).toHaveCount(0);
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto(`/faults/${f2.id}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(side).toHaveCount(0);
+});

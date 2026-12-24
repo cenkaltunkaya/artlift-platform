@@ -30,6 +30,7 @@ import { SettingsService } from './settings/settings.service.js';
 import { StorageService } from './storage/storage.service.js';
 import { StorageSweepService } from './storage/storage-sweep.service.js';
 import { MeController } from './me/me.controller.js';
+import { ApprovalCountsController } from './me/approval-counts.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
 import { SavedViewController } from './me/saved-view.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -155,6 +156,7 @@ import { FieldSyncService } from './field/sync.service.js';
 import { BuildingLocationService } from './field/building-location.service.js';
 import { FieldUnprocessedService } from './field/unprocessed.service.js';
 import { QrPermissionService } from './field/qr-permission.service.js';
+import { SearchWatchService } from './field/search-watch.service.js';
 import { AccountDeletionRequestsController, MeAccountDeletionController } from './me/account-deletion.controller.js';
 import { AccountDeletionService } from './me/account-deletion.service.js';
 import { BackupController } from './system/backup.controller.js';
@@ -184,6 +186,7 @@ import { ChainService } from './chain/chain.service.js';
     AuthController,
     ViewAsController,
     MeController,
+    ApprovalCountsController,
     QuickMenuController,
     SavedViewController,
     UsersController,
@@ -390,6 +393,7 @@ import { ChainService } from './chain/chain.service.js';
     BuildingLocationService,
     FieldUnprocessedService,
     QrPermissionService,
+    SearchWatchService,
     AccountDeletionService,
     // Aşama 15: yedek listesi, geri dönüş isteği, sonuç bildirimi ve yedek uyarıları
     BackupService,

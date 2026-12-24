@@ -163,7 +163,7 @@ export type PortalQuote = {
 };
 
 export type QuoteSettingsView = { validityDays: number; reminderDays: number; defaultVatRate: number; terms: Record<QuoteType, string> };
-export type ContractSettingsView = { renewalWarningDays: number; defaultTerms: string };
+export type ContractSettingsView = { renewalWarningDays: number; defaultTerms: string; autoRenewalPercent: string | null };
 
 // ---------------------------------------------------------------- Sözleşmeler
 
@@ -257,14 +257,14 @@ export type RenewalResult = {
 
 const STOCK = new Set<string>(STOCK_UNITS);
 
-/** Para ve birim gösterimi; rakamlar her dilde Latin. */
+/** Para ve birim gösterimi; rakamlar her dilde Latin. Para birimi her dilde simgeyle yazılır (İngilizcede "TRY 900.00" değil "₺900.00"; ekran-portal-21). */
 export function useQuoteFormat() {
   const f = useFormatter();
   const ts = useTranslations('stock.unit');
   const tq = useTranslations('quotes.unit');
   return {
     money: (v: Money | number | null | undefined, currency = 'TRY') =>
-      v === null || v === undefined || v === '' ? '—' : f.number(Number(v), { style: 'currency', currency, numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      v === null || v === undefined || v === '' ? '—' : f.number(Number(v), { style: 'currency', currency, currencyDisplay: 'narrowSymbol', numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     qty: (n: number | string) => f.number(Number(n), { maximumFractionDigits: 3, numberingSystem: 'latn' }),
     unit: (u: QuoteUnit) => (STOCK.has(u) ? ts(u as 'PIECE') : tq(u as 'MONTH')),
     percent: (v: string | number) => `%${f.number(Number(v), { maximumFractionDigits: 2, numberingSystem: 'latn' })}`,
@@ -276,24 +276,6 @@ export function useQuoteFormat() {
  * Boş veya geçersizse null. Kural için bkz. parseDecimalInput (@artlift/shared).
  */
 export const normDecimal = (s: string | null | undefined): string | null => parseDecimalInput(s);
-
-export const QUOTE_STATUS_TONE: Record<QuoteStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  DRAFT: 'neutral',
-  SENT: 'brand',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-  EXPIRED: 'warning',
-  CONVERTED: 'success',
-  CANCELLED: 'neutral',
-  SUPERSEDED: 'neutral',
-};
-
-export const CONTRACT_STATUS_TONE: Record<ContractStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  DRAFT: 'neutral',
-  ACTIVE: 'success',
-  EXPIRED: 'warning',
-  TERMINATED: 'danger',
-};
 
 /** Bugün (Türkiye saatine göre) "2026-12-30". */
 export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());

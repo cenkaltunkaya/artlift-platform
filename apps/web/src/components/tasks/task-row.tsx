@@ -399,7 +399,7 @@ function DueSide({ task }: { task: Task }) {
       ) : (
         <>
           <span className={cn('text-lg leading-6 font-bold tracking-tight tabular-nums', g === 'OVERDUE' ? 'text-danger' : 'text-ink')}>{hhmm(task.dueAt)}</span>
-          <span className={cn('text-[10px] leading-3 font-semibold tracking-wider whitespace-nowrap uppercase', hot ? 'text-danger' : 'text-muted')}>{day}</span>
+          <span className={cn('text-xs leading-3 font-semibold tracking-wider whitespace-nowrap uppercase', hot ? 'text-danger' : 'text-muted')}>{day}</span>
         </>
       )}
     </span>
@@ -491,7 +491,7 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
         <span className="min-w-0 flex-1 self-center">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* Telefonda başlık tek satır (Cenk 24.12): tamamı ayrıntı penceresinde. */}
-            <span className={cn('min-w-0 max-w-full truncate text-[15px] font-semibold text-ink sm:whitespace-normal', closed && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
+            <span className={cn('min-w-0 max-w-full truncate text-base font-semibold text-ink sm:whitespace-normal', closed && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
             {task.status === 'CANCELLED' && <Badge>{t('status.CANCELLED')}</Badge>}
           </span>
           {subtitle && <span className="mt-0.5 line-clamp-1 block text-sm text-muted">{subtitle}</span>}

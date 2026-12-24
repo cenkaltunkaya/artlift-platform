@@ -13,7 +13,7 @@ export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', f
 export const STRONG = 'YeniSifre456';
 
 const TABLES = [
-  'saved_view', 'company_document', 'task_file', 'supplier_contact', 'supplier', 'qr_permission_request', 'mobile_device', 'field_unprocessed', 'account_deletion_request',
+  'saved_view', 'scoped_search_day', 'company_document', 'task_file', 'supplier_contact', 'supplier', 'qr_permission_request', 'mobile_device', 'field_unprocessed', 'account_deletion_request',
   'report_export', 'report_digest', 'stock_value_snapshot', 'monthly_fleet_snapshot',
   'staff_reminder', 'staff_document', 'asset_assignment', 'asset', 'expense', 'staff_ledger', 'advance',
   'timesheet_month', 'attendance_event', 'leave_ledger', 'leave_request', 'staff_profile',
@@ -24,7 +24,7 @@ const TABLES = [
   'fault_part_request_line', 'fault_part_request',
   'quote_en81_item', 'quote_customer_task', 'quote_line', 'quote', 'contract_price', 'contract_elevator', 'contract',
   'stock_movement_line', 'stock_movement', 'stock_balance', 'material', 'depot',
-  'conversation_message', 'conversation', 'announcement_recipient', 'announcement',
+  'conversation_message', 'conversation_read', 'conversation', 'announcement_recipient', 'announcement',
   'task', 'call_note', 'elevator', 'building', 'customer', 'contact',
   'notification', 'stored_file', 'audit_log', 'document_sequence', 'invite_code', 'verification_code',
   'fault_survey', 'fault', 'maintenance', 'on_call_week', 'session', 'role_assignment', 'user_permission_override', 'role_permission', 'role', 'app_user',

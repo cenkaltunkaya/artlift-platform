@@ -45,7 +45,7 @@ export function ConversationSideList({ activeId }: { activeId: string }) {
   return (
     <Card data-testid="conversation-side-list">
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
-        <h2 className="min-w-0 truncate text-[15px] font-semibold">{t(`filter.${filter}`)}</h2>
+        <h2 className="min-w-0 truncate text-base font-semibold">{t(`filter.${filter}`)}</h2>
         <Link href="/customer-messages" className="tap-inline shrink-0 text-sm font-medium text-brand hover:underline">
           {t('title')}
         </Link>

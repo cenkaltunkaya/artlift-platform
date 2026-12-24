@@ -58,6 +58,7 @@ import {
 import { En81Dot } from './badges';
 import { PdfButton } from '@/components/pdf-actions';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 /** İş emrini sunucudan yeniden yükletir (ofis ve saha ekranı aynı anahtarı kullanır). */
 export function useRefreshWorkOrder(id: string) {
@@ -106,7 +107,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
         <MediaLink key={f} items={ids.map((x, k) => ({ url: fileUrl(workOrderId, x), label: t('photoN', { n: k + 1 }) }))} index={i}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={fileUrl(workOrderId, f)}
+            src={thumbUrl(fileUrl(workOrderId, f))}
             alt={t('photoN', { n: i + 1 })}
             className="size-16 rounded-lg border border-line object-cover"
             loading="lazy"
@@ -285,7 +286,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                     {s.color && <En81Dot color={s.color} />}
                     <span>{s.title}</span>
                   </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted">
                     {!s.required && <Badge>{t('optional')}</Badge>}
                     {s.source === 'EN81' && <Badge tone="brand">{t('fromEn81')}</Badge>}
                     {s.source === 'EXTRA' && <Badge>{t('extra')}</Badge>}
@@ -297,7 +298,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                     {v.waiting && <PendingMark />}
                   </p>
                   {v.status === 'NOT_NEEDED' && s.reason && !v.waiting && (
-                    <p className="mt-0.5 text-[13px] text-muted">{t('reasonShown', { reason: s.reason })}</p>
+                    <p className="mt-0.5 text-[0.8125rem] text-muted">{t('reasonShown', { reason: s.reason })}</p>
                   )}
                   <Photos workOrderId={w.id} ids={s.photoFileIds} local={v.localPhotos} />
                 </div>
@@ -307,25 +308,25 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                   {v.status === 'TODO' ? (
                     <>
                       <Button
-                        className="h-12 flex-1 sm:h-10 sm:flex-none"
+                        size="touch" className="flex-1 sm:flex-none"
                         onClick={() => void mark(s, 'DONE')}
                       >
                         <Check className="size-4" aria-hidden />
                         {t('done')}
                       </Button>
-                      <Button variant="secondary" className="h-12 sm:h-10" onClick={() => setNotNeeded(s)}>
+                      <Button variant="secondary" size="touch" onClick={() => setNotNeeded(s)}>
                         {t('notNeeded')}
                       </Button>
                     </>
                   ) : (
-                    <Button variant="ghost" className="h-12 sm:h-10" onClick={() => void mark(s, 'TODO')}>
+                    <Button variant="ghost" size="touch" onClick={() => void mark(s, 'TODO')}>
                       <Undo2 className="size-4" aria-hidden />
                       {t('undo')}
                     </Button>
                   )}
                   <Button
                     variant="secondary"
-                    className="h-12 w-12 shrink-0 px-0 sm:h-10 sm:w-auto sm:px-3"
+                    size="touch" className="w-12 shrink-0 px-0 sm:w-auto sm:px-3"
                     aria-label={t('addPhoto', { title: s.title })}
                     disabled={s.photoFileIds.length + v.localPhotos.length >= STEP_PHOTO_MAX}
                     onClick={() => {
@@ -408,7 +409,7 @@ export function CustomerTasksCard({ w, canMark }: { w: WorkOrderDetail; canMark:
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{x.title}</span>
-                <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                <span className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
                   <Badge tone={status === 'DONE' ? 'success' : 'warning'}>{tw(`taskStatus.${status}`)}</Badge>
                   {waiting && <PendingMark />}
                 </span>
@@ -560,7 +561,7 @@ export function InspectionCard({ w, canAnswer }: { w: WorkOrderDetail; canAnswer
             </Field>
           )}
           <Button
-            className="h-12 sm:h-10 sm:self-start"
+            size="touch" className="sm:self-start"
             loading={busy}
             disabled={!elevatorId || (needType && !driveType)}
             onClick={async () => {
@@ -985,7 +986,7 @@ export function EntriesCard({ w, limit }: { w: WorkOrderDetail; limit?: number }
               </span>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="break-words whitespace-pre-wrap">{body(e)}</p>
-                <p className="text-[13px] text-muted">
+                <p className="text-[0.8125rem] text-muted">
                   {e.createdBy ? fullName(e.createdBy) : '—'} · {d.dateTime(e.occurredAt)}
                 </p>
                 <Photos workOrderId={w.id} ids={e.photoFileIds} />
@@ -1049,7 +1050,7 @@ export function CallManager({ w, className }: { w: WorkOrderDetail; className?: 
       <Phone className="size-5 shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span>{t('callManager')}</span>
-        <span className="truncate text-[13px] font-normal text-muted">
+        <span className="truncate text-[0.8125rem] font-normal text-muted">
           {b.managerName ? `${b.managerName} · ` : ''}
           <span dir="ltr">{formatPhone(b.managerPhone)}</span>
         </span>
@@ -1127,7 +1128,7 @@ export function DeliverForm({
 
   const button = (
     <Button
-      className="h-12 w-full text-base sm:h-10 sm:w-auto sm:text-sm"
+      size="touch" className="w-full text-base sm:w-auto sm:text-sm"
       loading={busy}
       disabled={!ready}
       onClick={submit}
@@ -1201,7 +1202,7 @@ export function DeliverForm({
           {(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />}
         </Field>
       </div>
-      {!ready && <p className="text-[13px] text-muted">{t('needs')}</p>}
+      {!ready && <p className="text-[0.8125rem] text-muted">{t('needs')}</p>}
       {error && <Alert>{error}</Alert>}
       {footer ? footer(button) : <div className="flex justify-end">{button}</div>}
     </div>

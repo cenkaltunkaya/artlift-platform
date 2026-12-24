@@ -73,7 +73,7 @@ export function MaintenanceQuickToggles() {
             {key === 'locationRequired' ? <MapPin className="size-4" aria-hidden /> : <QrCode className="size-4" aria-hidden />}
             {t(`${key}.label`)}
             <span className={cn('relative h-5 w-9 rounded-full transition-colors', on ? 'bg-brand' : 'bg-line')} aria-hidden>
-              <span className={cn('absolute top-0.5 size-4 rounded-full bg-white shadow transition-[inset-inline-start]', on ? 'start-4.5' : 'start-0.5')} />
+              <span className={cn('absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-[inset-inline-start]', on ? 'start-4.5' : 'start-0.5')} />
             </span>
           </button>
         );

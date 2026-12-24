@@ -192,15 +192,15 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
                     </div>
                     <div className="grid grid-cols-3 gap-3 text-sm tabular-nums sm:w-96">
                       <span role="cell" className="text-end">
-                        <span className="block text-[11px] text-muted sm:hidden">{t('statement.debit')}</span>
+                        <span className="block text-xs text-muted sm:hidden">{t('statement.debit')}</span>
                         {r.debit ? money(r.debit) : ''}
                       </span>
                       <span role="cell" className="text-end">
-                        <span className="block text-[11px] text-muted sm:hidden">{t('statement.credit')}</span>
+                        <span className="block text-xs text-muted sm:hidden">{t('statement.credit')}</span>
                         {r.credit ? money(r.credit) : ''}
                       </span>
                       <span role="cell" className="text-end">
-                        <span className="block text-[11px] text-muted sm:hidden">{t('statement.balance')}</span>
+                        <span className="block text-xs text-muted sm:hidden">{t('statement.balance')}</span>
                         <BalanceText value={r.balance} />
                       </span>
                     </div>
@@ -230,7 +230,7 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
           </>
         )}
       </Card>
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.8125rem] text-muted">
         {t('statement.paymentHint')}{' '}
         <Link href={`/account/payments?customer=${id}`} className="text-brand underline underline-offset-2">
           {t('statement.paymentsLink')}

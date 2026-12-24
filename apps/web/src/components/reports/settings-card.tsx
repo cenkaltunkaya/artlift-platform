@@ -50,7 +50,7 @@ function Editor({ initial }: { initial: ReportSettings }) {
       <fieldset disabled={!editable} className="flex flex-col gap-5 p-5">
         <div>
           <p className="text-sm font-semibold">{t('targets')}</p>
-          <p className="mb-3 text-[13px] text-muted">{t('targetsHint')}</p>
+          <p className="mb-3 text-[0.8125rem] text-muted">{t('targetsHint')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {KEYS.map((k) => (
               <Field key={k} label={t(`target.${k}`)}>

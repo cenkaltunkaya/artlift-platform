@@ -74,7 +74,7 @@ export default function OpeningPage() {
               </Button>
             )}
           </label>
-          <ul className="mt-4 list-disc space-y-1 ps-5 text-[13px] text-muted">
+          <ul className="mt-4 list-disc space-y-1 ps-5 text-[0.8125rem] text-muted">
             <li>{t('rule1')}</li>
             <li>{t('rule2')}</li>
             <li>{t('rule3')}</li>
@@ -101,11 +101,11 @@ export default function OpeningPage() {
                         <Badge tone={i.status === 'COMMITTED' ? 'success' : 'warning'}>{t(`status.${i.status}`)}</Badge>
                         {(i.counts.UNMATCHED ?? 0) > 0 && <Badge tone="danger">{t('unmatchedCount', { count: i.counts.UNMATCHED ?? 0 })}</Badge>}
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[0.8125rem] text-muted">
                         {i.fileName} · {t('rowsLine', { rows: i.rowCount, written: i.counts.WRITTEN ?? 0, matched })} · {d.dateTime(i.createdAt)}
                       </span>
                     </span>
-                    <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 text-muted" aria-hidden />
                   </Link>
                 </li>
               );

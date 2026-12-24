@@ -115,7 +115,7 @@ export default function CallsPage() {
                 aria-pressed={topic === k}
                 onClick={() => setTopic(k)}
                 className={cn(
-                  'h-8 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'h-8 shrink-0 rounded-full border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors',
                   topic === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
                 )}
               >
@@ -123,7 +123,7 @@ export default function CallsPage() {
               </button>
             ))}
             {customerId && (
-              <button type="button" onClick={() => setCustomerId(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[13px] font-medium whitespace-nowrap text-brand-strong">
+              <button type="button" onClick={() => setCustomerId(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[0.8125rem] font-medium whitespace-nowrap text-brand-strong">
                 {t('customerFilterClear')}
               </button>
             )}

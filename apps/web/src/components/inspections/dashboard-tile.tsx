@@ -21,7 +21,7 @@ export function LabelSummaryTile({ href }: { href: string }) {
         <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-brand-soft text-brand">
           <BadgeCheck className="size-4" />
         </span>
-        <h2 className="text-[15px] font-semibold">{t('dashboard.title')}</h2>
+        <h2 className="text-base font-semibold">{t('dashboard.title')}</h2>
         <Link href={href} className="ms-auto text-sm text-brand hover:underline">
           {t('dashboard.open')}
         </Link>
@@ -31,7 +31,7 @@ export function LabelSummaryTile({ href }: { href: string }) {
           <li key={s}>
             <Link href={href === '/inspections' ? `/inspections?labelStatus=${s}` : href} className="flex min-h-14 flex-col justify-center rounded-lg border border-line px-3 py-2 hover:border-brand/40">
               <span className={cn('text-xl font-semibold tabular-nums', q.data?.counts[s] ? tone[s] : '')}>{q.data ? q.data.counts[s] : '…'}</span>
-              <span className="text-[13px] text-muted">{t(`labelStatus.${s}`)}</span>
+              <span className="text-[0.8125rem] text-muted">{t(`labelStatus.${s}`)}</span>
             </Link>
           </li>
         ))}

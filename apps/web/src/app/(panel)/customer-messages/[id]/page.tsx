@@ -15,6 +15,7 @@ import { LoadError } from '@/components/ui/load-error';
 import { api, post } from '@/lib/api';
 import type { StaffConversationDetail } from '@/lib/conversations';
 import { useErrorText } from '@/lib/errors';
+import { useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 
 /**
@@ -28,6 +29,7 @@ export default function CustomerMessagePage() {
   const can = useCan();
   const qc = useQueryClient();
   const errorText = useErrorText();
+  const d = useDate();
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ['conversations', id], queryFn: () => api<StaffConversationDetail>(`/conversations/${id}`) });
   const manage = can('conversation.manage');
@@ -125,14 +127,20 @@ export default function CustomerMessagePage() {
                 )}
               </Field>
             ) : (
-              <p className="text-[13px] text-muted">{c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned')}</p>
+              <p className="text-[0.8125rem] text-muted">{c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned')}</p>
             )}
           </Card>
           <Card>
             <Thread messages={c.messages} ownSide="STAFF" />
+            {/* backend-saha-17: müşterinin son mesajını hangi personel açtı. */}
+            {!!c.readers?.length && (
+              <p className="px-4 pb-3 text-[13px] text-muted" data-testid="conversation-readers">
+                {t('readBy', { names: c.readers.map((r) => `${r.name} (${d.dateTime(r.readAt)})`).join(', ') })}
+              </p>
+            )}
             <ReplyBox allowInternal onSend={send} disabledText={c.status === 'RESOLVED' ? t('resolvedHint') : undefined} />
           </Card>
-          <p className="text-[13px] text-muted">{t('noAttachments')}</p>
+          <p className="text-[0.8125rem] text-muted">{t('noAttachments')}</p>
         </>
       )}
     </div>

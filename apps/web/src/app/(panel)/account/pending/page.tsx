@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpenCheck, ClipboardCheck, FileText, HardHat, ShieldAlert } from 'lucide-react';
 import { FieldCharges } from '@/components/account/field-charges';
@@ -48,12 +50,13 @@ function MissingPriceList() {
   if (q.isLoading) return <Skeleton className="m-4 h-32" />;
   if (!q.data?.length) return <EmptyState icon={<ClipboardCheck />} title={t('noMissing')} />;
   return (
+    <>
     <ul className="divide-y divide-line">
       {q.data.map((m) => (
         <li key={m.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{m.customer.name}</span>
-            <span className="block text-[13px] text-muted">
+            <span className="block text-[0.8125rem] text-muted">
               {m.building.name} · {m.elevator.name} ({m.elevator.code}) · {m.period} · {m.number ?? ''} · {d.date(m.completedAt)}
             </span>
           </span>
@@ -68,6 +71,8 @@ function MissingPriceList() {
         </li>
       ))}
     </ul>
+    <ListCapNote count={q.data?.length} cap={LIST_CAP.missingPrice} />
+    </>
   );
 }
 
@@ -116,10 +121,10 @@ function RedLabelHolds() {
                 <span className="font-medium">{m.customer.name}</span>
                 <Badge tone="danger">{t('redLabelBadge')}</Badge>
               </span>
-              <span className="block text-[13px] text-muted">
+              <span className="block text-[0.8125rem] text-muted">
                 {m.building.name} · {m.elevator.name} ({m.elevator.code}) · {m.period} · {m.number ?? ''} · {d.date(m.completedAt)}
               </span>
-              <Link href={`/inspections/${m.inspection.id}`} className="block text-[13px] text-brand hover:underline">
+              <Link href={`/inspections/${m.inspection.id}`} className="block text-[0.8125rem] text-brand hover:underline">
                 {t('redLabelInspection', { number: m.inspection.number })}
                 {m.inspection.fixDeadline ? ` · ${t('redLabelFix', { date: day(m.inspection.fixDeadline) })}` : ''}
               </Link>
@@ -137,6 +142,7 @@ function RedLabelHolds() {
           </li>
         ))}
       </ul>
+      <ListCapNote count={q.data?.length} cap={LIST_CAP.redLabelHolds} />
       <Dialog
         open={!!open}
         onOpenChange={(o) => !o && !busy && setOpen(null)}
@@ -204,7 +210,7 @@ function RepairQuotes() {
                 <span className="font-medium">{r.customer.name}</span>
                 {r.faultId && <Badge>{t('fromFault')}</Badge>}
               </span>
-              <span className="block truncate text-[13px] text-muted">
+              <span className="block truncate text-[0.8125rem] text-muted">
                 {[r.title, r.building?.name, r.decidedAt ? t('approvedOn', { date: d.date(r.decidedAt) }) : null].filter(Boolean).join(' · ')}
               </span>
             </Link>
@@ -230,6 +236,7 @@ function RepairQuotes() {
           </li>
         ))}
       </ul>
+      <ListCapNote count={q.data?.length} cap={LIST_CAP.repairQuotes} />
       <Dialog
         open={!!open}
         onOpenChange={(o) => !o && !busy && setOpen(null)}
@@ -267,6 +274,7 @@ function WorkOrders() {
   if (q.isLoading) return <Skeleton className="m-4 h-32" />;
   if (!q.data?.length) return <EmptyState icon={<HardHat />} title={t('noWorkOrders')} />;
   return (
+    <>
     <ul className="divide-y divide-line">
       {q.data.map((w) => (
         <li key={w.id}>
@@ -277,7 +285,7 @@ function WorkOrders() {
                 <span className="font-medium">{w.customer?.name}</span>
                 <Badge tone={w.billingStatus === 'PENDING' ? 'warning' : 'brand'}>{t(`billing.${w.billingStatus}`)}</Badge>
               </span>
-              <span className="block truncate text-[13px] text-muted">{w.title}</span>
+              <span className="block truncate text-[0.8125rem] text-muted">{w.title}</span>
             </span>
             <span className="text-sm tabular-nums text-muted">
               {t('woAmounts', { total: money(w.total.total), charged: money(w.charged.total), remaining: money(w.remaining.total) })}
@@ -286,6 +294,8 @@ function WorkOrders() {
         </li>
       ))}
     </ul>
+    <ListCapNote count={q.data?.length} cap={LIST_CAP.workOrderBilling} />
+    </>
   );
 }
 

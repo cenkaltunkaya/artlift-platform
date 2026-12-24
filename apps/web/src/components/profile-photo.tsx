@@ -129,7 +129,7 @@ function Cropper({ src, onReady }: { src: string; onReady: (crop: () => Promise<
           className="h-10 w-full accent-brand"
         />
       </label>
-      <p className="text-center text-[13px] text-muted">{t('cropHint')}</p>
+      <p className="text-center text-[0.8125rem] text-muted">{t('cropHint')}</p>
     </div>
   );
 }

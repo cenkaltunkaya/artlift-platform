@@ -52,7 +52,7 @@ function ChangePasswordForm() {
         <Field label={t('confirmPassword')} error={e.confirm?.message}>
           {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.confirm} autoComplete="new-password" {...form.register('confirm')} />}
         </Field>
-        <Button type="submit" loading={form.formState.isSubmitting} className="mt-1 h-11">
+        <Button type="submit" loading={form.formState.isSubmitting} size="touch" className="mt-1">
           {t('savePassword')}
         </Button>
       </form>

@@ -13,10 +13,12 @@ import { BuildingForm, buildingToForm } from '@/components/registry/building-for
 import { LabelBadge } from '@/components/registry/label-badge';
 import { RescueTrainingCard } from '@/components/registry/rescue-training-card';
 import { directionsUrl } from '@/components/registry/location-picker';
-import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
+import { EditRecordDialog, RecordInfoCard } from '@/components/registry/record-info';
+import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -32,6 +34,9 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
   const tc = useTranslations('common');
   const can = useCan();
   const qc = useQueryClient();
+  // 24.12.2026 denetim (ekran-masaustu-saha-09): geniş ekranda bilgi okunur, form ayrı pencerede; telefonda form sayfada.
+  const wide = useWideScreen();
+  const [editing, setEditing] = useState(false);
   const errorText = useErrorText();
   const router = useRouter();
   const tl = useTranslations('firstLocation');
@@ -57,28 +62,47 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
     void qc.invalidateQueries({ queryKey: ['customer', b.customerId] });
   };
 
+  const canEdit = can('building.update') && !archived;
+  const form = (
+    <BuildingForm
+      key={b.version}
+      disabled={archived || !can('building.update')}
+      defaultValues={buildingToForm(b)}
+      submitLabel={tc('save')}
+      onSubmit={async (v) => {
+        try {
+          const next = await patch<Building>(`/buildings/${id}`, { ...v, version: b.version });
+          qc.setQueryData(key, next);
+          void qc.invalidateQueries({ queryKey: ['buildings'] });
+          setEditing(false);
+          toast.success(tc('saved'));
+        } catch (e) {
+          if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') {
+            toast.error(errorText(e));
+            void building.refetch();
+            return;
+          }
+          throw e;
+        }
+      }}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href={`/customers/${b.customerId}`}>{b.customer.name}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <Building2 />
-            </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {b.name}
-              {archived && <Badge>{tc('archived')}</Badge>}
-            </h1>
-            <p className="mt-1 text-sm text-muted">
-              {[b.region, b.address].filter(Boolean).join(' · ')}
-              {b.managerName && ` · ${b.managerName}`}
-              {b.managerPhone && <span className="ltr-nums"> · {formatPhone(b.managerPhone)}</span>}
-            </p>
-          </div>
+      <RecordHeader
+        back={<BackLink href={`/customers/${b.customerId}`}>{b.customer.name}</BackLink>}
+        icon={<Building2 />}
+        title={
+          <>
+            {b.name}
+            {archived && <Badge>{tc('archived')}</Badge>}
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {can('building.update') && !archived && (
-              <Button variant="secondary" className="hidden lg:inline-flex" onClick={() => document.getElementById('duzenle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <Button variant="secondary" className="hidden lg:inline-flex" data-testid="record-edit" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" aria-hidden />
                 {tc('edit')}
               </Button>
@@ -117,8 +141,14 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
               </DangerActions>
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 text-sm text-muted">
+          {[b.region, b.address].filter(Boolean).join(' · ')}
+          {b.managerName && ` · ${b.managerName}`}
+          {b.managerPhone && <span className="ltr-nums"> · {formatPhone(b.managerPhone)}</span>}
+        </p>
+      </RecordHeader>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       <Dialog
         open={resetOpen}
@@ -197,12 +227,12 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
                       {e.archivedAt && <Badge>{tc('archived')}</Badge>}
                     </span>
                     <span className="block text-sm text-muted">
-                      <span className="font-mono text-[13px]">{e.code}</span> · {te(`type.${e.type}`)}
+                      <span className="font-mono text-sm">{e.code}</span> · {te(`type.${e.type}`)}
                       {e.identityNo ? ` · ${e.identityNo}` : ''}
                     </span>
                   </span>
                   <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
-                  <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -213,31 +243,21 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
       </Card>
       </AccordionItem>
 
-      <Card id="duzenle" className="scroll-mt-20">
-        <div>
-          <BuildingForm
-            key={b.version}
-            disabled={archived || !can('building.update')}
-            defaultValues={buildingToForm(b)}
-            submitLabel={tc('save')}
-            onSubmit={async (v) => {
-              try {
-                const next = await patch<Building>(`/buildings/${id}`, { ...v, version: b.version });
-                qc.setQueryData(key, next);
-                void qc.invalidateQueries({ queryKey: ['buildings'] });
-                toast.success(tc('saved'));
-              } catch (e) {
-                if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') {
-                  toast.error(errorText(e));
-                  void building.refetch();
-                  return;
-                }
-                throw e;
-              }
-            }}
-          />
-        </div>
-      </Card>
+      {wide ? (
+        <RecordInfoCard
+          onEdit={canEdit ? () => setEditing(true) : undefined}
+          items={[
+            { label: t('form.region'), value: b.region },
+            { label: t('form.address'), value: [b.address, b.district, b.city].filter(Boolean).join(', '), wide: true },
+            { label: t('form.managerName'), value: b.managerName },
+            { label: t('form.managerPhone'), value: b.managerPhone && <span className="ltr-nums">{formatPhone(b.managerPhone)}</span> },
+            { label: t('form.managerEmail'), value: b.managerEmail },
+            { label: tc('notes'), value: b.notes, wide: true },
+          ]}
+        />
+      ) : (
+        <Card>{!editing && form}</Card>
+      )}
       <AccordionItem id="rescue-training">
         <RescueTrainingCard buildingId={id} canEdit={can('building.update') && !archived} />
       </AccordionItem>
@@ -245,6 +265,9 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
         <InviteCard scopeType="BUILDING" scopeId={id} />
       </AccordionItem>
       </AccordionGroup>
+      <EditRecordDialog open={editing} onClose={() => setEditing(false)} title={tc('recordInfoEdit')}>
+        {form}
+      </EditRecordDialog>
     </div>
   );
 }

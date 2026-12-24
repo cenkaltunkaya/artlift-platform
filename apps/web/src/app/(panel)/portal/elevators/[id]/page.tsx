@@ -55,7 +55,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
     );
   if (!show)
     return (
-      <Button className="h-12" onClick={() => setShow(true)}>
+      <Button size="lg" onClick={() => setShow(true)}>
         <Siren className="size-4" aria-hidden />
         {t('button')}
       </Button>
@@ -107,7 +107,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
           <Siren className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {t('trapped')}
-            <span className={cn('block text-[13px] font-normal', trapped ? 'text-white/85' : 'text-muted')}>{t('trappedHint')}</span>
+            <span className={cn('block text-[0.8125rem] font-normal', trapped ? 'text-white/85' : 'text-muted')}>{t('trappedHint')}</span>
           </span>
         </button>
         {trapped && <CallCompany urgent />}
@@ -173,7 +173,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
                     setMissing((m) => ({ ...m, working: false }));
                   }}
                   className={cn(
-                    'min-h-12 rounded-xl border px-4 text-[15px] font-medium transition-colors',
+                    'min-h-12 rounded-xl border px-4 text-base font-medium transition-colors',
                     working === v ? (v ? 'border-brand bg-brand-soft text-brand-strong' : 'border-danger bg-danger-soft text-danger') : 'border-line hover:border-brand/40',
                   )}
                 >
@@ -186,10 +186,10 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
                 {t('missingWorking')}
               </p>
             )}
-            <span className="text-[13px] text-muted">{t('workingHint')}</span>
+            <span className="text-[0.8125rem] text-muted">{t('workingHint')}</span>
           </div>
         )}
-        <Button className="h-12 text-base" loading={busy} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
+        <Button size="lg" loading={busy} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
           {trapped ? t('submitTrapped') : t('submit')}
         </Button>
       </div>
@@ -211,11 +211,11 @@ function PortalFaultRow({ f, awaitingLabel }: { f: PortalElevatorDetail['faults'
             {f.trapped && <Siren className="mt-0.5 size-4 shrink-0 text-danger" aria-label={tf('flag.trapped')} />}
             <span className="line-clamp-2 break-words">{f.description || (f.trapped ? t('trappedNoText') : t('faultNoText'))}</span>
           </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]">
             <FaultStageText fault={f} />
             {f.awaitingParts && f.status !== 'RESOLVED' && <AwaitingPartsBadge label={awaitingLabel} />}
             <span className="text-muted">{d.dateTime(f.createdAt)}</span>
-            <span className="font-mono text-[11px] text-muted">{f.number}</span>
+            <span className="font-mono text-xs text-muted">{f.number}</span>
           </span>
         </span>
         <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted transition-transform', open && 'rotate-180 text-brand')} aria-hidden />
@@ -290,11 +290,11 @@ function ElevatorPage({ id }: { id: string }) {
                   {m.technician && <Avatar user={{ name: m.technician, photoUrl: m.technicianPhotoUrl }} size="md" />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{d.date(m.completedAt)}</span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {m.number}
                       {m.faultCount > 0 ? ` · ${t('faultItems', { count: m.faultCount })}` : ''}
                     </span>
-                    {m.technician && <span className="block truncate text-[13px] text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
+                    {m.technician && <span className="block truncate text-[0.8125rem] text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
                   </span>
                   {/* Tüm müşteri rolleri bakım formunu açar; sakine giden formda adlar kısaltılır (19.12.2026). */}
                   <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />

@@ -213,7 +213,7 @@ export function useStockFormat() {
     /** "12,5 metre" */
     qtyUnit: (n: number | null | undefined, u: StockUnit | null | undefined) => `${qty(n)}${u ? ` ${tu(u)}` : ''}`,
     money: (n: number | null | undefined, currency = 'TRY') =>
-      n === null || n === undefined ? '—' : f.number(n, { style: 'currency', currency, numberingSystem: 'latn', maximumFractionDigits: 2 }),
+      n === null || n === undefined ? '—' : f.number(n, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', numberingSystem: 'latn', maximumFractionDigits: 2 }),
   };
 }
 

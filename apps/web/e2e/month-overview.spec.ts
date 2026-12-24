@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { istanbulMonth, loginOwner } from './helpers';
 
 /** Ar-Ge tur 9: patronun ay özeti — Raporlar'dan açılır, Kopyala WhatsApp metni üretir, telefonda taşmaz. */
 test('ay özeti: raporlardan açılır, kopyalanır, telefonda taşmaz', async ({ page, context }) => {
@@ -21,7 +21,7 @@ test('ay özeti: raporlardan açılır, kopyalanır, telefonda taşmaz', async (
   await expect(page.getByRole('heading', { name: 'Ay özeti' })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.getByLabel('Ay', { exact: true }).fill('2026-01');
+  await page.getByLabel('Ay', { exact: true }).fill(istanbulMonth(-2));
   await expect(page.getByText('Geçmiş ay:', { exact: false })).toBeVisible();
 });
 

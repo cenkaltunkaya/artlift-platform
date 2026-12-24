@@ -80,16 +80,16 @@ function RepeatView() {
                     <span className="block truncate font-medium">
                       {r.elevator.code} · {r.elevator.name}
                     </span>
-                    <span className="block truncate text-[13px] text-muted">
+                    <span className="block truncate text-[0.8125rem] text-muted">
                       {r.building.name} · {r.customer.name}
                     </span>
-                    <span className="block text-[13px] text-muted">{r.faults.map((x) => x.number).join(', ')}</span>
+                    <span className="block text-[0.8125rem] text-muted">{r.faults.map((x) => x.number).join(', ')}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end">
                     <span className="text-lg font-semibold text-danger tabular-nums">{r.repeated}</span>
-                    <span className="text-[12px] text-muted">{t('ofClosed', { closed: r.closed, rate: f.pct(r.rate) })}</span>
+                    <span className="text-xs text-muted">{t('ofClosed', { closed: r.closed, rate: f.pct(r.rate) })}</span>
                   </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -117,7 +117,7 @@ function RepeatView() {
                       </td>
                       <td className={td}>
                         {r.building.name}
-                        <span className="block text-[12px] text-muted">{r.customer.name}</span>
+                        <span className="block text-xs text-muted">{r.customer.name}</span>
                       </td>
                       <td className={`${td} text-muted`}>{r.region ?? '—'}</td>
                       <td className={`${td} whitespace-nowrap`}>{r.maintenanceTechnician ? fullName(r.maintenanceTechnician) : '—'}</td>

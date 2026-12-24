@@ -205,7 +205,7 @@ function MaintenanceList() {
             {/* Ay seçici telefonda başlık satırında kısa haliyle kalır ("‹ Ara 2026 ›"); Excel vb. "⋯" altında (Cenk 22.12). */}
             <div data-testid="month-picker" data-header-keep className="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 sm:gap-1 sm:p-1">
               <Button size="sm" variant="ghost" aria-label={t('prevMonth')} onClick={() => setPeriod(shiftPeriod(period, -1))} className="max-sm:w-8 max-sm:px-0">
-                <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+                <ChevronLeft className="size-4" aria-hidden />
               </Button>
               <span className="text-center text-sm font-medium capitalize tabular-nums sm:min-w-32">
                 <span className="sm:hidden" aria-hidden>{monthShort}</span>
@@ -213,7 +213,7 @@ function MaintenanceList() {
               </span>
               {/* Sonraki ay önceden planlanabilir; daha ilerisi açılmaz. */}
               <Button size="sm" variant="ghost" aria-label={t('nextMonth')} disabled={period >= shiftPeriod(current, 1)} onClick={() => setPeriod(shiftPeriod(period, 1))} className="max-sm:w-8 max-sm:px-0">
-                <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4" aria-hidden />
               </Button>
             </div>
             <ExportButton reportKey="maintenance" query={exportQuery} />
@@ -327,7 +327,7 @@ function MaintenanceList() {
                 aria-pressed={on}
                 onClick={() => setWhen(on ? '' : w)}
                 className={cn(
-                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[13px] transition-colors lg:gap-2 lg:px-3 lg:text-sm',
+                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[0.8125rem] transition-colors lg:gap-2 lg:px-3 lg:text-sm',
                   on ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface hover:border-brand/40',
                   !on && n === 0 && 'text-muted',
                 )}
@@ -421,7 +421,7 @@ function MaintenanceList() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1">
-                          <MaintenanceStatusBadge status={m.status} />
+                          <MaintenanceStatusBadge status={m.status} skipped={!!m.skippedAt} />
                           <MaintenanceFlags m={m} />
                         </div>
                       </td>
@@ -442,7 +442,7 @@ function MaintenanceList() {
                       {m.responsible ? fullName(m.responsible) : <span className="text-warning">{t('unassigned')}</span>}
                     </span>
                     <span className="flex flex-wrap items-center gap-2 text-sm">
-                      <MaintenanceStatusBadge status={m.status} />
+                      <MaintenanceStatusBadge status={m.status} skipped={!!m.skippedAt} />
                       {m.status !== 'COMPLETED' && <PlannedDay m={m} inline />}
                       <MaintenanceFlags m={m} />
                     </span>
@@ -466,7 +466,7 @@ function MaintenanceList() {
       {planner && selected.size > 0 && (
         <div
           data-testid="plan-bar"
-          className="sticky bottom-[calc(var(--tabbar-h,0px)+0.75rem)] z-20 mx-auto flex w-full max-w-2xl items-center gap-2 rounded-xl bg-night px-3 py-2.5 sm:px-4 sm:py-3 text-white shadow-xl shadow-black/20"
+          className="sticky bottom-[calc(var(--tabbar-h,0px)+0.75rem)] z-20 mx-auto flex w-full max-w-2xl items-center gap-2 rounded-xl bg-night px-3 py-2.5 sm:px-4 sm:py-3 text-white shadow-lg shadow-black/20"
         >
           <span className="me-auto text-sm font-medium whitespace-nowrap">
             <span className="sm:hidden">{t('plan.selectedShort', { count: selected.size })}</span>

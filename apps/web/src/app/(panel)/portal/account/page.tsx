@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -92,11 +94,11 @@ function PayDialog({ customer, open, onOpenChange }: { customer: { id: string; n
           </Field>
         )}
         {error && !error.startsWith('errors.') && (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-[0.8125rem] text-danger">
             {error}
           </p>
         )}
-        <p className="text-[13px] text-muted">{t('paySecure')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('paySecure')}</p>
       </div>
     </Dialog>
   );
@@ -128,7 +130,7 @@ function CopyRow({ label, value, shown, mono }: { label: string; value: string; 
       <Button
         type="button"
         variant="secondary"
-        className="h-11 shrink-0"
+        size="touch" className="shrink-0"
         aria-label={t('copyOf', { label })}
         onClick={() => void navigator.clipboard?.writeText(value).then(() => toast.success(t('copied', { label })))}
       >
@@ -201,7 +203,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
           <BalanceText value={c.balance} size="lg" />
         </div>
         {c.canPay && onlinePayment && Number(c.balance) > 0 && (
-          <Button className="h-12 text-base" onClick={() => setPaying(true)}>
+          <Button size="lg" onClick={() => setPaying(true)}>
             <CreditCard className="size-5" aria-hidden />
             {t('pay')}
           </Button>
@@ -264,7 +266,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
                     <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                       <span className="min-w-0 flex-1">
                         <span className={cn('block text-sm font-medium', r.reversed && 'text-muted line-through')}>{r.description}</span>
-                        <span className="block text-[13px] text-muted">
+                        <span className="block text-[0.8125rem] text-muted">
                           {day(r.date)}
                           {r.invoiceNo ? ` · ${ta('statement.invoiceNo', { no: r.invoiceNo })}` : ''}
                         </span>
@@ -292,7 +294,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
                       {p.number}
                       {p.status === 'REVERSED' && <Badge tone="danger">{ta('reversedBadge')}</Badge>}
                     </span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {day(p.paidOn)} · {ta(`method.${p.method}`)}
                     </span>
                   </span>
@@ -302,6 +304,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
               ))}
             </ul>
           )}
+          <ListCapNote count={receipts.data?.length} cap={LIST_CAP.portalPayments} />
         </Card>
       )}
       {paying && <PayDialog customer={c} open={paying} onOpenChange={setPaying} />}

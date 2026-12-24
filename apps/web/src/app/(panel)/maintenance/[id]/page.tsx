@@ -24,11 +24,12 @@ import { useCan } from '@/lib/session';
 import { FieldPartsList } from '@/components/stock/parts-list';
 import { PdfButton } from '@/components/pdf-actions';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { thumbUrl } from '@/lib/thumb';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[13px] text-muted">{label}</dt>
+      <dt className="text-[0.8125rem] text-muted">{label}</dt>
       <dd className="mt-0.5 font-medium">{children}</dd>
     </div>
   );
@@ -231,7 +232,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
                   {m.photoFileIds.map((fid, i) => (
                     <MediaLink key={fid} items={m.photoFileIds.map((x, k) => ({ url: file(x), label: t('photo', { n: k + 1 }) }))} index={i}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img loading="lazy" decoding="async" src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
+                      <img loading="lazy" decoding="async" src={thumbUrl(file(fid))} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
                     </MediaLink>
                   ))}
                 </div>

@@ -65,11 +65,11 @@ export default function FieldWorkOrdersPage() {
                     )}
                   </span>
                   <span className="mt-1 block truncate font-medium">{w.building.name}</span>
-                  <span className="block truncate text-[13px] text-muted">
+                  <span className="block truncate text-[0.8125rem] text-muted">
                     <span className="font-mono">{w.number}</span>
                     {w.title ? ` · ${w.title}` : ''}
                   </span>
-                  <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+                  <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem] text-muted">
                     {w.plannedStart && (
                       <span
                         className={cn(w.overdue && 'font-medium text-danger')}
@@ -78,7 +78,7 @@ export default function FieldWorkOrdersPage() {
                     <StepProgress done={w.steps.done} total={w.steps.total} className="w-36" />
                   </span>
                 </Link>
-                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </li>
             ))}
           </ul>

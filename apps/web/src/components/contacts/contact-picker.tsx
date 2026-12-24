@@ -104,10 +104,10 @@ export function ContactPicker({
           setOpen(true);
         }}
       />
-      {typed && !open && <p className="mt-1 text-[13px] text-muted">{t('newHint')}</p>}
+      {typed && !open && <p className="mt-1 text-[0.8125rem] text-muted">{t('newHint')}</p>}
       {canSearch && open && (results.data || typed) && (
         <div id={listId} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-line bg-surface shadow-lg">
-          {items.length > 0 && <p className="px-3 pt-2 text-[11px] font-semibold tracking-wide text-muted uppercase">{t('fromDirectory')}</p>}
+          {items.length > 0 && <p className="px-3 pt-2 text-xs font-semibold tracking-wide text-muted uppercase">{t('fromDirectory')}</p>}
           <ul className="max-h-64 overflow-y-auto">
             {items.map((c) => (
               <li key={c.id} role="option" aria-selected={false}>

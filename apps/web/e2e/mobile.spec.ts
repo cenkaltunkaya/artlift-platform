@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { istanbulDay, istanbulYear, loginOwner } from './helpers';
+import { swipeX } from './touch';
 
 const H = { 'x-requested-with': 'artlift' };
 
@@ -19,7 +20,7 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   const draft = await mk('/api/v1/quotes', { type: 'MAINTENANCE', customerId: c.id, buildingId: b.id, lines: [{ elevatorId: e.id, unitPrice: '1500', discountType: 'PERCENT', discountValue: '10' }] });
   const sent = await mk('/api/v1/quotes', { type: 'REPAIR', customerId: c.id, title: 'Kapı tamiri ve kontak değişimi', lines: [{ name: 'Kapı kontağı değişimi ve ayarı', quantity: 2, unitPrice: '1250.50' }, { name: 'İşçilik', unit: 'HOUR', unitPrice: '400' }] });
   await mk(`/api/v1/quotes/${sent.id}/send`, {});
-  const contract = await mk('/api/v1/contracts', { customerId: c.id, startDate: '2026-01-01', elevators: [{ elevatorId: e.id, monthlyPrice: '1500' }] });
+  const contract = await mk('/api/v1/contracts', { customerId: c.id, startDate: istanbulDay(-350), elevators: [{ elevatorId: e.id, monthlyPrice: '1500' }] });
   const insRes = await page.request.post('/api/v1/inspections', {
     headers: H,
     multipart: { data: JSON.stringify({ elevatorId: e.id, inspectedOn: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date()), labelColor: 'RED', bodyName: 'Uzun Adlı Muayene Kuruluşu Anonim Şirketi', note: 'Mobil iç not' }) },
@@ -36,14 +37,14 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
     '/part-requests?tab=all',
     '/faults/stats',
     '/faults/stats?groupBy=building',
-    '/faults/stats?period=custom&from=2026-01-01&to=2026-12-31',
+    `/faults/stats?period=custom&from=${istanbulYear().from}&to=${istanbulYear().to}`,
     `/faults?tab=all&elevatorId=${e.id}&counted=true`,
     ...(pr.items[0] ? [`/part-requests/${pr.items[0].id}`] : []),
     // Aşama 13: raporlar ve yönetim paneli
     '/reports',
     '/reports/dashboard',
     '/reports/dashboard?period=this_year',
-    '/reports/dashboard?period=custom&from=2026-01-01&to=2026-12-31',
+    `/reports/dashboard?period=custom&from=${istanbulYear().from}&to=${istanbulYear().to}`,
     '/reports/revenue',
     '/reports/profit',
     '/reports/profit?view=customer',
@@ -111,18 +112,7 @@ test('telefonda soldan çekince gelinen sayfaya döner, menü sayfasında durur,
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="/faults/new"]')?.click());
   await expect(page).toHaveURL(/\/faults\/new$/);
-  const swipe = (fromX: number, toX: number) =>
-    page.evaluate(
-      ([a, b]) => {
-        const mk = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
-        const fire = (type: string, x: number) =>
-          document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], cancelable: true, bubbles: true }));
-        fire('touchstart', a);
-        for (let i = 1; i <= 10; i++) fire('touchmove', a + ((b - a) * i) / 10);
-        fire('touchend', b);
-      },
-      [fromX, toX],
-    );
+  const swipe = (fromX: number, toX: number) => swipeX(page, fromX, toX);
   // Sağ kenardan sola çekme: sayfa değişmez.
   await swipe(385, 100);
   await page.waitForTimeout(600);

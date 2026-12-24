@@ -37,7 +37,7 @@ function MatchRow({ row, staff, onDone }: { row: Row; staff: StaffRef[]; onDone:
     <li className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center">
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{row.name}</span>
-        <span className="block text-[13px] text-muted">{t('counts', { maintenance: row.maintenance, fault: row.fault })}</span>
+        <span className="block text-[0.8125rem] text-muted">{t('counts', { maintenance: row.maintenance, fault: row.fault })}</span>
       </span>
       <div className="flex gap-2">
         <Select aria-label={t('person', { name: row.name })} value={userId} onChange={(e) => setUserId(e.target.value)} className="h-9 w-auto! max-w-60 min-w-44 text-sm">

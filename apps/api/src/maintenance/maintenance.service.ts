@@ -33,6 +33,7 @@ import { qrPermissionInfo, useQrPermission } from '../field/qr-permission.servic
 import { maintenancePriceDay, mineOr, periodDate, shiftPeriod } from './scope.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
+import { FieldChargeService } from '../account/field-charge.service.js';
 import { AccountService } from '../account/account.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StockService } from '../stock/stock.service.js';
@@ -184,6 +185,7 @@ export class MaintenanceService {
     private readonly notify: ManagerNotifyService,
     private readonly stock: StockService,
     private readonly account: AccountService,
+    private readonly fieldCharges: FieldChargeService,
   ) {}
 
   /**
@@ -935,6 +937,8 @@ export class MaintenanceService {
             url: '/account/pending',
           });
         }
+        // Denetim 24.12.2026 (urun-01): bakımda kullanılan parça ofisin "faturalanacak" kuyruğuna düşer (borç kendiliğinden yazılmaz).
+        await this.fieldCharges.queueTx(tx, { tenantId: auth.tenantId, refType: 'MAINTENANCE', refId: id, refNumber: number, elevatorId: m.elevatorId, technicianId: auth.userId, parts, at: completedAt, locale: await this.account.locale(auth.tenantId) });
         // Yöneticiye: imza alınamadıysa forma bağlantılı SMS, her durumda PDF ekli e-posta. Aynı işlemde giden
         // kutusuna yazılır; gönderimi işçi yapar (hata bakımı bozmaz, istek beklemez).
         await this.notify.formCompleted(tx, auth.tenantId, 'maintenance', id, Boolean(signature));

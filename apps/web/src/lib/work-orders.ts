@@ -223,7 +223,7 @@ export type WorkOrderDetail = {
   cancelledAt: string | null;
   cancelReason: string | null;
   entries: WorkOrderEntry[];
-  permissions: { field: boolean; manage: boolean; deliver: boolean; responsible: boolean };
+  permissions: { field: boolean; manage: boolean; deliver: boolean; responsible: boolean; dispatch?: boolean };
   createdBy: StaffRef | null;
   createdAt: string;
   updatedAt: string;

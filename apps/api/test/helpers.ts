@@ -13,7 +13,7 @@ export const OTHER_OWNER = { phone: '+905329999999', password: 'Baslangic123', f
 export const STRONG = 'YeniSifre456';
 
 const TABLES = [
-  'task_file', 'supplier_contact', 'supplier', 'qr_permission_request', 'mobile_device', 'field_unprocessed', 'account_deletion_request',
+  'saved_view', 'company_document', 'task_file', 'supplier_contact', 'supplier', 'qr_permission_request', 'mobile_device', 'field_unprocessed', 'account_deletion_request',
   'report_export', 'report_digest', 'stock_value_snapshot', 'monthly_fleet_snapshot',
   'staff_reminder', 'staff_document', 'asset_assignment', 'asset', 'expense', 'staff_ledger', 'advance',
   'timesheet_month', 'attendance_event', 'leave_ledger', 'leave_request', 'staff_profile',

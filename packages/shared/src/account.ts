@@ -497,6 +497,25 @@ export const accountSettingsSchema = z.object({
    * Açılış Fişiyle gelir). Açılış Fişi olan caride carinin açılış tarihi geçerlidir. Boşsa sınır yok.
    */
   startDate: isoDate.nullable().default(null),
+  /**
+   * Denetim 24.12.2026 (urun-05): vadesi geçen borca kendiliğinden hatırlatma. VARSAYILAN KAPALI (her SMS ücretli;
+   * açmak firma kararıdır). Açıkken günde bir kez, vadesi `overdueDays` günden fazla geçmiş açık borcu olan carilere
+   * elle hatırlatmayla aynı mesaj gider; cari başına takvim ayında en çok `maxPerMonth` kez ve
+   * `reminderIntervalDays` aralığından sık olmamak üzere.
+   */
+  autoReminder: z.preprocess(
+    // Eski biçim (backend-para-22'den önceki `autoReminder: true/false`, kayıtlı ayarda ya da eski istemcide) nesne
+    // değildir: yok sayılır ve KAPALI varsayılana döner. Eski "true" hiçbir zaman müşteriye kendiliğinden mesaj açmaz;
+    // kayıtlı ayarların tamamı da bu yüzden geçersiz sayılmaz.
+    (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined),
+    z
+      .object({
+        enabled: z.boolean().default(false),
+        overdueDays: z.coerce.number().int().min(1).max(180).default(7),
+        maxPerMonth: z.coerce.number().int().min(1).max(4).default(1),
+      })
+      .default({ enabled: false, overdueDays: 7, maxPerMonth: 1 }),
+  ),
   /** Online ödeme kapalıyken portalda gösterilen banka bilgisi */
   bankName: z.string().trim().max(120, 'errors.too_long').default(''),
   accountHolder: z.string().trim().max(160, 'errors.too_long').default(''),
@@ -517,3 +536,18 @@ export const portalPaySchema = z.object({
   /** Boşsa bakiyenin tamamı */
   amount: moneyGtZero.optional(),
 });
+
+/**
+ * Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça / sözleşme dışı arıza servisi. Ofis her kalemin birim
+ * fiyatını (KDV hariç) girip borç yazar ya da gerekçeyle ücretsiz der. Kendiliğinden borç yazılmaz.
+ */
+export const FIELD_CHARGE_STATUSES = ['PENDING', 'CHARGED', 'WAIVED'] as const;
+export type FieldChargeStatus = (typeof FIELD_CHARGE_STATUSES)[number];
+export const fieldChargeListSchema = z.object({ status: z.enum(FIELD_CHARGE_STATUSES).default('PENDING') });
+export const fieldChargeChargeSchema = z.object({
+  /** Kalem sırasıyla birim fiyat (KDV hariç). 0 = bu kalem ücretsiz. */
+  prices: z.array(moneyText).min(1, 'errors.required').max(40),
+  vatRate: decimalText(2, 0, 100).default('20.00'),
+  note: z.string().trim().max(500, 'errors.too_long').default(''),
+});
+export const fieldChargeWaiveSchema = z.object({ note: z.string().trim().min(3, 'errors.required').max(500, 'errors.too_long') });

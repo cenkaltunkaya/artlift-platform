@@ -524,6 +524,22 @@ describe('Malzeme: ihtiyaç listesi, sevk, iade, araçtan kullanım, ek iş', ()
     await expect(sql(`DELETE FROM stock_movement WHERE ref_type = 'WORK_ORDER_DISPATCH'`)).rejects.toThrow();
     expect((await owner.get(`/work-orders/${w.id}`)).body.entries.map((e: { kind: string }) => e.kind)).toEqual(expect.arrayContaining(['DISPATCH', 'RETURN']));
 
+    // urun-15: depo görevlisi iş emrini görür, sevk ve iade eder; planlayamaz, iptal edemez, maliyeti görmez.
+    const depocu = await createStaff(app, owner, 'Depo / Satın alma', '0533 777 77 01');
+    expect((await depocu.client.get('/work-orders')).status).toBe(200);
+    const seen = await depocu.client.get(`/work-orders/${w.id}`);
+    expect(seen.status).toBe(200);
+    expect(seen.body.permissions).toMatchObject({ manage: false, dispatch: true, field: false, deliver: false });
+    const dSent = await depocu.client.post(`/work-orders/${w.id}/dispatch`, line);
+    expect(dSent.status).toBe(201);
+    expect(dSent.body.materials[0]).toMatchObject({ dispatched: 2, onSite: 1 });
+    expect((await depocu.client.post(`/work-orders/${w.id}/return`, line)).status).toBe(201);
+    expect((await depocu.client.post(`/work-orders/${w.id}/cancel`, { reason: 'deneme' })).status).toBe(403);
+    expect((await depocu.client.put(`/work-orders/${w.id}/plan`, {})).status).toBe(403);
+    expect((await depocu.client.post('/work-orders', {})).status).toBe(403);
+    // Yalnız sevk izni olup iş emrini görme izni olmayan kişi sevk edemez (teknisyen: ekipte olsa da 403).
+    expect((await s.t1.client.post(`/work-orders/${w.id}/return`, line)).status).toBe(403);
+
     // Listede de "Malzeme eksik" görünür (ayrıntıyla aynı hesap); ofis ve ekipteki teknisyen için.
     const inList = async (c: Client) => ((await c.get('/work-orders?view=all')).body.items as { id: string; materialMissing: boolean }[]).find((i) => i.id === w.id)?.materialMissing;
     expect(await inList(owner)).toBe(true);

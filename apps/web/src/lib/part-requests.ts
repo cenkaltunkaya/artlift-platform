@@ -77,7 +77,9 @@ export type PartRequestPage = {
 
 export type PartRequestStrip = { count: number; items: PartRequestListItem[] };
 
-export type PartRequestWarning = 'NO_SMS_PHONE' | 'LATE_REQUEST' | 'NOT_IN_VEHICLE' | 'IN_WARRANTY';
+export type PartRequestWarning = 'NO_SMS_PHONE' | 'LATE_REQUEST' | 'NOT_IN_VEHICLE' | 'IN_WARRANTY' | 'PART_IN_WARRANTY';
+/** urun-19: asansöre takılmış, garantisi süren parça */
+export type PartWarranty = { materialId: string; code: string; name: string; usedOn: string; warrantyUntil: string; refType: 'FAULT' | 'MAINTENANCE'; refId: string };
 
 /** Ofis talep ekranı. */
 export type PartRequestDetail = Omit<FieldPartRequest, 'lines'> & {
@@ -130,6 +132,7 @@ export type PartRequestDetail = Omit<FieldPartRequest, 'lines'> & {
   quote: QuoteDetail | null;
   sms: { sms: boolean; phone: string | null };
   warnings: PartRequestWarning[];
+  partWarranties?: PartWarranty[];
 };
 
 /** Talep "açık" mı (teknisyen "Sonra döneceğim" diyebilir). */

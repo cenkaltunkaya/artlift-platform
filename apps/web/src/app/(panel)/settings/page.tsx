@@ -25,6 +25,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
+import { SetupReopen } from '@/components/dashboard/setup-card';
+import { CompanyDocumentsCard } from '@/components/settings/company-documents-card';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { useUnsavedGuard } from '@/lib/unsaved';
 import { trimImageMargins } from '@/lib/trim-image';
@@ -90,6 +92,16 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
             <Field label={t('form.address')} error={e.address?.message} className="sm:col-span-2">
               {(id, d) => <Textarea id={id} aria-describedby={d} {...form.register('address')} />}
             </Field>
+          </fieldset>
+          {/* Denetim 24.12.2026 (urun-27): veriler elle giriliyor; Liftdesk aktarım düğmeleri varsayılan gizli. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-1.5 border-t border-line p-5">
+            <Checkbox
+              data-testid="show-liftdesk-tools"
+              label={t('showLiftdeskTools')}
+              checked={form.watch('showLiftdeskTools') ?? false}
+              onChange={(ev) => form.setValue('showLiftdeskTools', ev.target.checked, { shouldDirty: true })}
+            />
+            <p className="text-sm text-muted">{t('showLiftdeskToolsText')}</p>
           </fieldset>
         </Card>
       </AccordionItem>
@@ -301,13 +313,14 @@ export default function SettingsPage() {
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
     <div className="pb-20">
-      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
+      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} actions={can('settings.manage') ? <SetupReopen /> : undefined} />
       <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>
           <div className="flex flex-col gap-3">
             <SettingsForm initial={settings.data} roles={roles.data} />
             <AccordionItem id="logo"><LogoCard logoFileId={settings.data.logoFileId} /></AccordionItem>
+            <AccordionItem id="company-documents"><CompanyDocumentsCard /></AccordionItem>
             <AccordionItem id="work-hours"><WorkHoursCard /></AccordionItem>
             <AccordionItem id="maintenance"><MaintenanceSettingsCard /></AccordionItem>
             <AccordionItem id="faults"><FaultSettingsCard /></AccordionItem>

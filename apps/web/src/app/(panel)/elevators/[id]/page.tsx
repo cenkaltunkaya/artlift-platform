@@ -17,6 +17,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
+import { PartWarrantyCard } from '@/components/registry/part-warranty-card';
 import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
 import { Alert, Badge, Card, EmptyState, FactStrip, Skeleton, HeaderIcon } from '@/components/ui/misc';
@@ -122,6 +123,9 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
           <ElevatorWorkOrdersCard elevator={e} />
         </AccordionItem>
       )}
+      <AccordionItem id="part-warranties">
+        <PartWarrantyCard elevatorId={e.id} />
+      </AccordionItem>
       {can('fault.read') && (
         <AccordionItem id="faults">
           <FaultHistoryCard elevatorId={e.id} />

@@ -1,13 +1,13 @@
 'use client';
 import { SURVEY_INTERVAL_DAYS, type MessagingSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Gauge, Mail, MessageCircle, MessageSquareHeart, MessagesSquare, Moon, Siren, Smartphone } from 'lucide-react';
+import { Check, Gauge, Mail, MessageSquareHeart, MessagesSquare, Moon, Siren, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
-import { Badge, Card, CardHeader, FormActions, FormSection, Skeleton } from '@/components/ui/misc';
+import { Card, CardHeader, FormActions, FormSection, Skeleton } from '@/components/ui/misc';
 import { SwitchRow } from '@/components/ui/switch';
 import { api, ApiError, put } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -137,12 +137,8 @@ function MessagingForm({ initial, editable, appManagerCount }: { initial: Messag
           </div>
         </FormSection>
 
-        <FormSection icon={<MessageCircle />} title={t('whatsappTitle')} description={t('whatsappText')}>
-          <div className="flex items-center gap-2 rounded-lg border border-line px-4 py-3 text-sm">
-            <span className="flex-1">{t('whatsappStatus')}</span>
-            <Badge>{t('whatsappOff')}</Badge>
-          </div>
-        </FormSection>
+        {/* Denetim 24.12.2026 (urun-11): WhatsApp gönderimi henüz yok (Meta işletme doğrulaması bekliyor); yalnız "kapalı"
+            yazan bölüm gizlendi. Bağlantı kurulunca geri eklenir. Rehberdeki "WhatsApp'tan yaz" düğmesi ayrı ve çalışıyor. */}
       </fieldset>
       {editable && (
         <FormActions>

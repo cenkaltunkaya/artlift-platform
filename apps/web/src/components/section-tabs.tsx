@@ -63,7 +63,39 @@ export function ReportsTabs() {
       label={t('reports')}
       tabs={[
         { href: '/reports/dashboard', label: t('reportsDashboard'), show: can('report.dashboard') },
+        // Denetim 24.12.2026 (urun-29): Ay özeti ayrı rapor değil, Yönetim panelinin yanındaki sekme.
+        { href: '/reports/month-overview', label: t('monthOverviewTab'), show: can('report.dashboard') },
         { href: '/reports', label: t('reports'), show: REPORT_MENU_PERMS.some((p) => can(p)) },
+      ]}
+    />
+  );
+}
+
+/** urun-29: "Sorunlu asansörler" — Tekrar eden arızalar + En çok arıza yapanlar aynı sorunun iki görünümü. */
+export function ProblemElevatorsTabs() {
+  const t = useTranslations('nav');
+  const can = useCan();
+  return (
+    <PageTabs
+      label={t('problemElevators')}
+      tabs={[
+        { href: '/faults/stats', label: t('topFaultsTab'), show: can('fault.read') },
+        { href: '/reports/repeat-faults', label: t('repeatFaultsTab'), show: can('report.read') && can('fault.read') },
+      ]}
+    />
+  );
+}
+
+/** urun-29: "Gelir" — Ciro (hareket dökümü) + Bakım geliri (asansör başına). */
+export function RevenueTabs() {
+  const t = useTranslations('nav');
+  const can = useCan();
+  return (
+    <PageTabs
+      label={t('revenueTabs')}
+      tabs={[
+        { href: '/reports/revenue', label: t('revenueTab'), show: can('report.dashboard') },
+        { href: '/reports/maintenance-revenue', label: t('maintenanceRevenueTab'), show: can('report.read') && can('contract.read') },
       ]}
     />
   );

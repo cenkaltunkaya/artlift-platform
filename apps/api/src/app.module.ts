@@ -31,6 +31,7 @@ import { StorageService } from './storage/storage.service.js';
 import { StorageSweepService } from './storage/storage-sweep.service.js';
 import { MeController } from './me/me.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
+import { SavedViewController } from './me/saved-view.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { HealthController } from './health.controller.js';
 import { BuildingsController, ContactsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
@@ -46,6 +47,7 @@ import { TasksService } from './tasks/tasks.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { CustomerHistoryService } from './registry/customer-history.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
+import { RescueTrainingService } from './registry/rescue-training.service.js';
 import { ElevatorsService } from './registry/elevators.service.js';
 import { ImportController } from './import/import.controller.js';
 import { ImportService } from './import/import.service.js';
@@ -92,6 +94,10 @@ import { InspectionController, PortalInspectionController } from './inspections/
 import { InspectionService } from './inspections/inspection.service.js';
 import { AccountController, CashAccountController, ChequeController, PaymentController, PortalAccountController, PublicPaymentController } from './account/account.controller.js';
 import { AccountService } from './account/account.service.js';
+import { FieldChargeService } from './account/field-charge.service.js';
+import { FieldChargeController } from './account/field-charge.controller.js';
+import { MaterialPriceService } from './stock/material-price.service.js';
+import { MaterialPriceController } from './stock/material-price.controller.js';
 import { AccountPdfService } from './account/account-pdf.service.js';
 import { AccountPortalService } from './account/account-portal.service.js';
 import { PaymentService } from './account/payment.service.js';
@@ -159,6 +165,10 @@ import { JobAlertService } from './system/job-alert.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
+import { SetupController } from './system/setup.controller.js';
+import { CompanyDocumentController } from './settings/company-document.controller.js';
+import { CompanyDocumentService } from './settings/company-document.service.js';
+import { SetupService } from './system/setup.service.js';
 import { DiagnosticsService } from './system/diagnostics.service.js';
 import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
 import { ChainService } from './chain/chain.service.js';
@@ -175,6 +185,7 @@ import { ChainService } from './chain/chain.service.js';
     ViewAsController,
     MeController,
     QuickMenuController,
+    SavedViewController,
     UsersController,
     UserPhotoController,
     RolesController,
@@ -260,10 +271,15 @@ import { ChainService } from './chain/chain.service.js';
     // Aşama 15: yedekler ve tek tuşla geri dönüş
     BackupController,
     DiagnosticsController,
+    SetupController,
+    CompanyDocumentController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
     DataCleanupRunController,
     ChainController,
+    // Denetim 24.12.2026 (urun): ürün analisti maddeleri
+    FieldChargeController,
+    MaterialPriceController,
   ],
   providers: [
     // SMS: geliştirme/testte kayda yazılır; canlıda SMS_PROVIDER=verimor.
@@ -297,6 +313,7 @@ import { ChainService } from './chain/chain.service.js';
     ConversationService,
     TasksService,
     BuildingsService,
+    RescueTrainingService,
     ElevatorsService,
     ImportService,
     OnCallService,
@@ -329,6 +346,8 @@ import { ChainService } from './chain/chain.service.js';
     { provide: ACCOUNTING_EXPORTER, useValue: new ExcelAccountingExporter() },
     { provide: PAYMENT_GATEWAY, inject: [ENV], useFactory: (env: Env) => createPaymentGateway(env) },
     AccountService,
+    FieldChargeService,
+    MaterialPriceService,
     AccountPdfService,
     AccountPortalService,
     PaymentService,
@@ -376,6 +395,8 @@ import { ChainService } from './chain/chain.service.js';
     BackupService,
     DataCleanupService,
     DiagnosticsService,
+    SetupService,
+    CompanyDocumentService,
     ChainService,
     BackupMonitorService,
     RetentionService,

@@ -13,6 +13,7 @@ import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 import { elevatorScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
+import { partsUnderWarranty } from './part-warranty.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { warrantyExpiringWhere } from './warranty.service.js';
 
@@ -115,6 +116,14 @@ export class ElevatorsService {
       // Kapsam dışı asansörün varlığı sızmaz: 404.
       if (!(await tx.elevator.count({ where: { AND: [{ id }, await elevatorScopeWhere(tx, auth)] } }))) throw Errors.notFound();
       return elevatorView(await this.find(tx, id));
+    });
+  }
+
+  /** urun-19: asansöre takılmış, garantisi süren parçalar (kapsam dışı asansör 404). */
+  partWarranties(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      if (!(await tx.elevator.count({ where: { AND: [{ id }, await elevatorScopeWhere(tx, auth)] } }))) throw Errors.notFound();
+      return { items: await partsUnderWarranty(tx, id) };
     });
   }
 

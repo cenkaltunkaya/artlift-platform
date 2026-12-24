@@ -378,6 +378,25 @@ describe('Çevrimdışı tekrar: konum kaydı, QR izni, araç ikmal talebi', () 
     const plain = await createStaff(app, owner, 'Sadece cari', '0533 666 66 66');
     expect((await plain.client.post('/stock/my/restock-request', { clientId })).status).toBe(403);
     expect(await restock(owner)).toBe(1);
+
+    // urun-25: talep "Bekleyen araç talepleri"nde izlenir; teknisyen durumunu görür; transferle eksik kapanınca kendiliğinden kapanır.
+    const open = (await owner.get('/stock/restock-requests')).body.items;
+    expect(open).toHaveLength(1);
+    expect(open[0]).toMatchObject({ depot: { id: vehicle.id }, technician: { id: s.t1.id }, note: 'Yarın uğrarım', open: true, items: [{ materialId: s.motor.id, requested: 2, stillMissing: 2 }] });
+    expect(JSON.stringify(open)).not.toMatch(/purchasePrice|unitCost|salePrice/);
+    expect((await s.t1.client.get('/stock/my')).body.restockRequest).toMatchObject({ open: true, remaining: 1, count: 1 });
+    // Yetki: teknisyen ve izinsiz kişi listeyi göremez
+    expect((await s.t1.client.get('/stock/restock-requests')).status).toBe(403);
+    expect((await plain.client.get('/stock/restock-requests')).status).toBe(403);
+    // Kısmi transfer: hâlâ açık, kalan 1
+    const central = ((await owner.get('/depots')).body as { id: string; isDefault: boolean }[]).find((d) => d.isDefault)!;
+    await owner.post('/stock/movements', { type: 'IN', targetDepotId: central.id, supplier: 'T', documentNo: 'F-9', lines: [{ materialId: s.motor.id, quantity: 5 }] });
+    const tr1 = await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central.id, targetDepotId: vehicle.id, lines: [{ materialId: s.motor.id, quantity: 1 }] });
+    expect(tr1.status, JSON.stringify(tr1.body)).toBe(201);
+    expect((await owner.get('/stock/restock-requests')).body.items[0].items[0]).toMatchObject({ requested: 2, stillMissing: 1 });
+    await owner.post('/stock/movements', { type: 'TRANSFER', sourceDepotId: central.id, targetDepotId: vehicle.id, lines: [{ materialId: s.motor.id, quantity: 1 }] });
+    expect((await owner.get('/stock/restock-requests')).body.items).toEqual([]);
+    expect((await s.t1.client.get('/stock/my')).body.restockRequest).toMatchObject({ open: false, remaining: 0 });
   });
 });
 

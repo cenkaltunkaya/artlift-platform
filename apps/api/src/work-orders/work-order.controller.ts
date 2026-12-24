@@ -185,14 +185,13 @@ export class WorkOrderController {
     return this.wo.addCustomerTask(auth, id, body.title, requestMeta(req).ip, body.clientId);
   }
 
+  /** Sevk ve iade: workorder.manage ya da (workorder.read + workorder.dispatch, depo görevlisi); serviste denetlenir. */
   @Post(':id/dispatch')
-  @RequirePermission('workorder.manage')
   dispatch(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(dispatchSchema)) body: z.output<typeof dispatchSchema>, @Req() req: AppRequest) {
     return this.wo.dispatch(auth, id, body, requestMeta(req).ip);
   }
 
   @Post(':id/return')
-  @RequirePermission('workorder.manage')
   returnMaterials(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(dispatchSchema)) body: z.output<typeof dispatchSchema>, @Req() req: AppRequest) {
     return this.wo.returnMaterials(auth, id, body, requestMeta(req).ip);
   }

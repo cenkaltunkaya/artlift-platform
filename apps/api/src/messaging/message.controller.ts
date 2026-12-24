@@ -57,6 +57,16 @@ export class MessagesController {
     return this.messages.resend(auth, id, body.confirm, requestMeta(req).ip);
   }
 
+  /**
+   * Denetim 24.12.2026 (urun-10): e-posta servisi kurulu mu? "E-postayla gönder" düğmeleri kurulu değilken uyarır.
+   * Yalnız evet/hayır döner (sağlayıcı adı, anahtar yok); firma personeline açıktır.
+   */
+  @Get('message-channels')
+  channels(@CurrentAuth() auth: AuthContext) {
+    if (auth.customer) throw Errors.forbidden();
+    return this.messages.channelStatus();
+  }
+
   /** Sessiz saat, SMS sınırı, gönderen bilgileri: ofis görür, yalnız yetkili (message.settings) değiştirir. */
   @Get('settings/messaging')
   async settings(@CurrentAuth() auth: AuthContext) {

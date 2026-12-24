@@ -45,6 +45,16 @@ export class PartRequestController {
     return this.requests.strip(auth);
   }
 
+  /**
+   * 24.12.2026 denetim (urun-15): depo görevlisinin "Hazırlanacak parçalar" listesi. Müşterinin onayladığı, henüz
+   * takılmamış talepler; fiyat, tutar ve teklif bilgisi yok (ayrı DTO). Stok hareketi yapabilen görür.
+   */
+  @Get('to-prepare')
+  @RequirePermission('stock.move')
+  toPrepare(@CurrentAuth() auth: AuthContext) {
+    return this.requests.toPrepare(auth);
+  }
+
   @Get(':id')
   @RequirePermission('quote.create')
   get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {

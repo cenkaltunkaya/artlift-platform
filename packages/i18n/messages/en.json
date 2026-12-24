@@ -114,6 +114,13 @@
     "switchTo": "Change language: {locale}"
   },
   "nav": {
+    "monthOverviewTab": "Month overview",
+    "problemElevators": "Problem elevators",
+    "topFaultsTab": "Most faults",
+    "repeatFaultsTab": "Repeat faults",
+    "revenueTabs": "Revenue",
+    "revenueTab": "Revenue entries",
+    "maintenanceRevenueTab": "Maintenance revenue (per elevator)",
     "main": "Main menu",
     "openMenu": "Open menu",
     "group": {
@@ -306,6 +313,33 @@
     "requestNewLink": "Request a new link"
   },
   "dashboard": {
+    "setup": {
+      "title": "Setup steps",
+      "description": "Enter your data in this order; otherwise, for example, maintenance on an elevator without a contract will not be charged.",
+      "progress": "{done} of {total} steps done",
+      "done": "Done",
+      "todo": "To do",
+      "optional": "optional",
+      "count": "{count} records",
+      "ofTotal": "{count} / {total}",
+      "hide": "Hide this card",
+      "hidden": "Card hidden. You can bring it back from Settings.",
+      "reopen": "Show setup steps on the home page",
+      "reopened": "Setup steps are visible on the home page again.",
+      "allDone": "All required steps are done. You can hide this card.",
+      "step": {
+        "company": "Company details (phone, address, tax number)",
+        "workHours": "Working hours and holidays",
+        "staff": "Staff",
+        "vehicles": "Vehicle depots",
+        "customers": "Customers",
+        "buildings": "Buildings",
+        "elevators": "Elevators",
+        "contracts": "Contracts (elevators under contract)",
+        "materials": "Materials and stock count",
+        "openingBalances": "Opening balances (customers with carried debt)"
+      }
+    },
     "greeting": {
       "morning": "Good morning, {name}",
       "afternoon": "Good afternoon, {name}",
@@ -457,6 +491,8 @@
     }
   },
   "users": {
+    "staffCard": "Staff card",
+    "fillStaffCard": "Fill in the staff card",
     "reset2fa": {
       "action": "Reset two-step verification",
       "title": "Reset two-step verification for {name}?",
@@ -753,6 +789,7 @@
       "import": "Generate contracts in bulk from the Liftdesk import"
     },
     "workorder": {
+      "dispatch": "Dispatch and return materials for work orders (with the view permission)",
       "_title": "Revision and installation work orders",
       "read": "View work orders",
       "manage": "Open, plan and cancel work orders; dispatch materials",
@@ -858,6 +895,38 @@
     }
   },
   "settings": {
+    "showLiftdeskTools": "Show Liftdesk import tools",
+    "showLiftdeskToolsText": "When off, the \"Create from Liftdesk\" button on the Contracts page is hidden. Leave it off if you enter data by hand, so the button cannot create contracts in bulk by mistake.",
+    "companyDocs": {
+      "title": "Company documents",
+      "description": "Service qualification certificate, liability insurance, authorisations. You get a reminder task 60 and 30 days before expiry.",
+      "summary": "{count} documents",
+      "empty": "No documents yet.",
+      "add": "Add document",
+      "addTitle": "Company document",
+      "editTitle": "Edit document",
+      "name": "Document name",
+      "namePlaceholder": "E.g. TSE service qualification certificate",
+      "docNo": "Document number",
+      "validUntil": "Valid until",
+      "validUntilHint": "Leave empty for documents without expiry.",
+      "note": "Note",
+      "remind": "Remind me with a task 60 and 30 days before expiry",
+      "saved": "Document saved.",
+      "until": "Valid until {date}",
+      "no": "No. {no}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete this document?",
+      "deleteText": "The document is removed from the list but stays in the history. Open reminder tasks are cancelled.",
+      "deleted": "Document deleted.",
+      "state": {
+        "NO_DATE": "No expiry",
+        "VALID": "Valid",
+        "DUE_SOON": "Expiring soon",
+        "EXPIRED": "Expired"
+      }
+    },
     "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
     "retentionMessageMonths": "Message texts (months)",
     "retentionNotificationMonths": "Read notifications (months)",
@@ -1063,7 +1132,8 @@
       "decided": "Quote answered in the portal: {number} ({customer})"
     },
     "contract": {
-      "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}"
+      "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}",
+      "auto_renewed": "Contract renewed for a year at the old price: {number}. Prepare a renewal quote if the price should change."
     },
     "workorder": {
       "assigned": "You were assigned to work order {number} ({building}), starts {plannedStart}",
@@ -1138,7 +1208,8 @@
       "conversation_reply": "Customer replied ({number})",
       "conversation_assigned": "Customer message assigned to you ({number})",
       "staff_handover_unowned": "A departing staff member left unassigned work: {faults} faults, {workOrders} work orders, {onCallWeeks} on-call weeks",
-      "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders"
+      "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders",
+      "contract_auto_renewed": "Contract renewed at the old price: {number}"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1298,6 +1369,11 @@
         "archive": "Role archived"
       },
       "settings": {
+        "company_document_create": "Company document added",
+        "company_document_update": "Company document updated",
+        "company_document_delete": "Company document deleted",
+        "setup_dismiss": "Setup steps card dismissed",
+        "setup_reopen": "Setup steps card reopened",
         "update": "Company settings updated",
         "logo": "Logo changed",
         "work_hours": "Working hours changed",
@@ -1324,6 +1400,8 @@
         "reactivate": "Customer reactivated"
       },
       "building": {
+        "rescue_training": "Rescue training recorded",
+        "rescue_training_delete": "Rescue training record deleted",
         "create": "Building added",
         "update": "Building updated",
         "archive": "Building archived",
@@ -1410,7 +1488,9 @@
         "create": "Material added",
         "import": "Materials imported in bulk",
         "restore": "Material restored",
-        "update": "Material updated"
+        "update": "Material updated",
+        "bulk_price": "Material prices updated in bulk",
+        "price_import": "Material prices updated from Excel"
       },
       "message": {
         "resend": "Message resent",
@@ -1460,7 +1540,9 @@
         "statement_email": "Account statement emailed",
         "work_order_partial": "Partial charge (advance) for work order",
         "delete": "Account entry deleted",
-        "restore": "Account entry restored"
+        "restore": "Account entry restored",
+        "field_charge": "Parts/service used on site charged to the account",
+        "field_charge_waive": "Parts/service used on site marked free of charge"
       },
       "advance": {
         "unpay": "Advance payment undone",
@@ -1512,7 +1594,8 @@
         "remove_elevator": "Elevator removed from contract",
         "renew": "Contract renewed",
         "terminate": "Contract terminated",
-        "update": "Contract updated"
+        "update": "Contract updated",
+        "price_review_dismiss": "\"No price change this term\" decided for a renewed contract"
       },
       "depot": {
         "archive": "Depot archived",
@@ -1815,6 +1898,9 @@
     }
   },
   "errors": {
+    "saved_view_name_taken": "You already have a saved view with this name. Choose another name.",
+    "saved_view_limit": "You can save at most {max} views for this list. Delete one first.",
+    "rescue_training_future": "The training date cannot be in the future.",
     "advance_has_movements": "This advance has deductions, cash repayments or offsets. Undo those first.",
     "expense_cash_handed_over": "The collection this expense was deducted from has been handed over; the approval cannot be undone automatically. Enter a manual adjustment on the staff account.",
     "expense_already_reimbursed": "This expense has already been reimbursed to the employee or offset against an advance. Undo that payment first (from the staff account).",
@@ -2234,7 +2320,10 @@
     "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
     "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open.",
     "elevator_has_open_fault": "This elevator already has an open fault ({number}).",
-    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month."
+    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month.",
+    "field_charge_decided": "A decision has already been made for this record.",
+    "field_charge_price_count": "Enter a price for every line.",
+    "contract_no_price_review": "This contract is not awaiting a price review."
   },
   "customers": {
     "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
@@ -2527,6 +2616,33 @@
     "archived": "Note archived."
   },
   "buildings": {
+    "rescueTraining": {
+      "title": "Rescue training",
+      "description": "The maintenance regulation requires rescue training for the building attendant at least once a year. Record each training here.",
+      "state": {
+        "NONE": "No record",
+        "VALID": "Valid",
+        "DUE_SOON": "Renewal due soon",
+        "EXPIRED": "Expired"
+      },
+      "summary": "Last training {date} · renew by {due}",
+      "empty": "No rescue training recorded for this building.",
+      "add": "Record training",
+      "addTitle": "Rescue training record",
+      "trainedOn": "Training date",
+      "trainerName": "Trainer",
+      "traineeName": "Trainee",
+      "traineeRole": "Role",
+      "traineeRoleHint": "E.g. attendant, manager, security",
+      "note": "Note",
+      "remind": "Remind me with a task when renewal is due",
+      "saved": "Training recorded.",
+      "row": "{trainee} · by {trainer}",
+      "delete": "Delete record",
+      "deleteTitle": "Delete this training record?",
+      "deleteText": "The record is removed from the list but stays in the history. Its open reminder task is cancelled.",
+      "deleted": "Record deleted."
+    },
     "title": "Building",
     "new": "New building",
     "create": "Save building",
@@ -2581,6 +2697,12 @@
     "clear": "Clear location"
   },
   "elevators": {
+    "partWarranty": {
+      "title": "Parts under warranty",
+      "description": "Parts fitted to this elevator during faults or maintenance whose warranty has not expired.",
+      "summary": "{count} parts",
+      "row": "Fitted: {usedOn} · warranty until {until}"
+    },
     "title": "Elevators",
     "description": "All your elevators. Filter by region, label and technician, and print QR labels in bulk.",
     "new": "New elevator",
@@ -2743,6 +2865,9 @@
     "loginReport": "Already registered? Sign in to report a fault"
   },
   "importer": {
+    "templates": "Preparing the file by hand? Blank templates:",
+    "templateCustomers": "Customer template",
+    "templateElevators": "Building and elevator template",
     "title": "Data import",
     "description": "Import customer and elevator lists exported from Liftdesk (or Excel files with the same headers).",
     "step1": "1. Choose files",
@@ -3112,7 +3237,10 @@
       "reversal": "Reversal: {number} – {text}",
       "bounced": "Bounced cheque {chequeNo}",
       "chainCancel": "Cancelled with linked records: {number}",
-      "testCleanup": "Test data cleanup"
+      "testCleanup": "Test data cleanup",
+      "fieldService": "Out-of-contract fault service",
+      "fieldChargeFault": "Fault {number} – used on site: {items}",
+      "fieldChargeMaintenance": "Maintenance {number} – used on site: {items}"
     },
     "asset": {
       "title": "Asset Handover Record",
@@ -4635,7 +4763,8 @@
       "labels": "QR labels",
       "label": "QR label",
       "scan": "Scan",
-      "balancesSummary": "{count, plural, =0 {In no depot} one {In # depot} other {In # depots}}"
+      "balancesSummary": "{count, plural, =0 {In no depot} one {In # depot} other {In # depots}}",
+      "priceUpdate": "Update prices"
     },
     "movements": {
       "title": "Stock movements",
@@ -4691,6 +4820,20 @@
       "reset": "Upload another file"
     },
     "depots": {
+      "restock": {
+        "title": "Pending vehicle requests",
+        "description": "Missing parts technicians requested for their vehicles. A request closes by itself once you transfer the parts.",
+        "note": "Note: {note}",
+        "requestedAt": "Requested: {date}"
+      },
+      "toPrepare": {
+        "title": "Parts to prepare",
+        "description": "Urgent part requests approved by the customer and waiting to be fitted. Prepare the part and transfer it to the technician's vehicle.",
+        "fault": "Fault {number}",
+        "for": "For {technician}",
+        "approvedAt": "Approved: {date}",
+        "unregistered": "unlisted part"
+      },
       "title": "Depots",
       "description": "Central depots and technicians’ vehicle depots.",
       "new": "New depot",
@@ -4911,6 +5054,8 @@
       "draftClear": "Start over"
     },
     "my": {
+      "requestOpen": "Your request is waiting at the depot ({date}); {remaining} items still missing.",
+      "requestDone": "Your last request ({date}) has been completed.",
       "title": "My vehicle stock",
       "noDepot": "No vehicle depot assigned to you",
       "noDepotHint": "Ask the office to set up a vehicle depot.",
@@ -5153,6 +5298,37 @@
       "filter": "Filter: {filter}",
       "none": "No materials to print labels for.",
       "shelf": "Shelf {shelf}"
+    },
+    "prices": {
+      "back": "Materials",
+      "title": "Update prices",
+      "description": "Update prices in bulk instead of one by one when a supplier raises prices. A preview is shown first; nothing changes until you confirm.",
+      "percentTitle": "Raise or lower by percentage",
+      "percentHint": "Prices of cards in a category (or all cards) change by the rate you choose. Cards with no price are skipped.",
+      "category": "Category",
+      "allMaterials": "All materials",
+      "target": "Which price",
+      "targetSale": "Sale price",
+      "targetPurchase": "Purchase price",
+      "targetBoth": "Purchase and sale price",
+      "percent": "Rate (%)",
+      "percentFieldHint": "Enter e.g. 10 to raise, -5 to lower.",
+      "preview": "Preview",
+      "previewText": "{count} cards will change. Skipped because the price is empty: {noPrice}.",
+      "more": "and {count} more cards",
+      "apply": "Update {count} cards",
+      "updated": "{count} cards updated",
+      "colMaterial": "Material",
+      "colSale": "Sale (old → new)",
+      "colPurchase": "Purchase (old → new)",
+      "excelTitle": "Code + new price from Excel",
+      "excelHint": "Download the template, enter the new purchase and/or sale price next to each material code and upload. Empty prices are left unchanged.",
+      "template": "Download template",
+      "choose": "Choose file",
+      "importText": "{count} cards will change. Unchanged: {unchanged}. Codes not found: {notFound}.",
+      "purchaseIgnored": "Purchase prices in the file will be ignored because you are not allowed to see purchase prices.",
+      "notFoundCodes": "Codes not found: {codes}",
+      "rowError": "Row {row}, {column}: {message}"
     }
   },
   "smsTest": {
@@ -5975,6 +6151,8 @@
       "monthly": "{total} / month"
     },
     "uncovered": {
+      "groupCount": "{count} elevators",
+      "openContract": "Open a contract for these",
       "back": "Contracts",
       "title": "Elevators without contract",
       "description": "Elevators without an active contract. Their maintenance continues to open.",
@@ -6000,7 +6178,11 @@
       "until": "Ends: {date}",
       "none": "No active contract",
       "quote": "Prepare maintenance quote"
-    }
+    },
+    "priceReviewBadge": "Price review due",
+    "priceReviewText": "This contract renewed automatically for a year with no price change. Use \"Renew\" to prepare a renewal quote, or choose \"No change this term\".",
+    "priceReviewDismiss": "No change this term",
+    "priceReviewDismissed": "Saved: the contract continues at the same price"
   },
   "portalQuotes": {
     "status": {
@@ -7329,6 +7511,7 @@
       "dueToday": "Due today or overdue"
     },
     "cash": {
+      "scopeNote": "Balances here only reflect collections, transfers, advances and staff expenses entered in this program. Supplier payments, rent, fuel, taxes and similar expenses are not tracked here; check your accounting software (BAYT) for the real cash and bank balance.",
       "chequeSplit": "Cash {cash} · uncollected cheques {cheque}",
       "title": "Cash & banks",
       "description": "Description",
@@ -7392,7 +7575,8 @@
         "maintenance": "Missing price",
         "redLabel": "Red label – awaiting decision",
         "repair": "Repair quotes",
-        "workOrders": "Work orders"
+        "workOrders": "Work orders",
+        "fieldCharges": "Used on site"
       },
       "noMissing": "No maintenance without a price",
       "price": "Price",
@@ -7445,7 +7629,27 @@
       "partialDescriptionHint": "e.g. 40% advance",
       "partialSave": "Charge",
       "partialDone": "Partial charge recorded",
-      "deliver": "Deliver"
+      "deliver": "Deliver",
+      "fcIntro": "Parts the technician recorded without a quote, and faults closed on lifts with no contract. Nothing is charged automatically: enter prices and choose \"Charge\", or close as \"Free\".",
+      "fcNone": "No site records waiting to be charged",
+      "fcFault": "Fault",
+      "fcMaintenance": "Maintenance",
+      "fcService": "Service",
+      "fcBy": "Technician: {name}",
+      "fcCharge": "Charge",
+      "fcWaive": "Free",
+      "fcChargeTitle": "{number}: charge",
+      "fcChargeText": "Enter each line's unit price excluding VAT. Use 0 for lines you will not charge. One debit line is written and queued for invoicing.",
+      "fcUnitPrice": "Unit price for {name}",
+      "fcQty": "qty {quantity}",
+      "fcVat": "VAT rate (%)",
+      "fcNet": "Total excl. VAT: {amount}",
+      "fcNote": "Note (optional)",
+      "fcWaiveTitle": "{number}: close as free",
+      "fcWaiveText": "No debit will be written for this record. Enter the reason (e.g. warranty, covered by contract).",
+      "fcReason": "Reason",
+      "fcCharged": "Charged",
+      "fcWaived": "Closed as free"
     },
     "invoicing": {
       "title": "To invoice and BAYT export",
@@ -7635,7 +7839,12 @@
       "iban": "IBAN",
       "save": "Save",
       "saved": "Account settings saved",
-      "bankMissing": "No IBAN entered. If online payment is also off, a customer who owes money only sees \"call the company\" in the portal."
+      "bankMissing": "No IBAN entered. If online payment is also off, a customer who owes money only sees \"call the company\" in the portal.",
+      "autoReminderTitle": "Automatic payment reminders",
+      "autoReminderEnabled": "Remind overdue debts automatically",
+      "autoReminderHint": "When off, reminders are sent only when you send them from the balances list. When on, the system sends an SMS and app notification every day (10:00–18:00) to customers with overdue debt. Each SMS is charged.",
+      "autoReminderDays": "Days past due",
+      "autoReminderMax": "Max per customer per month"
     },
     "online": {
       "title": "Online payment",
@@ -8198,7 +8407,8 @@
       "send": "Send",
       "cancel": "Cancel",
       "queued": "Email queued for sending: {to}",
-      "skipped": "Email not sent: {reason}"
+      "skipped": "Email not sent: {reason}",
+      "notConfigured": "The email service is not set up yet: emails will not be delivered. Tell the company admin to set it up (also shown under Admin > Scan for problems)."
     }
   },
   "notificationCategories": {
@@ -9405,7 +9615,9 @@
         "unprocessed": "Unprocessed field records",
         "deletion": "Account deletion requests",
         "quotes": "Approved quotes not started",
-        "qr": "QR permission"
+        "qr": "QR permission",
+        "fieldCharges": "To charge from site",
+        "contractPrice": "Contracts awaiting price review"
       },
       "summary": "Waiting by type",
       "seeAllCount": "All ({count})",
@@ -9453,7 +9665,9 @@
       },
       "allLists": "All records",
       "leaveOnCall": "On call on these dates",
-      "leaveOthers": "Also on leave: {names}"
+      "leaveOthers": "Also on leave: {names}",
+      "fieldChargeRow": "{count, plural, =1 {1 line} other {# lines}} · {ref}",
+      "contractPriceRow": "{number} · renewed at the old price on {date} · {amount} monthly"
     },
     "settings": {
       "title": "Staff settings",
@@ -9598,6 +9812,7 @@
       "faultCard": "Urgent part requests"
     },
     "detail": {
+      "partWarrantyRow": "{name}: fitted on {usedOn}, warranty until {until}",
       "back": "Urgent part requests",
       "notFound": "Request not found.",
       "subtitle": "Urgent part request",
@@ -9620,6 +9835,7 @@
         "claimed": "Handled by"
       },
       "warning": {
+        "PART_IN_WARRANTY": "A requested part is still under warranty on this elevator. It may be claimed from the supplier; check before charging the customer again.",
         "NO_SMS_PHONE": "SMS cannot be sent — call the customer.",
         "LATE_REQUEST": "Late request: it arrived after the fault was closed (the technician had no signal).",
         "NOT_IN_VEHICLE": "Part not in the vehicle — transfer it from the warehouse.",
@@ -12956,5 +13172,15 @@
     "faultWaiting": "Waiting to be sent (the number will be assigned when the internet is back)",
     "withdrawWaiting": "Withdrawal is waiting to be sent",
     "leaveNoPreview": "No internet: the day count and remaining leave cannot be calculated now. You can still send the request; it reaches the office when the internet is back."
+  },
+  "savedViews": {
+    "save": "Save this view",
+    "saveTitle": "Save view",
+    "saveText": "The current filter is saved under a name and opens with one tap above this list. Only you can see it.",
+    "name": "View name",
+    "namePlaceholder": "E.g. Overdue maintenance this month",
+    "saved": "View saved.",
+    "deleted": "View deleted.",
+    "delete": "Delete view {name}"
   }
 }

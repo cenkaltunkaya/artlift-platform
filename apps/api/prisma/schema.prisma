@@ -408,6 +408,7 @@ model Customer {
   callNotes      CallNote[]
   conversations  Conversation[]
   tasks          Task[]
+  fieldCharges   FieldCharge[]
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
@@ -587,10 +588,72 @@ model Building {
   callNotes     CallNote[]
   conversations Conversation[]
   surveys       FaultSurvey[]
+  rescueTrainings RescueTraining[]
 
   @@index([tenantId, customerId])
   @@index([tenantId, region])
   @@map("building")
+}
+
+/// 24.12.2026 denetim (urun-33): kişinin kayıtlı liste görünümü (sayfa + süzgeç sorgusu). Kişiye özel.
+model SavedView {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  name      String
+  /// Yalnız bilinen liste sayfaları (shared SAVED_VIEW_PATHS)
+  path      String
+  query     String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId, path])
+  @@map("saved_view")
+}
+
+/// 24.12.2026 denetim (urun-18): firmanın kendi belgeleri (hizmet yeterlilik belgesi, sorumluluk sigortası...).
+model CompanyDocument {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String
+  docNo       String    @default("") @map("doc_no")
+  validUntil  DateTime? @map("valid_until") @db.Date
+  note        String    @default("")
+  /// Açılan hatırlatma görevleri (60 ve 30 gün kala)
+  taskIds     String[]  @default([]) @map("task_ids") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+
+  @@index([tenantId, validUntil])
+  @@map("company_document")
+}
+
+/// 24.12.2026 denetim (urun-17): bina görevlisine verilen kurtarma eğitimi kaydı (yönetmelik: yılda en az bir kez).
+/// Kayıt düzeltilmez; yanlış girilen "Sil" ile gizlenir (deleted_at), işlem geçmişinde kalır.
+model RescueTraining {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  buildingId  String    @map("building_id") @db.Uuid
+  building    Building  @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  /// Eğitimin verildiği gün (Türkiye günü)
+  trainedOn   DateTime  @map("trained_on") @db.Date
+  trainerName String    @map("trainer_name")
+  traineeName String    @map("trainee_name")
+  traineeRole String    @default("") @map("trainee_role")
+  note        String    @default("")
+  /// "Yenilenecek" hatırlatma görevi (açıldıysa)
+  taskId      String?   @map("task_id") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+
+  @@index([tenantId, buildingId, trainedOn])
+  @@map("rescue_training")
 }
 
 model Elevator {
@@ -3297,4 +3360,34 @@ model ConversationMessage {
 
   @@index([tenantId, conversationId, createdAt])
   @@map("conversation_message")
+}
+
+/// Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça / sözleşme dışı arıza servisi. Form başına tek satır;
+/// ofis fiyat girip borç yazar ya da ücretsiz der. Kendiliğinden borç yazılmaz. Satırlarda fiyat tutulmaz.
+model FieldCharge {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  /// FAULT / MAINTENANCE
+  refType        String    @map("ref_type")
+  refId          String    @map("ref_id") @db.Uuid
+  refNumber      String    @default("") @map("ref_number")
+  customerId     String    @map("customer_id") @db.Uuid
+  customer       Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  buildingId     String    @map("building_id") @db.Uuid
+  elevatorId     String    @map("elevator_id") @db.Uuid
+  technicianId   String?   @map("technician_id") @db.Uuid
+  /// [{ kind: PART | SERVICE, materialId, name, quantity, unit }]
+  lines          Json      @default("[]")
+  /// PENDING / CHARGED / WAIVED
+  status         String    @default("PENDING")
+  decidedById    String?   @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(3)
+  note           String    @default("")
+  accountEntryId String?   @map("account_entry_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+
+  @@unique([tenantId, refType, refId])
+  @@index([tenantId, status, createdAt])
+  @@map("field_charge")
 }

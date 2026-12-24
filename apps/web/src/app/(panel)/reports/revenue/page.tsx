@@ -1,4 +1,5 @@
 'use client';
+import { RevenueTabs } from '@/components/section-tabs';
 import { REVENUE_KINDS } from '@artlift/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { TrendingUp } from 'lucide-react';
@@ -43,6 +44,7 @@ function RevenueView() {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/reports/dashboard">{t('back')}</BackLink>
+        <RevenueTabs />
         <PageHeader icon={<TrendingUp />} title={t('title')} description={t('description')} />
       </div>
       <Card className="flex flex-col gap-4 p-4 sm:p-5">

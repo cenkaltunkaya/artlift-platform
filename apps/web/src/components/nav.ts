@@ -47,7 +47,7 @@ export type NavItem = NavPage & {
 export type NavGroup = { key: string; items: NavItem[] };
 
 /** Onaylar kutusuna iş düşüren izinler (lib/approval-inbox.ts ile aynı liste). */
-export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'quote.read', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive', 'maintenance.manage'];
+export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 'expense.approve', 'attendance.manage', 'quote.create', 'quote.read', 'portal.manage', 'inspection.manage', 'field.unprocessed', 'user.archive', 'maintenance.manage', 'account.manage', 'contract.manage'];
 
 /** Benim işlerim sayfasındaki saha bağlantılarının izinleri (yetkilinin menüsünden kalkan saha listeleri buradan açılır). */
 export const FIELD_SHORTCUT_PERMS: Permission[] = ['fault.claim', 'maintenance.perform', 'workorder.perform', 'inspection.record', 'stock.read_own'];

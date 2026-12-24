@@ -152,3 +152,25 @@ export function resolveQuickMenu(config: QuickMenuConfig | null | undefined, all
   }
   return sections;
 }
+
+/**
+ * Denetim 24.12.2026 (urun-33): kayıtlı görünüm — bir liste sayfasının süzgeçli hali adıyla kaydedilir, tek dokunuşla açılır.
+ * Kişiye özeldir. Adres serbest saklanmaz: sayfa yalnız aşağıdaki liste sayfalarından biri olabilir, süzgeç yalnız sorgu
+ * metnidir (rastgele adres/yönlendirme yok). Görünüm yetki vermez; açılan sayfa kendi iznini denetler.
+ */
+export const SAVED_VIEW_PATHS = ['/faults', '/maintenance', '/elevators', '/customers', '/quotes', '/contracts', '/work-orders', '/inspections', '/stock/materials', '/account/balances', '/tasks'] as const;
+export type SavedViewPath = (typeof SAVED_VIEW_PATHS)[number];
+export const SAVED_VIEW_MAX_PER_PATH = 12;
+export const SAVED_VIEW_NAME_MAX = 40;
+export const savedViewSchema = z.object({
+  name: z.string().trim().min(1, 'errors.required').max(SAVED_VIEW_NAME_MAX, 'errors.too_long'),
+  path: z.enum(SAVED_VIEW_PATHS),
+  /** "tab=open&region=Nil%C3%BCfer" (baştaki ? olmadan); boş olamaz, denetim karakteri ve yeni adres başlatan işaret içeremez. */
+  query: z
+    .string()
+    .min(1, 'errors.required')
+    .max(1000, 'errors.too_long')
+    // eslint-disable-next-line no-control-regex
+    .refine((v) => !/[\u0000-\u001f\u007f\\#?/]/.test(v.replace(/%2F/gi, '')), 'errors.invalid'),
+});
+export const savedViewListSchema = z.object({ path: z.enum(SAVED_VIEW_PATHS) });

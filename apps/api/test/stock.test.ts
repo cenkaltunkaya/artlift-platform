@@ -488,7 +488,7 @@ describe('Saha bağlantısı', () => {
     const usage = (await owner.get('/stock/movements?type=USAGE')).body.items;
     expect(usage[0]).toMatchObject({ sourceDepot: { id: central }, ref: { type: 'FAULT', id: f.body.id, number: f.body.number } });
     // Teknisyenin aracı yok: /stock/my boş döner.
-    expect((await tech.client.get('/stock/my')).body).toEqual({ depot: null, items: [] });
+    expect((await tech.client.get('/stock/my')).body).toEqual({ depot: null, items: [], restockRequest: null });
     expect((await owner.get(`/faults/${f.body.id}/pdf`)).status).toBe(200);
   });
 });

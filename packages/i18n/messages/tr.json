@@ -4656,7 +4656,10 @@
       "pickDepot": "Depo seçin",
       "needTarget": "Giren depoyu seçin",
       "fillReason": "Araç eksiklerini tamamlama",
-      "receivingOrder": "{number} siparişini teslim alıyorsunuz ({supplier}). Miktarları irsaliyeye göre düzeltin; eksik gelen kalem siparişte beklemeye devam eder."
+      "receivingOrder": "{number} siparişini teslim alıyorsunuz ({supplier}). Miktarları irsaliyeye göre düzeltin; eksik gelen kalem siparişte beklemeye devam eder.",
+      "updateCardPrice": "{count, plural, one {Değişen alış fiyatını malzeme kartına da yaz} other {Değişen # alış fiyatını malzeme kartlarına da yaz}}",
+      "updateCardPriceOn": "Kayıttan sonra stok değeri ve kârlılık yeni fiyattan hesaplanır.",
+      "updateCardPriceOff": "İşaretlemezseniz karttaki fiyat aynı kalır; bu fiyat yalnız bu girişe yazılır."
     },
     "movement": {
       "back": "Stok hareketleri",

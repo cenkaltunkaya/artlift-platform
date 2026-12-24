@@ -4656,7 +4656,10 @@
       "pickDepot": "Choose a depot",
       "needTarget": "Choose the receiving depot",
       "fillReason": "Vehicle restock",
-      "receivingOrder": "You are receiving order {number} ({supplier}). Adjust quantities to the delivery note; anything missing stays on order."
+      "receivingOrder": "You are receiving order {number} ({supplier}). Adjust quantities to the delivery note; anything missing stays on order.",
+      "updateCardPrice": "{count, plural, one {Also save the changed purchase price to the material card} other {Also save the # changed purchase prices to the material cards}}",
+      "updateCardPriceOn": "After saving, stock value and profitability use the new price.",
+      "updateCardPriceOff": "If left unticked the card price stays the same; this price is recorded for this entry only."
     },
     "movement": {
       "back": "Stock movements",

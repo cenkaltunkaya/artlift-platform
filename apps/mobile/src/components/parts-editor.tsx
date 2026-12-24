@@ -1,7 +1,8 @@
 import type { StockUnit } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from '../ui/text';
 import { useLocale, useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
 import { usePackage } from '../field/data';

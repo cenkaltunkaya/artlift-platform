@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { useTranslations } from 'use-intl';
+import { headerTitleStyle } from '../../src/ui/font';
 import { useColors } from '../../src/ui/theme';
 
 export default function PortalLayout() {
@@ -9,7 +10,7 @@ export default function PortalLayout() {
   const tq = useTranslations('portalQuotes');
   const tu = useTranslations('portalUsers');
   return (
-    <Stack screenOptions={{ headerStyle: { backgroundColor: c.night }, headerTintColor: '#ffffff', contentStyle: { backgroundColor: c.canvas } }}>
+    <Stack screenOptions={{ headerStyle: { backgroundColor: c.night }, headerTitleStyle: headerTitleStyle(), headerTintColor: '#ffffff', contentStyle: { backgroundColor: c.canvas } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="elevators/[id]" options={{ title: t('home') }} />
       <Stack.Screen name="account" options={{ title: t('account.title') }} />

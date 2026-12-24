@@ -7,12 +7,11 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { Text, TextInput } from './text';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIosKeyboardHeight, useKeyboardScroll } from './keyboard';
 import { stickMove } from './stick-end';

@@ -1,5 +1,6 @@
 import { memo, useRef, useState } from 'react';
-import { PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Text } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import { hasInk, type Signature, type Stroke } from '../lib/signature-png';
 import { simplifyStroke, strokeChunks } from '../lib/stroke';

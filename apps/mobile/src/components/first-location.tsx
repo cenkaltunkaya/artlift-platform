@@ -1,7 +1,8 @@
 import { OpenSettingsButton } from './permission-prompts';
 import { accurateEnough, BUILDING_LOCATION_HINT_AFTER_S, BUILDING_LOCATION_MAX_ACCURACY_M, type FieldLocation } from '@artlift/shared';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';

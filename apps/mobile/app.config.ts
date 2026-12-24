@@ -66,6 +66,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: APP_ID,
     adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#3e6cbd' },
+    // Denetim guvenlik-27: çevrimdışı kopya (müşteri/iş bilgisi) Android'in otomatik Google yedeğine girmesin,
+    // telefon değişince başka cihaza taşınmasın. Oturum anahtarı zaten güvenli depoda (SecureStore).
+    allowBackup: false,
     // Yalnız gereken izinler: arka planda konum ve galeri izni İSTENMEZ (B.6).
     permissions: [
       'android.permission.CAMERA',

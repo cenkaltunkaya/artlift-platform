@@ -64,6 +64,7 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
   // Kullanıcı denemesi: yetkisi olmayan form doldurduktan sonra değil, açarken "yetkiniz yok" görsün.
   '/stock/materials/new': 'stock.manage',
   '/stock/materials/import': 'stock.manage',
+  '/stock/materials/prices': 'stock.manage',
   '/stock/movements/new': 'stock.move',
   '/stock/purchase-orders/new': 'stock.manage',
   '/stock/materials/labels': 'stock.manage',

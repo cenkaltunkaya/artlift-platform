@@ -1,6 +1,6 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Percent, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -146,6 +146,12 @@ function MaterialsList() {
               <LinkButton href={`/stock/materials/labels?${labelsQuery()}`} variant="secondary">
                 <QrCode className="size-4" aria-hidden />
                 {t('labels')}
+              </LinkButton>
+            )}
+            {can('stock.manage') && (
+              <LinkButton href={`/stock/materials/prices${category ? `?category=${encodeURIComponent(category)}` : ''}`} variant="secondary">
+                <Percent className="size-4" aria-hidden />
+                {t('priceUpdate')}
               </LinkButton>
             )}
             {can('stock.manage') && (

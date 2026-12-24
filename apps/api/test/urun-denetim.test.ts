@@ -194,3 +194,62 @@ describe('urun-02: kendiliğinden uzayan sözleşme "zam bekliyor" olarak işare
     expect((await s.tech.client.post(`/contracts/${k.id}/price-review/dismiss`, {})).status).toBe(403);
   });
 });
+
+describe('urun-04: malzeme fiyatları topluca güncellenir', () => {
+  async function mats() {
+    const a = (await owner.post('/materials', { name: 'Kapı kilidi', category: 'Kapı', unit: 'PIECE', salePrice: 1000, purchasePrice: 600, vatRate: 20 })).body;
+    const b = (await owner.post('/materials', { name: 'Kapı pateni', category: 'Kapı', unit: 'PIECE', salePrice: 333.33, vatRate: 20 })).body;
+    const c = (await owner.post('/materials', { name: 'Halat', category: 'Makine', unit: 'METER', salePrice: 50, purchasePrice: 30, vatRate: 20 })).body;
+    const d = (await owner.post('/materials', { name: 'Fiyatsız', category: 'Kapı', unit: 'PIECE' })).body;
+    return { a, b, c, d };
+  }
+  const get = async (id: string) => (await owner.get(`/materials/${id}`)).body;
+
+  it('kategoriye yüzdeyle zam: önizleme yazmaz, onay yazar; fiyatı boş kart atlanır; işlem geçmişine yazılır', async () => {
+    const m = await mats();
+    const pre = await owner.post('/material-prices/bulk', { category: 'Kapı', target: 'BOTH', percent: 10, preview: true });
+    expect(pre.status).toBe(201);
+    expect(pre.body).toMatchObject({ matched: 3, toUpdate: 2, noPrice: 1, updated: 0 });
+    expect((await get(m.a.id)).salePrice).toBe('1000.00');
+    const done = await owner.post('/material-prices/bulk', { category: 'Kapı', target: 'BOTH', percent: 10 });
+    expect(done.body.updated).toBe(2);
+    expect(await get(m.a.id)).toMatchObject({ salePrice: '1100.00', purchasePrice: '660.00' });
+    expect((await get(m.b.id)).salePrice).toBe('366.66');
+    expect((await get(m.c.id)).salePrice).toBe('50.00');
+    // Seçilen kartlara yalnız satış fiyatı indirimi
+    expect((await owner.post('/material-prices/bulk', { materialIds: [m.c.id], target: 'SALE', percent: -20 })).body.updated).toBe(1);
+    expect(await get(m.c.id)).toMatchObject({ salePrice: '40.00', purchasePrice: '30.00' });
+    expect((await owner.post('/material-prices/bulk', { target: 'SALE', percent: 10 })).status).toBe(422);
+    expect((await owner.post('/material-prices/bulk', { category: 'Kapı', target: 'SALE', percent: 0 })).status).toBe(422);
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'material.bulk_price' ORDER BY created_at`);
+    expect(audit).toHaveLength(2);
+    expect(audit[0].after).toMatchObject({ target: 'BOTH', percent: 10, category: 'Kapı', updated: 2 });
+  });
+
+  it('Excel (CSV) ile kod + yeni fiyat: önizleme, bilinmeyen kod raporu, kaydet', async () => {
+    const m = await mats();
+    const csv = Buffer.from(`Kod;Ad (bilgi);Yeni alış fiyatı;Yeni satış fiyatı\n${m.a.code};Kapı kilidi;650;1250,50\n${m.c.code};Halat;;55\nYOK-1;Bilinmeyen;1;2\n`, 'utf8');
+    const send = (c: Client, commit: boolean) =>
+      c.agent.post(`/api/v1/material-prices/import${commit ? '?commit=true' : ''}`).set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' }).attach('file', csv, { filename: 'fiyat.csv', contentType: 'text/csv' });
+    const pre = await send(owner, false);
+    expect(pre.status).toBe(201);
+    expect(pre.body).toMatchObject({ total: 3, toUpdate: 2, updated: 0, notFound: [{ code: 'YOK-1' }] });
+    expect((await get(m.a.id)).salePrice).toBe('1000.00');
+    const done = await send(owner, true);
+    expect(done.body.updated).toBe(2);
+    expect(await get(m.a.id)).toMatchObject({ salePrice: '1250.50', purchasePrice: '650.00' });
+    expect(await get(m.c.id)).toMatchObject({ salePrice: '55.00', purchasePrice: '30.00' });
+    // Aynı dosya ikinci kez: değişen yok
+    expect((await send(owner, true)).body).toMatchObject({ updated: 0, unchanged: 2 });
+  });
+
+  it('yetki: ofis (stok yönetme izni yok) ve teknisyen güncelleyemez; başka firmanın kartı etkilenmez', async () => {
+    const m = await mats();
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    expect((await tech.client.post('/material-prices/bulk', { category: 'Kapı', target: 'SALE', percent: 10 })).status).toBe(403);
+    expect((await tech.client.get('/material-prices/template')).status).toBe(403);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.post('/material-prices/bulk', { materialIds: [m.a.id], target: 'SALE', percent: 10 })).body).toMatchObject({ matched: 0, updated: 0 });
+    expect((await get(m.a.id)).salePrice).toBe('1000.00');
+  });
+});

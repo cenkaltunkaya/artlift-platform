@@ -1400,7 +1400,9 @@
         "create": "Malzeme eklendi",
         "import": "Malzemeler toplu aktarıldı",
         "restore": "Malzeme arşivden çıkarıldı",
-        "update": "Malzeme güncellendi"
+        "update": "Malzeme güncellendi",
+        "bulk_price": "Malzeme fiyatları topluca güncellendi",
+        "price_import": "Malzeme fiyatları Excel'den güncellendi"
       },
       "message": {
         "resend": "Mesaj yeniden gönderildi",
@@ -4616,7 +4618,8 @@
       "labels": "QR etiketleri",
       "label": "QR etiketi",
       "scan": "Okut",
-      "balancesSummary": "{count, plural, =0 {Hiçbir depoda yok} other {# depoda}}"
+      "balancesSummary": "{count, plural, =0 {Hiçbir depoda yok} other {# depoda}}",
+      "priceUpdate": "Fiyat güncelle"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -5134,6 +5137,37 @@
       "filter": "Süzgeç: {filter}",
       "none": "Etiket basılacak malzeme yok.",
       "shelf": "Raf {shelf}"
+    },
+    "prices": {
+      "back": "Malzemeler",
+      "title": "Fiyat güncelle",
+      "description": "Tedarikçi zam yaptığında fiyatları tek tek düzeltmek yerine topluca güncelleyin. Önce önizleme gösterilir, siz onaylamadan hiçbir fiyat değişmez.",
+      "percentTitle": "Yüzdeyle zam ya da indirim",
+      "percentHint": "Bir kategorideki (ya da bütün) kartların fiyatı seçtiğiniz oranda değişir. Fiyatı boş olan kartlar atlanır.",
+      "category": "Kategori",
+      "allMaterials": "Bütün malzemeler",
+      "target": "Hangi fiyat",
+      "targetSale": "Satış fiyatı",
+      "targetPurchase": "Alış fiyatı",
+      "targetBoth": "Alış ve satış fiyatı",
+      "percent": "Oran (%)",
+      "percentFieldHint": "Zam için 10, indirim için -5 gibi yazın.",
+      "preview": "Önizle",
+      "previewText": "{count} kartın fiyatı değişecek. Fiyatı boş olduğu için atlanan: {noPrice}.",
+      "more": "ve {count} kart daha",
+      "apply": "{count} kartı güncelle",
+      "updated": "{count} kartın fiyatı güncellendi",
+      "colMaterial": "Malzeme",
+      "colSale": "Satış (eski → yeni)",
+      "colPurchase": "Alış (eski → yeni)",
+      "excelTitle": "Excel'den kod + yeni fiyat",
+      "excelHint": "Şablonu indirin, malzeme kodunun karşısına yeni alış ve/veya satış fiyatını yazıp yükleyin. Boş bıraktığınız fiyat değişmez.",
+      "template": "Şablonu indir",
+      "choose": "Dosya seç",
+      "importText": "{count} kartın fiyatı değişecek. Aynı kalan: {unchanged}. Kodu bulunamayan: {notFound}.",
+      "purchaseIgnored": "Alış fiyatını görme izniniz olmadığı için dosyadaki alış fiyatları işlenmeyecek.",
+      "notFoundCodes": "Bulunamayan kodlar: {codes}",
+      "rowError": "Satır {row}, {column}: {message}"
     }
   },
   "smsTest": {

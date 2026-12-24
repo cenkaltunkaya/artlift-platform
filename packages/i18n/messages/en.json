@@ -1400,7 +1400,9 @@
         "create": "Material added",
         "import": "Materials imported in bulk",
         "restore": "Material restored",
-        "update": "Material updated"
+        "update": "Material updated",
+        "bulk_price": "Material prices updated in bulk",
+        "price_import": "Material prices updated from Excel"
       },
       "message": {
         "resend": "Message resent",
@@ -4616,7 +4618,8 @@
       "labels": "QR labels",
       "label": "QR label",
       "scan": "Scan",
-      "balancesSummary": "{count, plural, =0 {In no depot} one {In # depot} other {In # depots}}"
+      "balancesSummary": "{count, plural, =0 {In no depot} one {In # depot} other {In # depots}}",
+      "priceUpdate": "Update prices"
     },
     "movements": {
       "title": "Stock movements",
@@ -5134,6 +5137,37 @@
       "filter": "Filter: {filter}",
       "none": "No materials to print labels for.",
       "shelf": "Shelf {shelf}"
+    },
+    "prices": {
+      "back": "Materials",
+      "title": "Update prices",
+      "description": "Update prices in bulk instead of one by one when a supplier raises prices. A preview is shown first; nothing changes until you confirm.",
+      "percentTitle": "Raise or lower by percentage",
+      "percentHint": "Prices of cards in a category (or all cards) change by the rate you choose. Cards with no price are skipped.",
+      "category": "Category",
+      "allMaterials": "All materials",
+      "target": "Which price",
+      "targetSale": "Sale price",
+      "targetPurchase": "Purchase price",
+      "targetBoth": "Purchase and sale price",
+      "percent": "Rate (%)",
+      "percentFieldHint": "Enter e.g. 10 to raise, -5 to lower.",
+      "preview": "Preview",
+      "previewText": "{count} cards will change. Skipped because the price is empty: {noPrice}.",
+      "more": "and {count} more cards",
+      "apply": "Update {count} cards",
+      "updated": "{count} cards updated",
+      "colMaterial": "Material",
+      "colSale": "Sale (old → new)",
+      "colPurchase": "Purchase (old → new)",
+      "excelTitle": "Code + new price from Excel",
+      "excelHint": "Download the template, enter the new purchase and/or sale price next to each material code and upload. Empty prices are left unchanged.",
+      "template": "Download template",
+      "choose": "Choose file",
+      "importText": "{count} cards will change. Unchanged: {unchanged}. Codes not found: {notFound}.",
+      "purchaseIgnored": "Purchase prices in the file will be ignored because you are not allowed to see purchase prices.",
+      "notFoundCodes": "Codes not found: {codes}",
+      "rowError": "Row {row}, {column}: {message}"
     }
   },
   "smsTest": {

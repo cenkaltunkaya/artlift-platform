@@ -437,3 +437,24 @@ export const UNIT_ALIASES: Record<string, StockUnit> = {
   pk: 'PACK',
   pack: 'PACK',
 };
+
+/**
+ * Denetim 24.12.2026 (urun-04): malzeme fiyatlarını topluca güncelleme. Seçilen kartlara ya da bir kategoriye yüzdeyle
+ * zam/indirim. `preview: true` yazmaz, yalnız kaç kartın nasıl değişeceğini döner. Alış fiyatı için maliyet izni gerekir.
+ */
+export const MATERIAL_PRICE_TARGETS = ['SALE', 'PURCHASE', 'BOTH'] as const;
+export type MaterialPriceTarget = (typeof MATERIAL_PRICE_TARGETS)[number];
+export const materialBulkPriceSchema = z
+  .object({
+    materialIds: z.array(z.uuid()).max(5000).optional(),
+    category: z.string().trim().min(1).max(80).optional(),
+    /** Seçim ve kategori yoksa: arşivde olmayan bütün kartlar (açıkça istenmeli). */
+    all: z.boolean().default(false),
+    target: z.enum(MATERIAL_PRICE_TARGETS),
+    /** Yüzde: 10 = %10 zam, -5 = %5 indirim. */
+    percent: z.coerce.number().min(-90, 'errors.invalid_number').max(1000, 'errors.invalid_number').refine((v) => v !== 0 && Math.round(v * 100) === v * 100, 'errors.invalid_number'),
+    preview: z.boolean().default(false),
+  })
+  .refine((v) => (v.materialIds?.length ?? 0) > 0 || !!v.category || v.all, { message: 'errors.required', path: ['materialIds'] });
+/** Excel ile fiyat güncelleme şablonu başlıkları. */
+export const MATERIAL_PRICE_IMPORT_COLUMNS = ['Kod', 'Ad (bilgi)', 'Yeni alış fiyatı', 'Yeni satış fiyatı'] as const;

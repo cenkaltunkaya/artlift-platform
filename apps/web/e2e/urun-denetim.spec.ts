@@ -63,3 +63,27 @@ test('urun-01: sahada kullanılan parça ofisin kuyruğuna düşer; fiyat girili
   const bal = await (await page.request.get(`/api/v1/account/customers/${c.id}`, { headers: H })).json();
   expect(bal.balance).toBe('3480.00');
 });
+
+test('urun-04: malzeme fiyatları yüzdeyle topluca güncellenir (önizleme → onay)', async ({ page }) => {
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const cat = `E2E Zam ${tag}`;
+  const a = await post(page, '/materials', { name: `E2E Kilit ${tag}`, category: cat, unit: 'PIECE', salePrice: 1000, purchasePrice: 600, vatRate: 20 });
+  await post(page, '/materials', { name: `E2E Fiyatsız ${tag}`, category: cat, unit: 'PIECE' });
+  await page.goto('/stock/materials');
+  await page.getByRole('link', { name: 'Fiyat güncelle' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fiyat güncelle' })).toBeVisible();
+  await page.getByLabel('Kategori').selectOption(cat);
+  await page.getByLabel('Oran (%)').fill('10');
+  await page.getByRole('button', { name: 'Önizle' }).first().click();
+  const pre = page.getByTestId('price-preview');
+  await expect(pre).toContainText('1 kartın fiyatı değişecek');
+  await expect(pre).toContainText('1000.00 → 1100.00');
+  await noOverflow(page);
+  await shot(page, 'urun-04-sonra');
+  await pre.getByRole('button', { name: '1 kartı güncelle' }).click();
+  await expect(page.getByText('1 kartın fiyatı güncellendi')).toBeVisible();
+  const m = await (await page.request.get(`/api/v1/materials/${a.id}`, { headers: H })).json();
+  expect(m.salePrice).toBe('1100.00');
+  expect(m.purchasePrice).toBe('600.00');
+});

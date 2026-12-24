@@ -54,7 +54,9 @@ function FaultsList() {
   const [status, setStatus] = useState<BandStatus | ''>(() => ((BAND_STATUSES as readonly string[]).includes(params.get('status') ?? '') ? (params.get('status') as BandStatus) : ''));
   const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
-  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<StaffRef[]>('/elevators/staff-options'), staleTime: 60_000 });
+  const staff = useQuery({ queryKey: ['staff-options'], queryFn: () => api<(StaffRef & { field?: boolean })[]>('/elevators/staff-options'), staleTime: 60_000 });
+  // 24.12.2026 denetim (ekran-masaustu-saha-12): süzgeçte yalnız saha personeli (seçili kişi her zaman listede kalır).
+  const techOptions = staff.data?.filter((s) => s.field !== false || s.id === tech);
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });
   const list = useInfiniteQuery({
     queryKey: ['faults', 'list', tab, status, tech, region, trapped, urgent, query, elevatorId, counted, from, to, cause, awaitingParts, overdue],
@@ -217,7 +219,7 @@ function FaultsList() {
                 <option value="">
                   {t('filter.technician')}: {tc('all')}
                 </option>
-                {staff.data?.map((s) => (
+                {techOptions?.map((s) => (
                   <option key={s.id} value={s.id}>
                     {fullName(s)}
                   </option>
@@ -308,7 +310,7 @@ function FaultsList() {
             {(id) => (
               <Select id={id} value={tech} onChange={(e) => setTech(e.target.value)} className="h-11">
                 <option value="">{tc('all')}</option>
-                {staff.data?.map((s) => (
+                {techOptions?.map((s) => (
                   <option key={s.id} value={s.id}>
                     {fullName(s)}
                   </option>

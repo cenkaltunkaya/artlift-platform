@@ -33,6 +33,16 @@ export function ReassignButton({ period, defaultFrom }: { period: string; defaul
     enabled: open,
     staleTime: 60_000,
   });
+  // 24.12.2026 denetim (ekran-masaustu-saha-12): "Kime" listesinde yalnız saha personeli; ofis çalışanına bakım devredilmez.
+  // Saha bilgisi alınamazsa (izin yok) liste eskisi gibi herkesi gösterir.
+  const options = useQuery({
+    queryKey: ['staff-options', 'field-flags'],
+    queryFn: () => api<(StaffRef & { field?: boolean })[]>('/elevators/staff-options').catch(() => [] as (StaffRef & { field?: boolean })[]),
+    enabled: open,
+    staleTime: 60_000,
+  });
+  const fieldIds = options.data?.length ? new Set(options.data.filter((s) => s.field).map((s) => s.id)) : null;
+  const isField = (id: string) => !fieldIds || fieldIds.has(id);
   const submit = async () => {
     setBusy(true);
     try {
@@ -84,7 +94,10 @@ export function ReassignButton({ period, defaultFrom }: { period: string; defaul
             {(id) => (
               <Select id={id} value={from} onChange={(e) => setFrom(e.target.value)}>
                 <option value="">—</option>
-                {[...(staff.data ?? [])].sort((a, b) => Number(b.onLeave) - Number(a.onLeave)).map(option)}
+                {[...(staff.data ?? [])].filter((x) => isField(x.id)).sort((a, b) => Number(b.onLeave) - Number(a.onLeave)).map(option)}
+                {fieldIds && (staff.data ?? []).some((x) => !isField(x.id)) && (
+                  <optgroup label={t('otherStaff')}>{(staff.data ?? []).filter((x) => !isField(x.id)).map(option)}</optgroup>
+                )}
               </Select>
             )}
           </Field>
@@ -92,7 +105,7 @@ export function ReassignButton({ period, defaultFrom }: { period: string; defaul
             {(id) => (
               <Select id={id} value={to} onChange={(e) => setTo(e.target.value)}>
                 <option value="">—</option>
-                {(staff.data ?? []).filter((s) => s.id !== from && !s.onLeave).map(option)}
+                {(staff.data ?? []).filter((s) => s.id !== from && !s.onLeave && isField(s.id)).map(option)}
               </Select>
             )}
           </Field>

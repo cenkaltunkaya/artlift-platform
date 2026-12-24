@@ -155,3 +155,21 @@ test('saha-11: bakım listesinde plan günü hücresine tıklayınca doğrudan g
   await page.getByTestId('plan-tech-cell').first().click();
   await expect(page.getByRole('dialog')).toContainText('Teknisyene ver');
 });
+
+test('saha-12: arıza teknisyen süzgeci ve "bakımları devret / Kime" listesinde saha dışı personel yok', async ({ page }) => {
+  await loginOwner(page);
+  const staff = (await (await page.request.get('/api/v1/elevators/staff-options', { headers: H })).json()) as { firstName: string; lastName: string; field: boolean }[];
+  const office = staff.find((s) => !s.field);
+  const field = staff.find((s) => s.field);
+  test.skip(!office || !field, 'Bu veritabanında saha dışı ya da saha personeli yok');
+  const name = (s: { firstName: string; lastName: string }) => `${s.firstName} ${s.lastName}`;
+  await page.goto('/faults');
+  const filter = page.locator('select', { has: page.locator('option', { hasText: name(field!) }) }).first();
+  await expect(filter).toBeAttached();
+  await expect(filter.locator('option', { hasText: name(office!) })).toHaveCount(0);
+  await page.goto('/maintenance');
+  await page.getByRole('button', { name: 'İzindekinin bakımlarını devret' }).click();
+  const to = page.getByRole('dialog').getByLabel('Kime');
+  await expect(to.locator('option', { hasText: name(field!) }).or(page.getByRole('dialog').getByLabel('Kimden').locator('option', { hasText: name(field!) })).first()).toBeAttached();
+  await expect(to.locator('option', { hasText: name(office!) })).toHaveCount(0);
+});

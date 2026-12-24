@@ -9007,7 +9007,8 @@
       "to": "To",
       "submit": "Hand over",
       "done": "{count} maintenance moved",
-      "onLeave": "on leave"
+      "onLeave": "on leave",
+      "otherStaff": "Non-field staff (only to take their jobs over)"
     },
     "profile": {
       "hireDate": "Hire date",

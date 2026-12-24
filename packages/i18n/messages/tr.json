@@ -9007,7 +9007,8 @@
       "to": "Kime",
       "submit": "Devret",
       "done": "{count} bakım devredildi",
-      "onLeave": "izinde"
+      "onLeave": "izinde",
+      "otherStaff": "Saha dışı personel (yalnız üzerindeki bakımı almak için)"
     },
     "profile": {
       "hireDate": "İşe giriş tarihi",

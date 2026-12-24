@@ -107,6 +107,61 @@ export class CalendarService {
           leave: a.status === 'DONE' ? null : leaveRef(leaveOn(a.technician?.id, a.plannedOn)),
         })) ?? null;
 
+    // 24.12.2026 denetim (ekran-masaustu-saha-13): planlı iş emirleri (revizyon/montaj) ve son günü olan açık görevler.
+    const canWorkOrders = office ? has(auth, 'workorder.read', 'workorder.manage') : has(auth, 'workorder.perform');
+    const workOrderRows = canWorkOrders
+      ? await this.prisma.tx(auth.tenantId, (tx) =>
+          tx.workOrder.findMany({
+            where: {
+              deletedAt: null,
+              status: { not: 'CANCELLED' },
+              plannedStart: { not: null, lte: toDb(to) },
+              AND: [
+                { OR: [{ plannedEnd: { gte: toDb(from) } }, { plannedEnd: null, plannedStart: { gte: toDb(from) } }] },
+                ...(who ? [{ OR: [{ responsibleId: who }, { members: { some: { userId: who, removedAt: null } } }] }] : []),
+              ],
+            },
+            select: {
+              id: true, number: true, type: true, status: true, title: true, plannedStart: true, plannedEnd: true,
+              responsible: { select: userSelect },
+              building: { select: { id: true, name: true } },
+              customer: { select: { id: true, name: true } },
+            },
+            orderBy: [{ plannedStart: 'asc' }, { id: 'asc' }],
+            take: MAX_APPOINTMENTS,
+          }),
+        )
+      : null;
+    const workOrders =
+      workOrderRows?.map((w) => {
+        const startDate = fromDb(w.plannedStart!);
+        const endDate = w.plannedEnd && fromDb(w.plannedEnd) >= startDate ? fromDb(w.plannedEnd) : startDate;
+        const open = w.status !== 'COMPLETED' && w.status !== 'DELIVERED';
+        const clash = open && w.responsible ? (approved.find((l) => l.userId === w.responsible!.id && fromDb(l.startDate) <= endDate && fromDb(l.endDate) >= startDate) ?? null) : null;
+        return { id: w.id, number: w.number, type: w.type, status: w.status, title: w.title, startDate, endDate, responsible: w.responsible, building: w.building, customer: w.customer, leave: leaveRef(clash) };
+      }) ?? null;
+
+    const canTasks = has(auth, 'task.read');
+    const taskRows = canTasks
+      ? await this.prisma.tx(auth.tenantId, (tx) =>
+          tx.task.findMany({
+            where: {
+              archivedAt: null,
+              deletedAt: null,
+              parentId: null,
+              status: 'OPEN',
+              // Gün sınırı Türkiye saatiyle (UTC+3, yaz saati yok).
+              dueAt: { gte: new Date(`${from}T00:00:00+03:00`), lt: new Date(`${addDays(to, 1)}T00:00:00+03:00`) },
+              ...(who ? { assigneeId: who } : {}),
+            },
+            select: { id: true, title: true, dueAt: true, allDay: true, priority: true, assignee: { select: userSelect } },
+            orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+            take: MAX_APPOINTMENTS,
+          }),
+        )
+      : null;
+    const tasks = taskRows?.map((k) => ({ id: k.id, title: k.title, date: istanbulDate(k.dueAt!), dueAt: k.dueAt!.toISOString(), allDay: k.allDay, priority: k.priority, assignee: k.assignee })) ?? null;
+
     // Nöbet haftaları (aralıkla kesişen).
     const canOnCall = has(auth, 'oncall.read');
     const weeks = canOnCall
@@ -155,10 +210,12 @@ export class CalendarService {
       technicianId: who ?? null,
       maintenances: inWindow,
       inspections,
+      workOrders,
+      tasks,
       leaves,
       onCall,
       holidays,
-      truncated: m.truncated || (appts?.length ?? 0) >= MAX_APPOINTMENTS,
+      truncated: m.truncated || (appts?.length ?? 0) >= MAX_APPOINTMENTS || (workOrderRows?.length ?? 0) >= MAX_APPOINTMENTS || (taskRows?.length ?? 0) >= MAX_APPOINTMENTS,
       /** Süzgeç listesi: ofiste saha personeli (+ aralıktaki işlerin sahipleri); kendi takviminde yalnız kişinin kendisi. */
       technicians: office ? people.list : people.list.filter((u) => u.id === auth.userId),
       /** Devretme bağlantısı (bakım planı toplu atama) yalnız bakım planlayana. */

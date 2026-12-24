@@ -4048,7 +4048,7 @@
   },
   "calendar": {
     "title": "Takvim",
-    "description": "Bakım planı, denetim randevuları, izinler, nöbet ve resmi tatiller tek takvimde. Teknisyene göre süzülür.",
+    "description": "Bakım planı, denetim randevuları, iş emirleri, görevler, izinler, nöbet ve resmi tatiller tek takvimde. Teknisyene göre süzülür.",
     "selfNote": "Yalnız kendi bakımlarınızı, denetim randevularınızı, izninizi ve nöbetinizi görüyorsunuz.",
     "view": {
       "label": "Görünüm",
@@ -4073,13 +4073,16 @@
       "INSPECTION": "Denetim randevusu",
       "LEAVE": "İzin",
       "ONCALL": "Nöbet",
-      "HOLIDAY": "Resmi tatil"
+      "HOLIDAY": "Resmi tatil",
+      "WORKORDER": "İş emri (revizyon / montaj)",
+      "TASK": "Görev"
     },
     "legend": "Renk açıklaması",
     "legendConflict": "Teknisyen o gün izinde",
     "count": {
       "maintenance": "{count, plural, one {# bakım} other {# bakım}}",
-      "inspection": "{count, plural, one {# denetim} other {# denetim}}"
+      "inspection": "{count, plural, one {# denetim} other {# denetim}}",
+      "task": "{count, plural, one {# görev} other {# görev}}"
     },
     "more": "+{count} daha",
     "onCallLine": "Nöbetçi: {name}",
@@ -4101,8 +4104,15 @@
       "maintenance": "Bakım",
       "inspection": "Denetim",
       "leave": "İzin",
-      "conflicts": "İzinle çakışan"
-    }
+      "conflicts": "İzinle çakışan",
+      "workOrder": "İş emri",
+      "task": "Görev"
+    },
+    "workOrderType": {
+      "REVISION": "Revizyon",
+      "INSTALLATION": "Montaj"
+    },
+    "workOrderLeaveWarning": "Sorumlu teknisyen bu iş günlerinde izinli"
   },
   "register": {
     "title": "Müşteri portalına kayıt",

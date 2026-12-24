@@ -4048,7 +4048,7 @@
   },
   "calendar": {
     "title": "Calendar",
-    "description": "Maintenance plan, inspection appointments, leave, on-call and public holidays in one calendar. Filter by technician.",
+    "description": "Maintenance plan, inspection appointments, work orders, tasks, leave, on-call and public holidays in one calendar. Filter by technician.",
     "selfNote": "You see only your own maintenance, inspection appointments, leave and on-call duty.",
     "view": {
       "label": "View",
@@ -4073,13 +4073,16 @@
       "INSPECTION": "Inspection appointment",
       "LEAVE": "Leave",
       "ONCALL": "On-call",
-      "HOLIDAY": "Public holiday"
+      "HOLIDAY": "Public holiday",
+      "WORKORDER": "Work order (revision / installation)",
+      "TASK": "Task"
     },
     "legend": "Colour legend",
     "legendConflict": "Technician on leave that day",
     "count": {
       "maintenance": "{count, plural, one {# maintenance} other {# maintenance}}",
-      "inspection": "{count, plural, one {# inspection} other {# inspections}}"
+      "inspection": "{count, plural, one {# inspection} other {# inspections}}",
+      "task": "{count, plural, one {# task} other {# tasks}}"
     },
     "more": "+{count} more",
     "onCallLine": "On call: {name}",
@@ -4101,8 +4104,15 @@
       "maintenance": "Maintenance",
       "inspection": "Inspections",
       "leave": "Leave",
-      "conflicts": "Clashing with leave"
-    }
+      "conflicts": "Clashing with leave",
+      "workOrder": "Work orders",
+      "task": "Tasks"
+    },
+    "workOrderType": {
+      "REVISION": "Revision",
+      "INSTALLATION": "Installation"
+    },
+    "workOrderLeaveWarning": "The responsible technician is on leave during this job"
   },
   "register": {
     "title": "Customer portal registration",

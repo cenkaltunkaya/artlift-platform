@@ -186,3 +186,72 @@ describe('Ar-Ge tur 11: kaynakların birleşmesi', () => {
     expect(other.onCall).toEqual([]);
   });
 });
+
+describe('24.12.2026 denetim (ekran-masaustu-saha-13) — takvimde iş emirleri ve görevler', () => {
+  type Extra = Cal & {
+    workOrders: { id: string; number: string; startDate: string; endDate: string; responsible: { id: string } | null; leave: { leaveId: string | null } | null }[] | null;
+    tasks: { id: string; date: string; assignee: { id: string } }[] | null;
+  };
+  it('planlı iş emri gün aralığıyla, açık görev son gününde gelir; teknisyen yalnız kendininkini görür; izinle çakışma işaretlenir', async () => {
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const tech2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const depot = await createStaff(app, owner, 'Depo / Satın alma', '0533 555 55 55');
+    const cu = await owner.post('/customers', { name: 'Takvim Sitesi' });
+    const b = await owner.post('/buildings', { customerId: cu.body.id, name: 'Takvim Blok' });
+    const e = await owner.post('/elevators', { buildingId: b.body.id, name: 'Yolcu' });
+    const mkWo = async (title: string, start: string, end: string | null, responsibleId: string, status = 'PLANNED') => {
+      const w = await owner.post('/work-orders', { type: 'REVISION', customerId: cu.body.id, buildingId: b.body.id, elevatorIds: [e.body.id], title, reason: 'Takvim denemesi' });
+      expect(w.status, JSON.stringify(w.body)).toBe(201);
+      await sql(`UPDATE work_order SET planned_start = $1, planned_end = $2, responsible_id = $3, status = $4::"WorkOrderStatus" WHERE id = $5`, [start, end, responsibleId, status, w.body.id]);
+      return w.body.id as string;
+    };
+    const w1 = await mkWo('Kapı revizyonu', today, addDays(today, 1), tech.id);
+    const w2 = await mkWo('Kumanda revizyonu', addDays(today, 3), null, tech2.id);
+    const cancelled = await mkWo('İptal iş', today, today, tech.id, 'CANCELLED');
+    const outside = await mkWo('Aralık dışı', addDays(today, 30), addDays(today, 31), tech.id);
+    await leave(tech.id, addDays(today, 1), addDays(today, 1));
+
+    const mkTask = async (title: string, assigneeId: string, day: string | null) => {
+      const r = await owner.post('/tasks', { title, assigneeId, dueAt: day ? `${day}T10:00:00+03:00` : null });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      return r.body.id as string;
+    };
+    const t1 = await mkTask('Yöneticiyi ara', tech.id, tomorrow);
+    const t2 = await mkTask('Teklifi sor', tech2.id, tomorrow);
+    await mkTask('Tarihsiz', tech.id, null);
+    const done = await mkTask('Bitti', tech.id, tomorrow);
+    expect((await owner.post(`/tasks/${done}/complete`, {})).status).toBeLessThan(300);
+
+    const all = (await cal(owner, today, addDays(today, 6))) as Extra;
+    expect(all.workOrders!.map((w) => w.id).sort()).toEqual([w1, w2].sort());
+    expect(all.workOrders!.map((w) => w.id)).not.toContain(cancelled);
+    expect(all.workOrders!.map((w) => w.id)).not.toContain(outside);
+    const first = all.workOrders!.find((w) => w.id === w1)!;
+    expect([first.startDate, first.endDate]).toEqual([today, addDays(today, 1)]);
+    expect(first.leave).not.toBeNull();
+    const second = all.workOrders!.find((w) => w.id === w2)!;
+    expect([second.startDate, second.endDate, second.leave]).toEqual([addDays(today, 3), addDays(today, 3), null]);
+    expect(all.tasks!.map((k) => k.id).sort()).toEqual([t1, t2].sort());
+    expect(all.tasks!.every((k) => k.date === tomorrow)).toBe(true);
+
+    // Teknisyene süzme ve teknisyenin kendi takvimi: yalnız kendisininki.
+    const filtered = (await cal(owner, today, addDays(today, 6), tech2.id)) as Extra;
+    expect([filtered.workOrders!.map((w) => w.id), filtered.tasks!.map((k) => k.id)]).toEqual([[w2], [t2]]);
+    const self = (await cal(tech.client, today, addDays(today, 6))) as Extra;
+    expect(self.mode).toBe('SELF');
+    expect(self.workOrders!.map((w) => w.id)).toEqual([w1]);
+    expect(self.tasks!.map((k) => k.id)).toEqual([t1]);
+    // Takvimi açamayan (depo) bunları da göremez.
+    expect((await depot.client.get(`/calendar?from=${today}&to=${today}`)).status).toBe(403);
+    // Başka firma görmez.
+    const other = (await cal(await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska'), today, addDays(today, 6))) as Extra;
+    expect([other.workOrders, other.tasks]).toEqual([[], []]);
+  });
+
+  it('iş emri ya da görev okuma izni olmayan role o bölüm gelmez (null)', async () => {
+    expect((await owner.post('/roles', { name: 'Yalnız bakım planı', side: 'COMPANY', permissions: ['maintenance.read'] })).status).toBe(201);
+    const fresh = (await createStaff(app, owner, 'Yalnız bakım planı', '0533 666 66 66')).client;
+    const c = (await cal(fresh, today, today)) as Extra;
+    expect([c.workOrders, c.tasks]).toEqual([null, null]);
+  });
+});

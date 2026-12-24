@@ -173,3 +173,15 @@ test('saha-12: arıza teknisyen süzgeci ve "bakımları devret / Kime" listesin
   await expect(to.locator('option', { hasText: name(field!) }).or(page.getByRole('dialog').getByLabel('Kimden').locator('option', { hasText: name(field!) })).first()).toBeAttached();
   await expect(to.locator('option', { hasText: name(office!) })).toHaveCount(0);
 });
+
+test('saha-13: takvimde son günü olan görev ve planlı iş emri görünür', async ({ page }) => {
+  await loginOwner(page);
+  const me = (await (await page.request.get('/api/v1/me', { headers: H })).json()) as { user?: { id: string }; id?: string };
+  const title = `E2E takvim görevi ${tag()}`;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+  await mk(page, '/tasks', { title, assigneeId: me.user?.id ?? me.id, dueAt: `${today}T23:30:00+03:00` });
+  await page.goto('/calendar?view=week');
+  await page.locator(`[role=gridcell][data-date="${today}"]`).click();
+  const details = page.getByTestId('calendar-day-details').last();
+  await expect(details.getByTestId('calendar-task').filter({ hasText: title })).toBeVisible();
+});

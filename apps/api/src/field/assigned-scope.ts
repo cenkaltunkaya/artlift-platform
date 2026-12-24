@@ -3,25 +3,26 @@ import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import type { Tx } from '../db/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { mineOr, periodDate } from '../maintenance/scope.js';
+import { fieldPeriodOr, mineOr } from '../maintenance/scope.js';
 
 /** İş emrinin sahada açık sayıldığı durumlar (work-order.service FIELD_OPEN ile aynı). */
 const WORK_ORDER_OPEN = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'] as const;
 
 /**
  * Aşama 14 (M.8): ASSIGNED kapsamlı kişinin (hazır Teknisyen) okuyabildiği asansörler — tek yardımcı:
- * bakım teknisyeni veya arıza teknisyeni olduğu asansörler ∪ bu ay bakımı kendisine atanmış / kendisinin yaptığı ∪
+ * bakım teknisyeni veya arıza teknisyeni olduğu asansörler ∪ bu ay bakımı kendisine atanmış / kendisinin yaptığı (önceki
+ * aylardan kalan yapılmamış bakımlar dahil) ∪
  * kendisine atanmış açık arızaların asansörleri ∪ havuzdaki açık arızaların asansörleri (arıza açıkken) ∪ ekibinde
  * olduğu (veya sorumlusu olduğu) açık iş emirlerinin asansörleri ∪ planlı denetim randevusu olanlar.
  */
 export async function assignedElevatorIds(tx: Tx, userId: string, now = new Date()): Promise<Set<string>> {
-  const period = periodDate(periodOf(now));
+  const period = periodOf(now);
   const [cards, maintenances, faults, workOrders, appointments] = await Promise.all([
     tx.elevator.findMany({
       where: { OR: [{ maintenanceTechnicianId: userId }, { faultTechnicianId: userId }] },
       select: { id: true },
     }),
-    tx.maintenance.findMany({ where: { period, deletedAt: null, OR: mineOr(userId) }, select: { elevatorId: true } }),
+    tx.maintenance.findMany({ where: { deletedAt: null, AND: [{ OR: mineOr(userId) }, { OR: fieldPeriodOr(period) }] }, select: { elevatorId: true } }),
     tx.fault.findMany({
       where: {
         OR: [{ status: 'OPEN' }, { assigneeId: userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }],

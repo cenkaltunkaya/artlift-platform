@@ -55,6 +55,8 @@ import { ReminderService } from './reminder.service.js';
 const upload = (mb: number) => FileInterceptor('file', { limits: { fileSize: mb * 1024 * 1024 } });
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const collectQuery = z.object({ customerId: z.uuid().optional(), maintenanceId: z.uuid().optional(), faultId: z.uuid().optional() });
+/** Cari başlangıç tarihi geri çekilirken eski işlere borç yazılmasına açık onay (denetim backend-para-07). */
+const settingsPutQuery = z.object({ confirmBackfill: z.enum(['true', 'false']).optional() });
 const searchQuery = z.object({ q: z.string().trim().max(100).optional() });
 /**
  * İş emri borç durumu süzgeci. NONE (henüz borç yazılmamış) da kabul edilir: iş emri detayındaki kart iş emrinin kendi
@@ -328,8 +330,13 @@ export class AccountController {
 
   /** settings.manage veya account.manage (serviste denetlenir). */
   @Put('settings')
-  putSettings(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(accountSettingsSchema)) body: z.output<typeof accountSettingsSchema>, @Req() req: AppRequest) {
-    return this.settings.updateAccountSettings(auth, body, requestMeta(req).ip);
+  putSettings(
+    @CurrentAuth() auth: AuthContext,
+    @Body(new ZodPipe(accountSettingsSchema)) body: z.output<typeof accountSettingsSchema>,
+    @Query(new ZodPipe(settingsPutQuery)) q: z.output<typeof settingsPutQuery>,
+    @Req() req: AppRequest,
+  ) {
+    return this.settings.updateAccountSettings(auth, body, requestMeta(req).ip, { confirmBackfill: q.confirmBackfill === 'true' });
   }
 }
 

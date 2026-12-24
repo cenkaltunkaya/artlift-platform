@@ -41,8 +41,8 @@ export class BuildingLocationService {
     if (ref.type === 'maintenance') {
       const m = await tx.maintenance.findUnique({ where: { id: ref.id }, select: { period: true, status: true, performedById: true, elevator: { select: { buildingId: true } } } });
       if (!m || m.elevator.buildingId !== buildingId) return 'NO';
-      // Yerine bakım: bu ayın tamamlanmamış, başkasında sürmeyen bakımı herkes başlatabilir (maintenance.start ile aynı).
-      const startable = m.period.getTime() === periodDate(periodOf(new Date())).getTime() && m.status !== 'COMPLETED' && !(m.status === 'IN_PROGRESS' && m.performedById !== auth.userId);
+      // Yerine bakım: bu ayın (ya da önceki aylardan kalan) tamamlanmamış, başkasında sürmeyen bakımı herkes başlatabilir (maintenance.start ile aynı).
+      const startable = m.period.getTime() <= periodDate(periodOf(new Date())).getTime() && m.status !== 'COMPLETED' && !(m.status === 'IN_PROGRESS' && m.performedById !== auth.userId);
       return startable ? 'START' : 'IN_BUILDING';
     }
     if (ref.type === 'fault') {

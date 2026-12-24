@@ -104,13 +104,22 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const colW = W / 2;
   // Bilgi kutusu açık gri zeminde (Cenk 23.12: şık, kurumsal).
   const infoW = (W - 16) / 4;
-  const infoH = Math.ceil(info.length / 4) * 34 + 6;
+  // Satır yüksekliği içeriğe göre: uzun adres "…" ile kesilmez, en çok üç satıra sarılır (marka-17).
+  doc.font('bold').fontSize(8.5);
+  const lineH = doc.currentLineHeight(true);
+  const rowHeights: number[] = [];
+  for (let r = 0; r * 4 < info.length; r++) {
+    const tallest = Math.max(...info.slice(r * 4, r * 4 + 4).map(([, v]) => doc.heightOfString(v, { width: infoW - 8 })));
+    rowHeights.push(9 + Math.min(Math.max(tallest, lineH), 3 * lineH) + 6);
+  }
+  const infoH = rowHeights.reduce((a2, h) => a2 + h, 0) + 8;
   doc.roundedRect(40, y - 2, W, infoH, 5).fill('#F6F7F9');
   info.forEach(([k, v], i) => {
+    const r = Math.floor(i / 4);
     const cx = 48 + (i % 4) * infoW;
-    const cy = y + 6 + Math.floor(i / 4) * 34;
+    const cy = y + 6 + rowHeights.slice(0, r).reduce((a2, h) => a2 + h, 0);
     doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
-    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 23.5, ellipsis: true });
+    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 3 * lineH + 1, ellipsis: true });
   });
   y += infoH + 6;
 
@@ -122,13 +131,13 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   doc.roundedRect(40, y, W, 24, 5).fill(bandBg);
   doc.font('bold').fontSize(9.5).fillColor(bandInk).text(badCount ? (t.view_faultCount ?? '{count}').replace('{count}', String(badCount)) : (t.view_allOk ?? t.ok!), 50, y + 7.5, { width: W / 2 });
   doc.font('regular').fontSize(8).fillColor(bandInk).text((t.view_okOf ?? '{ok}/{total}').replace('{ok}', String(okCount)).replace('{total}', String(allItems.length)), 40 + W / 2, y + 8.5, { width: W / 2 - 10, align: 'right' });
-  y += 34;
+  y += 31;
 
   // Kontrol listesi: gruplar iki sütunda, her madde için sonuç.
   doc.font('bold').fontSize(10).fillColor(ink).text(t.checklist!, 40, y);
   y = doc.y + 4;
   const mark: Record<CheckResult, [string, string]> = { OK: ['✓', '#127a4b'], FAULT: ['✗', '#c0262d'], NA: ['–', muted] };
-  const rowH = 10.2;
+  const rowH = 9.6;
   const col = [40, 40 + colW + 6];
   let colIdx = 0;
   let colY = [y, y];
@@ -167,44 +176,52 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   }
   y = Math.max(colY[0]!, colY[1]!) + 2;
   drawLegend(doc, [['✓', t.ok!], ['✗', t.fault!], ['–', t.na!]], 40, y, muted);
-  y = doc.y + 8;
+  y = doc.y + 6;
 
-  const section = (title: string, body: () => void) => {
-    if (y > doc.page.height - 140) {
-      doc.addPage();
-      y = 40;
-    }
-    doc.font('bold').fontSize(10).fillColor(ink).text(title, 40, y);
-    doc.moveDown(0.2);
-    body();
-    y = doc.y + 8;
-  };
-
-  // Uygun olmayan maddeler listede kırmızı ve üstteki şeritte sayılı (ayrı bölüm sayfayı ikiye taşırıyordu).
-  if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(8.5).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}${p.unit ? ` ${t[`unit_${p.unit}`] ?? p.unit}` : ''}`), { bulletRadius: 1.5 }));
-  if (d.note) section(t.note!, () => doc.font('regular').fontSize(8.5).fillColor(ink).text(d.note, { width: W }));
-
-  // İmza alanı
-  if (y > doc.page.height - 130) {
+  // Kullanılan parçalar ve not yan yana (ikisi de varsa), ardından imza kutuları. Denetim 24.12.2026, marka-17:
+  // imza kutuları tek başına ikinci sayfaya düşmesin diye blok birlikte ölçülür; sığmıyorsa parçalar/not ile BİRLİKTE
+  // sonraki sayfaya geçer (imza kontrol listesinden kopuk, boş bir sayfada kalmaz).
+  const partsText = d.parts.map((p) => `•  ${p.name} × ${p.quantity}${p.unit ? ` ${t[`unit_${p.unit}`] ?? p.unit}` : ''}`).join('\n');
+  const blocks: [string, string][] = [];
+  if (partsText) blocks.push([t.parts!, partsText]);
+  if (d.note) blocks.push([t.note!, d.note]);
+  const gapX = 16;
+  const blockW = blocks.length === 2 ? (W - gapX) / 2 : W;
+  doc.font('regular').fontSize(8.5);
+  const blocksH = blocks.length ? Math.max(...blocks.map(([, body]) => doc.heightOfString(body, { width: blockW }))) + 16 + 8 : 0;
+  const signH = 62;
+  if (y + blocksH + 4 + signH > frame.pageHeight - 44) {
     doc.addPage();
     y = 40;
   }
+  if (blocks.length) {
+    let end = y;
+    blocks.forEach(([title, body], i) => {
+      const bx = 40 + i * (blockW + gapX);
+      doc.font('bold').fontSize(10).fillColor(ink).text(title, bx, y, { width: blockW });
+      doc.font('regular').fontSize(8.5).fillColor(ink).text(body, bx, y + 16, { width: blockW });
+      end = Math.max(end, doc.y);
+    });
+    y = end + 8;
+  }
+
+  // İmza alanı
   const boxY = y + 4;
-  doc.roundedRect(40, boxY, colW - 10, 76, 4).strokeColor(line).lineWidth(1).stroke();
-  doc.roundedRect(40 + colW + 10, boxY, colW - 10, 76, 4).stroke();
+  doc.roundedRect(40, boxY, colW - 10, signH, 4).strokeColor(line).lineWidth(1).stroke();
+  doc.roundedRect(40 + colW + 10, boxY, colW - 10, signH, 4).stroke();
   doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.technicianSignature!, d.locale), 48, boxY + 6);
-  doc.font('bold').fontSize(9).fillColor(ink).text(d.technician, 48, boxY + 58);
+  doc.font('bold').fontSize(9).fillColor(ink).text(d.technician, 48, boxY + signH - 17);
   doc.font('regular').fontSize(7.5).fillColor(muted).text(pdfUpper(t.customerSignature!, d.locale), 48 + colW + 10, boxY + 6);
   if (d.signature) {
     try {
-      doc.image(d.signature, 48 + colW + 10, boxY + 16, { fit: [colW - 30, 40] });
+      doc.image(d.signature, 48 + colW + 10, boxY + 16, { fit: [colW - 30, signH - 36] });
     } catch {
       /* imza resmi okunamadı */
     }
-    doc.font('bold').fontSize(9).fillColor(ink).text(d.signerName, 48 + colW + 10, boxY + 58);
+    doc.font('bold').fontSize(9).fillColor(ink).text(d.signerName, 48 + colW + 10, boxY + signH - 17);
   } else {
-    doc.font('bold').fontSize(9).fillColor('#a15c07').text(t.unsigned!, 48 + colW + 10, boxY + 24, { width: colW - 30 });
-    doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 2, { width: colW - 30, height: 36, ellipsis: true });
+    doc.font('bold').fontSize(9).fillColor('#a15c07').text(t.unsigned!, 48 + colW + 10, boxY + 18, { width: colW - 30 });
+    doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 1, { width: colW - 30, height: signH - 36, ellipsis: true });
   }
 
   // Alt bilgi her sayfada (sayfa numarasıyla).

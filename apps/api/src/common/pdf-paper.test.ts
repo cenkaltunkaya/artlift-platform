@@ -342,6 +342,13 @@ describe('Ortak antet (denetim 24.12.2026, marka-16)', () => {
   });
 });
 
+describe('Bakım formu tek sayfa (denetim 24.12.2026, marka-17)', () => {
+  it('56 maddelik liste, parça ve notla birlikte imza kutuları ilk sayfada kalır', async () => {
+    const buf = await samples.find((s) => s.name === 'bakim-formu')!.render();
+    expect(pdfPageSizes(buf)).toHaveLength(1);
+  });
+});
+
 describe('Evrak boyutu: her belge dikey, A4 ya da A5', () => {
   it('uzun sevk fişi: sayfa atlar, her sayfa A5 dikey', async () => {
     const buf = await longMovement();

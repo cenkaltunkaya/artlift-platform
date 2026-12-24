@@ -146,6 +146,8 @@ services:
       - ./bakim:/srv/bakim:ro
       - caddy_data:/data
       - caddy_config:/config
+      # guvenlik-29: erişim kaydı (en çok 30 gün; Caddyfile). Ayrı birim: gece yedeğine girmez.
+      - caddy_logs:/var/log/caddy
     depends_on: [web, api]
 
 volumes:
@@ -153,3 +155,4 @@ volumes:
   storage:
   caddy_data:
   caddy_config:
+  caddy_logs:

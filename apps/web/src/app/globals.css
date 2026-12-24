@@ -217,6 +217,19 @@ html[data-theme='dark'] {
   }
 }
 
+/*
+ * Büyütme kapalı olduğundan (aşağıdaki kural) telefonda/tablette 12 pikselden küçük yazı kalmaz
+ * (hiz-erisilebilirlik-09): alt menü etiketleri, rozet sayıları, takvim etiketleri. Bilgisayarda tarayıcı
+ * büyütmesi açık olduğundan sıkı görünüm değişmez.
+ */
+@media (pointer: coarse) {
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 0.75rem;
+  }
+}
+
 /* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). */
 html {
   touch-action: manipulation;

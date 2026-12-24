@@ -32,3 +32,27 @@ test('hiz-erisilebilirlik-08: telefonda üst çubuk düğmeleri 44 piksel; kısa
   const userMenu = (await page.getByTestId('user-menu').boundingBox())!;
   expect(userMenu.height).toBeGreaterThanOrEqual(44);
 });
+
+test('hiz-erisilebilirlik-09: telefonda 12 pikselden küçük yazı kalmaz (alt menü, rozetler, takvim)', async ({ page }) => {
+  test.setTimeout(120_000);
+  await loginOwner(page);
+  for (const url of ['/', '/calendar']) {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+    await page.waitForLoadState('networkidle');
+    const small = await page.evaluate(() => {
+      const out: string[] = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (!el || !n.textContent?.trim()) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const size = parseFloat(getComputedStyle(el).fontSize);
+        if (size < 12) out.push(`${size}px: ${n.textContent.trim().slice(0, 30)}`);
+      }
+      return out;
+    });
+    expect(small, url).toEqual([]);
+  }
+});

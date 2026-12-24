@@ -45,6 +45,16 @@ function activeHref(pathname: string, hrefs: string[]) {
   return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0];
 }
 
+/**
+ * Alt çubukta/kenar şeridinde seçili sekme. "Bakımlar" (/field) yalnız bakım ekranlarında yanar: tahsilat, iş emri,
+ * denetim ve arıza ekranları da /field altında ama ayrı bölümlerdir (denetim 24.12.2026, ekran-telefon-08).
+ */
+const FIELD_OTHER = ['/field/payments', '/field/work-orders', '/field/inspections', '/field/faults'];
+function tabHref(pathname: string, hrefs: string[]) {
+  const href = activeHref(pathname, hrefs);
+  return href === '/field' && FIELD_OTHER.some((p) => matches(pathname, p)) ? undefined : href;
+}
+
 const NAV_OPEN_KEY = 'artlift.nav.open';
 
 const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
@@ -283,7 +293,7 @@ export function useMobileTabs(): Tab[] | null {
 function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number; menuPending?: number }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
-  const direct = activeHref(pathname, tabs.map((x) => x.href));
+  const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
   const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
   const roomy = useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY_TABS).matches, () => true);
@@ -357,7 +367,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
   const t = useTranslations('nav.tab');
   const tNav = useTranslations('nav');
   const pathname = usePathname();
-  const direct = activeHref(pathname, tabs.map((x) => x.href));
+  const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
   const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
   const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10.5px] leading-tight transition-colors';

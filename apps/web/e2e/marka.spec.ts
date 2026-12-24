@@ -30,3 +30,18 @@ test.describe('marka-03: yan menüdeki logo firma ayarından gelir', () => {
     await expect(page.locator('aside img[data-brand-logo]').first()).toHaveAttribute('src', '/logo-white.svg');
   });
 });
+
+test.describe('marka-02: tablette sol şeritte firma logosu', () => {
+  test('"LI" simgesi yerine logo; yüklü logo beyaz kutuda', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await loginOwner(page);
+    await withTenantLogo(page, '/logo.svg?firma=1');
+    await page.goto('/faults');
+    const logo = page.getByTestId('tablet-rail').locator('img[data-brand-logo]').first();
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute('src', '/logo.svg?firma=1');
+    const box = (await logo.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(40);
+    expect(box.width).toBeLessThanOrEqual(56);
+  });
+});

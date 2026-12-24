@@ -1,0 +1,9 @@
+# guvenlik-15: takılı kalan program kutusunu yeniden başlatır (deploy/sunucu/saglik-izle.sh).
+[Unit]
+Description=Artlift program sağlık kontrolü (takılan kutuyu yeniden başlatır)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/artlift/bin/saglik-izle.sh
+TimeoutStartSec=5min

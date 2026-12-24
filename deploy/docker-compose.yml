@@ -87,6 +87,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # guvenlik-15 (24.12.2026 denetimi): program "takılı" kalırsa (çökmeden yanıt vermezse) Docker bunu görür;
+    # sağlıksız kapsayıcıyı sunucudaki artlift-saglik-izle zamanlayıcısı yeniden başlatır. Yayın akışı bu denetimi
+    # beklemez (deploy.sh kendi sağlık kontrolünü yapar).
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
 
   # Tek seferlik veritabanı güncellemesi (migration) ve ilk kurulum (seed). Sürekli çalışmaz: yalnız
   # `docker compose run --rm migrate ...` ile (deploy.sh, geri-yukle.sh) başlar ve iş bitince silinir.
@@ -116,6 +125,12 @@ services:
     working_dir: /app/apps/web
     command: ['node_modules/.bin/next', 'start', '--port', '3000']
     depends_on: [api]
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
 
   caddy:
     <<: *guvenlik
@@ -131,6 +146,8 @@ services:
       - ./bakim:/srv/bakim:ro
       - caddy_data:/data
       - caddy_config:/config
+      # guvenlik-29: erişim kaydı (en çok 30 gün; Caddyfile). Ayrı birim: gece yedeğine girmez.
+      - caddy_logs:/var/log/caddy
     depends_on: [web, api]
 
 volumes:
@@ -138,3 +155,4 @@ volumes:
   storage:
   caddy_data:
   caddy_config:
+  caddy_logs:

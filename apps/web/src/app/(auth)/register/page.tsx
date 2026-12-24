@@ -16,7 +16,7 @@ import { ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 
-type CodeInfo = { kind: 'invite' | 'elevator'; roleKey: CustomerRoleKey | null; scopeType: 'BUILDING' | 'CUSTOMER'; name: string };
+type CodeInfo = { kind: 'invite' | 'elevator'; roleKey: CustomerRoleKey | null; scopeType: 'BUILDING' | 'CUSTOMER'; name: string; phoneCode?: boolean };
 const H = { 'x-requested-with': 'artlift' };
 
 /**
@@ -36,6 +36,12 @@ function RegisterForm() {
   const [kvkkOpen, setKvkkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  // Denetim guvenlik-20: bina adı oturumsuz kod sorgusunda gelmez; kayıt gönderilince öğrenilir.
+  const [place, setPlace] = useState('');
+  // Denetim guvenlik-02: firma ayarı açıksa numaraya SMS ile gelen kod girilmeden başvuru oluşmaz.
+  const [smsCode, setSmsCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [codeBusy, setCodeBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
 
@@ -49,12 +55,29 @@ function RegisterForm() {
     retry: false,
   });
 
+  const needPhoneCode = info.data?.phoneCode === true;
+  const sendCode = async () => {
+    setCodeBusy(true);
+    setError(null);
+    setFields({});
+    try {
+      await post('/public/portal/register/code', { code, phone: v.phone });
+      setCodeSent(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
+      else setError(errorText(e));
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
   const submit = async () => {
     setBusy(true);
     setError(null);
     setFields({});
     try {
-      await post('/public/portal/register', { code, roleKey: info.data?.kind === 'elevator' ? roleKey : undefined, ...v, kvkk });
+      const r = await post<{ place?: string }>('/public/portal/register', { code, roleKey: info.data?.kind === 'elevator' ? roleKey : undefined, ...v, kvkk, ...(needPhoneCode ? { smsCode } : {}) });
+      setPlace(r?.place ?? '');
       setDone(true);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
@@ -72,6 +95,11 @@ function RegisterForm() {
         <div className="flex flex-col items-center gap-4 text-center">
           <Clock className="size-10 text-brand" aria-hidden />
           <p>{info.data?.roleKey === 'building_manager' || roleKey === 'building_manager' ? t('doneManager') : t('doneText')}</p>
+          {place && (
+            <p className="text-sm text-muted" data-testid="register-place">
+              {t('donePlace', { name: place })}
+            </p>
+          )}
           <Link href="/login" className="font-medium text-brand hover:underline">
             {t('toLogin')}
           </Link>
@@ -91,7 +119,7 @@ function RegisterForm() {
           <Alert tone="success">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-              {info.data.kind === 'invite' ? t('forInvite', { name: info.data.name, role: t(`role.${info.data.roleKey}`) }) : t('forBuilding', { name: info.data.name })}
+              {info.data.kind === 'invite' ? t('forInvite', { name: info.data.name, role: t(`role.${info.data.roleKey}`) }) : info.data.name ? t('forBuilding', { name: info.data.name }) : t('codeValid')}
             </span>
           </Alert>
         ) : (
@@ -124,6 +152,21 @@ function RegisterForm() {
         <Field label={t('phone')} error={err('phone')} hint={t('phoneHint')}>
           {(id, d) => <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" placeholder="05XX XXX XX XX" value={v.phone} onChange={set('phone')} autoComplete="tel" />}
         </Field>
+        {needPhoneCode && (
+          <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+            <p className="text-sm text-muted">{codeSent ? t('phoneCodeSent') : t('phoneCodeText')}</p>
+            <Button type="button" variant="secondary" data-testid="register-send-code" loading={codeBusy} disabled={v.phone.replace(/\D/g, '').length < 10} onClick={sendCode}>
+              {codeSent ? t('phoneCodeResend') : t('phoneCodeSend')}
+            </Button>
+            {codeSent && (
+              <Field label={t('phoneCode')} error={err('smsCode')}>
+                {(id) => (
+                  <Input id={id} data-testid="register-sms-code" value={smsCode} onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" dir="ltr" className="text-center tracking-[0.4em]" />
+                )}
+              </Field>
+            )}
+          </div>
+        )}
         <Field label={t('email')} error={err('email')}>{(id) => <Input id={id} type="email" dir="ltr" value={v.email} onChange={set('email')} autoComplete="email" />}</Field>
         <Field label={t('password')} error={err('password')} hint={t('passwordHint')}>
           {(id, d) => <PasswordInput id={id} aria-describedby={d} value={v.password} onChange={set('password')} autoComplete="new-password" />}
@@ -135,7 +178,7 @@ function RegisterForm() {
             {err('kvkk') && <span className="block text-danger">{tErr.has(err('kvkk')!) ? tErr(err('kvkk')!) : ''}</span>}
           </span>
         </label>
-        <Button className="h-11" loading={busy} disabled={!info.data || !kvkk} onClick={submit}>
+        <Button className="h-11" loading={busy} disabled={!info.data || !kvkk || (needPhoneCode && smsCode.length !== 6)} onClick={submit}>
           {t('submit')}
         </Button>
         <p className="text-center text-sm text-muted">

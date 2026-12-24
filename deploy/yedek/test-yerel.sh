@@ -88,6 +88,8 @@ diff <(dosya_ozeti "$DEPO_YOLU") <(dosya_ozeti "$T/acilan/dosyalar") >/dev/null 
 cmp -s "$T/acilan/ayarlar/.env.secrets" "$T/.env.secrets" && ok ".env.secrets arşivde" || olmadi ".env.secrets yok"
 rm -rf "$T/acilan"
 "$REPO_YEDEK/yedek-dogrula.sh" "$AD" --tam --hedef-db artlift_deneme 2>"$T/tam.log" && ok "yedek-dogrula --tam (manifest sayıları)" || { cat "$T/tam.log"; olmadi "yedek-dogrula --tam"; }
+# guvenlik-11: tam denemenin sonucu durum dosyasına yazılır, dosyalardan örnek açılır.
+jq -e --arg a "$AD" '.basarili == true and .ad == $a and .dosyaOrnek > 0' "$T/yedek-durum/son-deneme.json" >/dev/null && ok "son-deneme.json: başarılı, dosya örnekleri açıldı" || olmadi "son-deneme.json (başarılı)"
 q postgres "SELECT 1 FROM pg_database WHERE datname = 'artlift_deneme'" | grep -q 1 && olmadi "deneme veritabanı silinmedi" || ok "deneme veritabanı silindi"
 
 echo "== Yanlış parola ve bozuk arşiv reddedilir"
@@ -95,6 +97,8 @@ cp "$T/.yedek-parolasi" "$T/parola.dogru"
 head -c 48 /dev/urandom | base64 > "$T/.yedek-parolasi"
 jq '.parolaIzi = null' "$T/backups/$AD.json" > "$T/m" && cp "$T/backups/$AD.json" "$T/m.dogru" && cp "$T/m" "$T/backups/$AD.json"
 "$REPO_YEDEK/yedek-dogrula.sh" "$AD" 2>/dev/null && olmadi "yanlış parolayla açıldı" || ok "yanlış parolayla açılmıyor"
+"$REPO_YEDEK/yedek-dogrula.sh" "$AD" --tam --hedef-db artlift_deneme 2>/dev/null && olmadi "yanlış parolayla tam deneme geçti" || ok "yanlış parolayla tam deneme başarısız"
+jq -e '.basarili == false' "$T/yedek-durum/son-deneme.json" >/dev/null && ok "son-deneme.json: başarısız deneme kayda geçti" || olmadi "son-deneme.json (başarısız)"
 cp "$T/parola.dogru" "$T/.yedek-parolasi" && cp "$T/m.dogru" "$T/backups/$AD.json"
 BOZUK="artlift-20000101-000000-elle"
 cp "$T/backups/$AD.tar.gpg" "$T/backups/$BOZUK.tar.gpg"
@@ -190,6 +194,22 @@ en_eski=$(ls "$T/backups" | grep 'gece\.tar\.gpg$' | sort | head -n 1)
 # 20 eski + bugünkü gece: 14 günden eskiler silinir (bugün + 1..14 gün = 15 kalır)
 [ "$gece_n" = 15 ] && ok "gece yedekleri 14 gün ($gece_n dosya, en eski $en_eski)" || olmadi "gece sayısı $gece_n"
 [ "$yayin_n" = 3 ] && ok "yayın yedeklerinin son 3'ü" || olmadi "yayın sayısı $yayin_n"
+# guvenlik-12: aylık saklama (varsayılan kapalı). Açıkken her ayın ilk gece yedeği 12 ay kalır, diğerleri 14 günde silinir.
+ay_basi="$(date +%Y-%m-01)"
+a1="$(date -d "$ay_basi -2 month" +%Y%m%d)"; a2="$(date -d "$ay_basi -2 month +1 day" +%Y%m%d)"
+b1="$(date -d "$ay_basi -3 month +4 day" +%Y%m%d)"; b2="$(date -d "$ay_basi -3 month +8 day" +%Y%m%d)"
+c1="$(date -d "$ay_basi -14 month" +%Y%m%d)"
+for d in $a1 $a2 $b1 $b2 $c1; do
+  for uz in tar.gpg tar.gpg.sha256 json; do : > "$T/backups/artlift-$d-023000-gece.$uz"; done
+done
+( . "$REPO_YEDEK/ortak.sh"; AYLIK_SAKLAMA_AY=12 saklama_temizle 2>/dev/null )
+var() { [ -e "$T/backups/artlift-$1-023000-gece.tar.gpg" ]; }
+var "$a1" && var "$b1" && ok "aylık saklama açık: ayın ilk gece yedeği kaldı" || olmadi "aylık yedek silindi"
+! var "$a2" && ! var "$b2" && ok "aylık saklama açık: ayın diğer eski yedekleri silindi" || olmadi "ayın ikinci yedeği kaldı"
+! var "$c1" && ok "aylık saklama açık: 12 aydan eski aylık yedek silindi" || olmadi "14 aylık yedek kaldı"
+[ "$(ls "$T/backups" | grep -c 'gece\.tar\.gpg$' || true)" = 17 ] && ok "son 14 günün gece yedekleri etkilenmedi" || olmadi "gece sayısı (aylık açıkken) $(ls "$T/backups" | grep -c 'gece\.tar\.gpg$')"
+( . "$REPO_YEDEK/ortak.sh"; saklama_temizle 2>/dev/null )
+! var "$a1" && ! var "$b1" && ok "aylık saklama kapalıyken (varsayılan) eski davranış: 14 günden eskiler silinir" || olmadi "varsayılan davranış değişmiş"
 for f in "$T/backups"/*; do [ -s "$f" ] || rm -f "$f"; done
 
 echo

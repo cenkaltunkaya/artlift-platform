@@ -238,7 +238,7 @@
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
     "totpCode": "Doğrulama kodu",
-    "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin.",
+    "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin. Telefonunuz yanınızda değilse 10 haneli yedek kodlarınızdan birini yazın.",
     "forgotPassword": "Şifremi unuttum",
     "login": "Giriş yap",
     "logout": "Çıkış yap",
@@ -434,6 +434,15 @@
     }
   },
   "users": {
+    "reset2fa": {
+      "action": "İki adımlı doğrulamayı sıfırla",
+      "title": "{name} için iki adımlı doğrulama sıfırlansın mı?",
+      "text": "Kişi telefonunu kaybettiyse ya da doğrulama uygulamasına ulaşamıyorsa kullanın. Sıfırlayınca kişi yalnız şifresiyle girer, açık oturumları kapanır ve kendisine bilgi SMS'i gider. İşlem geçmişine yazılır.",
+      "password": "Kendi şifreniz",
+      "totp": "Kendi doğrulama kodunuz (6 haneli)",
+      "confirm": "Sıfırla",
+      "done": "İki adımlı doğrulama sıfırlandı."
+    },
     "title": "Personel",
     "description": "Sisteme giriş yapabilen ekip üyeleri.",
     "new": "Yeni personel",
@@ -826,6 +835,14 @@
     }
   },
   "settings": {
+    "retentionMessageHint": "Gönderilmiş SMS ve e-postaların metni ve alıcı numarası/adresi bu kadar ay sonra gizlenir; tarih, tür ve sayılar kalır. 0 = süresiz.",
+    "retentionMessageMonths": "Mesaj metinleri (ay)",
+    "retentionSessionHint": "Bitmiş oturumların cihaz bilgisi ve internet adresi bu kadar ay sonra boşaltılır. 0 = süresiz.",
+    "retentionSessionMonths": "Oturum kayıtları (ay)",
+    "retentionText": "KVKK gereği kişisel veriler gerektiği kadar saklanır. Buraya yazılan süre dolunca kayıt silinmez; içindeki kişisel bilgi kalıcı olarak gizlenir ve geri getirilemez. 0 yazılıysa süresiz saklanır. Süreleri avukatınızla belirleyin.",
+    "retentionTitle": "Kişisel veri saklama süreleri",
+    "portalRegisterPhoneCodeText": "Açıkken, asansördeki QR ya da davet koduyla kayıt olan kişi yazdığı numaraya SMS ile gelen kodu girmeden başvuru oluşmaz; böylece kimse başkasının numarasıyla kayıt açamaz. Her kayıt için 1 SMS gider.",
+    "portalRegisterPhoneCode": "Portala kayıtta telefona doğrulama kodu gönder",
     "title": "Ayarlar",
     "description": "Bu bilgiler giriş ekranında, belgelerde ve müşterilere giden mesajlarda kullanılır.",
     "companyTitle": "Firma bilgileri",
@@ -902,6 +919,18 @@
     "sessionsText": "Hesabınıza giriş yapılmış cihazlar. Tanımadığınız bir cihaz varsa oturumu kapatıp şifrenizi değiştirin.",
     "endSession": "Oturumu kapat",
     "twoFactor": {
+      "recovery": {
+        "title": "Yedek kodlar",
+        "left": "{count} yedek kodunuz kaldı. Telefonunuz kaybolursa ya da bozulursa girişte bu kodlardan biriyle girersiniz.",
+        "none": "Yedek kodunuz yok. Telefonunuz kaybolursa hesabınıza giremezsiniz; şimdi yedek kod üretip güvenli bir yere yazın.",
+        "generate": "Yedek kod üret",
+        "regenerate": "Yeni kodlar üret",
+        "askText": "Onaylamak için şifrenizi yazın. Yeni kodlar üretilince eskileri geçersiz olur.",
+        "shownText": "Bu kodlar yalnız şimdi gösterilir. Bir kâğıda yazın ya da güvenli bir yere kaydedin. Her kod bir kez kullanılır.",
+        "copy": "Kodları kopyala",
+        "copied": "Kodlar kopyalandı.",
+        "done": "Kaydettim"
+      },
       "title": "İki adımlı doğrulama",
       "text": "Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasından (Google Authenticator gibi) bir kod istenir.",
       "on": "Açık",
@@ -1146,6 +1175,7 @@
       "deletion_requested": "{name} hesabının silinmesini istedi"
     },
     "system": {
+      "backup_test_failed": "Aylık geri yükleme denemesi başarısız oldu",
       "backup_restored": "Sistem seçilen yedeğe geri döndürüldü",
       "backup_restore_failed": "Yedeğe dönüş başarısız oldu; sistem eski hâlinde",
       "backup_restore_rejected": "Bir yedeğe dönüş isteği reddedildi",
@@ -1175,6 +1205,8 @@
       "unanswered": "Müşteri mesajı {days} gündür cevap bekliyor: {number} ({building})"
     },
     "security": {
+      "account_locked_repeat": "{name} hesabı son 24 saatte {count} kez hatalı girişle kilitlendi. Biri bilerek deniyor olabilir.",
+      "account_locked": "Hesabınız art arda hatalı giriş denemesi yüzünden {minutes} dakika kilitlendi. Siz yapmadıysanız yöneticinize haber verin.",
       "two_factor_disabled": "Hesabınızda iki adımlı doğrulama kapatıldı. Siz yapmadıysanız şifrenizi hemen değiştirin."
     },
     "settings": {
@@ -1196,6 +1228,9 @@
     "loadMore": "Daha fazla göster",
     "actions": {
       "auth": {
+        "account_locked": "Hesap hatalı giriş denemeleri yüzünden kilitlendi",
+        "2fa_recovery_generated": "İki adımlı doğrulama yedek kodları üretildi",
+        "2fa_recovery_used": "Yedek kodla giriş yapıldı",
         "login": "Giriş yapıldı",
         "password_change": "Şifre değiştirildi",
         "password_reset": "Şifre SMS ile yenilendi",
@@ -1212,6 +1247,7 @@
         "notification_preferences": "Bildirim tercihleri değişti"
       },
       "user": {
+        "2fa_reset": "Personelin iki adımlı doğrulaması sıfırlandı",
         "create": "Personel eklendi",
         "update": "Personel güncellendi",
         "archive": "Personel pasife alındı",
@@ -1301,6 +1337,7 @@
         "skip": "Bakım \"yapılmadı\" olarak kapatıldı"
       },
       "fault": {
+        "portal_repeat": "Müşteri açık arızaya not ekledi (yeni kayıt açılmadı)",
         "create": "Arıza açıldı",
         "claim": "Arıza üstlenildi",
         "assign": "Arıza atandı",
@@ -1362,6 +1399,8 @@
         "suppression_lift": "E-posta engeli kaldırıldı"
       },
       "system": {
+        "retention_cleanup": "Saklama süresi dolan kişisel veriler gizlendi",
+        "backup_test_failed": "Aylık geri yükleme denemesi başarısız: uyarı gönderildi",
         "backup_restore_requested": "Yedeğe dönüş istendi",
         "backup_restored": "Sistem yedeğe geri döndürüldü",
         "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
@@ -1750,6 +1789,13 @@
     "date_too_old": "Tarih 5 yıldan eski olamaz. Yılı kontrol edin.",
     "date_too_future": "Tarih bugünden en çok 31 gün ileri olabilir. Yılı kontrol edin.",
     "work_order_already_charged": "Bu iş emrinin borcu zaten yazılmış; kalan tutar yok.",
+    "invalid_phone_code": "Doğrulama kodu hatalı veya süresi dolmuş. Yeni kod isteyin.",
+    "phone_code_required": "Telefonunuza gelen doğrulama kodunu yazın.",
+    "totp_reset_self": "Kendi iki adımlı doğrulamanızı buradan sıfırlayamazsınız; Profilim sayfasından kapatın.",
+    "cleanup_needs_backup": "Son 26 saatte alınmış sağlam bir yedek yok. Toplu temizlik, geri alınabilsin diye güncel yedek olmadan başlamaz. Önce Yedekler sayfasını kontrol edin.",
+    "form_link_expired": "Bu bağlantının süresi doldu. Belge için lütfen firmayı arayın.",
+    "file_missing": "Dosya bulunamadı. Sorun sürerse yöneticinize haber verin.",
+    "portal_fault_limit": "Son bir saatte çok sayıda arıza bildirdiniz. Acil durumda lütfen firmayı arayın.",
     "required": "Bu alan zorunlu.",
     "invalid": "Geçersiz değer.",
     "invalid_phone": "Geçerli bir cep telefonu numarası girin.",
@@ -2157,6 +2203,7 @@
     "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır."
   },
   "customers": {
+    "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",
     "title": "Cariler",
     "description": "Bakımını yaptığınız müşteriler. Her carinin altında binaları, binaların altında asansörleri bulunur.",
     "new": "Yeni cari",
@@ -4152,6 +4199,13 @@
     }
   },
   "register": {
+    "phoneCode": "SMS ile gelen 6 haneli kod",
+    "phoneCodeSent": "Numara uygunsa kod birkaç dakika içinde SMS ile gelir. Gelmediyse numarayı kontrol edip yeniden isteyin; bu numarayla zaten hesabınız varsa giriş yapın.",
+    "phoneCodeResend": "Kodu yeniden gönder",
+    "phoneCodeSend": "Doğrulama kodu gönder",
+    "phoneCodeText": "Numaranın size ait olduğunu doğrulamak için telefonunuza SMS ile bir kod göndereceğiz.",
+    "donePlace": "Kayıt yapılan yer: {name}",
+    "codeValid": "Kod geçerli. Hangi bina olduğu kaydınızı gönderince gösterilir.",
     "title": "Müşteri portalına kayıt",
     "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
     "code": "Kayıt kodu",
@@ -4206,6 +4260,7 @@
     "faultItems": "{count} madde uygun değil",
     "unsigned": "imzasız",
     "report": {
+      "sentExisting": "Bu asansör için zaten açık bir arıza kaydı var ({number}). Yazdığınız not bu kayda eklendi; yeni kayıt açılmadı.",
       "button": "Arıza bildir",
       "title": "Arıza bildir",
       "description": "Bildiriminiz teknik ekibimize hemen ulaşır.",
@@ -7602,6 +7657,8 @@
   },
   "messageTemplates": {
     "sms": {
+      "PORTAL_REGISTER_CODE": "Artlift kayıt doğrulama kodunuz: {code}. 10 dakika geçerlidir. Kimseyle paylaşmayın.",
+      "BACKUP_TEST_FAILED": "Artlift UYARI: aylık yedekten geri yükleme denemesi başarısız oldu. Lütfen teknik destekle görüşün. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: {building} asansörünüzün bakımı {date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: {link}",
       "FAULT_UNSIGNED": "{company}: {building} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. İmza alınamadı. Arıza formu: {link}",
       "FAULT_ON_THE_WAY": "{company}: {building} asansörü için ekibimiz yola çıktı. Arıza no: {number}",
@@ -7719,6 +7776,8 @@
   "messages": {
     "title": "Mesaj geçmişi",
     "kind": {
+      "PORTAL_REGISTER_CODE": "Portal kaydı doğrulama kodu",
+      "BACKUP_TEST_FAILED": "Geri yükleme denemesi başarısız uyarısı",
       "MAINTENANCE_UNSIGNED": "Bakım (imzasız) SMS'i",
       "MAINTENANCE_FORM": "Bakım formu e-postası",
       "FAULT_UNSIGNED": "Arıza (imzasız) SMS'i",
@@ -10830,7 +10889,7 @@
       "phonePlaceholder": "05xx xxx xx xx",
       "password": "Şifre",
       "totpTitle": "İki adımlı doğrulama",
-      "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin.",
+      "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin. Telefonunuz yanınızda değilse 10 haneli yedek kodlarınızdan birini yazın.",
       "totpCode": "Doğrulama kodu",
       "login": "Giriş yap",
       "forgot": "Şifremi unuttum",
@@ -11283,6 +11342,7 @@
       }
     },
     "portal": {
+      "reportedExisting": "Bu asansör için zaten açık bir arıza kaydı var ({number}). Notunuz bu kayda eklendi.",
       "home": "Asansörlerim",
       "noElevators": "Size bağlı asansör yok.",
       "lastMaintenance": "Son bakım: {date}",
@@ -11394,6 +11454,10 @@
       "text": "İlk yayından sonra her gece otomatik yedek alınmaya başlar ve burada listelenir."
     },
     "status": {
+      "restoreTestFailedText": "Son geri yükleme denemesi başarısız oldu: yedek alınıyor görünse de geri yüklenemeyebilir. Lütfen teknik destekle görüşün.",
+      "restoreTestFailed": "Başarısız",
+      "restoreTestOk": "Başarılı",
+      "restoreTest": "Son aylık geri yükleme denemesi",
       "title": "Yedek durumu",
       "lastSuccess": "Son başarılı gece yedeği",
       "never": "Henüz yok",
@@ -12007,6 +12071,7 @@
       "NO_JOBS": "Zamanlanmış işler bu ortamda çalışmıyor (deneme/test ortamı)."
     },
     "jobs": {
+      "retention": "Saklama süresi temizliği",
       "messages": "Mesaj gönderimi (SMS, e-posta, bildirim)",
       "fault_escalation": "Mahsur kalma tekrar uyarısı",
       "part_requests": "Parça talebi hatırlatmaları",
@@ -12034,6 +12099,13 @@
     },
     "checks": {
       "server": {
+        "safety": {
+          "title": "Canlı güvenlik ayarları",
+          "OK": "Koruma ayarları yerinde: hız sınırı açık, oturum çerezi güvenli.",
+          "WARN": "Koruma ayarlarında dikkat isteyen bir durum var.",
+          "ERROR": "Canlı sunucuda {count} koruma ayarı yanlış ({list}). Hız sınırı deneme ayarları yok sayılıyor; SMS sağlayıcısı bağlı değilse SMS'ler gitmiyor.",
+          "action": "Teknik destek sunucu ayarlarını düzeltmeli: SMS sağlayıcısı (Verimor) bilgileri girilmeli, deneme ayarları (hız sınırı) kaldırılmalı, oturum çerezi güvenli olmalı."
+        },
         "database": {
           "title": "Veritabanı bağlantısı",
           "OK": "Veritabanı hızlı yanıt veriyor ({ms} ms). Açık bağlantı: {connections}/{max}.",
@@ -12247,6 +12319,8 @@
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
   },
   "formLink": {
+    "expiredText": "Belge bağlantıları 12 ay açık kalır. Belgenin bir kopyası için lütfen firmayı arayın; müşteri portalına giriş yaparak tüm belgelerinizi de görebilirsiniz.",
+    "expiredTitle": "Bu bağlantının süresi doldu",
     "loading": "Belge yükleniyor",
     "print": "Yazdır",
     "pdf": "PDF",

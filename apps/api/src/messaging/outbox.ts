@@ -23,6 +23,7 @@ import {
 import type { Tx } from '../db/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dateText, defaultTemplate, formatIcu, tr } from './texts.js';
+import { isScrubbedKind, maskSecrets } from './secret-mask.js';
 import { activeDevices, canReceiveApp, CUSTOMER_APP_EVENTS, customerRecipients, customerSideUserIds, pushOptedOut, smsReplaceableByApp } from './app-push.js';
 
 /**
@@ -307,7 +308,8 @@ export async function enqueue(tx: Tx, tenantId: string, input: EnqueueInput): Pr
           to: r.to,
           locale: r.locale,
           subject,
-          body,
+          // guvenlik-01: hiç gönderilmeyecek (atlanan) kod mesajının gövdesi kayda açık yazılmaz.
+          body: status === 'SKIPPED' && isScrubbedKind(input.kind) ? maskSecrets(body) : body,
           attachments: (channel === 'EMAIL' ? (input.attachments ?? []) : []) as Prisma.InputJsonValue,
           refType: input.ref?.type ?? null,
           refId: input.ref?.id ?? null,

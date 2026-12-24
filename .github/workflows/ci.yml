@@ -48,6 +48,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # Denetim guvenlik-25: repoya anahtar/belirteç girdiyse burada durur (yalnız kesin kalıplar; yanlış alarm vermez).
+      - name: Gizli bilgi taraması
+        run: node infra/ci/gizli-tara.mjs
+
+      # Denetim guvenlik-25: hazır paketlerde bilinen açık taraması. Yayını/birleştirmeyi DURDURMAZ; yalnız uyarı yazar
+      # (kayıt defterine ulaşılamazsa ya da yeni bir açık duyurulursa işler kilitlenmesin).
+      - name: Açık taraması (yalnız uyarı)
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level high || echo "::warning title=Açık taraması::Kullanılan paketlerde yüksek seviyeli açık bildirimi var ya da tarama yapılamadı; 'pnpm audit --prod' çıktısına bakın."
+
       - name: Veritabanı rolleri
         run: PGPASSWORD=artlift psql -h localhost -U artlift -d artlift -f infra/postgres/init.sql
 

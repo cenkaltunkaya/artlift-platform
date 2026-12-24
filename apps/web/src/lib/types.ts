@@ -22,6 +22,8 @@ export type Me = {
   permissions: Permission[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
+  /** Denetim guvenlik-18: kalan tek kullanımlık yedek kod sayısı (iki adımlı doğrulama açıksa). */
+  twoFactorRecoveryCodesLeft?: number;
   /** Ar-Ge tur 8: ASSIGNED = teknisyen kapsamı (cari/asansör listesi yerine QR ve arama). */
   dataScope?: 'TENANT' | 'ASSIGNED';
   /** 20.12: yalnız kurucuda true ("Kullanıcı gözüyle bak"). */
@@ -104,6 +106,11 @@ export type TenantSettingsView = {
   primaryColor: string;
   defaultLocale: Locale;
   twoFactorRequiredRoleIds: string[];
+  /** Denetim guvenlik-02: portal kaydında telefona doğrulama kodu (varsayılan kapalı). */
+  portalRegisterPhoneCode?: boolean;
+  /** Denetim guvenlik-07: kişisel veri saklama süreleri (ay; 0 = süresiz). */
+  retentionSessionMonths?: number;
+  retentionMessageMonths?: number;
   logoFileId: string | null;
 };
 
@@ -112,6 +119,8 @@ export type CustomerType = 'CORPORATE' | 'INDIVIDUAL';
 
 export type Customer = {
   id: string;
+  /** guvenlik-04: kendi işi olmayan caride iletişim/vergi alanları boş döner. */
+  limited?: boolean;
   type: CustomerType;
   name: string;
   code: string | null;

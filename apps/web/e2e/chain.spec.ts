@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { loginOwner, STRONG } from './helpers';
 
 /**
  * Cenk 20.12: "Teklif oraya bağlı, buraya bağlı; iptal edemiyorum." Bağlı kayıtlar bandı ve tek akışta zincirle iptal;
@@ -85,6 +85,9 @@ test('Veri temizliği: test carisi seçilir, önizleme bağlı her şeyi listele
   // Önizleme bir şey değiştirmez.
   expect((await api(page, 'get', `/api/v1/quotes/${q.id}`)).deletedAt).toBeNull();
 
+  // guvenlik-24: toplu temizlik şifre ister; şifre girilmeden onay düğmesi kapalıdır.
+  await expect(dialog.getByTestId('cleanup-confirm')).toBeDisabled();
+  await dialog.getByTestId('cleanup-password').fill(STRONG);
   await dialog.getByTestId('cleanup-confirm').click();
   await expect(page.getByText(/Temizlendi: \d+ adım yapıldı\./)).toBeVisible();
   const quote = await api(page, 'get', `/api/v1/quotes/${q.id}`);

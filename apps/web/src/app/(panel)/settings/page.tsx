@@ -152,6 +152,31 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
                 />
               ))}
           </fieldset>
+          {/* Denetim guvenlik-02: kayıt başına 1 SMS maliyeti olduğu için varsayılan kapalı. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-1.5 border-t border-line p-5">
+            <Checkbox
+              data-testid="portal-register-phone-code"
+              label={t('portalRegisterPhoneCode')}
+              checked={form.watch('portalRegisterPhoneCode') ?? false}
+              onChange={(ev) => form.setValue('portalRegisterPhoneCode', ev.target.checked, { shouldDirty: true })}
+            />
+            <p className="text-sm text-muted">{t('portalRegisterPhoneCodeText')}</p>
+          </fieldset>
+          {/* Denetim guvenlik-07: saklama süreleri; 0 = süresiz (varsayılan). Süreler avukatla belirlenince girilir. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-3 border-t border-line p-5">
+            <div>
+              <p className="font-medium">{t('retentionTitle')}</p>
+              <p className="text-sm text-muted">{t('retentionText')}</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t('retentionSessionMonths')} hint={t('retentionSessionHint')} error={e.retentionSessionMonths?.message}>
+                {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-session-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionSessionMonths', { valueAsNumber: true })} />}
+              </Field>
+              <Field label={t('retentionMessageMonths')} hint={t('retentionMessageHint')} error={e.retentionMessageMonths?.message}>
+                {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-message-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionMessageMonths', { valueAsNumber: true })} />}
+              </Field>
+            </div>
+          </fieldset>
         </Card>
       </AccordionItem>
 

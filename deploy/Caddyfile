@@ -1,6 +1,23 @@
 # HTTPS sertifikası (Let's Encrypt) otomatik alınır ve yenilenir.
 {$DOMAIN} {
 	encode zstd gzip
+	# guvenlik-29 (24.12.2026 denetimi): erişim kaydı (kim, ne zaman, hangi adrese istek attı). Ziyaretçi adresi kişisel
+	# veri olduğu için SÜRELİ tutulur: en çok 30 gün (720 saat), dosya başına 20 MB, en çok 15 dosya (~300 MB üst sınır).
+	# Ayrı birimde (caddy_logs) durur: gece yedeğine GİRMEZ. Çerez ve Authorization başlıkları Caddy'de kendiliğinden
+	# gizlenir; SMS belge bağlantılarındaki (/f/...) ve sorgu satırındaki gizli parçalar kayda yazılmaz.
+	log {
+		output file /var/log/caddy/erisim.log {
+			roll_size 20MiB
+			roll_keep 15
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "^(/(?:f|anket|belge|unsubscribe|api/v1/public/(?:forms|surveys|payments))/)[^/?]+|[?].*$" "${1}***"
+			}
+		}
+	}
 	# Aşama 15: güvenlik başlıkları. İçerik güvenlik politikasını (CSP) burada YAZMAYIN: web sayfalarınınki her istekte
 	# yeni anahtarla Next.js'ten (apps/web/src/proxy.ts), API'ninki helmet'ten gelir (docs/02-mimari.md §11).
 	header {
@@ -9,6 +26,8 @@
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()"
+		# guvenlik-21: panel, portal, belge bağlantıları ve PDF'ler arama motorlarında çıkmasın.
+		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
 

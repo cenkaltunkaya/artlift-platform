@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomBytes, randomInt } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import {
   INVITE_ALPHABET,
   istanbulDate,
   labelStatus,
+  localParts,
   KVKK_VERSION,
   OPEN_FAULT_STATUSES,
   portalAddSchema,
@@ -16,13 +17,14 @@ import {
   type CustomerRoleKey,
 } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
 import type { AuthContext, TenantContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { hashPassword } from '../auth/password.js';
 import { FaultService } from '../faults/fault.service.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
-import { notifyUsers } from '../messaging/outbox.js';
+import { enqueue, notifyUsers } from '../messaging/outbox.js';
+import { randomDigits, safeEqualHex, sha256 } from '../common/crypto.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { StaffPhotoUrls } from '../users/user-photo.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -35,6 +37,19 @@ export type PortalAddSource = 'manual' | 'quote' | 'convert';
 /** Onaylanınca carinin yetkilisini portala kendiliğinden ekleyen teklif türleri (20.12.2026). */
 export const PORTAL_AUTO_TYPES = ['MAINTENANCE', 'REVISION', 'INSTALLATION'] as const;
 type Ctx = { tenantId: string; userId: string; ip: string };
+/** guvenlik-03: portaldan kişi başına saatte en çok bu kadar (mahsur olmayan) yeni arıza kaydı. */
+const PORTAL_FAULTS_PER_HOUR = 5;
+/** guvenlik-02: kayıt doğrulama kodu — 10 dk geçerli, 5 yanlış denemede yanar; numara başına 15 dk'da 3, günde 5 SMS. */
+const REGISTER_CODE_TTL_MIN = 10;
+const REGISTER_CODE_MAX_ATTEMPTS = 5;
+const REGISTER_CODE_PER_WINDOW = 3;
+const REGISTER_CODE_WINDOW_MIN = 15;
+const REGISTER_CODE_PER_DAY = 5;
+const registerCodeHash = (phone: string, code: string) => sha256(`portal-register:${phone}:${code}`);
+/** Açık arızaya eklenen müşteri notlarıyla açıklamanın en fazla uzunluğu. */
+const PORTAL_FAULT_NOTE_MAX = 3000;
+/** Portal asansör sayfasında gösterilen geçmiş kayıt üst sınırı (pratikte "tümü"). */
+const PORTAL_HISTORY_MAX = 600;
 
 /** Müşteri tarafı kişinin portal kapsamı. */
 export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[]; staffBuildingIds: string[] };
@@ -117,15 +132,64 @@ export class PortalService {
 
   // ---------- Kayıt ----------
 
-  /** Kayıt sayfası için kodun neye ait olduğu (bina/cari adı, davetteki rol). */
+  /**
+   * Kayıt sayfası için kodun neye ait olduğu (davetteki rol, bina/cari adı).
+   * Denetim guvenlik-20: asansör kodları sıralıdır (AL-00001…); oturumsuz sorguda bina adı DÖNMEZ (kodları sırayla
+   * deneyen biri müşteri listesini çıkaramasın). Bina adı kayıt gönderildikten sonra yanıtta gelir. Davet kodları
+   * rastgele ve elden verildiği için adı göstermeye devam eder.
+   */
   async resolveCode(tenant: TenantContext, code: string) {
+    const phoneCode = await this.phoneCodeRequired(tenant.id);
     return this.prisma.tx(tenant.id, async (tx) => {
       const r = await this.findCode(tx, code);
       if (!r) throw Errors.notFound();
       return r.kind === 'invite'
-        ? { kind: 'invite' as const, roleKey: r.roleKey, scopeType: r.scopeType, name: r.name }
-        : { kind: 'elevator' as const, roleKey: null, scopeType: 'BUILDING' as const, name: r.name };
+        ? { kind: 'invite' as const, roleKey: r.roleKey, scopeType: r.scopeType, name: r.name, phoneCode }
+        : { kind: 'elevator' as const, roleKey: null, scopeType: 'BUILDING' as const, name: '', phoneCode };
     });
+  }
+
+  /** guvenlik-02: firma ayarı (varsayılan kapalı) — kayıtta telefona doğrulama kodu istenir mi? */
+  private async phoneCodeRequired(tenantId: string) {
+    const t = await this.prisma.client.tenant.findUnique({ where: { id: tenantId }, select: { settings: true } });
+    return (t?.settings as { portalRegisterPhoneCode?: boolean } | null)?.portalRegisterPhoneCode === true;
+  }
+
+  /**
+   * guvenlik-02: kayıt formundaki numaraya doğrulama kodu gönderir (yalnız ayar açıksa ve kod geçerliyse).
+   * Numara zaten kayıtlıysa ya da sınır dolduysa SMS gitmez ama cevap aynıdır (numara kayıtlı mı belli olmasın).
+   */
+  async requestRegisterCode(tenant: TenantContext, input: { code: string; phone: string }) {
+    if (!(await this.phoneCodeRequired(tenant.id))) return { required: false as const };
+    await this.prisma.tx(tenant.id, async (tx) => {
+      if (!(await this.findCode(tx, input.code))) throw Errors.badRequest('INVALID_INVITE_CODE');
+      if (await tx.user.count({ where: { phone: input.phone } })) return;
+      const since = (min: number) => ({ gt: new Date(Date.now() - min * 60_000) });
+      const where = { phone: input.phone, purpose: 'PORTAL_REGISTER' as const };
+      if ((await tx.verificationCode.count({ where: { ...where, createdAt: since(REGISTER_CODE_WINDOW_MIN) } })) >= REGISTER_CODE_PER_WINDOW) return;
+      if ((await tx.verificationCode.count({ where: { ...where, createdAt: since(24 * 60) } })) >= REGISTER_CODE_PER_DAY) return;
+      const code = randomDigits(6);
+      const expiresAt = new Date(Date.now() + REGISTER_CODE_TTL_MIN * 60_000);
+      await tx.verificationCode.create({ data: { tenantId: tenant.id, phone: input.phone, purpose: 'PORTAL_REGISTER', codeHash: registerCodeHash(input.phone, code), expiresAt } });
+      await enqueue(tx, tenant.id, { kind: 'PORTAL_REGISTER_CODE', channels: ['SMS'], target: { type: 'PHONE', phone: input.phone }, params: { code }, urgent: true, expiresAt });
+    });
+    return { required: true as const, minutes: REGISTER_CODE_TTL_MIN };
+  }
+
+  /** Kod doğruysa kullanılmış sayar; yanlışsa deneme sayacını (ayrı işlemde, kalıcı) artırır. */
+  private async consumeRegisterCode(tenantId: string, phone: string, smsCode: string | undefined) {
+    if (!smsCode) throw Errors.badRequest('PHONE_CODE_REQUIRED');
+    const ok = await this.prisma.tx(tenantId, async (tx) => {
+      const vc = await tx.verificationCode.findFirst({ where: { phone, purpose: 'PORTAL_REGISTER', usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
+      if (!vc || vc.attempts >= REGISTER_CODE_MAX_ATTEMPTS) return false;
+      if (!safeEqualHex(registerCodeHash(phone, smsCode), vc.codeHash)) {
+        await tx.verificationCode.update({ where: { id: vc.id }, data: { attempts: { increment: 1 } } });
+        return false;
+      }
+      const { count } = await tx.verificationCode.updateMany({ where: { id: vc.id, usedAt: null }, data: { usedAt: new Date() } });
+      return count === 1;
+    });
+    if (!ok) throw Errors.badRequest('INVALID_PHONE_CODE');
   }
 
   private async findCode(tx: Tx, raw: string) {
@@ -156,6 +220,13 @@ export class PortalService {
    */
   async register(tenant: TenantContext, input: RegisterInput, ip: string) {
     const passwordHash = await hashPassword(input.password);
+    // guvenlik-02: ayar açıksa numaranın sahibi olduğunu SMS koduyla kanıtlamadan başvuru oluşmaz.
+    const phoneVerified = await this.phoneCodeRequired(tenant.id);
+    if (phoneVerified) {
+      const valid = await this.prisma.tx(tenant.id, async (tx) => !!(await this.findCode(tx, input.code)));
+      if (!valid) throw Errors.badRequest('INVALID_INVITE_CODE');
+      await this.consumeRegisterCode(tenant.id, input.phone, input.smsCode);
+    }
     return this.prisma.tx(tenant.id, async (tx) => {
       const r = await this.findCode(tx, input.code);
       if (!r) throw Errors.badRequest('INVALID_INVITE_CODE');
@@ -197,10 +268,10 @@ export class PortalService {
         action: 'portal.register',
         entityType: 'user',
         entityId: user.id,
-        after: { roleKey, scopeType, scopeId: r.scopeId, via: r.kind },
+        after: { roleKey, scopeType, scopeId: r.scopeId, via: r.kind, phoneVerified },
         ip,
       });
-      return { status: 'PENDING' as const };
+      return { status: 'PENDING' as const, place: r.name };
     });
   }
 
@@ -617,13 +688,15 @@ export class PortalService {
           maintenances: {
             where: { status: 'COMPLETED' },
             orderBy: { completedAt: 'desc' },
-            take: 24,
+            // guvenlik-21 (Cenk 24.12.2026): portala giren kişi çalışmaya başlanan günden beri TÜM formlarını görür
+            // (eskiden son 24 bakım / 30 arıza). Sınır yalnız güvenlik amaçlıdır (ayda bir bakımla 50 yıl).
+            take: PORTAL_HISTORY_MAX,
             select: { id: true, number: true, period: true, completedAt: true, faultCount: true, signatureFileId: true, performedBy: { select: { id: true, firstName: true, lastName: true, photoFileId: true } } },
           },
           faults: {
             where: { status: { not: 'CANCELLED' }, deletedAt: null },
             orderBy: { createdAt: 'desc' },
-            take: 30,
+            take: PORTAL_HISTORY_MAX,
             select: {
               id: true,
               number: true,
@@ -727,6 +800,14 @@ export class PortalService {
       await this.assertElevatorInScope(tx, auth, input.elevatorId);
       return tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { firstName: true, lastName: true, phone: true } });
     });
+    // guvenlik-03 (24.12.2026 denetimi): kişi başına saatlik üst sınır (mahsur hariç); farklı asansörlere peş peşe kayıt
+    // yağdırılamaz. Aynı asansörde açık arıza varken yeni kayıt açılmaması backend-saha-09 ile `faults.create` içindedir.
+    if (!input.trapped) {
+      await this.prisma.tx(auth.tenantId, async (tx) => {
+        const recent = await tx.fault.count({ where: { openedById: auth.userId, source: 'PORTAL', trapped: false, createdAt: { gte: new Date(Date.now() - 3_600_000) } } });
+        if (recent >= PORTAL_FAULTS_PER_HOUR) throw new AppError(HttpStatus.TOO_MANY_REQUESTS, 'PORTAL_FAULT_LIMIT');
+      });
+    }
     const r = await this.faults.create(
       auth,
       {
@@ -745,6 +826,7 @@ export class PortalService {
       'PORTAL',
     );
     // Asansörde açık arıza vardı: yeni kayıt açılmadı, bildirim o arızaya eklendi (backend-saha-09).
-    return { id: r.id, number: r.number, merged: 'merged' in r && r.merged === true };
+    const merged = 'merged' in r && r.merged === true;
+    return { id: r.id, number: r.number, merged, existing: merged };
   }
 }

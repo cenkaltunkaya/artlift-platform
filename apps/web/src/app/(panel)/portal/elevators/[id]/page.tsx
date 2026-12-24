@@ -39,11 +39,13 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const [working, setWorking] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  /** guvenlik-03: açık arıza varken yeni kayıt açılmaz; not mevcut kayda eklenir. */
+  const [existing, setExisting] = useState(false);
 
   if (sent)
     return (
       <Card className="flex flex-col gap-3 p-5">
-        <Alert tone="success">{t('sentNext', { number: sent })}</Alert>
+        <Alert tone="success">{t(existing ? 'sentExisting' : 'sentNext', { number: sent })}</Alert>
         <CallCompany label={t('sentCall')} />
       </Card>
     );
@@ -57,8 +59,8 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await post<{ number: string; merged?: boolean }>('/portal/faults', { elevatorId, description, trapped, ...(trapped ? {} : { working }) });
-      if (r.merged) toast.info(t('merged', { number: r.number }));
+      const r = await post<{ number: string; existing?: boolean; merged?: boolean }>('/portal/faults', { elevatorId, description, trapped, ...(trapped ? {} : { working }) });
+      setExisting(r.existing === true || r.merged === true);
       setSent(r.number);
       void qc.invalidateQueries({ queryKey: ['portal'] });
     } catch (e) {

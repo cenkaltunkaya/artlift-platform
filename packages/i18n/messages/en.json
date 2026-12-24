@@ -238,7 +238,7 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "totpCode": "Verification code",
-    "totpHint": "Enter the 6-digit code from your authenticator app.",
+    "totpHint": "Enter the 6-digit code from your authenticator app. If you do not have your phone, enter one of your 10-digit backup codes.",
     "forgotPassword": "Forgot password?",
     "login": "Sign in",
     "logout": "Sign out",
@@ -434,6 +434,15 @@
     }
   },
   "users": {
+    "reset2fa": {
+      "action": "Reset two-step verification",
+      "title": "Reset two-step verification for {name}?",
+      "text": "Use this when the person lost their phone or cannot reach their authenticator app. After the reset they sign in with their password only, their open sessions are closed and they get an SMS notice. This is written to the activity history.",
+      "password": "Your own password",
+      "totp": "Your own verification code (6 digits)",
+      "confirm": "Reset",
+      "done": "Two-step verification was reset."
+    },
     "title": "Staff",
     "description": "Team members who can sign in to the system.",
     "new": "New staff member",
@@ -826,6 +835,14 @@
     }
   },
   "settings": {
+    "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
+    "retentionMessageMonths": "Message texts (months)",
+    "retentionSessionHint": "Device details and IP address of ended sessions are cleared after this many months. 0 = indefinitely.",
+    "retentionSessionMonths": "Sign-in records (months)",
+    "retentionText": "Under data protection law personal data is kept only as long as needed. When the period entered here passes the record is not deleted; the personal details in it are hidden permanently and cannot be brought back. 0 means keep indefinitely. Decide the periods with your lawyer.",
+    "retentionTitle": "Personal data retention periods",
+    "portalRegisterPhoneCodeText": "When on, a person registering by elevator QR or invite code must enter the code sent by SMS to the number they typed; nobody can register with someone else's number. One SMS is sent per registration.",
+    "portalRegisterPhoneCode": "Send a verification code to the phone at portal registration",
     "title": "Settings",
     "description": "Used on the sign-in screen, on documents and in messages to customers.",
     "companyTitle": "Company details",
@@ -902,6 +919,18 @@
     "sessionsText": "Devices signed in to your account. If you don't recognise one, close it and change your password.",
     "endSession": "Sign out",
     "twoFactor": {
+      "recovery": {
+        "title": "Backup codes",
+        "left": "You have {count} backup codes left. If your phone is lost or broken, you sign in with one of these codes.",
+        "none": "You have no backup codes. If you lose your phone you cannot sign in; generate backup codes now and keep them somewhere safe.",
+        "generate": "Generate backup codes",
+        "regenerate": "Generate new codes",
+        "askText": "Enter your password to confirm. Generating new codes cancels the old ones.",
+        "shownText": "These codes are shown only now. Write them down or save them somewhere safe. Each code works once.",
+        "copy": "Copy codes",
+        "copied": "Codes copied.",
+        "done": "I saved them"
+      },
       "title": "Two-step verification",
       "text": "When signing in you'll be asked for a code from an authenticator app (such as Google Authenticator) in addition to your password.",
       "on": "On",
@@ -1146,6 +1175,7 @@
       "deletion_requested": "{name} asked for their account to be deleted"
     },
     "system": {
+      "backup_test_failed": "The monthly restore test failed",
       "backup_restored": "The system was restored to the selected backup",
       "backup_restore_failed": "Restoring the backup failed; the system is unchanged",
       "backup_restore_rejected": "A restore request was rejected",
@@ -1175,6 +1205,8 @@
       "unanswered": "A customer message has been waiting for a reply for {days} day(s): {number} ({building})"
     },
     "security": {
+      "account_locked_repeat": "{name}'s account was locked {count} times in the last 24 hours by failed sign-ins. Someone may be trying on purpose.",
+      "account_locked": "Your account was locked for {minutes} minutes after repeated failed sign-in attempts. If this was not you, tell your manager.",
       "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."
     },
     "settings": {
@@ -1196,6 +1228,9 @@
     "loadMore": "Show more",
     "actions": {
       "auth": {
+        "account_locked": "Account locked after failed sign-in attempts",
+        "2fa_recovery_generated": "Two-step verification backup codes generated",
+        "2fa_recovery_used": "Signed in with a backup code",
         "login": "Signed in",
         "password_change": "Password changed",
         "password_reset": "Password reset via SMS",
@@ -1212,6 +1247,7 @@
         "notification_preferences": "Notification preferences changed"
       },
       "user": {
+        "2fa_reset": "Staff member's two-step verification reset",
         "create": "Staff member added",
         "update": "Staff member updated",
         "archive": "Staff member deactivated",
@@ -1301,6 +1337,7 @@
         "skip": "Maintenance closed as \"not done\""
       },
       "fault": {
+        "portal_repeat": "Customer added a note to the open fault (no new record)",
         "create": "Fault opened",
         "claim": "Fault claimed",
         "assign": "Fault assigned",
@@ -1362,6 +1399,8 @@
         "suppression_lift": "Email block removed"
       },
       "system": {
+        "retention_cleanup": "Personal data past its retention period was hidden",
+        "backup_test_failed": "Monthly restore test failed: alert sent",
         "backup_restore_requested": "Restore requested",
         "backup_restored": "System restored to a backup",
         "backup_restore_failed": "Restore failed",
@@ -1750,6 +1789,13 @@
     "date_too_old": "The date cannot be more than 5 years old. Check the year.",
     "date_too_future": "The date can be at most 31 days in the future. Check the year.",
     "work_order_already_charged": "This work order has already been charged; nothing remains.",
+    "invalid_phone_code": "The verification code is wrong or expired. Request a new one.",
+    "phone_code_required": "Enter the verification code sent to your phone.",
+    "totp_reset_self": "You cannot reset your own two-step verification here; turn it off from My profile.",
+    "cleanup_needs_backup": "There is no healthy backup from the last 26 hours. Bulk cleanup will not start without a recent backup so that it can be undone. Check the Backups page first.",
+    "form_link_expired": "This link has expired. Please call the company for the document.",
+    "file_missing": "File not found. If the problem continues, tell your administrator.",
+    "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
     "required": "This field is required.",
     "invalid": "Invalid value.",
     "invalid_phone": "Enter a valid mobile number.",
@@ -2157,6 +2203,7 @@
     "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month."
   },
   "customers": {
+    "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
     "title": "Customers",
     "description": "The customers you serve. Each customer has buildings, each building has elevators.",
     "new": "New customer",
@@ -4152,6 +4199,13 @@
     }
   },
   "register": {
+    "phoneCode": "6-digit code from the SMS",
+    "phoneCodeSent": "If the number is eligible, the code arrives by SMS within a few minutes. If not, check the number and request again; if you already have an account with this number, sign in.",
+    "phoneCodeResend": "Send the code again",
+    "phoneCodeSend": "Send verification code",
+    "phoneCodeText": "To confirm the number is yours we will text a code to your phone.",
+    "donePlace": "Registered for: {name}",
+    "codeValid": "The code is valid. The building is shown after you submit your registration.",
     "title": "Customer portal registration",
     "subtitle": "See your elevator's maintenance and fault status and report faults.",
     "code": "Registration code",
@@ -4206,6 +4260,7 @@
     "faultItems": "{count} items not OK",
     "unsigned": "unsigned",
     "report": {
+      "sentExisting": "There is already an open fault for this elevator ({number}). Your note was added to it; no new record was opened.",
       "button": "Report fault",
       "title": "Report fault",
       "description": "Your report reaches our technical team immediately.",
@@ -7602,6 +7657,8 @@
   },
   "messageTemplates": {
     "sms": {
+      "PORTAL_REGISTER_CODE": "Your Artlift registration code: {code}. Valid for 10 minutes. Do not share it.",
+      "BACKUP_TEST_FAILED": "Artlift WARNING: the monthly backup restore test failed. Please contact technical support. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
       "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
       "FAULT_ON_THE_WAY": "{company}: our team is on the way to the elevator at {building}. Fault no: {number}",
@@ -7719,6 +7776,8 @@
   "messages": {
     "title": "Message log",
     "kind": {
+      "PORTAL_REGISTER_CODE": "Portal registration code",
+      "BACKUP_TEST_FAILED": "Restore test failure alert",
       "MAINTENANCE_UNSIGNED": "Maintenance (unsigned) SMS",
       "MAINTENANCE_FORM": "Maintenance report e-mail",
       "FAULT_UNSIGNED": "Fault (unsigned) SMS",
@@ -10830,7 +10889,7 @@
       "phonePlaceholder": "05xx xxx xx xx",
       "password": "Password",
       "totpTitle": "Two-step verification",
-      "totpHint": "Enter the 6-digit code from your authenticator app.",
+      "totpHint": "Enter the 6-digit code from your authenticator app. If you do not have your phone, enter one of your 10-digit backup codes.",
       "totpCode": "Verification code",
       "login": "Sign in",
       "forgot": "Forgot password",
@@ -11283,6 +11342,7 @@
       }
     },
     "portal": {
+      "reportedExisting": "There is already an open fault for this elevator ({number}). Your note was added to it.",
       "home": "My elevators",
       "noElevators": "No elevators are linked to you.",
       "lastMaintenance": "Last maintenance: {date}",
@@ -11394,6 +11454,10 @@
       "text": "After the first deployment, nightly backups start automatically and are listed here."
     },
     "status": {
+      "restoreTestFailedText": "The last restore test failed: backups may exist but might not be restorable. Please contact technical support.",
+      "restoreTestFailed": "Failed",
+      "restoreTestOk": "Passed",
+      "restoreTest": "Last monthly restore test",
       "title": "Backup status",
       "lastSuccess": "Last successful nightly backup",
       "never": "None yet",
@@ -12007,6 +12071,7 @@
       "NO_JOBS": "Scheduled jobs do not run in this environment (trial/test)."
     },
     "jobs": {
+      "retention": "Retention clean-up",
       "messages": "Message sending (SMS, e-mail, notifications)",
       "fault_escalation": "Trapped passenger repeat alert",
       "part_requests": "Part request reminders",
@@ -12034,6 +12099,13 @@
     },
     "checks": {
       "server": {
+        "safety": {
+          "title": "Live safety settings",
+          "OK": "Protection settings are in place: rate limiting is on and the session cookie is secure.",
+          "WARN": "A protection setting needs attention.",
+          "ERROR": "{count} protection settings are wrong on the live server ({list}). Rate-limit test settings are ignored; if no SMS provider is connected, SMS messages are not sent.",
+          "action": "Technical support must fix the server settings: enter the SMS provider (Verimor) details, remove test settings (rate limit) and make the session cookie secure."
+        },
         "database": {
           "title": "Database connection",
           "OK": "The database answers quickly ({ms} ms). Open connections: {connections}/{max}.",
@@ -12247,6 +12319,8 @@
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
   },
   "formLink": {
+    "expiredText": "Document links stay open for 12 months. Please call the company for a copy; you can also sign in to the customer portal to see all your documents.",
+    "expiredTitle": "This link has expired",
     "loading": "Loading document",
     "print": "Print",
     "pdf": "PDF",

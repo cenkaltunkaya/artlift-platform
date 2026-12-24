@@ -182,6 +182,8 @@ export const MESSAGE_KINDS = {
   PASSWORD_RESET: { audience: 'SELF', channels: ['SMS'], vars: ['code'], required: [], editable: false, urgent: true },
   PASSWORD_RESET_EMAIL: { audience: 'SELF', channels: ['EMAIL'], vars: ['company', 'link', 'minutes'], required: [], editable: false, urgent: true },
   SMS_TEST: { audience: 'SELF', channels: ['SMS'], vars: [], required: [], editable: false, urgent: true },
+  /** Denetim guvenlik-02: portal kaydında telefon doğrulama kodu (firma ayarı açıksa). Gövdesi kayıtta maskelenir. */
+  PORTAL_REGISTER_CODE: { audience: 'SELF', channels: ['SMS'], vars: ['code'], required: [], editable: false, urgent: true },
   /**
    * Güvenlik incelemesi madde 15 (23.12.2026): kişi kendi iki adımlı doğrulamasını kapattı (şifre + kod ile). Kişinin
    * kendi telefonuna hemen gider; "siz yapmadıysanız" uyarısı. Kapatılamaz, düzenlenemez.
@@ -200,6 +202,8 @@ export const MESSAGE_KINDS = {
   BACKUP_RESTORE_FAILED: S(['SMS'], ['date', 'link']),
   BACKUP_FAILED: S(['SMS'], ['hours', 'link'], false),
   DISK_FULL: S(['SMS'], ['percent', 'link'], false),
+  /** guvenlik-11 (24.12.2026): aylık geri yükleme denemesi başarısız oldu; yedek yöneticilerine bir kez. */
+  BACKUP_TEST_FAILED: S(['SMS'], ['link'], false),
 } as const satisfies Record<string, KindDef>;
 
 export type MessageKind = keyof typeof MESSAGE_KINDS;

@@ -11,6 +11,7 @@ import {
   type BackupItem,
   type BackupKind,
   type BackupOverview,
+  type BackupRestoreTest,
   type BackupRestoreState,
 } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
@@ -182,6 +183,18 @@ export class BackupService {
     };
   }
 
+  /** guvenlik-11: aylık geri yükleme denemesinin sunucudaki betiğin yazdığı son sonucu. */
+  restoreTest(): BackupRestoreTest | null {
+    const r = this.readJson<{ zaman?: unknown; basarili?: unknown; ad?: unknown; dosyaOrnek?: unknown }>(this.statePath('son-deneme.json'));
+    if (!r || typeof r.zaman !== 'string' || Number.isNaN(Date.parse(r.zaman)) || typeof r.basarili !== 'boolean') return null;
+    return {
+      at: new Date(r.zaman).toISOString(),
+      ok: r.basarili,
+      backupId: typeof r.ad === 'string' && BACKUP_NAME_RE.test(r.ad) ? r.ad : null,
+      files: Number.isFinite(Number(r.dosyaOrnek)) ? Number(r.dosyaOrnek) : 0,
+    };
+  }
+
   /** Son başarılı gece yedeği 26 saatten eski veya son deneme başarısız (yedek sistemi kurulu değilse false). */
   isStale(now = new Date()) {
     if (!this.installed()) return false;
@@ -206,6 +219,7 @@ export class BackupService {
       backups,
       latestNightlyId: backups.find((b) => b.kind === 'gece' && b.verified)?.id ?? null,
       restore: this.restoreState(now),
+      restoreTest: this.restoreTest(),
     };
   }
 
@@ -217,6 +231,23 @@ export class BackupService {
     const r = this.restoreState();
     if (r && (r.status === 'BEKLIYOR' || r.status === 'CALISIYOR')) throw Errors.conflict('RESTORE_IN_PROGRESS');
     return b;
+  }
+
+  /**
+   * Geri alınması zor işlemlerden önce kimlik doğrulama: şifre + (açıksa) iki adımlı kod. Açık kalmış bir oturumda
+   * tek tıkla büyük hasar verilmesin (yedekten dönüşteki denetimin aynısı; guvenlik-24'te toplu temizlik de kullanır).
+   */
+  async assertReauth(auth: AuthContext, password: string, totp?: string) {
+    const user = await this.prisma.tx(auth.tenantId, (tx) =>
+      tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { passwordHash: true, totpEnabled: true, totpSecretEnc: true } }),
+    );
+    if (!(await verifyPassword(user.passwordHash, password)))
+      throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+    if (user.totpEnabled) {
+      if (!totp) throw new AppError(HttpStatus.UNAUTHORIZED, 'TOTP_REQUIRED');
+      if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), totp))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { totp: 'errors.invalid_code' } });
+    }
   }
 
   /** 1. adım: seçilen yedek için tek kullanımlık onay belirteci (oturuma, kişiye ve yedeğe bağlı; 10 dk). */

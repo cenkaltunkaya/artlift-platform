@@ -1,0 +1,10 @@
+[Unit]
+Description=Artlift program sağlık kontrolü (2 dakikada bir)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

@@ -30,6 +30,7 @@ import {
   type DiagnosticStatus,
 } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
+import { productionSafetyProblems } from '../config/safety.js';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
@@ -197,6 +198,8 @@ export class DiagnosticsService {
         return Promise.resolve(this.jobs());
       case 'server.sms_provider':
         return this.smsProvider();
+      case 'server.safety':
+        return Promise.resolve(this.safety());
       case 'faults.archived_assignee':
         return this.read(auth, (tx) => this.archivedAssignee(tx));
       case 'faults.archived_elevator':
@@ -347,6 +350,13 @@ export class DiagnosticsService {
     if (balance === null) return { status: 'WARN', params: { provider: this.sms.name, balance: '-' }, link: '/messages' };
     const n = Number(balance);
     return { status: n < 20 ? 'ERROR' : n < 200 ? 'WARN' : 'OK', params: { provider: this.sms.name, balance: Math.floor(n) }, link: '/messages' };
+  }
+
+  /** guvenlik-28: canlıda korumaları kapatan ayarlar. Canlı dışında (geliştirme/test) her zaman "OK". */
+  private safety(): Outcome {
+    const problems = productionSafetyProblems(this.env);
+    if (!problems.length) return { status: 'OK' };
+    return { status: 'ERROR', count: problems.length, params: { list: problems.join(', ') }, items: problems.map((p) => item(p, p, null, null)) };
   }
 
   // ---------------- Arıza ve iş emirleri ----------------

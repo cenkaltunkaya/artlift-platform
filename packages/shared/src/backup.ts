@@ -84,6 +84,17 @@ export interface BackupOverview {
   /** En yeni doğrulanmış gece yedeği (bilgi amaçlı; ekran her satırda "Geri yükle" gösterir) */
   latestNightlyId: string | null;
   restore: BackupRestoreState | null;
+  /** guvenlik-11: aylık geri yükleme denemesinin son sonucu (hiç yapılmadıysa null). */
+  restoreTest?: BackupRestoreTest | null;
+}
+
+/** Aylık geri yükleme denemesi: son gece yedeği geçici veritabanına gerçekten yüklenip sayılır, dosyalardan örnek açılır. */
+export interface BackupRestoreTest {
+  at: string;
+  ok: boolean;
+  backupId: string | null;
+  /** Açılıp denenen dosya sayısı */
+  files: number;
 }
 
 /** Son başarılı gece yedeği bu kadar saatten eskiyse uyarı (karar 4). */

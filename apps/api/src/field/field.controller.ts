@@ -43,6 +43,7 @@ import { FieldSyncService } from './sync.service.js';
 import { FieldUnprocessedService, PAYLOAD_MAX_BYTES } from './unprocessed.service.js';
 import { FILE_MAX_BYTES } from './uploads.js';
 import { QR_PERMISSION_APPROVER, QrPermissionService } from './qr-permission.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 const upload = FileFieldsInterceptor([{ name: 'files', maxCount: FIELD_UNPROCESSED_MAX_FILES }], {
   limits: {
@@ -155,7 +156,7 @@ export class FieldController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 
   @Post('unprocessed/:id/link')

@@ -34,6 +34,7 @@ import { enqueue, suppress, tenantInfo, type EnqueueInput } from './outbox.js';
 import { verifyUnsubscribeToken } from './email-html.js';
 import { activeDevices, canReceiveApp, formFactorOf } from './app-push.js';
 import { defaultTemplate } from './texts.js';
+import { isSecretKind, visibleBody } from './secret-mask.js';
 
 const { company: _company, ...sampleWithoutCompany } = TEMPLATE_SAMPLE;
 
@@ -122,7 +123,7 @@ export class MessageService {
       const m = await tx.message.findUnique({ where: { id } });
       if (!m) throw Errors.notFound();
       const customers = new Map(m.customerId ? [[m.customerId, (await tx.customer.findUnique({ where: { id: m.customerId }, select: { name: true } }))?.name ?? '']] : []);
-      return { ...listView(m, customers), subject: m.subject, body: m.body, locale: m.locale, provider: m.provider, attachments: m.attachments };
+      return { ...listView(m, customers), subject: m.subject, body: visibleBody(m.kind, m.body), locale: m.locale, provider: m.provider, attachments: m.attachments, resendable: !m.expiresAt && !isSecretKind(m.kind) };
     });
   }
 
@@ -134,7 +135,8 @@ export class MessageService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const m = await tx.message.findUnique({ where: { id } });
       if (!m) throw Errors.notFound();
-      if (!['FAILED', 'UNDELIVERED'].includes(m.status) || m.expiresAt || m.channel === 'PUSH' || !m.to) throw Errors.conflict('MESSAGE_NOT_RESENDABLE');
+      // guvenlik-01: kod / şifre bağlantısı taşıyan mesaj panelden yeniden gönderilemez (kişi kendisi yeniden ister).
+      if (!['FAILED', 'UNDELIVERED'].includes(m.status) || m.expiresAt || m.channel === 'PUSH' || !m.to || isSecretKind(m.kind)) throw Errors.conflict('MESSAGE_NOT_RESENDABLE');
       if (!confirm) {
         const recent = await tx.message.findFirst({
           where: { channel: m.channel, to: m.to, kind: m.kind, refId: m.refId, status: { in: ['QUEUED', 'SENDING', 'SENT', 'DELIVERED'] }, createdAt: { gte: new Date(Date.now() - RESEND_GUARD_MS) } },

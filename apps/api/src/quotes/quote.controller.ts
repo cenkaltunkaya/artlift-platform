@@ -27,6 +27,7 @@ import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type Auth
 import { parseData, sendPdf } from '../faults/fault.controller.js';
 import { QuoteService } from './quote.service.js';
 import { QuotePdfService } from './quote-pdf.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 const documentUpload = FileInterceptor('document', { limits: { fileSize: 10 * 1024 * 1024 + 1, files: 1 } });
 
@@ -154,7 +155,7 @@ export class QuoteController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 
   @Post(':id/cancel')

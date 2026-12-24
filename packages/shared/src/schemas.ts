@@ -31,7 +31,12 @@ const optionalEmail = z
 export const loginSchema = z.object({
   phone: phoneSchema,
   password: z.string().min(1, 'errors.required'),
-  totp: z.string().regex(/^\d{6}$/, 'errors.code_format').optional(),
+  /** 6 haneli doğrulama kodu ya da (guvenlik-18) 10 haneli tek kullanımlık yedek kod. */
+  totp: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(/^(\d{6}|\d{10})$/, 'errors.code_format'))
+    .optional(),
 });
 export type LoginInput = z.input<typeof loginSchema>;
 
@@ -118,6 +123,18 @@ export const tenantSettingsSchema = z.object({
     .default('#3E6CBD'),
   defaultLocale: z.enum(LOCALES).default('tr'),
   twoFactorRequiredRoleIds: z.array(z.uuid()).default([]),
+  /**
+   * Denetim 24.12.2026, guvenlik-02: portala kayıtta yazılan numaraya SMS kodu gönderilir; kod girilmeden başvuru
+   * oluşmaz. Kayıt başına 1 SMS maliyeti olduğu için varsayılan KAPALI; firma sahibi Ayarlar > Güvenlik'ten açar.
+   */
+  portalRegisterPhoneCode: z.boolean().default(false),
+  /**
+   * Denetim 24.12.2026, guvenlik-07: kişisel veri saklama süreleri (ay). 0 = süresiz (varsayılan; avukatla süre
+   * belirlenene kadar hiçbir kayıt maskelenmez). Oturum: bitmiş oturumun cihaz bilgisi ve internet adresi boşaltılır.
+   * Mesaj: eski mesajın metni ve alıcı numarası/adresi maskelenir. Satırlar silinmez.
+   */
+  retentionSessionMonths: z.number().int().min(0).max(120).default(0),
+  retentionMessageMonths: z.number().int().min(0).max(120).default(0),
 });
 export type TenantSettings = z.output<typeof tenantSettingsSchema>;
 
@@ -137,4 +154,15 @@ export const totpEnableSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'er
 export const totpDisableSchema = z.object({
   password: z.string().min(1, 'errors.required'),
   code: z.string().regex(/^\d{6}$/, 'errors.code_format'),
+});
+/** guvenlik-18 (24.12.2026): yedek kod sayısı ve uzunluğu (rakam). */
+export const TOTP_RECOVERY_CODE_COUNT = 10;
+export const TOTP_RECOVERY_CODE_LENGTH = 10;
+/** Yedek kodları (yeniden) üretmek ve yetkilinin başkasının iki adımlı doğrulamasını sıfırlaması: kişinin kendi şifresiyle. */
+export const reauthSchema = z.object({
+  password: z.string().min(1, 'errors.required').max(200),
+  totp: z
+    .string()
+    .regex(/^\d{6}$/, 'errors.code_format')
+    .optional(),
 });

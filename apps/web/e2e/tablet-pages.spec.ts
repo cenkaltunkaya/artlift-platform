@@ -87,11 +87,16 @@ test('ekran-tablet-06/07: dağıtım panosu tablette iki sütun (arızalar + tek
     await expect(techs).toBeVisible();
     // Telefon sekmeleri (Liste / Teknisyenler / Harita) tablette yok: ikisi aynı anda, yan yana ve eşit genişlikte.
     await expect(page.getByRole('tablist', { name: 'Pano bölümleri' })).toBeHidden();
-    const a = (await list.boundingBox())!;
-    const b = (await techs.boundingBox())!;
-    expect(Math.abs(a.y - b.y), `${vp.width}`).toBeLessThan(2);
-    expect(b.x).toBeGreaterThan(a.x + a.width - 1);
-    expect(b.width, `${vp.width}`).toBeGreaterThanOrEqual(320);
+    // İkisi aynı anda ölçülür: üstte sonradan beliren bir uyarı şeridi iki ölçüm arasında sayfayı kaydırabiliyor.
+    const [a, b] = await page.evaluate(() =>
+      ['dispatch-list', 'dispatch-techs'].map((id) => {
+        const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width };
+      }),
+    );
+    expect(Math.abs(a!.y - b!.y), `${vp.width}`).toBeLessThan(2);
+    expect(b!.x).toBeGreaterThan(a!.x + a!.width - 1);
+    expect(b!.width, `${vp.width}`).toBeGreaterThanOrEqual(320);
     // Harita kapalı başlar; düğmeyle iki sütunun üstünde açılır, yeniden basınca kapanır.
     const map = page.locator('#dispatch-map');
     await expect(map).toBeHidden();

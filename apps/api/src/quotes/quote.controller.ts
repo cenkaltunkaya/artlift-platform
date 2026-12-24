@@ -116,7 +116,7 @@ export class QuoteController {
   @Post(':id/extend')
   @RequirePermission('quote.send')
   extend(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(extendQuoteSchema)) body: z.output<typeof extendQuoteSchema>, @Req() req: AppRequest) {
-    return this.quotes.extend(auth, id, body.validityDays, requestMeta(req).ip);
+    return this.quotes.extend(auth, id, body.validityDays, requestMeta(req).ip, body.version);
   }
 
   @Post(':id/revise')

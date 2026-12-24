@@ -408,7 +408,8 @@ export type UpdateQuoteInput = z.input<typeof updateQuoteSchema>;
 export const fromFaultQuoteSchema = z.object({ type: z.enum(['PARTS', 'REPAIR']).default('PARTS') });
 
 export const sendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
-export const extendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365) });
+/** version isteğe bağlı: gönderilirse ekrandaki sürümle kayıt tutmuyorsa 409 (başka biri teklifi değiştirmiş). */
+export const extendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365), version: z.number().int().optional() });
 
 /**
  * Ofisin müşteri adına kararı. Ek istekler 1: telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı

@@ -94,7 +94,8 @@ export class ExportService {
   async create(auth: AuthContext, input: CreateInput, ip: string) {
     if (input.to < input.from) throw Errors.badRequest('END_BEFORE_START');
     const locale = (await this.settings.get(auth.tenantId)).defaultLocale;
-    return this.prisma.tx(
+    // İşlem hata verirse yazılan aktarım dosyası diskten silinir (backend-para-21).
+    return this.storage.withCleanup((put) => this.prisma.tx(
       auth.tenantId,
       async (tx) => {
         const where = this.where(input);
@@ -177,7 +178,7 @@ export class ExportService {
         const file = await this.exporter.export({ locale, number, from: input.from, to: input.to, invoices, payments: paymentRows, customers: customerRows, cancelledPayments: cancelledRows });
         const fileId = uuidv7();
         const key = `${auth.tenantId}/exports/${fileId}.xlsx`;
-        await this.storage.put(key, file.buffer);
+        await put(key, file.buffer);
         await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name: file.filename, mime: file.mime, size: file.buffer.length, uploadedBy: auth.userId } });
         const missing = custs.filter((c) => !c.code).map((c) => ({ code: 'CUSTOMER_CODE_MISSING', customer: { id: c.id, name: c.name } }));
         const total = entries.reduce((s, e) => (e.direction === 'DEBIT' ? s.plus(e.totalAmount) : s.minus(e.totalAmount)), ZERO);
@@ -197,7 +198,7 @@ export class ExportService {
         return { ...this.batchView(batch), cancelledPaymentCount: cancelled.length };
       },
       { timeoutMs: 120_000 },
-    );
+    ));
   }
 
   private batchView(b: Prisma.ExportBatchGetPayload<object>) {

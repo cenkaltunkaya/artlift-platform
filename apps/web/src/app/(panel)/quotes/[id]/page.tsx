@@ -555,7 +555,7 @@ function QuoteDetailView({ id }: { id: string }) {
         initial={String(x.validityDays)}
         confirmLabel={t('extendConfirm')}
         onSubmit={async (v) => {
-          set(await post<QuoteDetail>(`/quotes/${id}/extend`, { validityDays: Number(v) }));
+          set(await post<QuoteDetail>(`/quotes/${id}/extend`, { validityDays: Number(v), version: x.version }));
           toast.success(t('extended'));
         }}
       />

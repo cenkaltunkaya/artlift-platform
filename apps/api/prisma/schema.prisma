@@ -1231,6 +1231,8 @@ model Quote {
   building            Building?   @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   elevatorIds         String[]    @default([]) @map("elevator_ids") @db.Uuid
   faultId             String?     @map("fault_id") @db.Uuid
+  /// İş teknisyene verilirken (arıza açılırken) kısa süreli kilit: eşzamanlı ikinci istek arıza açmaz (backend-para-21)
+  scheduleLockAt      DateTime?   @map("schedule_lock_at") @db.Timestamptz(3)
   fault               Fault?      @relation(fields: [faultId], references: [id], onDelete: Restrict)
   title               String      @default("")
   note                String      @default("")

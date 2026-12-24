@@ -632,18 +632,19 @@ export class PaymentService {
     const isImage = Boolean(IMAGE_TYPES[f.mimetype]) && matchesImageSignature(f.buffer, f.mimetype);
     if (!isPdf && !isImage) throw Errors.badRequest('INVALID_FILE_TYPE');
     if (f.size > RECEIPT_FILE_MAX) throw Errors.badRequest('FILE_TOO_LARGE');
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    // İşlem hata verirse yazılan dosya diskten silinir (backend-para-21).
+    return this.storage.withCleanup((put) => this.prisma.tx(auth.tenantId, async (tx) => {
       const p = await tx.payment.findUnique({ where: { id }, select: { id: true, collectedById: true, fileIds: true } });
       if (!p || (!has(auth, 'payment.read') && p.collectedById !== auth.userId)) throw Errors.notFound();
       if (p.fileIds.length >= 3) throw Errors.badRequest('TOO_MANY_PHOTOS', { max: 3 });
       const fileId = uuidv7();
       const key = `${auth.tenantId}/payments/${id}/${fileId}.${isPdf ? 'pdf' : IMAGE_TYPES[f.mimetype]}`;
-      await this.storage.put(key, f.buffer);
+      await put(key, f.buffer);
       await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name: f.originalname.slice(0, 200), mime: f.mimetype, size: f.size, uploadedBy: auth.userId } });
       await tx.payment.update({ where: { id }, data: { fileIds: [...p.fileIds, fileId] } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.file', entityType: 'payment', entityId: id, after: { fileId }, ip });
       return { fileId };
-    });
+    }));
   }
 
   async file(auth: AuthContext, id: string, fileId: string) {

@@ -11,6 +11,7 @@ import {
   type BackupItem,
   type BackupKind,
   type BackupOverview,
+  type BackupRestoreTest,
   type BackupRestoreState,
 } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
@@ -182,6 +183,18 @@ export class BackupService {
     };
   }
 
+  /** guvenlik-11: aylık geri yükleme denemesinin sunucudaki betiğin yazdığı son sonucu. */
+  restoreTest(): BackupRestoreTest | null {
+    const r = this.readJson<{ zaman?: unknown; basarili?: unknown; ad?: unknown; dosyaOrnek?: unknown }>(this.statePath('son-deneme.json'));
+    if (!r || typeof r.zaman !== 'string' || Number.isNaN(Date.parse(r.zaman)) || typeof r.basarili !== 'boolean') return null;
+    return {
+      at: new Date(r.zaman).toISOString(),
+      ok: r.basarili,
+      backupId: typeof r.ad === 'string' && BACKUP_NAME_RE.test(r.ad) ? r.ad : null,
+      files: Number.isFinite(Number(r.dosyaOrnek)) ? Number(r.dosyaOrnek) : 0,
+    };
+  }
+
   /** Son başarılı gece yedeği 26 saatten eski veya son deneme başarısız (yedek sistemi kurulu değilse false). */
   isStale(now = new Date()) {
     if (!this.installed()) return false;
@@ -206,6 +219,7 @@ export class BackupService {
       backups,
       latestNightlyId: backups.find((b) => b.kind === 'gece' && b.verified)?.id ?? null,
       restore: this.restoreState(now),
+      restoreTest: this.restoreTest(),
     };
   }
 

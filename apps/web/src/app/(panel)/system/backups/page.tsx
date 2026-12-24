@@ -103,6 +103,17 @@ export default function BackupsPage() {
                   <Badge tone={o.diskPercent >= 80 ? 'danger' : o.diskPercent >= 65 ? 'warning' : 'neutral'}>%{o.diskPercent}</Badge>
                 </div>
               )}
+              {/* guvenlik-11: aylık geri yükleme denemesinin sonucu */}
+              {o.restoreTest && (
+                <div className="flex flex-col items-start gap-1 sm:col-span-3" data-testid="restore-test">
+                  <span className="text-muted">{t('status.restoreTest')}</span>
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    {d.dateTime(o.restoreTest.at)}
+                    {o.restoreTest.ok ? <Badge tone="success">{t('status.restoreTestOk')}</Badge> : <Badge tone="danger">{t('status.restoreTestFailed')}</Badge>}
+                  </span>
+                  {!o.restoreTest.ok && <Alert>{t('status.restoreTestFailedText')}</Alert>}
+                </div>
+              )}
               <p className="text-[13px] text-muted sm:col-span-3">{t('status.schedule')}</p>
               {o.stale && (
                 <div className="sm:col-span-3">

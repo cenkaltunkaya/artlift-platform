@@ -200,6 +200,8 @@ export const MESSAGE_KINDS = {
   BACKUP_RESTORE_FAILED: S(['SMS'], ['date', 'link']),
   BACKUP_FAILED: S(['SMS'], ['hours', 'link'], false),
   DISK_FULL: S(['SMS'], ['percent', 'link'], false),
+  /** guvenlik-11 (24.12.2026): aylık geri yükleme denemesi başarısız oldu; yedek yöneticilerine bir kez. */
+  BACKUP_TEST_FAILED: S(['SMS'], ['link'], false),
 } as const satisfies Record<string, KindDef>;
 
 export type MessageKind = keyof typeof MESSAGE_KINDS;

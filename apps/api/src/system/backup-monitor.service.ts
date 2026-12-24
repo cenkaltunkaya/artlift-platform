@@ -55,7 +55,11 @@ export class BackupMonitorService implements OnModuleInit, OnModuleDestroy {
     registerJob('backup_results', 60_000, 15_000);
     registerJob('backup_alerts', 10 * 60_000, 90_000);
     const results = () => void trackJob('backup_results', () => this.processResults()).catch((e) => this.logger.error(e));
-    const alerts = () => void trackJob('backup_alerts', () => this.checkAlerts()).catch((e) => this.logger.error(e));
+    const alerts = () =>
+      void trackJob('backup_alerts', async () => {
+        await this.checkAlerts();
+        await this.checkRestoreTest();
+      }).catch((e) => this.logger.error(e));
     setTimeout(results, 15_000).unref();
     setTimeout(alerts, 90_000).unref();
     this.timers.push(setInterval(results, 60_000), setInterval(alerts, 10 * 60_000));
@@ -180,5 +184,30 @@ export class BackupMonitorService implements OnModuleInit, OnModuleDestroy {
       });
     }
     return out;
+  }
+
+  /**
+   * guvenlik-11 (24.12.2026 denetimi): aylık geri yükleme denemesi başarısızsa yedek yöneticilerine zil + SMS (aynı
+   * deneme için bir kez; gece yarısı rahatsız etmemek için 08:00–22:00 arasında). 40 günden eski sonuç bildirilmez.
+   */
+  async checkRestoreTest(now = new Date()): Promise<boolean> {
+    if (!this.backups.installed()) return false;
+    const test = this.backups.restoreTest();
+    if (!test || test.ok || now.getTime() - Date.parse(test.at) > 40 * 86_400_000) return false;
+    const minutes = localParts(now).minutes;
+    if (minutes < 8 * 60 || minutes >= 22 * 60) return false;
+    const tenantId = await this.tenantId();
+    if (!tenantId) return false;
+    const key = `restore_test:${test.at}`;
+    return this.prisma.tx(tenantId, async (tx) => {
+      const exists = await tx.auditLog.findFirst({ where: { action: 'system.backup_test_failed', entityType: 'backup', entityId: key }, select: { id: true } });
+      if (exists) return false;
+      await this.audit.log(tx, { tenantId, action: 'system.backup_test_failed', entityType: 'backup', entityId: key, after: { backupId: test.backupId, at: test.at } });
+      const to = await this.recipients(tx);
+      await notifyUsers(tx, tenantId, to, 'system.backup_test_failed', { url: '/system/backups', backupId: test.backupId });
+      const link = `${await this.notify.origin(tenantId, tx)}/system/backups`;
+      await this.notify.toStaff(tx, tenantId, to, 'BACKUP_TEST_FAILED', { link }, { dedupe: `BACKUP_TEST_FAILED:${test.at}`, urgent: false });
+      return true;
+    });
   }
 }

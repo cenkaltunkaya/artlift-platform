@@ -88,6 +88,8 @@ diff <(dosya_ozeti "$DEPO_YOLU") <(dosya_ozeti "$T/acilan/dosyalar") >/dev/null 
 cmp -s "$T/acilan/ayarlar/.env.secrets" "$T/.env.secrets" && ok ".env.secrets arşivde" || olmadi ".env.secrets yok"
 rm -rf "$T/acilan"
 "$REPO_YEDEK/yedek-dogrula.sh" "$AD" --tam --hedef-db artlift_deneme 2>"$T/tam.log" && ok "yedek-dogrula --tam (manifest sayıları)" || { cat "$T/tam.log"; olmadi "yedek-dogrula --tam"; }
+# guvenlik-11: tam denemenin sonucu durum dosyasına yazılır, dosyalardan örnek açılır.
+jq -e --arg a "$AD" '.basarili == true and .ad == $a and .dosyaOrnek > 0' "$T/yedek-durum/son-deneme.json" >/dev/null && ok "son-deneme.json: başarılı, dosya örnekleri açıldı" || olmadi "son-deneme.json (başarılı)"
 q postgres "SELECT 1 FROM pg_database WHERE datname = 'artlift_deneme'" | grep -q 1 && olmadi "deneme veritabanı silinmedi" || ok "deneme veritabanı silindi"
 
 echo "== Yanlış parola ve bozuk arşiv reddedilir"
@@ -95,6 +97,8 @@ cp "$T/.yedek-parolasi" "$T/parola.dogru"
 head -c 48 /dev/urandom | base64 > "$T/.yedek-parolasi"
 jq '.parolaIzi = null' "$T/backups/$AD.json" > "$T/m" && cp "$T/backups/$AD.json" "$T/m.dogru" && cp "$T/m" "$T/backups/$AD.json"
 "$REPO_YEDEK/yedek-dogrula.sh" "$AD" 2>/dev/null && olmadi "yanlış parolayla açıldı" || ok "yanlış parolayla açılmıyor"
+"$REPO_YEDEK/yedek-dogrula.sh" "$AD" --tam --hedef-db artlift_deneme 2>/dev/null && olmadi "yanlış parolayla tam deneme geçti" || ok "yanlış parolayla tam deneme başarısız"
+jq -e '.basarili == false' "$T/yedek-durum/son-deneme.json" >/dev/null && ok "son-deneme.json: başarısız deneme kayda geçti" || olmadi "son-deneme.json (başarısız)"
 cp "$T/parola.dogru" "$T/.yedek-parolasi" && cp "$T/m.dogru" "$T/backups/$AD.json"
 BOZUK="artlift-20000101-000000-elle"
 cp "$T/backups/$AD.tar.gpg" "$T/backups/$BOZUK.tar.gpg"

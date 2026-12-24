@@ -242,3 +242,37 @@ describe('Yedekler — sonuç bildirimi ve uyarılar', () => {
     expect(await app.get(BackupMonitorService).checkAlerts(new Date('2026-12-18T07:30:00Z'))).toEqual({ stale: false, disk: false });
   });
 });
+
+/** Denetim 24.12.2026, guvenlik-11: aylık geri yükleme denemesinin sonucu görünür; başarısızsa haber gider. */
+describe('guvenlik-11: aylık geri yükleme denemesi', () => {
+  const test = (ok: boolean, zaman = '2026-12-01T03:40:00+03:00') =>
+    writeFileSync(join(STATE, 'son-deneme.json'), JSON.stringify({ zaman, basarili: ok, ad: NIGHT, dosyaOrnek: ok ? 25 : 0 }));
+
+  it('deneme sonucu Yedekler sayfasının verisinde döner (hiç yapılmadıysa boş)', async () => {
+    writeState();
+    expect((await owner.get('/system/backups')).body.restoreTest).toBeNull();
+    test(true);
+    expect((await owner.get('/system/backups')).body.restoreTest).toEqual({ at: '2026-12-01T00:40:00.000Z', ok: true, backupId: NIGHT, files: 25 });
+  });
+
+  it('başarılı denemede uyarı yok; başarısızsa yedek yöneticisine bir kez zil + SMS', async () => {
+    writeState();
+    await sentSms(app);
+    const monitor = app.get(BackupMonitorService);
+    const day = new Date('2026-12-01T07:30:00Z'); // 10:30 Türkiye
+    test(true);
+    expect(await monitor.checkRestoreTest(day)).toBe(false);
+    test(false);
+    // Gece rahatsız edilmez.
+    expect(await monitor.checkRestoreTest(new Date('2026-12-01T01:00:00Z'))).toBe(false);
+    expect(await monitor.checkRestoreTest(day)).toBe(true);
+    expect(await monitor.checkRestoreTest(new Date('2026-12-02T07:30:00Z'))).toBe(false);
+    expect((await owner.get('/system/backups')).body.restoreTest).toMatchObject({ ok: false });
+    const texts = (await sentSms(app)).map((m) => m.text);
+    expect(texts.filter((t) => t.includes('geri yükleme denemesi başarısız'))).toHaveLength(1);
+    expect(await sql(`SELECT type FROM notification WHERE type = 'system.backup_test_failed'`)).toHaveLength(1);
+    // Çok eski sonuç bildirilmez.
+    test(false, '2026-09-01T03:40:00+03:00');
+    expect(await monitor.checkRestoreTest(day)).toBe(false);
+  });
+});

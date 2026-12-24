@@ -1144,6 +1144,7 @@
       "deletion_requested": "{name} asked for their account to be deleted"
     },
     "system": {
+      "backup_test_failed": "The monthly restore test failed",
       "backup_restored": "The system was restored to the selected backup",
       "backup_restore_failed": "Restoring the backup failed; the system is unchanged",
       "backup_restore_rejected": "A restore request was rejected",
@@ -1347,6 +1348,7 @@
         "suppression_lift": "Email block removed"
       },
       "system": {
+        "backup_test_failed": "Monthly restore test failed: alert sent",
         "backup_restore_requested": "Restore requested",
         "backup_restored": "System restored to a backup",
         "backup_restore_failed": "Restore failed",
@@ -7510,6 +7512,7 @@
   },
   "messageTemplates": {
     "sms": {
+      "BACKUP_TEST_FAILED": "Artlift WARNING: the monthly backup restore test failed. Please contact technical support. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
       "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
       "FAULT_ON_THE_WAY": "{company}: our team is on the way to the elevator at {building}. Fault no: {number}",
@@ -7627,6 +7630,7 @@
   "messages": {
     "title": "Message log",
     "kind": {
+      "BACKUP_TEST_FAILED": "Restore test failure alert",
       "MAINTENANCE_UNSIGNED": "Maintenance (unsigned) SMS",
       "MAINTENANCE_FORM": "Maintenance report e-mail",
       "FAULT_UNSIGNED": "Fault (unsigned) SMS",
@@ -11291,6 +11295,10 @@
       "text": "After the first deployment, nightly backups start automatically and are listed here."
     },
     "status": {
+      "restoreTestFailedText": "The last restore test failed: backups may exist but might not be restorable. Please contact technical support.",
+      "restoreTestFailed": "Failed",
+      "restoreTestOk": "Passed",
+      "restoreTest": "Last monthly restore test",
       "title": "Backup status",
       "lastSuccess": "Last successful nightly backup",
       "never": "None yet",

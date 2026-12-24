@@ -1144,6 +1144,7 @@
       "deletion_requested": "{name} hesabının silinmesini istedi"
     },
     "system": {
+      "backup_test_failed": "Aylık geri yükleme denemesi başarısız oldu",
       "backup_restored": "Sistem seçilen yedeğe geri döndürüldü",
       "backup_restore_failed": "Yedeğe dönüş başarısız oldu; sistem eski hâlinde",
       "backup_restore_rejected": "Bir yedeğe dönüş isteği reddedildi",
@@ -1347,6 +1348,7 @@
         "suppression_lift": "E-posta engeli kaldırıldı"
       },
       "system": {
+        "backup_test_failed": "Aylık geri yükleme denemesi başarısız: uyarı gönderildi",
         "backup_restore_requested": "Yedeğe dönüş istendi",
         "backup_restored": "Sistem yedeğe geri döndürüldü",
         "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
@@ -7510,6 +7512,7 @@
   },
   "messageTemplates": {
     "sms": {
+      "BACKUP_TEST_FAILED": "Artlift UYARI: aylık yedekten geri yükleme denemesi başarısız oldu. Lütfen teknik destekle görüşün. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: {building} asansörünüzün bakımı {date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: {link}",
       "FAULT_UNSIGNED": "{company}: {building} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. İmza alınamadı. Arıza formu: {link}",
       "FAULT_ON_THE_WAY": "{company}: {building} asansörü için ekibimiz yola çıktı. Arıza no: {number}",
@@ -7627,6 +7630,7 @@
   "messages": {
     "title": "Mesaj geçmişi",
     "kind": {
+      "BACKUP_TEST_FAILED": "Geri yükleme denemesi başarısız uyarısı",
       "MAINTENANCE_UNSIGNED": "Bakım (imzasız) SMS'i",
       "MAINTENANCE_FORM": "Bakım formu e-postası",
       "FAULT_UNSIGNED": "Arıza (imzasız) SMS'i",
@@ -11291,6 +11295,10 @@
       "text": "İlk yayından sonra her gece otomatik yedek alınmaya başlar ve burada listelenir."
     },
     "status": {
+      "restoreTestFailedText": "Son geri yükleme denemesi başarısız oldu: yedek alınıyor görünse de geri yüklenemeyebilir. Lütfen teknik destekle görüşün.",
+      "restoreTestFailed": "Başarısız",
+      "restoreTestOk": "Başarılı",
+      "restoreTest": "Son aylık geri yükleme denemesi",
       "title": "Yedek durumu",
       "lastSuccess": "Son başarılı gece yedeği",
       "never": "Henüz yok",

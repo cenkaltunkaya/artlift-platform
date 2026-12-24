@@ -95,6 +95,16 @@ export const canHandOver = (item: Pick<OutboxItem, 'status' | 'serverErrors'>) =
  */
 export const ALREADY_APPLIED_CODES = new Set(['MAINTENANCE_ALREADY_DONE', 'FAULT_CLOSED']);
 /**
+ * mobil-26 (2): "Sonra döneceğim" (leave-site) ilk denemede sunucuya ulaşıp yanıtı kaybolduysa arıza artık "sürüyor"
+ * değildir; tekrar gönderimde gelen FAULT_NOT_IN_PROGRESS "zaten ayrıldınız" demektir. Yalnız bu uç için geçerlidir
+ * (başka işlemde aynı kod gerçek bir reddir).
+ */
+export function alreadyApplied(item: Pick<OutboxItem, 'ambiguous' | 'path'>, code: string | null | undefined): boolean {
+  if (!item.ambiguous || !code) return false;
+  if (ALREADY_APPLIED_CODES.has(code)) return true;
+  return code === 'FAULT_NOT_IN_PROGRESS' && /^\/faults\/[^/]+\/leave-site$/.test(item.path);
+}
+/**
  * 19.12.2026: binanın konumu kuyruktaki kayıt gidene kadar başkası tarafından kaydedilmişse (409 LOCATION_ALREADY_SET)
  * amaç zaten gerçekleşmiştir: kayıt gönderilmiş sayılır (ofise "işlenemedi" düşmez), sıradaki başlatma normal sürer.
  */
@@ -240,7 +250,7 @@ export class Outbox {
       await this.d.db.outboxUpdate(item.clientId, { status: 'SENDING', lastAttemptAt: this.now().toISOString() });
       const res = await this.d.transport.send(item);
       let outcome = classifyOutboxResponse(res);
-      if (outcome === 'UNPROCESSED' && item.ambiguous && res.code && ALREADY_APPLIED_CODES.has(res.code)) outcome = 'SENT';
+      if (outcome === 'UNPROCESSED' && alreadyApplied(item, res.code)) outcome = 'SENT';
       if (outcome === 'UNPROCESSED' && res.code && SATISFIED_CODES.has(res.code)) outcome = 'SENT';
       const attempts = item.attempts + 1;
 

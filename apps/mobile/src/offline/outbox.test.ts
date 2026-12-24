@@ -629,3 +629,14 @@ describe('ofise de iletilemeyen kayıt (24.12.2026 denetim, mobil-10)', () => {
     expect(await mk((n) => (n === 0 ? json(400, { code: 'VALIDATION', messageKey: 'errors.validation' }) : json(503, {}))).reportUnprocessed(o)).toBe('RETRY');
   });
 });
+
+describe('mobil-26 (2) — "Sonra döneceğim" yanıtı kaybolduysa tekrar gönderimde işlenemedi görünmez', () => {
+  it('yalnız belirsiz leave-site kaydında FAULT_NOT_IN_PROGRESS "zaten yapıldı" sayılır', async () => {
+    const { alreadyApplied } = await import('./outbox');
+    expect(alreadyApplied({ ambiguous: true, path: '/faults/f1/leave-site' }, 'FAULT_NOT_IN_PROGRESS')).toBe(true);
+    expect(alreadyApplied({ ambiguous: false, path: '/faults/f1/leave-site' }, 'FAULT_NOT_IN_PROGRESS')).toBe(false);
+    expect(alreadyApplied({ ambiguous: true, path: '/faults/f1/part-requests' }, 'FAULT_NOT_IN_PROGRESS')).toBe(false);
+    expect(alreadyApplied({ ambiguous: true, path: '/faults/f1/complete' }, 'FAULT_CLOSED')).toBe(true);
+    expect(alreadyApplied({ ambiguous: true, path: '/faults/f1/leave-site' }, null)).toBe(false);
+  });
+});

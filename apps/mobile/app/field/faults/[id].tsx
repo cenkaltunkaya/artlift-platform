@@ -28,6 +28,7 @@ import {
   withdrawnIds,
 } from '../../../src/field/fault-site';
 import { Collapsible, confirmThen, ContactRows, PartRequestList, SiteConflictCard } from '../../../src/field/fault-ui';
+import { parsePartRequestDraft, partRequestKey, serializePartRequestDraft } from '../../../src/field/part-request-draft';
 import { takePhoto } from '../../../src/field/photos';
 import { signatureFile } from '../../../src/field/signature-file';
 import { useLocale } from '../../../src/i18n';
@@ -82,6 +83,21 @@ export default function FaultScreen() {
   useEffect(() => {
     if (draft && loaded.current) void saveDraft(services.db, 'fault', id, draft);
   }, [draft, services.db, id]);
+  // mobil-26 (3): yarım parça talebi de telefonda saklanır (ekrandan çıkınca kaybolmaz).
+  const prLoaded = useRef(false);
+  useEffect(() => {
+    void services.db.getMeta(partRequestKey(id)).then((raw) => {
+      if (raw) {
+        const saved = parsePartRequestDraft<DraftPart, OutboxFile>(raw, newClientId());
+        setPr(saved);
+        setComposing(true);
+      }
+      prLoaded.current = true;
+    });
+  }, [services.db, id]);
+  useEffect(() => {
+    if (prLoaded.current) void services.db.setMeta(partRequestKey(id), serializePartRequestDraft(pr));
+  }, [pr, services.db, id]);
 
   // Ar-Ge tur 6 kalanları: onaylanan parçalar kapanış formuna hazır gelir (her onay bir kez; paket yenilenince yenisi).
   const approved = p.data?.pkg?.faults.find((x) => x.id === id)?.approvedParts;
@@ -338,11 +354,25 @@ export default function FaultScreen() {
                   const file = await takePhoto(services.files, pr.clientId, 'photos', pr.photos.length);
                   if (file) setPr((x) => ({ ...x, photos: [...x.photos, file] }));
                 }}
-                onRemove={(i) => setPr({ ...pr, photos: pr.photos.filter((_, j) => j !== i) })}
+                onRemove={(i) => {
+                  // mobil-26 (3): silinen fotoğrafın dosyası da telefondan kalkar.
+                  const file = pr.photos[i];
+                  if (file) void services.files.removeFile(file.uri);
+                  setPr({ ...pr, photos: pr.photos.filter((_, j) => j !== i) });
+                }}
               />
               {prError && <Banner tone="danger" text={prError} />}
               <Button title={t('field.fault.partRequestSend')} loading={prBusy} onPress={() => void sendParts()} testID="send-parts" />
-              <Button variant="ghost" title={tp('discard')} onPress={() => setComposing(false)} />
+              <Button
+                variant="ghost"
+                title={tp('discard')}
+                onPress={() => {
+                  // Vazgeçilen talebin fotoğrafları ve saklanan taslağı da kalkar.
+                  void services.files.remove(pr.clientId);
+                  setPr({ clientId: newClientId(), lines: [], note: '', photos: [] });
+                  setComposing(false);
+                }}
+              />
             </Card>
           ) : (
             <Button variant="secondary" title={tp('add')} onPress={() => setComposing(true)} testID="add-part-request" />
@@ -369,7 +399,11 @@ export default function FaultScreen() {
               const file = await takePhoto(services.files, draft.clientId, 'photos', draft.photos.length);
               if (file) set({ photos: [...draft.photos, file] });
             }}
-            onRemove={(i) => set({ photos: draft.photos.filter((_, j) => j !== i) })}
+            onRemove={(i) => {
+              const file = draft.photos[i];
+              if (file) void services.files.removeFile(file.uri);
+              set({ photos: draft.photos.filter((_, j) => j !== i) });
+            }}
           />
 
           <H2>{tform('manager')}</H2>

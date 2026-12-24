@@ -3,11 +3,12 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Modal, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { AppProvider, useApp } from '../src/app-state';
 import { deepLinkToKeep, gateRedirect, resumeDeepLink } from '../src/auth/gate';
+import { coverVisible, lockAfterRead, shouldRelock, type LockState } from '../src/auth/lock';
 import type { Side } from '../src/auth/session';
 import { LocaleSync } from '../src/components/locale-sync';
 import { PermissionPrompts } from '../src/components/permission-prompts';
@@ -17,7 +18,7 @@ import { kv, KV } from '../src/lib/kv';
 // mobil-04: arka plan görevi modül yüklenirken tanımlanmalıdır (uygulama arka planda başlatıldığında da).
 import '../src/offline/background-task';
 import { appRouteForUrl } from '../src/push/channels';
-import { Button, H1, Loading, P } from '../src/ui/kit';
+import { Button, H1, Loading } from '../src/ui/kit';
 import { T, useColors } from '../src/ui/theme';
 
 function Gate() {
@@ -62,54 +63,74 @@ function NotificationRouter({ side }: { side: Side }) {
     void syncNow();
     if (to) router.push(to as never);
     else if (url) void openWeb(url);
+    // mobil-26 (1): işlenen dokunuş silinir; çıkış yapıp yeniden girince aynı eski bildirimin ekranına gidilmez.
+    try {
+      Notifications.clearLastNotificationResponse();
+    } catch {
+      /* eski sürümde yoksa: `handled` aynı bildirimi bu oturumda yine de bir kez işler */
+    }
   }, [lastResponse, side, syncNow]);
 
   return null;
 }
 
-/** Yüz/parmak izi kilidi (isteğe bağlı): açılışta ve 5 dk'dan uzun arka planda kaldıktan sonra. */
+/**
+ * Yüz/parmak izi kilidi (isteğe bağlı): açılışta ve 5 dk'dan uzun arka planda kaldıktan sonra.
+ * mobil-26 (4): ayar okunana kadar içerik örtülü durur (açılışta içerik bir an görünmezdi) ve örtü bir Modal'dır
+ * (açık pencerelerin, takvimin, imza ekranının da üstünü kapatır).
+ */
 function BiometricLock() {
   const { session } = useApp();
   const t = useTranslations('mobile.auth');
   const c = useColors();
-  const [locked, setLocked] = useState(false);
+  const [state, setState] = useState<LockState>('checking');
   const bgAt = useRef<number | null>(null);
   const signedIn = session.status === 'signedIn';
 
   const unlock = async () => {
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: t('unlockPrompt') });
-    if (r.success) setLocked(false);
+    if (r.success) setState('open');
   };
 
   useEffect(() => {
-    if (!signedIn || Platform.OS === 'web') return;
-    void kv.get(KV.biometric).then((v) => {
-      if (v === '1') {
-        setLocked(true);
-        void unlock();
-      }
-    });
+    if (Platform.OS === 'web') return;
+    if (!signedIn) {
+      setState('checking');
+      return;
+    }
+    const check = () =>
+      kv
+        .get(KV.biometric)
+        .then((v) => {
+          const next = lockAfterRead(v === '1');
+          setState(next);
+          if (next === 'locked') void unlock();
+        })
+        .catch(() => setState('open'));
+    void check();
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'background') bgAt.current = Date.now();
-      if (st === 'active' && bgAt.current && Date.now() - bgAt.current > 5 * 60_000)
-        void kv.get(KV.biometric).then((v) => {
-          if (v === '1') {
-            setLocked(true);
-            void unlock();
-          }
-        });
+      if (st === 'active' && shouldRelock(bgAt.current, Date.now())) {
+        bgAt.current = null;
+        void check();
+      }
     });
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn]);
 
-  if (!locked || !signedIn) return null;
+  if (Platform.OS === 'web' || !coverVisible(state, signedIn)) return null;
   return (
-    <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: c.night, alignItems: 'center', justifyContent: 'center', gap: T.space.lg, padding: T.space.xl }}>
-      <H1>{t('locked')}</H1>
-      <Button title={t('unlock')} onPress={() => void unlock()} />
-      <P muted> </P>
-    </View>
+    <Modal visible animationType="none" statusBarTranslucent onRequestClose={() => undefined} testID="biometric-lock">
+      <View style={{ flex: 1, backgroundColor: c.night, alignItems: 'center', justifyContent: 'center', gap: T.space.lg, padding: T.space.xl }}>
+        {state === 'locked' ? (
+          <>
+            <H1>{t('locked')}</H1>
+            <Button title={t('unlock')} onPress={() => void unlock()} />
+          </>
+        ) : null}
+      </View>
+    </Modal>
   );
 }
 

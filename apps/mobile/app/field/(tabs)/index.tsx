@@ -13,7 +13,7 @@ import { localNewFaults } from '../../../src/field/new-fault';
 import { packageAge } from '../../../src/field/package-age';
 import { PendingFaultCard } from '../../../src/field/pending-fault-card';
 import { usePlanDates } from '../../../src/field/plan-dates';
-import { todayRows } from '../../../src/field/today-list';
+import { compareToday, todayRows } from '../../../src/field/today-list';
 import { directionsUrl, formatPhone, maintenanceTapTarget, planChip, planRank, telUrl, type PlanChip } from '../../../src/field/today';
 import { useLocale } from '../../../src/i18n';
 import { dateTime, day, hhmm, todayIso } from '../../../src/lib/time';
@@ -71,16 +71,9 @@ export default function Today() {
       const chip = planChip(m, planDates.data?.[m.id], today);
       return { m, e, b, dist, chip };
     });
-    const rank = { IN_PROGRESS: 0, PLANNED: 1, COMPLETED: 2 } as const;
-    // Aynı durumda gecikenler önce (web "Gecikti" etiketiyle aynı kural), sonra bölge ve kod.
-    return rows.sort((a, b) =>
-      sort === 'nearest' && a.dist != null && b.dist != null && a.m.status === b.m.status
-        ? a.dist - b.dist
-        : rank[a.m.status] - rank[b.m.status] ||
-          planRank(a.chip) - planRank(b.chip) ||
-          (a.b?.region ?? '').localeCompare(b.b?.region ?? '') ||
-          (a.e?.code ?? '').localeCompare(b.e?.code ?? ''),
-    );
+    // mobil-26 (7): tutarlı sıra (durum > yakınlık [konumu olmayan sonda] > geciken > bölge > kod).
+    const key = (x: (typeof rows)[number]) => ({ status: x.m.status, dist: x.dist, planRank: planRank(x.chip), region: x.b?.region ?? '', code: x.e?.code ?? '' });
+    return rows.sort((a, b) => compareToday(key(a), key(b), sort));
   }, [local, view, sort, here, planDates.data, today]);
   const rules = pkg?.templates.maintenanceRules;
   const chipLabel = (c: NonNullable<PlanChip>) => {

@@ -583,3 +583,45 @@ describe('backend-saha-21: mahsur uyarısı alacak yetkililer listesi', () => {
     expect(await smsTo(OWNER.phone, /MAHSUR/)).toHaveLength(1);
   });
 });
+
+describe('backend-saha-18: görev verildi / devredildi bildirimi ve bağlı kaydın iptali', () => {
+  it('görev verilen ve devralan kişiye bildirim gider; kendine açana ve devredenin kendisine gitmez', async () => {
+    const s = await setup();
+    const t = await owner.post('/tasks', { title: 'Müşteriyi ara', assigneeId: s.office.id });
+    expect(t.status).toBe(201);
+    const first = await notes(s.office.client, 'task.assigned');
+    expect(first).toHaveLength(1);
+    expect(first[0]!.data).toMatchObject({ taskId: t.body.id, title: 'Müşteriyi ara' });
+    // Kendine açtığı görev için bildirim yok.
+    const me = (await owner.get('/me')).body;
+    const mine = await owner.post('/tasks', { title: 'Kendi işim', assigneeId: me.id ?? me.user.id });
+    expect(mine.status).toBe(201);
+    expect(await notes(owner, 'task.assigned')).toHaveLength(0);
+
+    // Süresi gelmiş, bildirimi gitmiş görev devredilir: yeni kişi haberdar olur.
+    await sql(`UPDATE task SET due_at = now() - interval '1 hour', notified_at = now() WHERE id = $1`, [t.body.id]);
+    const cur = (await owner.get(`/tasks/${t.body.id}`)).body;
+    const moved = await owner.patch(`/tasks/${t.body.id}`, { version: cur.version, assigneeId: s.t1.id });
+    expect(moved.status).toBe(200);
+    expect(await notes(s.t1.client, 'task.assigned')).toHaveLength(1);
+    expect(await notes(s.office.client, 'task.assigned')).toHaveLength(1);
+    // Kişi değişmeden yapılan düzenleme bildirim üretmez.
+    await owner.patch(`/tasks/${t.body.id}`, { version: moved.body.version, title: 'Müşteriyi yarın ara' });
+    expect(await notes(s.t1.client, 'task.assigned')).toHaveLength(1);
+    expect(await sentSms(app)).toHaveLength(0);
+  });
+
+  it('arıza iptal edilince bağlı açık görevin sahibine haber gider; görev açık kalır', async () => {
+    const s = await setup();
+    const f = (await owner.post('/faults', { elevatorId: s.e.id, description: 'Kapı kapanmıyor' })).body;
+    const t = await owner.post('/tasks', { title: 'Yöneticiye bilgi ver', assigneeId: s.office.id, ref: { type: 'FAULT', id: f.id } });
+    expect(t.status).toBe(201);
+    expect((await owner.post(`/faults/${f.id}/cancel`, { reason: 'Mükerrer kayıt' })).status).toBe(201);
+    const got = await notes(s.office.client, 'task.ref_cancelled');
+    expect(got).toHaveLength(1);
+    expect(got[0]!.data).toMatchObject({ taskId: t.body.id, number: f.number, title: 'Yöneticiye bilgi ver' });
+    expect((await owner.get(`/tasks/${t.body.id}`)).body.status).toBe('OPEN');
+    // Görevi göremeyen teknisyene gitmez.
+    expect(await notes(s.t1.client, 'task.ref_cancelled')).toHaveLength(0);
+  });
+});

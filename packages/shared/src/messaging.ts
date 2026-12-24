@@ -466,6 +466,8 @@ export function notificationCategory(type: string): NotificationCategory {
   if (type === 'fault.new') return 'NEW_FAULTS';
   if (type === FAULT_OVERDUE_NOTIFICATION) return 'FAULT_OVERDUE';
   if (type === 'task.due') return 'TASK_REMINDERS';
+  // Denetim 24.12.2026 (backend-saha-18): görev verildi / bağlı kayıt iptal edildi (kişinin kendi işi).
+  if (type === 'task.assigned' || type === 'task.ref_cancelled') return 'MY_WORK';
   // 23.12.2026: ertelenen arızanın günü geldi (atanan teknisyen ve arızayı atayan ofis için kendi işi).
   if (type === 'fault.postponed_due') return 'MY_WORK';
   // Ar-Ge tur 6 kalanları: QR izni kararı isteyen teknisyenin kendi işi (sahada bekliyor).

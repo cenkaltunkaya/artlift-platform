@@ -1159,7 +1159,9 @@
     "repeated": "×{count}",
     "repeatedLabel": "{count} kez geldi",
     "task": {
-      "due": "Görevin zamanı geldi: {title}"
+      "due": "Görevin zamanı geldi: {title}",
+      "assigned": "Size görev verildi: {title}",
+      "ref_cancelled": "Görevin bağlı olduğu kayıt ({number}) iptal edildi; görev hâlâ açık: {title}"
     },
     "elevator": {
       "warranty_expiring": "{code} garantisi {until} tarihinde bitiyor, bakım sözleşmesi teklif edin · {building} {elevator}"

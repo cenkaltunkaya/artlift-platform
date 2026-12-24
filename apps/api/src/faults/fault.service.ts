@@ -54,6 +54,7 @@ import { isUniqueClientId, occurredAtOr } from '../common/offline.js';
 import { PENDING_PART_REQUEST_STATUSES, type FaultSmsInput } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { reachableAlertUsers } from './alert-users.js';
+import { notifyTasksOfCancelledRef } from '../tasks/tasks.service.js';
 import { approvedFaultParts } from './approved-parts.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -1035,6 +1036,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     }
     await this.cancelPartRequests(tx, auth, f.id, ip);
     await this.restoreRunStateAfterCancel(tx, auth, f, ip);
+    // Denetim 24.12.2026 (backend-saha-18): bu arızaya bağlı açık görevlerin sahiplerine haber (görev açık kalır).
+    await notifyTasksOfCancelledRef(tx, auth.tenantId, { type: 'FAULT', id: f.id, number: f.number }, auth.userId);
   }
 
   /**

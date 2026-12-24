@@ -1159,7 +1159,9 @@
     "repeated": "×{count}",
     "repeatedLabel": "received {count} times",
     "task": {
-      "due": "Task due: {title}"
+      "due": "Task due: {title}",
+      "assigned": "A task was assigned to you: {title}",
+      "ref_cancelled": "The record this task is linked to ({number}) was cancelled; the task is still open: {title}"
     },
     "elevator": {
       "warranty_expiring": "{code} warranty ends on {until}, offer a maintenance contract · {building} {elevator}"

@@ -44,6 +44,7 @@ import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RES
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, trackingElevatorIds, trackingSelect, trackingView, type QuoteRow } from './quote-views.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
+import { notifyTasksOfCancelledRef } from '../tasks/tasks.service.js';
 import { formatMoney } from './quote.pdf.js';
 import { FaultService } from '../faults/fault.service.js';
 import { AccountService } from '../account/account.service.js';
@@ -1058,6 +1059,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     await tx.quote.update({ where: { id: q.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelReason: reason, version: { increment: 1 } } });
     await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.cancel', entityType: 'quote', entityId: q.id, before: { status: q.status }, after: { status: 'CANCELLED', reason }, ip });
     await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, q.id, { type: 'CANCELLED', reason });
+    // Denetim 24.12.2026 (backend-saha-18): bu teklife bağlı açık görevlerin sahiplerine haber (görev açık kalır).
+    await notifyTasksOfCancelledRef(tx, auth.tenantId, { type: 'QUOTE', id: q.id, number: q.number }, auth.userId);
   }
 
   /**

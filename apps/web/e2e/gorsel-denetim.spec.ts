@@ -79,3 +79,34 @@ test('gorsel-06: uygulama açılırken logo ve ilerleme çizgisi görünür (bo�
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(splash).toHaveCount(0);
 });
+
+/** Son bir saatte gelmiş, okunmamış acil parça talebi bildirimi ve fiyat bekleyen tek talep (taklit). */
+async function mockUrgentPart(page: Page) {
+  const note = {
+    id: 'n-gorsel-1',
+    type: 'fault.parts_requested',
+    title: 'Acil parça talebi: Deneme Apartmanı',
+    data: { partRequestId: 'pr-gorsel-1' },
+    readAt: null,
+    createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+  };
+  await page.route(/\/api\/v1\/notifications(\?.*)?$/, (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [note], unread: 1 })) : r.continue()));
+  await page.route(/\/api\/v1\/fault-part-requests\/strip/, (r) =>
+    r.fulfill(
+      json({
+        count: 1,
+        items: [{ id: 'pr-gorsel-1', minutesWaiting: 5, building: { name: 'Deneme Apartmanı' }, elevator: { name: 'Ana Asansör' }, requestedBy: { firstName: 'Hakan', lastName: 'Demir' } }],
+      }),
+    ),
+  );
+}
+
+test('gorsel-08: ana sayfada acil parça talebi tek kez gösterilir; diğer sayfalarda üst şerit durur', async ({ page }) => {
+  await loginOwner(page);
+  await mockUrgentPart(page);
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: /acil parça/i })).toBeVisible();
+  await expect(page.getByTestId('part-request-alert')).toHaveCount(0);
+  await page.goto('/faults');
+  await expect(page.getByTestId('part-request-alert')).toBeVisible();
+});

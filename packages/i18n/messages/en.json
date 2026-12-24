@@ -6094,6 +6094,8 @@
       "monthly": "{total} / month"
     },
     "uncovered": {
+      "groupCount": "{count} elevators",
+      "openContract": "Open a contract for these",
       "back": "Contracts",
       "title": "Elevators without contract",
       "description": "Elevators without an active contract. Their maintenance continues to open.",

@@ -6094,6 +6094,8 @@
       "monthly": "{total} / ay"
     },
     "uncovered": {
+      "groupCount": "{count} asansör",
+      "openContract": "Bu asansörlerle sözleşme aç",
       "back": "Sözleşmeler",
       "title": "Sözleşmesiz asansörler",
       "description": "Aktif sözleşmesi olmayan asansörler. Bakımları açılmaya devam eder.",

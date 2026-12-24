@@ -3,8 +3,8 @@ import { CalendarRange, FileSignature, ScrollText } from 'lucide-react';
 import { defaultContractEnd } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { CustomerPicker, type PickedCustomer } from '@/components/quotes/customer-picker';
 import { BackLink } from '@/components/registry/back-link';
@@ -40,6 +40,30 @@ export default function NewContractPage() {
     queryFn: () => api<Page<Elevator>>(`/elevators?customerId=${customer!.id}&limit=200`),
     enabled: !!customer,
   });
+  // Denetim 24.12.2026 (urun-24): "Sözleşmesiz asansörler"den gelindiğinde cari ve asansörleri seçili gelir
+  // (?customer=<id>&elevators=<id,id>); ücretler boş kalır, kullanıcı doldurur.
+  const params = useSearchParams();
+  const presetCustomer = params.get('customer');
+  const presetElevators = params.get('elevators');
+  const preset = useQuery({
+    queryKey: ['customer', presetCustomer, 'contract-preset'],
+    queryFn: () => api<PickedCustomer>(`/customers/${presetCustomer}`),
+    enabled: !!presetCustomer,
+    staleTime: 60_000,
+  });
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current || !preset.data) return;
+    applied.current = true;
+    setCustomer({ id: preset.data.id, name: preset.data.name, status: preset.data.status, addVat: preset.data.addVat });
+  }, [preset.data]);
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current || !presetElevators || !elevators.data || customer?.id !== presetCustomer) return;
+    seeded.current = true;
+    const wanted = new Set(presetElevators.split(','));
+    setPrices(Object.fromEntries(elevators.data.items.filter((e) => wanted.has(e.id)).map((e) => [e.id, ''])));
+  }, [elevators.data, presetElevators, presetCustomer, customer?.id]);
   const chosen = Object.entries(prices);
   const bad = chosen.some(([, v]) => normDecimal(v) === null);
   const validStart = /^\d{4}-\d{2}-\d{2}$/.test(start);

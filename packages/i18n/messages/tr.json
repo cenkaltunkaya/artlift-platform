@@ -11007,13 +11007,20 @@
           "SENDING": "Gönderiliyor",
           "SENT": "Gönderildi",
           "UNPROCESSED": "İşlenemedi",
-          "RULE": "Sizin düzeltmeniz gerekiyor"
+          "RULE": "Sizin düzeltmeniz gerekiyor",
+          "FAILED": "Ofise iletilemedi"
         },
         "ruleRejected": "Ofise gönderilmedi; düzeltince listeden kaldırabilirsiniz.",
         "handOver": "Ofise ilet ve devam et",
         "handOverConfirm": "Sunucu bu kaydı art arda işleyemedi ve arkasındaki kayıtları bekletiyor. Kayıt fotoğraflarıyla ofise iletilecek; ofis elle işleyecek. Sıradaki kayıtlar gönderilmeye devam edecek.",
         "handOverHint": "Bu kayıt sunucu hatası alıyor ve arkasındaki kayıtları bekletiyor.",
-        "stuckReason": "Sunucu bu kaydı art arda işleyemedi (sunucu hatası). Sıra bekletilmesin diye ofise devredildi."
+        "stuckReason": "Sunucu bu kaydı art arda işleyemedi (sunucu hatası). Sıra bekletilmesin diye ofise devredildi.",
+        "reportFailed": "Bu kayıt ofise iletilemedi (çok büyük ya da sunucu kabul etmedi). Bilgiler bu telefonda duruyor: ofisi arayıp aşağıdakileri bildirin, sonra listeden kaldırın.",
+        "officeNotified": "Ofise kısa bir uyarı gitti; ayrıntıyı sizden bekliyorlar.",
+        "failedNote": "Yazdığınız: {text}",
+        "dismissFailedTitle": "Kayıt silinsin mi?",
+        "dismissFailedText": "Bu kayıt ofise ulaşmadı. Kaldırırsanız içindeki bilgiler ve {count} fotoğraf bu telefondan silinir, geri getirilemez.",
+        "dismissFailed": "Sil"
       },
       "me": {
         "profile": "Profil",

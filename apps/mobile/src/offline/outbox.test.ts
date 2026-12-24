@@ -2,7 +2,7 @@ import type { OutboxResponse } from '@artlift/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryDb } from './memory-db';
 import { MemoryFileStore } from './memory-files';
-import { MIN_ATTEMPT_GAP_MS, Outbox, canHandOver, canResend, type OutboxTransport } from './outbox';
+import { MIN_ATTEMPT_GAP_MS, Outbox, canDismiss, canHandOver, canResend, countsAsWaiting, type OutboxTransport, type ReportOutcome } from './outbox';
 import { ApiOutboxTransport } from './transport';
 import type { NewOutboxItem, OutboxItem } from './types';
 import { json, makeApi } from '../test/fakes';
@@ -19,7 +19,7 @@ const item = (n: number, extra: Partial<NewOutboxItem> = {}): NewOutboxItem => (
   ...extra,
 });
 
-function setup(responses: Record<string, OutboxResponse | OutboxResponse[]>, report: 'OK' | 'RETRY' = 'OK') {
+function setup(responses: Record<string, OutboxResponse | OutboxResponse[]>, report: ReportOutcome = 'OK') {
   let t = Date.parse('2026-12-17T08:00:00Z');
   const db = new MemoryDb();
   const files = new MemoryFileStore();
@@ -554,5 +554,78 @@ describe('sırada takılan kayıt (24.12.2026 denetim, mobil-03)', () => {
     const r = await s.outbox.resend(a.clientId);
     expect(r.kind).toBe('SENT');
     expect(await s.outbox.get(a.clientId)).toMatchObject({ status: 'SENT', stuck: false, serverErrors: 0 });
+  });
+});
+
+describe('ofise de iletilemeyen kayıt (24.12.2026 denetim, mobil-10)', () => {
+  const rejected = { '/maintenance/m1/complete': { status: 422, code: 'VALIDATION' } };
+
+  it('ofise iletme kalıcı hata alırsa kayıt "iletilemedi" olur: yeniden denenmez, rozetten düşer, dosyalar telefonda kalır, kaldırılabilir', async () => {
+    const s = setup(rejected, 'GIVE_UP');
+    const a = await s.add(1);
+    await s.outbox.flush();
+    const it1 = (await s.outbox.get(a.clientId))!;
+    expect(it1).toMatchObject({ status: 'UNPROCESSED', reported: false, reportFailed: true, officeNotified: false });
+    expect(it1.files).toHaveLength(1);
+    expect(countsAsWaiting(it1)).toBe(false);
+    expect(canDismiss(it1)).toBe(true);
+    // Sonraki turlarda ofise iletme yeniden denenmez.
+    s.tick(MIN_ATTEMPT_GAP_MS * 10);
+    await s.outbox.flush({ force: true });
+    await s.outbox.flush({ force: true });
+    expect(s.reported).toHaveLength(1);
+    expect(await s.outbox.dismiss(a.clientId)).toBe(true);
+    expect(await s.outbox.get(a.clientId)).toBeNull();
+  });
+
+  it('ofise kısa uyarı düştüyse kayıtta işaretlenir', async () => {
+    const s = setup(rejected, 'NOTIFIED');
+    const a = await s.add(1);
+    await s.outbox.flush();
+    expect(await s.outbox.get(a.clientId)).toMatchObject({ reportFailed: true, officeNotified: true, reported: false });
+  });
+
+  it('ofise iletilmeyi bekleyen (çekim yok) kayıt kaldırılamaz ve rozette sayılır; "iletilemedi" kaydı yeniden gönderilebilir', async () => {
+    const s = setup(rejected, 'RETRY');
+    const a = await s.add(1);
+    await s.outbox.flush();
+    const waiting = (await s.outbox.get(a.clientId))!;
+    expect(canDismiss(waiting)).toBe(false);
+    expect(countsAsWaiting(waiting)).toBe(true);
+    expect(await s.outbox.dismiss(a.clientId)).toBe(false);
+
+    const g = setup({ '/maintenance/m1/complete': [{ status: 422, code: 'VALIDATION' }, { status: 200 }] }, 'GIVE_UP');
+    const b = await g.add(1);
+    await g.outbox.flush();
+    g.tick(MIN_ATTEMPT_GAP_MS + 1);
+    expect((await g.outbox.resend(b.clientId)).kind).toBe('SENT');
+  });
+
+  it('köprü: kalıcı hatada ofise içeriksiz kısa uyarı gönderilir; o da olmazsa vazgeçilir', async () => {
+    const o = { ...item(1), seq: 1, createdAt: '2026-12-17T08:00:00.000Z', lastErrorStatus: 422, lastErrorCode: 'VALIDATION' } as OutboxItem;
+    const bodies: unknown[] = [];
+    const mk = (handler: (n: number) => ReturnType<typeof json>) => {
+      let n = 0;
+      const { api } = makeApi((c) => {
+        const form = c.body as FormData;
+        bodies.push({ data: JSON.parse(String(form.get('data'))), files: form.getAll('files').length });
+        return handler(n++);
+      });
+      api.setAccessToken('A');
+      return new ApiOutboxTransport(api, async (form, field, f) => form.append(field, new Blob(['x']), f.name), async () => null);
+    };
+    // 413 (gövde çok büyük) → dosyasız da 413 → kısa uyarı kabul edilir.
+    const t1 = mk((n) => (n < 2 ? json(413, { code: 'PAYLOAD_TOO_LARGE', messageKey: 'errors.payload_too_large' }) : json(201, {})));
+    expect(await t1.reportUnprocessed(o)).toBe('NOTIFIED');
+    const last = bodies.at(-1) as { data: { clientId: string; payload: { omitted: boolean; files: number } }; files: number };
+    expect(last.files).toBe(0);
+    expect(last.data.payload).toMatchObject({ omitted: true, files: 1 });
+    expect(last.data.clientId).toBe(o.clientId);
+    // Dosya kaynaklı ret (çok büyük fotoğraf): dosyasız iletilir.
+    const t2 = mk((n) => (n === 0 ? json(400, { code: 'FILE_TOO_LARGE', messageKey: 'errors.file_too_large' }) : json(201, {})));
+    expect(await t2.reportUnprocessed(o)).toBe('OK_NO_FILES');
+    // Hiçbiri olmuyorsa vazgeçilir; çekim giderse sonra denenir.
+    expect(await mk(() => json(400, { code: 'VALIDATION', messageKey: 'errors.validation' })).reportUnprocessed(o)).toBe('GIVE_UP');
+    expect(await mk((n) => (n === 0 ? json(400, { code: 'VALIDATION', messageKey: 'errors.validation' }) : json(503, {}))).reportUnprocessed(o)).toBe('RETRY');
   });
 });

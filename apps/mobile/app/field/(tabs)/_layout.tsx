@@ -3,6 +3,7 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { QuickCreateButton } from '../../../src/components/quick-create';
 import { useOutbox } from '../../../src/field/data';
+import { countsAsWaiting } from '../../../src/offline/outbox';
 import { tabIcon, tabScreenOptions } from '../../../src/ui/icon';
 import { useColors } from '../../../src/ui/theme';
 
@@ -11,7 +12,8 @@ export default function FieldTabs() {
   const c = useColors();
   useApp();
   const ob = useOutbox();
-  const pending = (ob.data ?? []).filter((o) => o.status === 'PENDING' || o.status === 'SENDING' || (o.status === 'UNPROCESSED' && !o.reported)).length;
+  // mobil-10: ofise iletilemeyeceği kesinleşen kayıt rozette sayılmaz (yapılacak gönderim kalmadı).
+  const pending = (ob.data ?? []).filter(countsAsWaiting).length;
   return (
     <Tabs screenOptions={{ ...tabScreenOptions(c), headerRight: () => <QuickCreateButton side="field" /> }}>
       <Tabs.Screen name="index" options={{ title: t('today'), tabBarIcon: tabIcon('today-outline') }} />

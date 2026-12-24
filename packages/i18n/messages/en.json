@@ -11007,13 +11007,20 @@
           "SENDING": "Sending",
           "SENT": "Sent",
           "UNPROCESSED": "Not processed",
-          "RULE": "Needs your action"
+          "RULE": "Needs your action",
+          "FAILED": "Could not reach the office"
         },
         "ruleRejected": "Not sent to the office; remove it from the list once fixed.",
         "handOver": "Hand over to office and continue",
         "handOverConfirm": "The server could not process this record several times and it is holding up the records behind it. It will be handed over to the office with its photos; the office will process it manually. The remaining records will keep sending.",
         "handOverHint": "This record keeps getting a server error and is holding up the records behind it.",
-        "stuckReason": "The server could not process this record after repeated tries (server error). It was handed over to the office so the queue is not held up."
+        "stuckReason": "The server could not process this record after repeated tries (server error). It was handed over to the office so the queue is not held up.",
+        "reportFailed": "This record could not be handed over to the office (too large or not accepted). Its details are still on this phone: call the office and report them, then remove it from the list.",
+        "officeNotified": "A short notice was sent to the office; they are expecting the details from you.",
+        "failedNote": "You wrote: {text}",
+        "dismissFailedTitle": "Delete this record?",
+        "dismissFailedText": "This record did not reach the office. If you remove it, its details and {count, plural, one {# photo} other {# photos}} are deleted from this phone and cannot be recovered.",
+        "dismissFailed": "Delete"
       },
       "me": {
         "profile": "Profile",

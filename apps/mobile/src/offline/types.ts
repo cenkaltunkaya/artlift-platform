@@ -69,6 +69,8 @@ export type OutboxItem = {
    * içeriği görür ve onaylayarak listeden kaldırabilir.
    */
   reportFailed?: boolean;
+  /** mobil-10: içerik iletilemedi ama ofise kısa (içeriksiz) uyarı düştü. */
+  officeNotified?: boolean;
   /** Sunucunun başarı yanıtından saklanan kısa özet (ör. açılan arızanın kimliği ve numarası). */
   result?: OutboxResult | null;
   sentAt: string | null;

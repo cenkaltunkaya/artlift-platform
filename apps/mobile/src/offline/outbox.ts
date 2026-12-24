@@ -42,10 +42,13 @@ export interface OutboxTransport {
   /**
    * İşlenemeyen kaydı ofise iletir (`POST /field/unprocessed`, dosyalarıyla).
    * OK: kaydedildi · OK_NO_FILES: dosyalar çok büyüktü, kayıt dosyasız iletildi (dosyalar telefonda kalır) ·
-   * RETRY: çekim yok, sonra tekrar · GIVE_UP: kalıcı hata (telefonda kalır).
+   * RETRY: çekim yok, sonra tekrar · GIVE_UP: kalıcı hata (telefonda kalır) ·
+   * NOTIFIED (mobil-10): kayıt iletilemedi ama ofise içeriksiz kısa uyarı düştü (içerik telefonda kalır).
    */
-  reportUnprocessed(item: OutboxItem): Promise<'OK' | 'OK_NO_FILES' | 'RETRY' | 'GIVE_UP'>;
+  reportUnprocessed(item: OutboxItem): Promise<ReportOutcome>;
 }
+
+export type ReportOutcome = 'OK' | 'OK_NO_FILES' | 'RETRY' | 'GIVE_UP' | 'NOTIFIED';
 
 export type FlushResult = { sent: number; unprocessed: number; stopped: OutboxOutcome | null; wiped: boolean };
 
@@ -67,6 +70,17 @@ export type ResendResult = { kind: ResendKind; item: OutboxItem | null; blockedB
  */
 export const canResend = (item: Pick<OutboxItem, 'status' | 'reported'>) =>
   item.status === 'PENDING' || (item.status === 'UNPROCESSED' && !item.reported);
+
+/** Kayıt listeden kaldırılabilir mi: gönderilmiş; ofise iletilmiş; kural reddi; ya da ofise iletilemeyeceği kesinleşmiş (mobil-10). */
+export const canDismiss = (item: Pick<OutboxItem, 'status' | 'reported' | 'ruleRejected' | 'reportFailed'>) =>
+  item.status === 'SENT' || (item.status === 'UNPROCESSED' && (!!item.reported || !!item.ruleRejected || !!item.reportFailed));
+
+/**
+ * Sekmedeki kırmızı sayı: bekleyen + ofise iletilmeyi bekleyen kayıtlar. Ofise iletilemeyeceği kesinleşen kayıt (mobil-10)
+ * sayılmaz: yapılacak bir gönderim kalmamıştır, kayıt listede "iletilemedi" olarak durur.
+ */
+export const countsAsWaiting = (item: Pick<OutboxItem, 'status' | 'reported' | 'ruleRejected' | 'reportFailed'>) =>
+  item.status === 'PENDING' || item.status === 'SENDING' || (item.status === 'UNPROCESSED' && !item.reported && !item.reportFailed);
 
 /**
  * mobil-03: bekleyen kayıt elle ofise devredilebilir mi ("Ofise ilet ve devam et"): sunucuya ulaşıp art arda en az 3 kez
@@ -323,7 +337,7 @@ export class Outbox {
 
   private async report(clientId: string) {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || item.status !== 'UNPROCESSED' || item.reported || item.ruleRejected) return;
+    if (!item || item.status !== 'UNPROCESSED' || item.reported || item.ruleRejected || item.reportFailed) return;
     const at = this.now();
     if (item.reportAttemptAt && at.getTime() - new Date(item.reportAttemptAt).getTime() < MIN_ATTEMPT_GAP_MS) return;
     await this.d.db.outboxUpdate(clientId, { reportAttemptAt: at.toISOString() });
@@ -334,6 +348,10 @@ export class Outbox {
       await this.d.files.remove(clientId);
     } else if (r === 'OK_NO_FILES') {
       await this.d.db.outboxUpdate(clientId, { reported: true });
+    } else if (r === 'GIVE_UP' || r === 'NOTIFIED') {
+      // mobil-10: ofise iletme kalıcı hata aldı (ör. kayıt çok büyük): her turda yeniden denenmez. Kayıt ve dosyaları
+      // telefonda kalır; teknisyen içeriğini görür ve onaylayarak kaldırabilir (ya da "Yeniden gönder" dener).
+      await this.d.db.outboxUpdate(clientId, { reportFailed: true, officeNotified: r === 'NOTIFIED' });
     }
   }
 
@@ -351,11 +369,13 @@ export class Outbox {
     return true;
   }
 
-  /** Kullanıcı "işlenemedi" kaydını listeden kaldırır (ofise iletilmişse ya da kural reddiyse). */
+  /**
+   * Kullanıcı "işlenemedi" kaydını listeden kaldırır (ofise iletilmişse, kural reddiyse ya da — mobil-10 — ofise
+   * iletilemeyeceği kesinleşmişse; ekran bu son durumda içeriği gösterip onay ister).
+   */
   async dismiss(clientId: string): Promise<boolean> {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || (item.status === 'UNPROCESSED' && !item.reported && !item.ruleRejected) || item.status === 'PENDING' || item.status === 'SENDING')
-      return false;
+    if (!item || !canDismiss(item)) return false;
     await this.d.db.outboxDelete(clientId);
     await this.d.files.remove(clientId);
     this.d.onChange?.();

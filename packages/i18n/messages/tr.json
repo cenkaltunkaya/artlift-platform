@@ -2123,7 +2123,8 @@
     "task_place_locked": "Bu görevin carisi bağlı kayıttan ya da üst görevden geliyor, değiştirilemez.",
     "task_customer": "Seçilen cari bulunamadı.",
     "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde.",
-    "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz."
+    "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz.",
+    "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın."
   },
   "customers": {
     "title": "Cariler",
@@ -3685,7 +3686,9 @@
         "NOT_WORKING": "Arıza kapatıldı, asansör servis dışı.",
         "WAITING_PARTS": "Arıza kapatıldı, asansör parça bekliyor."
       },
-      "closedBy": "Ofisten kapatan: {name}"
+      "closedBy": "Ofisten kapatan: {name}",
+      "openParts": "Bu arızada sonuçlanmamış {count} parça talebi var (fiyat, müşteri onayı ya da takılmayı bekliyor). Arızayı kapatırsanız bu talepler ve müşteriye giden teklifleri iptal edilir. İptal etmek istemiyorsanız \"Vazgeç\"e basın; arıza açık kalır.",
+      "submitCancelParts": "Talepleri iptal et ve arızayı gider"
     },
     "customerHistory": "Geçmiş arızalar",
     "internalNote": {
@@ -9338,7 +9341,11 @@
       "recordDecision": "Müşteri kararını işle",
       "decided": "Karar: {time}",
       "decisionSaved": "Karar kaydedildi: {status}",
-      "noQuote": "Bu talep için teklif yok."
+      "noQuote": "Bu talep için teklif yok.",
+      "cancelReasons": {
+        "FAULT_CANCELLED": "Arıza iptal edildi",
+        "FAULT_OFFICE_RESOLVED": "Arıza ofisten kapatıldı"
+      }
     }
   },
   "faultStats": {

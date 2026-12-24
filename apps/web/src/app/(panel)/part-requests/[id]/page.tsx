@@ -483,7 +483,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
       )}
       {r.status === 'CANCELLED' || r.status === 'WITHDRAWN' ? (
         <Alert tone="warning">
-          {t(r.status === 'CANCELLED' ? 'cancelledText' : 'withdrawnText', { reason: r.cancelReason || '—' })}
+          {t(r.status === 'CANCELLED' ? 'cancelledText' : 'withdrawnText', { reason: r.cancelReason === 'FAULT_CANCELLED' || r.cancelReason === 'FAULT_OFFICE_RESOLVED' ? t(`cancelReasons.${r.cancelReason}`) : r.cancelReason || '—' })}
         </Alert>
       ) : null}
 

@@ -154,6 +154,11 @@ export const officeResolveFaultSchema = z.object({
   note: z.string().trim().min(3, 'errors.required').max(2000, 'errors.too_long'),
   /** Arızayı gideren teknisyen (atanmış değilse); boşsa atanan kişi kalır. */
   technicianId: z.uuid().nullish(),
+  /**
+   * Denetim 24.12.2026 (backend-saha-08): arızada fiyat/müşteri onayı bekleyen ya da onaylanmış (takılmamış) parça talebi
+   * varken ofis kapatamaz (409 `FAULT_HAS_OPEN_PART_REQUESTS`); `CANCEL` ile talepler ve bağlı teklifleri iptal edilerek kapatılır.
+   */
+  openPartRequests: z.enum(['CANCEL']).optional(),
 });
 export type OfficeResolveFaultInput = z.output<typeof officeResolveFaultSchema>;
 export const cancelFaultSchema = z.object({ reason: z.string().trim().min(3, 'errors.reason_required').max(300, 'errors.too_long') });

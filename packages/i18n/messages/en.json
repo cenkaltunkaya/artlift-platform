@@ -2123,7 +2123,8 @@
     "task_place_locked": "This task's customer comes from the linked record or parent task and cannot be changed.",
     "task_customer": "The selected customer was not found.",
     "task_partner": "The selected partner was not found or is archived.",
-    "task_recurrence": "A recurring task needs a date; subtasks cannot recur."
+    "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
+    "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open."
   },
   "customers": {
     "title": "Customers",
@@ -3685,7 +3686,9 @@
         "NOT_WORKING": "Fault closed; elevator out of service.",
         "WAITING_PARTS": "Fault closed; elevator waiting for parts."
       },
-      "closedBy": "Closed from the office by {name}"
+      "closedBy": "Closed from the office by {name}",
+      "openParts": "This fault has {count} unresolved part request(s) (waiting for a price, the customer's approval or installation). If you close the fault, these requests and the quotes sent to the customer are cancelled. If you do not want that, press \"Back\"; the fault stays open.",
+      "submitCancelParts": "Cancel requests and resolve fault"
     },
     "customerHistory": "Past faults",
     "internalNote": {
@@ -9338,7 +9341,11 @@
       "recordDecision": "Record customer decision",
       "decided": "Decision: {time}",
       "decisionSaved": "Decision recorded: {status}",
-      "noQuote": "No quote for this request."
+      "noQuote": "No quote for this request.",
+      "cancelReasons": {
+        "FAULT_CANCELLED": "The fault was cancelled",
+        "FAULT_OFFICE_RESOLVED": "The fault was closed from the office"
+      }
     }
   },
   "faultStats": {

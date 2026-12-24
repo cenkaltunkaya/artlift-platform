@@ -923,6 +923,10 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (!f) throw Errors.notFound();
       if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
       if (input.technicianId) await this.assertStaff(tx, input.technicianId);
+      // Denetim 24.12.2026 (backend-saha-08): açık parça talebi sessizce bırakılmaz. Ofis ya talepleri iptal ederek
+      // kapatır ya da vazgeçip arızayı açık bırakır (kapalı arızada talep şeritte ve uyarı taramasında asılı kalıyordu).
+      const openParts = await tx.faultPartRequest.count({ where: { faultId: id, deletedAt: null, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } });
+      if (openParts && input.openPartRequests !== 'CANCEL') throw new AppError(HttpStatus.CONFLICT, 'FAULT_HAS_OPEN_PART_REQUESTS', { meta: { count: openParts } });
       const now = new Date();
       const assigneeId = input.technicianId ?? f.assigneeId;
       await tx.fault.update({
@@ -948,9 +952,10 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         entityType: 'fault',
         entityId: id,
         before: { status: f.status, assigneeId: f.assigneeId },
-        after: { number: f.number, runState: input.runState, cause: input.cause, assigneeId },
+        after: { number: f.number, runState: input.runState, cause: input.cause, assigneeId, ...(openParts ? { partRequestsCancelled: openParts } : {}) },
         ip,
       });
+      if (openParts) await this.cancelPartRequests(tx, auth, id, ip, 'FAULT_OFFICE_RESOLVED');
       // Denetim 24.12.2026 (backend-saha-07): işi üzerinde taşıyan teknisyene haber (boşuna yola çıkmasın). Kapatan
       // kişinin kendisine gitmez. Arıza başka teknisyenin adına kapatıldıysa eski atanan arızayı açamaz: bağlantı yok.
       if (f.assigneeId && f.assigneeId !== auth.userId)
@@ -1243,14 +1248,14 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Arıza iptal edilince açık parça talepleri ve bağlı (dönüşmemiş) teklifleri iptal olur. */
-  private async cancelPartRequests(tx: Tx, auth: AuthContext, faultId: string, ip: string) {
+  private async cancelPartRequests(tx: Tx, auth: AuthContext, faultId: string, ip: string, reason: 'FAULT_CANCELLED' | 'FAULT_OFFICE_RESOLVED' = 'FAULT_CANCELLED') {
     const open = await tx.faultPartRequest.findMany({ where: { faultId, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } }, select: { id: true, status: true, quoteId: true } });
     const now = new Date();
     for (const r of open) {
-      await tx.faultPartRequest.update({ where: { id: r.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: auth.userId, cancelReason: 'FAULT_CANCELLED', version: { increment: 1 } } });
+      await tx.faultPartRequest.update({ where: { id: r.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: auth.userId, cancelReason: reason, version: { increment: 1 } } });
       if (r.quoteId)
-        await tx.quote.updateMany({ where: { id: r.quoteId, status: { in: ['DRAFT', 'SENT', 'APPROVED', 'EXPIRED'] }, workDoneAt: null }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: 'FAULT_CANCELLED', version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.cancel', entityType: 'fault_part_request', entityId: r.id, before: { status: r.status }, after: { status: 'CANCELLED', reason: 'FAULT_CANCELLED', quoteId: r.quoteId }, ip });
+        await tx.quote.updateMany({ where: { id: r.quoteId, status: { in: ['DRAFT', 'SENT', 'APPROVED', 'EXPIRED'] }, workDoneAt: null }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.cancel', entityType: 'fault_part_request', entityId: r.id, before: { status: r.status }, after: { status: 'CANCELLED', reason, quoteId: r.quoteId }, ip });
     }
     if (open.length) await refreshFaultAwaitingParts(tx, faultId);
   }

@@ -62,3 +62,22 @@ test('ekran-tablet-02: yatay tablette yan menü dar şerit, içerik dikeydekinde
   await page.setViewportSize({ width: 1024, height: 768 });
   expect(await contentWidth()).toBeGreaterThanOrEqual(880);
 });
+
+test('ekran-tablet-03: yatay tablette başlık ve süzgeç alçak; liste ilk ekranda başlar', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  for (const path of ['/faults', '/maintenance', '/elevators']) {
+    await page.goto(path);
+    const bar = page.getByTestId('mobile-filter-bar');
+    await expect(bar).toBeVisible();
+    // Koyu başlık + tek satır süzgeç ekranın üst yarısında biter (eskiden süzgeçler 3-4 satırdı, liste 600+ px'te başlıyordu).
+    const box = (await bar.boundingBox())!;
+    expect(box.y + box.height, path).toBeLessThan(path === '/maintenance' ? 620 : 420);
+    await noOverflow(page);
+  }
+  // Bilgisayarda süzgeç satırı eskisi gibi açık durur.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/faults');
+  await expect(page.getByRole('tablist').first()).toBeVisible();
+  await expect(page.getByTestId('mobile-filter-bar')).toBeHidden();
+});

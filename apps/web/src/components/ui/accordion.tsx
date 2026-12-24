@@ -166,6 +166,17 @@ export function useWideScreen() {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
 }
 
+const DESKTOP = '(min-width: 80rem)';
+const subscribeDesktop = (cb: () => void) => {
+  const m = window.matchMedia(DESKTOP);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+/** Bilgisayar genişliği (Tailwind `xl`, 1280 px) mi? Altı telefon ve tablettir (bkz. docs/02 §10 üç ekran sınıfı). */
+export function useDesktopScreen() {
+  return useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
+}
+
 export function AccordionGroup({ children, defaultOpen = null, mobileOnly = false }: { children: ReactNode; defaultOpen?: string | null; mobileOnly?: boolean }) {
   const [open, setOpen] = useState<string | null>(defaultOpen);
   const wide = useWideScreen();

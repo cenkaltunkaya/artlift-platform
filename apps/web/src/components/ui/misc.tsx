@@ -197,7 +197,8 @@ const KEEP = '.btn-primary, [data-header-keep]';
  * Sayfa başlığı (koyu bant). Telefonda (Cenk 22.12 "liste üstü çok yer kaplıyor") en fazla iki ince satır:
  * 1) ikon + başlık + birincil işlem + "⋯" (diğer işlemler dokununca başlığın altında açılır),
  * 2) sayaç çipleri tek satırda (sığmazsa kayar, kenar silikleşir). Açıklama telefonda işlem/sayaç varsa gizlenir.
- * Masaüstü görünümü değişmez.
+ * Tablette (768-1279, denetim 24.12.2026 ekran-tablet-03) bant alçalır: açıklama sayaç varsa gizlenir, sayaçlar tek
+ * satırda kayar; böylece yatay tablette listenin ilk kayıtları ilk ekranda görünür. Masaüstü (1280+) görünümü değişmez.
  */
 export function PageHeader({
   title,
@@ -227,18 +228,18 @@ export function PageHeader({
     if (n > 0 !== hasMore) setHasMore(n > 0);
   });
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:px-7 sm:py-6 dark:ring-1 [.gap-6>&]:mb-0">
+    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:px-7 sm:py-6 md:max-xl:mb-4 md:max-xl:px-5 md:max-xl:py-4 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
       <div data-testid="page-header-row" className="relative flex flex-wrap items-center justify-between gap-x-1.5 max-sm:justify-start gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
         <div className="flex min-w-0 items-center gap-2.5 max-sm:min-w-min max-sm:flex-1 max-sm:basis-0 sm:gap-4">
           {icon && (
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-12 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-6">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-12 sm:rounded-xl md:max-xl:size-10 [&>svg]:size-4 sm:[&>svg]:size-6 md:max-xl:[&>svg]:size-5">
               {icon}
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[26px]">{title}</h1>
-            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', (hasStats || actions) && 'max-sm:hidden')}>{description}</p>}
+            <h1 className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[26px] md:max-xl:text-[22px]">{title}</h1>
+            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', (hasStats || actions) && 'max-sm:hidden', hasStats && 'md:max-xl:hidden')}>{description}</p>}
           </div>
         </div>
         {actions && hasMore && (
@@ -274,7 +275,7 @@ export function PageHeader({
         )}
       </div>
       {hasStats && (
-        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
+        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-5 sm:px-0 max-md:sm:flex-wrap max-md:sm:overflow-visible max-md:sm:[mask-image:none] md:max-xl:mt-3 xl:flex-wrap xl:overflow-visible xl:[mask-image:none]">
           {stats!.map((s) => (
             <BandStatChip key={s.key} s={s} />
           ))}

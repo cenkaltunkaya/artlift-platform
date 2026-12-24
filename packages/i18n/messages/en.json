@@ -6969,7 +6969,9 @@
       "paymentHint": "Payment lines are reversed from the payments screen.",
       "paymentsLink": "Payments of this customer",
       "emailTitle": "Email this statement?",
-      "emailText": "The statement for the selected dates goes to the customer's email as a PDF and is recorded in the message log."
+      "emailText": "The statement for the selected dates goes to the customer's email as a PDF and is recorded in the message log.",
+      "colRecord": "Date · Document no · Description",
+      "colActions": "Actions"
     },
     "manual": {
       "open": "Manual debit / credit",

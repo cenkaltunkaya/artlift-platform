@@ -6969,7 +6969,9 @@
       "paymentHint": "Tahsilat satırları tahsilat ekranından geri alınır.",
       "paymentsLink": "Bu carinin tahsilatları",
       "emailTitle": "Ekstre e-postayla gönderilsin mi?",
-      "emailText": "Seçili tarih aralığının ekstresi PDF olarak carinin e-posta adresine gider ve mesaj geçmişine yazılır."
+      "emailText": "Seçili tarih aralığının ekstresi PDF olarak carinin e-posta adresine gider ve mesaj geçmişine yazılır.",
+      "colRecord": "Tarih · Belge no · Açıklama",
+      "colActions": "İşlemler"
     },
     "manual": {
       "open": "Elle borç / alacak",

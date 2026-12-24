@@ -10909,7 +10909,9 @@
         "partsRequired": "Add at least one part.",
         "notInPackage": "This fault is not on the phone. Refresh where you have signal.",
         "seen": "Seen",
-        "seenAt": "Seen: {time}"
+        "seenAt": "Seen: {time}",
+        "completeConfirm": "The fault will be closed and the form sent to the office. Are you sure?",
+        "rejectedKept": "The server did not accept the closure; what you entered is kept. The reason is in the red banner above. You may need to retake the photos."
       },
       "mobileFault": {
         "reporter": "Reported by",

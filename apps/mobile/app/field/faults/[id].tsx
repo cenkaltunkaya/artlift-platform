@@ -13,6 +13,7 @@ import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../../src/components/submit-feedback';
 import { arriveFault, completeFault, departFault, leaveSite, requestParts, rescueFault, seenFault, withdrawPartRequest } from '../../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../../src/field/data';
+import { draftAfterRejection, isRejected } from '../../../src/field/draft-restore';
 import { clearDraft, loadDraft, saveDraft, withApprovedParts, type Draft, type DraftPart } from '../../../src/field/drafts';
 import {
   closedLocally,
@@ -161,23 +162,32 @@ export default function FaultScreen() {
   const maps = b && b.latitude !== null && b.longitude !== null ? `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}` : null;
   const signed = hasInk(draft.signature);
 
-  const complete = async () => {
+  // mobil-09: bakım formu gibi davranır: önce kısa onay; sonuç beklenir, ret gelirse yazılanlar geri yüklenir ve ekranda kalınır.
+  const finish = async () => {
+    setBusy(true);
+    try {
+      const sig = signed ? await signatureFile(services.files, draft.clientId, draft.signature) : null;
+      const item = await completeFault(services.outbox, id, label, { ...draft, closeWithPendingParts: pendingApproval && draft.closeWithPendingParts }, sig ? [sig] : []);
+      await clearDraft(services.db, 'fault', id);
+      const r = await submit(item, { title: t('field.fault.title') });
+      if (isRejected(r)) {
+        setDraft(draftAfterRejection(draft, newClientId()));
+        setError(t('field.fault.rejectedKept'));
+        return;
+      }
+      router.back();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const complete = () => {
     setError(null);
     if (!draft.runState || !draft.cause) return setError(t('field.fault.needChoices'));
     if (rejected && draft.note.trim().length < 3) return setError(tp('rejectedNote'));
     if (signed && draft.signerName.trim().length < 2) return setError(tm('needSignerName'));
     if (!draft.managerInformed) return setError(t('field.maintenance.managerRequired'));
     if (pendingApproval && !draft.closeWithPendingParts) return setError(tp('pendingCloseText'));
-    setBusy(true);
-    try {
-      const sig = signed ? await signatureFile(services.files, draft.clientId, draft.signature) : null;
-      const item = await completeFault(services.outbox, id, label, { ...draft, closeWithPendingParts: pendingApproval && draft.closeWithPendingParts }, sig ? [sig] : []);
-      await clearDraft(services.db, 'fault', id);
-      await submit(item, { title: t('field.fault.title') });
-      router.back();
-    } finally {
-      setBusy(false);
-    }
+    confirmThen(t('field.fault.complete'), t('field.fault.completeConfirm'), t('field.fault.complete'), t('common.cancel'), () => void finish());
   };
 
   const sendParts = async () => {
@@ -392,7 +402,7 @@ export default function FaultScreen() {
 
           {pendingApproval && <Check label={t('field.fault.closeWithPendingParts')} value={draft.closeWithPendingParts} onChange={(closeWithPendingParts) => set({ closeWithPendingParts })} />}
           {error && <Banner tone="danger" text={error} />}
-          <Button testID="complete-fault" variant="success" title={t('field.fault.complete')} loading={busy} onPress={() => void complete()} />
+          <Button testID="complete-fault" variant="success" title={t('field.fault.complete')} loading={busy} onPress={complete} />
         </>
       )}
     </Screen>

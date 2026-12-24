@@ -10909,7 +10909,9 @@
         "partsRequired": "En az bir parça ekleyin.",
         "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin.",
         "seen": "Gördüm",
-        "seenAt": "Gördünüz: {time}"
+        "seenAt": "Gördünüz: {time}",
+        "completeConfirm": "Arıza kapatılacak ve form ofise gönderilecek. Emin misiniz?",
+        "rejectedKept": "Sunucu kapatmayı kabul etmedi; yazdıklarınız duruyor. Sebebi yukarıdaki kırmızı bantta. Fotoğrafları yeniden çekmeniz gerekebilir."
       },
       "mobileFault": {
         "reporter": "Bildiren",

@@ -85,7 +85,7 @@ function NewPayment() {
   const [amount, setAmount] = useState('');
   const [paidOn, setPaidOn] = useState(todayIso());
   const [accountId, setAccountId] = useState('');
-  const [payerName, setPayerName] = useState('');
+  const [payerTyped, setPayerName] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [cheque, setCheque] = useState({ chequeNo: '', dueOn: '', bank: '', drawer: '' });
   const [files, setFiles] = useState<File[]>([]);
@@ -93,6 +93,9 @@ function NewPayment() {
   const [alloc, setAlloc] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // "Ödeyen kişi" carinin yetkilisi / bina yöneticisi adıyla dolu gelir; kullanıcı yazınca onunki geçerlidir.
+  const payerName = payerTyped ?? ctx.data?.payerSuggestion ?? '';
+  const payerRequired = method === 'CASH' || method === 'CHEQUE';
 
   const accounts = useQuery({ queryKey: ['cash-accounts'], queryFn: () => api<CashAccount[]>('/cash-accounts'), enabled: can('payment.read') });
   const usable = (accounts.data ?? []).filter((a) => !a.archivedAt && (a.type === 'CASH' || a.type === 'BANK' || (a.type === 'STAFF' && a.user?.id === me.user.id)));
@@ -121,6 +124,7 @@ function NewPayment() {
     if (amountError) local.amount = amountError;
     // Nakit ve çekte hesap seçilmezse sunucu merkez kasaya yazar; havale/kartta banka seçimi zorunlu.
     if (!chosenAccount && (method === 'TRANSFER' || method === 'CARD')) local.cashAccountId = targets.length ? 'errors.required' : 'errors.payment_account_mismatch';
+    if (payerRequired && payerName.trim().length < 2) local.payerName = 'errors.required';
     for (const [entryId, v] of Object.entries(alloc)) {
       const err = moneyInputError(v);
       if (manual && err) local[`alloc_${entryId}`] = err;
@@ -197,7 +201,7 @@ function NewPayment() {
                   {t('collect.balance')}: <BalanceText value={current.balance} />
                 </span>
               </span>
-              <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); router.replace('/account/payments/new'); setAlloc({}); }}>
+              <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); router.replace('/account/payments/new'); setAlloc({}); setPayerName(null); }}>
                 <X className="size-4" aria-hidden />
                 {t('collect.change')}
               </Button>
@@ -221,13 +225,13 @@ function NewPayment() {
               ))}
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={t('payments.amount')} error={errors.amount}>
+              <Field label={t('payments.amount')} required error={errors.amount}>
                 {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
               </Field>
               <Field label={t('payments.date')} error={errors.paidOn}>
                 {(id, d) => <Input id={id} aria-describedby={d} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />}
               </Field>
-              <Field label={t('payments.account')} error={errors.cashAccountId}>
+              <Field label={t('payments.account')} required={method === 'TRANSFER' || method === 'CARD'} error={errors.cashAccountId}>
                 {(id, d) => (
                   <Select id={id} aria-describedby={d} aria-invalid={!!errors.cashAccountId} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
                     {!chosenAccount && <option value="">{targets.length ? t('payments.pickAccount') : t('payments.noAccountForMethod')}</option>}
@@ -241,7 +245,7 @@ function NewPayment() {
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('payments.payerName')} error={errors.payerName}>
+              <Field label={t('payments.payerName')} required={payerRequired} hint={payerRequired ? undefined : t('payments.payerOptionalHint')} error={errors.payerName}>
                 {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
               </Field>
               <Field label={tc('notes')} error={errors.note}>

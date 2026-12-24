@@ -85,7 +85,8 @@
       "next": "Next",
       "failed": "The file could not be opened. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it."
-    }
+    },
+    "requiredMark": "required"
   },
   "locale": {
     "choose": "Choose language",
@@ -7067,7 +7068,8 @@
       "sendReceipt": "Send the receipt to the customer",
       "sendReceiptTo": "Sent on save to: {to}",
       "sendReceiptNone": "This customer has no phone or e-mail on file (or SMS is off); no receipt will be sent.",
-      "sendReceiptOff": "No SMS or e-mail will be sent to the customer for this payment."
+      "sendReceiptOff": "No SMS or e-mail will be sent to the customer for this payment.",
+      "payerOptionalHint": "May be left empty for transfer and card."
     },
     "cheque": {
       "title": "Cheque",
@@ -7521,7 +7523,8 @@
       "reversal": "Open reversal",
       "allocations": "Allocations",
       "allocationsHint": "Entries that settle this line or that this line settles."
-    }
+    },
+    "reasonMin": "Required, at least 3 letters."
   },
   "messageTemplates": {
     "sms": {

@@ -85,7 +85,8 @@
       "next": "Sonraki",
       "failed": "Dosya açılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun."
-    }
+    },
+    "requiredMark": "zorunlu"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -7067,7 +7068,8 @@
       "sendReceipt": "Müşteriye makbuz gönder",
       "sendReceiptTo": "Kaydedince gider: {to}",
       "sendReceiptNone": "Bu caride kayıtlı telefon ya da e-posta yok (ya da SMS kapalı); makbuz gönderilmez.",
-      "sendReceiptOff": "Bu tahsilat için müşteriye SMS ve e-posta gitmeyecek."
+      "sendReceiptOff": "Bu tahsilat için müşteriye SMS ve e-posta gitmeyecek.",
+      "payerOptionalHint": "Havale ve kartta boş bırakılabilir."
     },
     "cheque": {
       "title": "Çek",
@@ -7521,7 +7523,8 @@
       "reversal": "Ters kaydını aç",
       "allocations": "Eşleştirmeler",
       "allocationsHint": "Bu satırı kapatan ya da bu satırın kapattığı hareketler."
-    }
+    },
+    "reasonMin": "Zorunlu, en az 3 harf."
   },
   "messageTemplates": {
     "sms": {

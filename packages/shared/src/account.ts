@@ -331,7 +331,8 @@ export const paymentCreateSchema = z
     method: z.enum(PAYMENT_METHODS),
     paidOn: isoDate.optional(),
     cashAccountId: z.uuid().optional(),
-    payerName: z.string('errors.required').trim().min(2, 'errors.required').max(120, 'errors.too_long'),
+    /** Nakit ve çekte zorunlu (en az 2 harf); havale ve kartta boş bırakılabilir (24.12.2026 denetim, ekran-masaustu-para-03). */
+    payerName: z.string('errors.required').trim().max(120, 'errors.too_long').default(''),
     note: z.string().trim().max(500, 'errors.too_long').default(''),
     cheque: cheque.optional(),
     /** Elle eşleştirme; boşsa en eski açık borçtan başlar. */
@@ -347,6 +348,7 @@ export const paymentCreateSchema = z
   .superRefine((p, ctx) => {
     if (p.method === 'CHEQUE' && !p.cheque) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['cheque', 'chequeNo'] });
     if (p.method === 'ONLINE') ctx.addIssue({ code: 'custom', message: 'errors.invalid', path: ['method'] });
+    if (p.method !== 'TRANSFER' && p.method !== 'CARD' && p.payerName.length < 2) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['payerName'] });
   });
 export type PaymentCreateInput = z.input<typeof paymentCreateSchema>;
 

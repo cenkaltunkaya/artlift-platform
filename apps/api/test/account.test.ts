@@ -1055,4 +1055,17 @@ describe('24.12.2026 denetim — tahsilat formu (ekran-masaustu-para-01)', () =>
     expect(on.body.receiptSmsSent).toBe(true);
     expect((await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n).toBeGreaterThan(before);
   });
+
+  it('para-03: "ödeyen kişi" nakit ve çekte zorunlu, havale ve kartta boş bırakılabilir', async () => {
+    const s = await setup();
+    const bank = (await owner.post('/cash-accounts', { type: 'BANK', name: 'Deneme Bankası' })).body;
+    const cash = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH' });
+    expect(cash.status).toBe(422);
+    expect(cash.body.fields).toMatchObject({ payerName: 'errors.required' });
+    const transfer = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'TRANSFER', cashAccountId: bank.id });
+    expect(transfer.status).toBe(201);
+    expect(transfer.body.payerName).toBe('');
+    const card = await s.office.client.post('/payments', { customerId: s.c.id, amount: '50', method: 'CARD', cashAccountId: bank.id, payerName: '' });
+    expect(card.status).toBe(201);
+  });
 });

@@ -121,7 +121,7 @@ export function ReasonDialog({
     >
       <div className="flex flex-col gap-3">
         {children}
-        <Field label={t('reason')} error={error.startsWith('errors.') ? error : undefined}>
+        <Field label={t('reason')} required hint={t('reasonMin')} error={error.startsWith('errors.') ? error : undefined}>
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!error} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         {error && !error.startsWith('errors.') && (

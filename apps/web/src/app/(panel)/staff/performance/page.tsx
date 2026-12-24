@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { MonthPicker, Tabs } from '@/components/staff/parts';
 import { PeriodPicker, RecordsDialog, useMetricText } from '@/components/staff/performance';
+import { PerformanceCards } from '@/components/staff/performance-cards';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -59,6 +60,7 @@ export default function PerformancePage() {
         <PeriodPicker period={period} onChange={setPeriod} />
         <MonthPicker month={month} onChange={setMonth} />
       </div>
+      <PerformanceCards rows={rows} />
       <Tabs tabs={GROUPS} value={group} onChange={setGroup} label={t('groupLabel')} text={(g) => tg(g)} />
       <Card>
         {!q.data ? (

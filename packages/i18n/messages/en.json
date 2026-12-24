@@ -9177,7 +9177,10 @@
       "person": "Person",
       "showIdle": "Also show people with no field work this period ({count})",
       "scrollHint": "Scroll right for more columns",
-      "allIdle": "Nobody has field work in this period."
+      "allIdle": "Nobody has field work in this period.",
+      "minutesOnly": "{m} min",
+      "cardsLabel": "People with field work this period",
+      "cardElevators": "{count, plural, one {# elevator} other {# elevators}}"
     },
     "metric": {
       "maintCompleted": "Completed maintenance",

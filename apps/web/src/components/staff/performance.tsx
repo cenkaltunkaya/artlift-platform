@@ -22,7 +22,8 @@ export function useMetricText() {
     if (v === null || v === undefined) return '—';
     if (kind === 'rate')
       return `%${f.number(v * 100, { maximumFractionDigits: 0, numberingSystem: 'latn' })}`;
-    if (kind === 'minutes') return dur(v);
+    // Sıfır süre ölçüm yok demektir; bir saatin altı yalnız dakikayla yazılır ("0 sa 6 dk" değil "6 dk"; gorsel-14).
+    if (kind === 'minutes') return Math.round(v) <= 0 ? '—' : v < 60 ? t('minutesOnly', { m: Math.round(v) }) : dur(v);
     if (kind === 'hours')
       return t('hours', { n: f.number(v, { maximumFractionDigits: 1, numberingSystem: 'latn' }) });
     return f.number(v, { maximumFractionDigits: 1, numberingSystem: 'latn' });

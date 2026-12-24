@@ -9177,7 +9177,10 @@
       "person": "Kişi",
       "showIdle": "Bu dönemde saha işi olmayanları da göster ({count})",
       "scrollHint": "Diğer sütunlar için sağa kaydırın",
-      "allIdle": "Bu dönemde saha işi olan kimse yok."
+      "allIdle": "Bu dönemde saha işi olan kimse yok.",
+      "minutesOnly": "{m} dk",
+      "cardsLabel": "Bu dönemde sahada çalışanlar",
+      "cardElevators": "{count} asansör"
     },
     "metric": {
       "maintCompleted": "Tamamlanan bakım",

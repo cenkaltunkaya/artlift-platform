@@ -14,7 +14,8 @@ function deviceName(ua: string | null) {
   return [br, os].filter(Boolean).join(' · ') || null;
 }
 
-export function SessionList({ sessions, action }: { sessions: SessionRow[]; action?: (s: SessionRow) => ReactNode }) {
+/** `hideIp`: müşteri profilinde IP adresi gösterilmez (ekran-portal-15). */
+export function SessionList({ sessions, action, hideIp = false }: { sessions: SessionRow[]; action?: (s: SessionRow) => ReactNode; hideIp?: boolean }) {
   const t = useTranslations('sessions');
   const d = useDate();
   if (!sessions.length) return <p className="text-sm text-muted">{t('none')}</p>;
@@ -32,7 +33,7 @@ export function SessionList({ sessions, action }: { sessions: SessionRow[]; acti
             </p>
             <p className="text-[13px] text-muted">
               {t('lastActive', { date: d.dateTime(s.lastUsedAt) })}
-              {s.ip && (
+              {s.ip && !hideIp && (
                 <>
                   {' · '}
                   <span className="ltr-nums">{s.ip}</span>

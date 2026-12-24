@@ -150,6 +150,7 @@
     "fieldUnprocessed": "İşlenemeyen saha kayıtları",
     "accountDeletionRequests": "Hesap silme talepleri",
     "openCount": "{count, plural, one {# açık kayıt} other {# açık kayıt}}",
+    "unreadCount": "{count} okunmamış",
     "myStock": "Aracımdaki stok",
     "materials": "Malzemeler",
     "depots": "Depolar",
@@ -174,6 +175,7 @@
       "approvals": "Onaylar",
       "profile": "Profilim",
       "badge": "bekleyen",
+      "badgeUnread": "okunmamış",
       "myWork": "Benim işlerim",
       "myWorkShort": "İşlerim",
       "menuBadge": "{count} bekleyen onay",
@@ -267,6 +269,7 @@
     "sendCode": "Kod gönder",
     "enterCodeTitle": "SMS kodunu girin",
     "enterCodeSubtitle": "Telefonunuza gelen kodu ve yeni şifrenizi yazın.",
+    "codeFirstHint": "6 haneli kodu yazınca yeni şifrenizi belirleyeceksiniz.",
     "codeSentInfo": "Numara kayıtlıysa birkaç dakika içinde 6 haneli bir kod gelecek. Kod 5 dakika geçerlidir.",
     "smsCode": "SMS kodu",
     "newPassword": "Yeni şifre",
@@ -926,6 +929,9 @@
     "lastName": "Soyad",
     "phone": "Cep telefonu",
     "phoneHint": "Numaranızı değiştirmek için yetkilinize başvurun.",
+    "phoneHintCustomer": "Numaranızı değiştirmek için firmayı arayın.",
+    "advancedTitle": "Gelişmiş güvenlik",
+    "advancedText": "İki adımlı doğrulama ve giriş yapılmış cihazlar.",
     "email": "E-posta",
     "emailPasswordHint": "E-postanızı değiştirmek için mevcut şifrenizi yazın.",
     "locale": "Dil",
@@ -3032,7 +3038,7 @@
       "title": "Tahsilat Makbuzu",
       "number": "Makbuz no",
       "date": "Tarih",
-      "customer": "Cari",
+      "customer": "Müşteri",
       "payer": "Ödeyen",
       "amount": "Tutar",
       "method": "Ödeme türü",
@@ -4253,7 +4259,7 @@
     "phoneCodeText": "Numaranın size ait olduğunu doğrulamak için telefonunuza SMS ile bir kod göndereceğiz.",
     "donePlace": "Kayıt yapılan yer: {name}",
     "codeValid": "Kod geçerli. Hangi bina olduğu kaydınızı gönderince gösterilir.",
-    "title": "Müşteri portalına kayıt",
+    "title": "Artlift müşteri sayfasına kayıt",
     "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
     "code": "Kayıt kodu",
     "codeHint": "Asansördeki QR etiketinde yazan kod (ör. AL-00012) veya size verilen davet kodu.",
@@ -5214,6 +5220,8 @@
       "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
+      "netPortal": "Ara toplam",
+      "netPortalAfterDiscount": "İndirimli tutar",
       "vatRate": "KDV %{rate}",
       "noVat": "Carinin ayarı gereği KDV eklenmez",
       "withholding": "KDV tevkifatı ({tenths}/10)",
@@ -5550,6 +5558,7 @@
     },
     "workItems": {
       "en81Title": "EN 81-20 tespitleri",
+      "en81TitlePortal": "Güvenlik standardına göre eksikler",
       "en81Hint": "Asansörde görülen eksikler. Renk teklifte değiştirilebilir; istenirse maddeye fiyat kalemi bağlanır.",
       "en81Empty": "Henüz madde seçilmedi.",
       "forElevator": "Maddeler hangi asansör için",
@@ -5986,6 +5995,9 @@
     }
   },
   "portalQuotes": {
+    "status": {
+      "CONVERTED": "Onaylandı, sözleşme hazırlandı"
+    },
     "title": "Teklifler",
     "description": "Binanız için gönderilen teklifler. İnceleyip onaylayabilir veya reddedebilirsiniz.",
     "empty": "Teklif yok",
@@ -8504,7 +8516,7 @@
   "notificationPrefs": {
     "title": "Bildirim tercihlerim",
     "description": "Telefonunuza hangi bildirimlerin geleceğini seçin. Acil arıza bildirimleri kapatılamaz.",
-    "descriptionCustomer": "Size gelen bilgilendirme e-postalarını yönetin.",
+    "descriptionCustomer": "Size SMS, uygulama bildirimi ve e-postayla neleri haber verdiğimizi görün; e-postaları buradan açıp kapatın.",
     "back": "Profilim",
     "categoriesTitle": "Anlık bildirim türleri",
     "categoriesText": "Kapattığınız bildirimler telefonunuza gelmez ama zilde görünmeye devam eder.",
@@ -8513,7 +8525,20 @@
     "locked": "Kapatılamaz",
     "saved": "Tercih kaydedildi",
     "bellNote": "Zil bildirimleri her zaman görünür; bu ayarlar yalnızca telefona gelen anlık bildirimleri etkiler.",
-    "customerNote": "Firmanız cari için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez."
+    "customerNote": "Firma hesabınız için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez.",
+    "sms": {
+      "title": "SMS ile haber verdiklerimiz",
+      "text": "Kayıtlı cep telefonunuza yalnız gerekli durumlarda kısa mesaj gönderiyoruz.",
+      "items": {
+        "onTheWay": "Asansörde mahsur kalan olduğunda: ekip yola çıktı bilgisi",
+        "unsigned": "Bakım ya da arıza tamamlandı ama imza alınamadıysa: formun bağlantısı",
+        "quote": "Size teklif hazırlandığında: teklifin bağlantısı",
+        "receipt": "Ödeme alındığında: makbuzun bağlantısı",
+        "announcement": "Firmanın önemli duyuruları (ör. bakım günü değişikliği)"
+      },
+      "stopNote": "SMS almak istemiyorsanız firmayı arayın; hesabınız için SMS gönderimi kapatılabilir. Mahsur kalma gibi acil bilgiler güvenlik için gönderilmeye devam edebilir.",
+      "appNote": "Telefon uygulamasındaki bildirimleri telefonunuzun Ayarlar > Bildirimler bölümünden açıp kapatabilirsiniz."
+    }
   },
   "push": {
     "deviceTitle": "Bu cihazda anlık bildirim",

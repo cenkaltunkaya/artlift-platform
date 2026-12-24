@@ -150,6 +150,7 @@
     "fieldUnprocessed": "Unprocessed field records",
     "accountDeletionRequests": "Account deletion requests",
     "openCount": "{count, plural, one {# open record} other {# open records}}",
+    "unreadCount": "{count} unread",
     "myStock": "My vehicle stock",
     "materials": "Materials",
     "depots": "Depots",
@@ -174,6 +175,7 @@
       "approvals": "Approvals",
       "profile": "Profile",
       "badge": "waiting",
+      "badgeUnread": "unread",
       "myWork": "My work",
       "myWorkShort": "My work",
       "menuBadge": "{count} waiting for approval",
@@ -267,6 +269,7 @@
     "sendCode": "Send code",
     "enterCodeTitle": "Enter the SMS code",
     "enterCodeSubtitle": "Type the code you received and your new password.",
+    "codeFirstHint": "Once you enter the 6-digit code you will set your new password.",
     "codeSentInfo": "If the number is registered, a 6-digit code will arrive within a few minutes. It is valid for 5 minutes.",
     "smsCode": "SMS code",
     "newPassword": "New password",
@@ -926,6 +929,9 @@
     "lastName": "Last name",
     "phone": "Mobile phone",
     "phoneHint": "Ask an administrator to change your number.",
+    "phoneHintCustomer": "To change your number, call the company.",
+    "advancedTitle": "Advanced security",
+    "advancedText": "Two-step verification and signed-in devices.",
     "email": "Email",
     "emailPasswordHint": "Enter your current password to change your email.",
     "locale": "Language",
@@ -4253,7 +4259,7 @@
     "phoneCodeText": "To confirm the number is yours we will text a code to your phone.",
     "donePlace": "Registered for: {name}",
     "codeValid": "The code is valid. The building is shown after you submit your registration.",
-    "title": "Customer portal registration",
+    "title": "Sign up for the Artlift customer page",
     "subtitle": "See your elevator's maintenance and fault status and report faults.",
     "code": "Registration code",
     "codeHint": "The code on the elevator's QR label (e.g. AL-00012) or the invitation code you received.",
@@ -4337,7 +4343,7 @@
       "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company.",
       "merged": "There was already an open fault for this elevator ({number}); your report was added to it.",
       "missingWhat": "Please describe the problem or tap one of the options above.",
-      "missingWorking": "Please answer this question: is the lift working right now?"
+      "missingWorking": "Please answer this question: is the elevator working right now?"
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
@@ -4350,13 +4356,13 @@
     },
     "awaitingParts": "Awaiting part approval",
     "band": {
-      "elevators": "lifts",
+      "elevators": "elevators",
       "notWorking": "not working",
       "openFaults": "open faults",
       "trapped": "entrapment"
     },
-    "pickTitle": "Which lift?",
-    "pickText": "Choose the lift you want to report.",
+    "pickTitle": "Which elevator?",
+    "pickText": "Choose the elevator you want to report.",
     "trappedNoText": "Entrapment report",
     "faultNoText": "Fault report",
     "serviceForm": "Service form",
@@ -5214,6 +5220,8 @@
       "subtotal": "Subtotal",
       "generalDiscount": "General discount",
       "net": "VAT base",
+      "netPortal": "Subtotal",
+      "netPortalAfterDiscount": "Amount after discount",
       "vatRate": "VAT {rate}%",
       "noVat": "No VAT added (customer setting)",
       "withholding": "VAT withholding ({tenths}/10)",
@@ -5550,6 +5558,7 @@
     },
     "workItems": {
       "en81Title": "EN 81-20 findings",
+      "en81TitlePortal": "Items missing under the safety standard",
       "en81Hint": "Deficiencies found on the elevator. The colour can be changed in the quote; a price line can be linked to an item.",
       "en81Empty": "No items selected yet.",
       "forElevator": "Items are for elevator",
@@ -5986,6 +5995,9 @@
     }
   },
   "portalQuotes": {
+    "status": {
+      "CONVERTED": "Approved, contract prepared"
+    },
     "title": "Quotes",
     "description": "Quotes sent for your building. You can review, approve or reject them.",
     "empty": "No quotes",
@@ -8504,7 +8516,7 @@
   "notificationPrefs": {
     "title": "My notifications",
     "description": "Choose which notifications reach your phone. Urgent fault notifications cannot be turned off.",
-    "descriptionCustomer": "Manage the informational emails sent to you.",
+    "descriptionCustomer": "See what we tell you by SMS, app notification and email; turn emails on or off here.",
     "back": "My profile",
     "categoriesTitle": "Push notification types",
     "categoriesText": "Notifications you turn off won't reach your phone but still appear in the bell.",
@@ -8513,7 +8525,20 @@
     "locked": "Always on",
     "saved": "Preference saved",
     "bellNote": "Bell notifications are always shown; these settings only affect push notifications on your phone.",
-    "customerNote": "If the company has turned off email for your account, no email is sent even when this is on."
+    "customerNote": "If the company has turned off email for your account, no email is sent even when this is on.",
+    "sms": {
+      "title": "What we send by SMS",
+      "text": "We text your registered mobile number only when it is needed.",
+      "items": {
+        "onTheWay": "When someone is trapped in the elevator: the team is on the way",
+        "unsigned": "When maintenance or a repair is finished but no signature could be taken: a link to the form",
+        "quote": "When a quote is prepared for you: a link to the quote",
+        "receipt": "When a payment is received: a link to the receipt",
+        "announcement": "Important announcements from the company (e.g. a change of maintenance day)"
+      },
+      "stopNote": "If you do not want SMS, call the company; SMS can be turned off for your account. Urgent information such as a trapped person may still be sent for safety.",
+      "appNote": "You can turn phone app notifications on or off under Settings > Notifications on your phone."
+    }
   },
   "push": {
     "deviceTitle": "Push notifications on this device",
@@ -10343,7 +10368,7 @@
       "surveyNone": "No responses",
       "surveyShort": "Rating",
       "uptimeInsufficient": "not enough data yet",
-      "uptimeInsufficientHint": "The lift has been on record for less than 30 days; the rate appears after 30 days.",
+      "uptimeInsufficientHint": "The elevator has been on record for less than 30 days; the rate appears after 30 days.",
       "portalNote": "The working rate is estimated from fault records. A service counts as on time if done within its own month.",
       "elevatorUptime": "Working rate",
       "elevatorFaults": "Faults",

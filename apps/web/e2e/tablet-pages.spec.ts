@@ -164,3 +164,29 @@ test('ekran-tablet-16: dikey tablette yeni kayıt formu tek sayfa; adım adım y
   await expect(page.getByText(/^Adım 1 \/ \d+$/)).toBeVisible();
   await expect(page.getByRole('button', { name: /^İleri/ })).toBeVisible();
 });
+
+test('ekran-tablet-12: dokunmatik tablette "..." menüsü büyük satırlı açılır, İptal çizgiyle ayrılır', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, locale: 'tr-TR', serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await loginOwner(page);
+  const tag = Date.now().toString(36).slice(-5);
+  const c = await mk(page, '/customers', { name: `Menü ${tag} Cari` });
+  const b = await mk(page, '/buildings', { customerId: c.id, name: `Menü ${tag} Blok` });
+  const e = await mk(page, '/elevators', { buildingId: b.id, name: 'Yolcu' });
+  await mk(page, '/faults', { elevatorId: e.id, description: `Menü arızası ${tag}` });
+  await page.goto(`/faults?q=${tag}`);
+  const row = page.locator('li', { hasText: `Menü arızası ${tag}` });
+  await row.getByTestId('record-menu-button').tap();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const items = menu.getByRole('menuitem');
+  const n = await items.count();
+  expect(n).toBeGreaterThan(1);
+  for (let i = 0; i < n; i++) expect((await items.nth(i).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  // Tehlikeli işlem (Arızayı iptal et) öncekilerden ayraçla ayrılır.
+  await expect(menu.getByRole('separator')).toHaveCount(1);
+  const sep = (await menu.getByRole('separator').boundingBox())!;
+  const cancel = (await menu.getByRole('menuitem', { name: /iptal et/i }).boundingBox())!;
+  expect(cancel.y).toBeGreaterThan(sep.y);
+  await ctx.close();
+});

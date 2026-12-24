@@ -51,6 +51,8 @@ const MOVE_TOLERANCE = 10;
 const resolve = (s: RecordMenuSpec): Resolved => ({ ...s, actions: s.actions.filter((a): a is RecordAction => !!a) });
 const narrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches;
 const isInternal = (href: string) => href.startsWith('/');
+/** Tehlikeli işlemler (İptal, Sil) öncekilerden çizgiyle ayrılır: yanlışlıkla seçilmesin (ekran-tablet-12). */
+const dangerStart = (actions: RecordAction[], i: number) => i > 0 && !!actions[i]!.danger && !actions[i - 1]!.danger;
 
 /**
  * Bir listedeki bütün satırlar için tek menü. `spec(row)` menü açılırken çağrılır (her zaman güncel veriyle).
@@ -161,7 +163,11 @@ export function useRecordMenu<T>(spec: (row: T) => RecordMenuSpec) {
         aria-label={t('more', { name: s.title })}
         title={t('moreShort')}
         data-testid="record-menu-button"
-        onPointerDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          // Parmakla (tablet dahil) dokunulduysa menü büyük satırlı sayfa olarak açılır (ekran-tablet-12).
+          if (e.pointerType !== 'mouse') lastTouch.current = Date.now();
+        }}
         onContextMenu={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.preventDefault();
@@ -181,6 +187,14 @@ export function useRecordMenu<T>(spec: (row: T) => RecordMenuSpec) {
   };
 
   const close = () => setOpen(null);
+  // Açılır kutu tıklanan noktaya sabitlenir; ekran dönünce / pencere boyutu değişince eski yerinde asılı kalmasın.
+  const popupOpen = open?.mode === 'popup';
+  useEffect(() => {
+    if (!popupOpen) return;
+    const shut = () => setOpen(null);
+    window.addEventListener('resize', shut);
+    return () => window.removeEventListener('resize', shut);
+  }, [popupOpen]);
   // Telefonda PDF / dosya bağlantıları (ör. "PDF indir") yeni sekme yerine Kapat düğmeli görüntüleyicide açılır:
   // ana ekran uygulamasında yeni sekme düğmesiz bir sayfaya düşürüyordu (Cenk 23.12).
   const [viewing, setViewing] = useState<MediaItem | null>(null);
@@ -230,7 +244,7 @@ function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => 
               {spec.subtitle && <p className="max-w-72 truncate text-xs text-muted">{spec.subtitle}</p>}
             </div>
             <div className="pt-1">
-              {spec.actions.map((a) => {
+              {spec.actions.map((a, i) => {
                 const cls = cn(
                   'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-[highlighted]:bg-canvas',
                   a.danger && 'text-danger',
@@ -241,7 +255,7 @@ function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => 
                     {a.label}
                   </>
                 );
-                return a.href && (!isInternal(a.href) || a.newTab) ? (
+                const item = a.href && (!isInternal(a.href) || a.newTab) ? (
                   <M.Item key={a.key} asChild className={cls} onSelect={onClose}>
                     <a href={a.href} {...(a.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                       {body}
@@ -252,6 +266,7 @@ function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => 
                     {body}
                   </M.Item>
                 );
+                return dangerStart(spec.actions, i) ? [<M.Separator key={`${a.key}-sep`} className="mx-1 my-1 h-px bg-line" />, item] : item;
               })}
             </div>
           </M.Content>
@@ -326,7 +341,8 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
         onPointerDownCapture={() => {
           armed.current = true;
         }} className="-mx-2 -my-2 flex flex-col pb-[env(safe-area-inset-bottom)]">
-        {spec.actions.map((a) =>
+        {spec.actions.map((a, i) => [
+          dangerStart(spec.actions, i) && <div key={`${a.key}-sep`} role="separator" className="mx-3 mt-2 mb-1.5 h-px bg-line" />,
           a.href && !isInternal(a.href) ? (
             <a key={a.key} role="menuitem" href={a.href} onClick={(e) => guard(e) && onClose()} className={cls(a)} {...(a.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
               {icon(a)}
@@ -343,7 +359,7 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
               {a.label}
             </button>
           ),
-        )}
+        ])}
       </div>
     </Dialog>
   );

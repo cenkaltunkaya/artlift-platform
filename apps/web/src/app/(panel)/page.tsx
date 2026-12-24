@@ -1,5 +1,6 @@
 'use client';
-import { CalendarRange, ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { CalendarRange, ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, TriangleAlert, History, Settings, ShieldCheck, Users } from 'lucide-react';
+import { FaultIcon, MaintenanceIcon, ProfileIcon, MyWorkIcon } from '@/components/icons';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -166,19 +167,19 @@ export default function DashboardPage() {
       <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
       <Card className="grid grid-cols-4 gap-1 p-2 sm:grid-cols-6 sm:p-3 xl:grid-cols-7">
         {can('user.read') && <Shortcut href="/users" icon={<Users />} title={t('users.title')} text={t('users.text')} />}
-        {can('fault.claim') && <Shortcut href="/field/faults" icon={<Siren />} title={t('fieldFaults.title')} text={t('fieldFaults.text')} />}
-        {can('fault.read') && <Shortcut href="/faults" icon={<TriangleAlert />} title={t('faults.title')} text={t('faults.text')} />}
-        {can('maintenance.perform') && <Shortcut href="/field" icon={<Wrench />} title={t('field.title')} text={t('field.text')} />}
+        {can('fault.claim') && <Shortcut href="/field/faults" icon={<FaultIcon />} title={t('fieldFaults.title')} text={t('fieldFaults.text')} />}
+        {can('fault.read') && <Shortcut href="/faults" icon={<FaultIcon />} title={t('faults.title')} text={t('faults.text')} />}
+        {can('maintenance.perform') && <Shortcut href="/field" icon={<MaintenanceIcon />} title={t('field.title')} text={t('field.text')} />}
         {!isCustomer && can('report.read') && <Shortcut href="/reports" icon={<PieChart />} title={t('reports.title')} text={t('reports.text')} />}
-        {can('maintenance.read') && <Shortcut href="/maintenance" icon={<ClipboardCheck />} title={t('maintenance.title')} text={t('maintenance.text')} />}
-        {!isCustomer && (can('leave.request') || can('expense.submit')) && <Shortcut href="/me" icon={<UserRound />} title={t('me.title')} text={t('me.text')} />}
+        {can('maintenance.read') && <Shortcut href="/maintenance" icon={<MaintenanceIcon />} title={t('maintenance.title')} text={t('maintenance.text')} />}
+        {!isCustomer && (can('leave.request') || can('expense.submit')) && <Shortcut href="/me" icon={<MyWorkIcon />} title={t('me.title')} text={t('me.text')} />}
         {(can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage')) && <Shortcut href="/staff/approvals" icon={<Inbox />} title={t('approvals.title')} text={t('approvals.text')} />}
         {can('staff.read') && <Shortcut href="/staff" icon={<IdCard />} title={t('staffCards.title')} text={t('staffCards.text')} />}
         {can('oncall.read') && <Shortcut href="/on-call" icon={<CalendarClock />} title={t('onCall.title')} text={t('onCall.text')} />}
         {can('role.read') && <Shortcut href="/roles" icon={<ShieldCheck />} title={t('roles.title')} text={t('roles.text')} />}
         {can('settings.read') && <Shortcut href="/settings" icon={<Settings />} title={t('settings.title')} text={t('settings.text')} />}
         {can('audit.read') && <Shortcut href="/audit" icon={<History />} title={t('audit.title')} text={t('audit.text')} />}
-        <Shortcut href="/profile" icon={<UserRound />} title={t('profile.title')} text={t('profile.text')} />
+        <Shortcut href="/profile" icon={<ProfileIcon />} title={t('profile.title')} text={t('profile.text')} />
       </Card>
       {/* Teknisyende etiket durumu sahada az işe yarar (kullanıcı denemesi): en alta indi. */}
       {fieldUser && (can('inspection.read') || can('inspection.manage')) && (

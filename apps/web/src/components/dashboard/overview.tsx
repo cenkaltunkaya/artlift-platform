@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheckBig,
-  ClipboardCheck,
   CloudOff,
   Inbox,
   FileSignature,
@@ -14,10 +13,8 @@ import {
   HardHat,
   Package,
   Send,
-  Siren,
-  TriangleAlert,
-  Wrench,
 } from 'lucide-react';
+import { FaultIcon, TrappedIcon, MaintenanceIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -127,7 +124,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   const seeApprovals = iv.staff || iv.parts || iv.portal || iv.inspections || iv.deletion;
 
   const candidates: (Attention | false | 0 | undefined)[] = [
-    seeFaults && trapped > 0 && { key: 'trapped', icon: <Siren />, tone: 'danger' as const, count: trapped, href: '/faults?trapped=true' },
+    seeFaults && trapped > 0 && { key: 'trapped', icon: <TrappedIcon />, tone: 'danger' as const, count: trapped, href: '/faults?trapped=true' },
     seeFaults && fc && fc.OPEN > 0 && { key: 'pool', icon: <CircleAlert />, tone: 'danger' as const, count: fc.OPEN, href: '/faults?status=OPEN' },
     seeApprovals && !inbox.loading && pendingApprovals > 0 && { key: 'approvals', icon: <Inbox />, tone: 'warning' as const, count: pendingApprovals, href: '/staff/approvals' },
     iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', icon: <CloudOff />, tone: 'danger' as const, count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
@@ -187,7 +184,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
           {seeFaults && (
             <StatTile
               href="/faults"
-              icon={<TriangleAlert />}
+              icon={<FaultIcon />}
               tone="danger"
               alert={!!fc?.OPEN}
               label={t('tile.openFaults')}
@@ -197,7 +194,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
             </StatTile>
           )}
           {seeMaintenance && (
-            <StatTile href="/maintenance" icon={<ClipboardCheck />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : n(undefined, maintenance)}>
+            <StatTile href="/maintenance" icon={<MaintenanceIcon />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : n(undefined, maintenance)}>
               {tileFailed(maintenance)}
               {mc && mTotal > 0 && (
                 <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
@@ -209,7 +206,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
           {seeMaintenance && (
             <StatTile
               href="/maintenance?when=OVERDUE"
-              icon={<Wrench />}
+              icon={<CalendarClock />}
               tone="danger"
               alert={!!overdueMaintenance}
               label={t('tile.overdueMaintenance')}
@@ -316,7 +313,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
           {seeFaults && (
             <Card className="min-w-0">
               <CardHeader
-                icon={<TriangleAlert />}
+                icon={<FaultIcon />}
                 title={t('faults.title')}
                 actions={
                   <Link href="/faults" className="tap-44 text-sm font-medium text-brand hover:underline">

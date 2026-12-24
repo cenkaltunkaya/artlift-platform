@@ -1,7 +1,8 @@
 'use client';
 import { FOLLOW_UP_COLORS, INSPECTION_FILE_MAX } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Check, ClipboardPen, FileText, Search, ShieldCheck } from 'lucide-react';
+import { Check, ClipboardPen, FileText, Search, ShieldCheck } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
@@ -159,7 +160,7 @@ function NewInspection() {
             return true;
           }}
         >
-        <FormSection id="ins-elevator" icon={<ArrowUpDown />} title={t('form.sectionElevator')} description={t('form.sectionElevatorHint')}>
+        <FormSection id="ins-elevator" icon={<ElevatorIcon />} title={t('form.sectionElevator')} description={t('form.sectionElevatorHint')}>
           <div className="flex flex-col gap-4">
             <ElevatorPicker value={picked} onChange={(e) => { setElevator(e); if (!e) router.replace('/inspections/new'); }} />
             <div role="radiogroup" aria-label={t('form.kind')} className="grid grid-cols-2 gap-2 sm:max-w-md">

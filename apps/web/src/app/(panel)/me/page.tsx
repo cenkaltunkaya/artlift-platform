@@ -11,12 +11,11 @@ import {
   ListTodo,
   PackageCheck,
   ReceiptText,
-  Siren,
   Truck,
   UserRound,
   Wallet,
-  Wrench,
 } from 'lucide-react';
+import { FaultIcon, MaintenanceIcon, MyWorkIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { AttendanceCard, useLeaveDays } from '@/components/staff/parts';
 import { FIELD_SHORTCUT_PERMS, isFieldPerson } from '@/components/nav';
@@ -44,8 +43,8 @@ export default function MePage() {
         <p className="text-[13px] text-muted">{t('fieldText')}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {can('fault.claim') && <LinkTile href="/field/faults" icon={<Siren />} title={tn('fieldFaults')} />}
-        {can('maintenance.perform') && <LinkTile href="/field" icon={<Wrench />} title={tn('field')} />}
+        {can('fault.claim') && <LinkTile href="/field/faults" icon={<FaultIcon />} title={tn('fieldFaults')} />}
+        {can('maintenance.perform') && <LinkTile href="/field" icon={<MaintenanceIcon />} title={tn('field')} />}
         {can('workorder.perform') && <LinkTile href="/field/work-orders" icon={<Hammer />} title={tn('fieldWorkOrders')} />}
         {can('inspection.record') && <LinkTile href="/field/inspections" icon={<ClipboardPen />} title={tn('fieldInspections')} />}
         {can('stock.read_own') && <LinkTile href="/stock/my" icon={<Truck />} title={tn('myStock')} />}
@@ -66,7 +65,7 @@ export default function MePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
+      <PageHeader icon={<MyWorkIcon />} title={t('title')} description={t('description')} />
       {can('attendance.record') && <AttendanceCard />}
       {!fieldPerson && fieldSection}
       <div className="grid gap-3 sm:grid-cols-2">

@@ -1,7 +1,8 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, Search, UserRoundCog, Wrench, X } from 'lucide-react';
+import { MaintenanceIcon } from '@/components/icons';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -182,7 +183,7 @@ function MaintenanceList() {
   return (
     <div className={cn('flex flex-col gap-6', planner && selected.size > 0 && 'pb-24 md:pb-20')}>
       <PageHeader
-        icon={<ClipboardCheck />}
+        icon={<MaintenanceIcon />}
         title={t('title')}
         description={t('description')}
         stats={[

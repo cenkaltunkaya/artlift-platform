@@ -1,5 +1,6 @@
 'use client';
-import { CalendarDays, HandCoins, HardDrive, LifeBuoy, MapPin, Play, Undo2, Banknote, BadgeCheck, CloudOff, CloudUpload, Hammer, LogIn, LogOut, PackageSearch, PenLine, ReceiptText, RefreshCw, Siren, Trash2, WifiOff, Wrench, type LucideIcon } from 'lucide-react';
+import { CalendarDays, HandCoins, HardDrive, LifeBuoy, MapPin, Play, Undo2, Banknote, BadgeCheck, CloudOff, CloudUpload, Hammer, LogIn, LogOut, PackageSearch, PenLine, ReceiptText, RefreshCw, Trash2, WifiOff, Wrench, type LucideIcon } from 'lucide-react';
+import { FaultIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -15,7 +16,7 @@ import { discardPending, flushAllPending, resendPending, useOnline, usePendingOp
 const ICONS: Record<PendingKind, LucideIcon> = {
   maintenanceStart: Play,
   faultArrive: MapPin,
-  faultCreate: Siren,
+  faultCreate: FaultIcon,
   rescued: LifeBuoy,
   leaveSite: LogOut,
   partWithdraw: Undo2,
@@ -27,7 +28,7 @@ const ICONS: Record<PendingKind, LucideIcon> = {
   leave: CalendarDays,
   advance: HandCoins,
   maintenance: Wrench,
-  fault: Siren,
+  fault: FaultIcon,
   workOrder: Hammer,
   partRequest: PackageSearch,
   inspection: BadgeCheck,

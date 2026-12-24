@@ -148,3 +148,19 @@ test('gorsel-09: bilgisayarda karşılama kutusu alçak ve dört özet sayı iç
   await expect(stats).toBeHidden();
   await expect(page.getByTestId('home-tiles')).toBeVisible();
 });
+
+test('gorsel-10: asansör simgesi kabin kapısıdır ("sırala" oku değil); profil ile Benim işlerim farklı simge', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/elevators');
+  const header = page.locator('[data-page-header]');
+  await expect(header.locator('svg.lucide-elevator-door')).toBeVisible({ timeout: 20_000 });
+  await expect(header.locator('svg.lucide-arrow-up-down')).toHaveCount(0);
+  await page.goto('/');
+  const shortcut = (href: string) => page.locator(`main a[href="${href}"] svg`).last();
+  const cls = async (href: string) => (await shortcut(href).getAttribute('class')) ?? '';
+  expect(await cls('/profile')).not.toBe(await cls('/me'));
+  // Arıza = uyarı üçgeni, bakım = anahtar (ana sayfa kısayolları).
+  expect(await cls('/faults')).toContain('lucide-triangle');
+  expect(await cls('/maintenance')).toContain('lucide-wrench');
+});

@@ -1,7 +1,8 @@
 'use client';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardCheck, QrCode, Siren } from 'lucide-react';
+import { QrCode } from 'lucide-react';
+import { FaultIcon, MaintenanceIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
@@ -10,8 +11,8 @@ import { ShaftMotif } from './art/shaft-motif';
 import { LocaleSwitcher } from './locale-switcher';
 
 const FEATURES = [
-  ['maintenance', ClipboardCheck],
-  ['faults', Siren],
+  ['maintenance', MaintenanceIcon],
+  ['faults', FaultIcon],
   ['portal', QrCode],
 ] as const;
 

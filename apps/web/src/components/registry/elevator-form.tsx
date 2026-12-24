@@ -2,7 +2,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createElevatorSchema, DRIVE_TYPES, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
+import { BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useRef, useState } from 'react';
@@ -239,7 +240,7 @@ export function ElevatorForm({
   return (
     <form ref={formRef} onSubmit={submit} noValidate>
       <fieldset disabled={disabled}>
-        <FormSection icon={<ArrowUpDown />} id="el-identity" title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
+        <FormSection icon={<ElevatorIcon />} id="el-identity" title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
         <div className="flex flex-col gap-4">
         {/* Adımlı formda İleri bina seçimini de denetlesin (alan adı DOM'da olmalı). */}
         {pickBuilding && <input type="hidden" {...form.register('buildingId')} />}

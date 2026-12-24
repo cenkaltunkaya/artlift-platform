@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useBackClose } from '@/lib/back-nav';
 import { MediaViewer, type MediaItem } from '@/components/ui/media-viewer';
 import { Dialog } from './dialog';
 
@@ -266,6 +267,8 @@ function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => 
 function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: () => void; onRun: (a: RecordAction) => void; restore: (e: Event) => void }) {
   const t = useTranslations('recordMenu');
   const list = useRef<HTMLDivElement>(null);
+  // Telefonun geri tuşu basılı tutma menüsünü kapatır, sayfadan çıkarmaz (ekran-telefon-02).
+  const dismiss = useBackClose(true, onClose);
   // Uzun basmadan kalkan parmağın "tıklaması" alttan açılan sayfadaki işleme düşmesin: yalnız sayfada başlayan dokunuş
   // (ya da klavye) işlem seçer.
   const armed = useRef(false);
@@ -305,7 +308,7 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && onClose()}
+      onOpenChange={(o) => !o && dismiss()}
       title={spec.title}
       description={spec.subtitle}
       icon={spec.icon}

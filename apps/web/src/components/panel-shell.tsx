@@ -31,7 +31,7 @@ import { EmptyState } from './ui/misc';
 import { stopViewAs, ViewAsBanner, ViewAsDialog } from './view-as';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from './ui/menu';
 import { useTheme, type ThemePref } from '@/lib/theme';
-import { BackNavProvider, useBackNav, useBackTarget, type BackTarget } from '@/lib/back-nav';
+import { BackNavProvider, useBackClose, useBackNav, useBackTarget, type BackTarget } from '@/lib/back-nav';
 import { useEdgeSwipeBack } from '@/lib/no-swipe-nav';
 import { useScrollRestore } from '@/lib/scroll-restore';
 
@@ -470,6 +470,8 @@ function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  // Telefonun geri tuşu açık menüyü kapatır, sayfadan çıkarmaz (ekran-telefon-02).
+  const dismissMenu = useBackClose(open, () => setOpen(false), { clean: true });
   const pathname = usePathname();
   const can = useCan();
   // Menüde yetkisi olmayan bir sayfa adresle açılırsa boş/dönen ekran yerine açık bir uyarı gösterilir.
@@ -526,7 +528,7 @@ function Shell({ children }: { children: ReactNode }) {
       </aside>
       <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />
 
-      <D.Root open={open} onOpenChange={setOpen}>
+      <D.Root open={open} onOpenChange={(o) => (o ? setOpen(true) : dismissMenu())}>
         <D.Portal>
           <D.Overlay className="fixed inset-0 z-40 bg-night/60 xl:hidden" />
           <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-xl xl:hidden">

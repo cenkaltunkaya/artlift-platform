@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useBackClose } from '@/lib/back-nav';
 import { resolveQuickMenu } from '@artlift/shared';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { isFieldPerson } from './nav';
@@ -163,6 +164,8 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
   const t = useTranslations('quickCreate');
   const [pop, setPop] = useState(false);
   const pathname = usePathname();
+  // Telefonun geri tuşu alttan açılan sayfayı kapatır, sayfadan çıkarmaz (ekran-telefon-02).
+  const dismissSheet = useBackClose(sheetOpen, () => setSheetOpen(false), { clean: true });
   useEffect(() => {
     setPop(false);
     setSheetOpen(false);
@@ -217,7 +220,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
           </P.Content>
         </P.Portal>
       </P.Root>
-      <D.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+      <D.Root open={sheetOpen} onOpenChange={(o) => (o ? setSheetOpen(true) : dismissSheet())}>
         <D.Portal>
           {/*
            * Alt sekme çubuğu varken (Cenk 19.12): sayfa alt çubuğun hemen üstünden, "+" düğmesinin arkasından

@@ -12,6 +12,8 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             refetchOnWindowFocus: false,
+            // Aynı sorguyu aynı anda isteyen iki kutu (üst şerit + sayfa) sunucuya iki kez gitmesin (hiz-erisilebilirlik-05).
+            staleTime: 2000,
             // İnternet yokken de istek denenir: service worker telefondaki son bilinen yanıtı verir (sorgu "bekle"mez).
             networkMode: 'always',
             // Telefon çevrimdışıyken yeniden denemek yalnız bekletir (kuyruk ve şerit zaten devrede).

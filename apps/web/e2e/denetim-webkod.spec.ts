@@ -315,3 +315,24 @@ test('hiz-erisilebilirlik-04: sayfa HTML\'i çeviri verisini taşımaz, metinler
   await page.getByRole('button', { name: 'English' }).or(page.getByRole('link', { name: 'English' })).first().click();
   await expect(page.getByRole('button', { name: /Sign in|Log in/ })).toBeVisible({ timeout: 20_000 });
 });
+
+test('hiz-erisilebilirlik-05: menü rozet sorguları sayfanın kendi sorgusundan sonra başlar; aynı sorgu iki kez gitmez', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  const seen: { url: string; at: number }[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/api/v1/')) seen.push({ url: r.url(), at: Date.now() });
+  });
+  await page.goto('/calendar');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const at = (part: string) => seen.find((s) => s.url.includes(part))?.at;
+  await expect.poll(() => at('/customer-users?status=PENDING'), { timeout: 15_000 }).toBeTruthy();
+  // Rozet sorgusu, oturum sorgusundan en az 2 sn sonra gider (eskiden aynı anda).
+  expect(at('/customer-users?status=PENDING')! - at('/api/v1/me')!).toBeGreaterThan(2000);
+  // Ana sayfa: üst şerit ve sayfadaki kutu aynı sorguyu paylaşır.
+  seen.length = 0;
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForTimeout(5000);
+  expect(seen.filter((s) => s.url.endsWith('/fault-part-requests/strip')).length).toBe(1);
+});

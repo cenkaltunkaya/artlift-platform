@@ -61,7 +61,7 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
 function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
   // İşlenemeyen saha kaydı sayısı Onaylar kutusunun sorgusundan gelir (tek istek; hata avı H10).
-  const inbox = useApprovalInbox();
+  const inbox = useApprovalInbox({ defer: true });
   const portalMessages = usePortalInboxCount();
   const conversations = useConversationSummary();
   // Bekleyen işlemler: sunucudan değil, bu telefondaki kuyruklardan sayılır.
@@ -435,7 +435,7 @@ function Shell({ children }: { children: ReactNode }) {
   // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) cari/asansör listesini açamaz; ayrıntı sayfası (QR) ve arama açık.
   const scopedListBlocked = me.dataScope === 'ASSIGNED' && FLAT_HIDDEN.includes(pathname);
   const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || scopedListBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
-  const inbox = useApprovalInbox();
+  const inbox = useApprovalInbox({ defer: true });
   const pendingCount = usePendingOps().length;
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);

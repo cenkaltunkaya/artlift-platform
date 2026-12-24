@@ -100,6 +100,7 @@ test('asansör kartında atanmış teknisyen sayfa yenilenince de görünür', a
   const name = `${me.user.firstName} ${me.user.lastName}`;
   await page.goto(`/elevators/${e.id}`);
   await page.reload();
+  await page.getByTestId('elevator-edit').click();
   for (const label of ['Bakım teknisyeni', 'Arıza teknisyeni']) {
     // 19.12.2026: ortak teknisyen seçici (düğme + pencere); düğme kayıtlı kişinin adını gösterir.
     await expect(page.getByLabel(label, { exact: true })).toContainText(name);

@@ -71,8 +71,8 @@ export function buildingDefaultsFromCustomer(base: BuildingFormValues, c: Pick<C
   // Kişi rehberi: yönetici caride seçili kişiden gelirse aynı kişiye bağlanır.
   const managerFromCustomer = !base.managerName?.trim() && !!c.contactName;
   return {
-    managerContactId: managerFromCustomer ? (c.contactId ?? null) : (base.managerContactId ?? null),
     ...base,
+    managerContactId: managerFromCustomer ? (c.contactId ?? null) : (base.managerContactId ?? null),
     name: fill(base.name, first ? c.name.replace(/\s+y[öo]netimi$/i, '') : ''),
     address: fill(base.address, first ? c.address : ''),
     city: fill(base.city, c.city),

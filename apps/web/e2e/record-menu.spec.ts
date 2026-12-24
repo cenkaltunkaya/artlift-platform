@@ -46,7 +46,7 @@ test('masaüstünde sağ tık, ⋯ düğmesi ve klavye aynı menüyü açar; yet
 
   // 1) Sağ tık: imlecin yanında menü; kayıt açılmaz.
   await page.goto(`/faults?q=${tag}`);
-  const row = page.locator('li', { hasText: `E2E sağ tık ${tag}` });
+  const row = page.locator('[data-record-menu]', { hasText: `E2E sağ tık ${tag}` });
   await row.getByText(`E2E sağ tık ${tag}`).click({ button: 'right' });
   const menu = page.getByRole('menu');
   await expect(menu).toBeVisible();
@@ -85,7 +85,7 @@ test('masaüstünde sağ tık, ⋯ düğmesi ve klavye aynı menüyü açar; yet
   // 5) Yalnız arıza ve rehber görme yetkisi olan rol: menüde atama/öncelik/iptal yok, aramalar var.
   const reader = await userWithRole(page, browser, ['fault.read', 'contact.read']);
   await reader.page.goto(`/faults?q=${tag}`);
-  const rrow = reader.page.locator('li', { hasText: `E2E sağ tık ${tag}` });
+  const rrow = reader.page.locator('main tr', { hasText: `E2E sağ tık ${tag}` });
   await rrow.getByText(`E2E sağ tık ${tag}`).click({ button: 'right' });
   // Yapabileceği işlem yoksa menü hiç açılmaz ve ⋯ düğmesi çıkmaz.
   await expect(reader.page.getByRole('menu')).toHaveCount(0);
@@ -104,7 +104,7 @@ test('rehberde ⋯ menüsü: Arşivle onay penceresiyle çalışır; yetkisiz ro
   await mk(page, '/api/v1/contacts', { name: `Menü Kişi ${tag}`, phone, kind: 'CARETAKER' });
   await page.goto('/contacts');
   await page.getByPlaceholder('Ad, telefon, e-posta veya kurum ara').fill(`Menü Kişi ${tag}`);
-  const row = page.getByTestId('contact-list').locator('li', { hasText: `Menü Kişi ${tag}` });
+  const row = page.getByTestId('contact-list').locator('[data-record-menu]', { hasText: `Menü Kişi ${tag}` });
   await row.getByTestId('record-menu-button').click();
   await page.getByRole('menuitem', { name: 'Arşivle' }).click();
   const dlg = page.getByRole('dialog');
@@ -117,7 +117,7 @@ test('rehberde ⋯ menüsü: Arşivle onay penceresiyle çalışır; yetkisiz ro
   const reader = await userWithRole(page, browser, ['contact.read']);
   await reader.page.goto('/contacts');
   await reader.page.getByPlaceholder('Ad, telefon, e-posta veya kurum ara').fill(`Menü Okunan ${tag}`);
-  const rrow = reader.page.getByTestId('contact-list').locator('li', { hasText: other.name });
+  const rrow = reader.page.getByTestId('contact-list').locator('[data-record-menu]', { hasText: other.name });
   await rrow.getByTestId('record-menu-button').click();
   await expect(reader.page.getByRole('menuitem', { name: 'Ara' })).toBeVisible();
   await expect(reader.page.getByRole('menuitem', { name: 'Düzenle' })).toHaveCount(0);

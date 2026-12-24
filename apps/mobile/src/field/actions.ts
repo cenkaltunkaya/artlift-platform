@@ -220,6 +220,14 @@ export function markStep(o: Outbox, workOrderId: string, stepId: string, label: 
   });
 }
 
+/**
+ * mobil-06 — iş emri teslimi (web teslim formuyla aynı uç ve gövde; `deliverSchema`). `clientId` gövdededir: yanıtı kaybolan
+ * teslim yeniden gönderilince sunucu ikinci kez teslim etmez (SMS/borç tekrarlanmaz). İmza isteğe bağlı `signature` dosyası.
+ */
+export function deliverWorkOrder(o: Outbox, workOrderId: string, label: string, body: { clientId: string } & Record<string, unknown>, signature: OutboxFile[]) {
+  return o.enqueue({ clientId: body.clientId, action: 'WORK_ORDER_ENTRY', method: 'POST', path: `/work-orders/${workOrderId}/deliver`, body, multipart: true, files: signature, label, refType: 'WORK_ORDER', refId: workOrderId, alwaysReport: true });
+}
+
 export function workOrderNote(o: Outbox, workOrderId: string, label: string, text: string) {
   const clientId = newClientId();
   return o.enqueue({ clientId, action: 'WORK_ORDER_ENTRY', method: 'POST', path: `/work-orders/${workOrderId}/notes`, body: { clientId, text: text.trim() }, multipart: false, files: [], label, refType: 'WORK_ORDER', refId: workOrderId });

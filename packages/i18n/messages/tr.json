@@ -10947,7 +10947,17 @@
           "TODO": "Yapılacak",
           "DONE": "Yapıldı",
           "NOT_NEEDED": "Gerek yok"
-        }
+        },
+        "stepNote": "Adım notu (isteğe bağlı)",
+        "stepPhoto": "Fotoğraf ekle ({count}/{max})",
+        "complete": "İşi tamamla",
+        "completeConfirm": "İş tamamlandı olarak işaretlenecek. Sonra teslim tutanağını hazırlayabilirsiniz.",
+        "completeOffline": "İşi tamamlamak ve teslim etmek için çekim gerekli. Adımları çekimsiz işaretleyebilirsiniz.",
+        "manager": "Bina yöneticisi",
+        "delivered": "Teslim edildi · {name}",
+        "webMore": "Diğer bölümler (web)",
+        "webMoreHint": "Müşteri işleri, montaj kontrol listesi, malzeme, ek iş ve geçmiş kayıtlar şimdilik web sayfasında.",
+        "deliverQueued": "Teslim kaydı telefonda bekliyor; çekim gelince gönderilecek."
       },
       "inspection": {
         "title": "Denetim kaydı",

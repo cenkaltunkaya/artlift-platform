@@ -10947,7 +10947,17 @@
           "TODO": "To do",
           "DONE": "Done",
           "NOT_NEEDED": "Not needed"
-        }
+        },
+        "stepNote": "Step note (optional)",
+        "stepPhoto": "Add photo ({count}/{max})",
+        "complete": "Complete the job",
+        "completeConfirm": "The job will be marked as completed. You can then prepare the handover record.",
+        "completeOffline": "Completing and handing over the job needs a connection. You can still mark steps offline.",
+        "manager": "Building manager",
+        "delivered": "Handed over · {name}",
+        "webMore": "Other sections (web)",
+        "webMoreHint": "Customer tasks, installation checklist, materials, extra work and history are on the web page for now.",
+        "deliverQueued": "The handover is saved on the phone and will be sent when you are back online."
       },
       "inspection": {
         "title": "Inspection record",

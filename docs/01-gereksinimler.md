@@ -1316,6 +1316,7 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 - **Bugün:** bu ay yapılacak bakımlarım (yakından uzağa sıralama seçeneğiyle), üstümdeki arızalar, havuzdaki arızalar, iş emirlerim, denetim randevularım, bekleyen gönderimler sayısı. Üstte "Günü başlat / Günü bitir".
 - **QR okut:** asansörü açar; oradan bakım başlat, arıza varışı, iş emri varışı, denetim kaydı.
 - **Bakım formu**, **arıza** (üstlen, yola çıktım, varış, form, parça ekle / onaya gönder, sonra döneceğim), **iş emri adımları**, **denetim kaydı**, **tahsilat al / tahsilatlarım**, **araç stoğum** (salt okunur, fiyatsız).
+  - *İş emri ekranı (24.12.2026 denetim, mobil-06):* uygulamada varış, adım işaretleme (adım notu ve en çok 5 fotoğrafla; çekimsiz), not, yöneticiyi ara ve yol tarifi vardır. Çekim varken **"İşi tamamla"** ve imzalı **teslim** (web saha ekranıyla aynı kurallar: teslim alan, yönetici bilgilendirildi, imza ya da gerekçe, garanti ayı) uygulamadan yapılır. Müşteri işleri, montaj kontrol listesi, malzeme kullanımı, ek iş ve geçmiş kayıtlar şimdilik "Web'de aç" ile web saha sayfasında açılır (açık iş).
 - **Ben:** izin iste + kalan günüm, harcama gir, avans iste, zimmetlerim (imzalı teslim alma), belgelerim, performansım, bildirim tercihlerim.
 - **Bekleyen işlemler** (24.12.2026; eski adı "Bekleyen gönderimler"): çekim gelince gidecek kayıtlar, her biri için durum (bekliyor / gönderiliyor / gönderildi / işlenemedi) ve "Yeniden gönder" düğmesi (B.4).
 

@@ -215,7 +215,7 @@ export function PartsCard({
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) addManual();
             }}
           >
-            <p className="text-[13px] text-muted">{t('manualHint')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('manualHint')}</p>
             <div className="flex gap-2">
               <Input
                 aria-label={t('partName')}
@@ -363,7 +363,7 @@ export function ManagerCard({ draft, update, manager }: Props & { manager: { nam
           {draft.signature ? (
             <Field label={t('signerName')}>{(id) => <Input id={id} value={draft.signerName} onChange={(e) => update({ signerName: e.target.value })} autoComplete="off" />}</Field>
           ) : (
-            <p className="text-[13px] text-muted">{t('unsignedSms')}</p>
+            <p className="text-[0.8125rem] text-muted">{t('unsignedSms')}</p>
           )}
         </div>
       </div>
@@ -404,13 +404,13 @@ export function CompleteBar({
               data-compact
               title={hint}
               onClick={() => document.getElementById(hintTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="flex min-w-0 items-center justify-center gap-1 text-[13px] font-medium text-brand"
+              className="flex min-w-0 items-center justify-center gap-1 text-[0.8125rem] font-medium text-brand"
             >
               <span className="truncate">{hint}</span>
               <ArrowDown className="size-3.5 shrink-0" aria-hidden />
             </button>
           ) : (
-            <p className="truncate text-center text-[13px] text-muted" title={hint}>{hint}</p>
+            <p className="truncate text-center text-[0.8125rem] text-muted" title={hint}>{hint}</p>
           ))}
         <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />

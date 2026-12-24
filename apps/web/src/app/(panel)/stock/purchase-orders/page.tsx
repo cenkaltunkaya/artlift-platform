@@ -115,7 +115,7 @@ export default function PurchaseOrdersPage() {
               <tbody className="divide-y divide-line">
                 {rows.map((o) => (
                   <tr key={o.id} className="relative hover:bg-canvas/60">
-                    <td className="px-4 py-3 font-mono text-[13px] whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-[0.8125rem] whitespace-nowrap">
                       <Link href={`/stock/purchase-orders/${o.id}`} className="font-medium after:absolute after:inset-0" dir="ltr">
                         {o.number}
                       </Link>

@@ -174,9 +174,9 @@ export function ScorecardView({ data }: { data: Scorecard }) {
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {tiles.map((x) => (
           <div key={x.label} className="rounded-lg border border-line p-3">
-            <dt className="text-[12px] leading-tight text-muted">{x.label}</dt>
+            <dt className="text-xs leading-tight text-muted">{x.label}</dt>
             <dd className="text-lg font-semibold tabular-nums">{x.value}</dd>
-            {x.hint && <dd className="text-[12px] text-muted tabular-nums">{x.hint}</dd>}
+            {x.hint && <dd className="text-xs text-muted tabular-nums">{x.hint}</dd>}
           </div>
         ))}
       </dl>
@@ -189,7 +189,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
       <div className="overflow-x-auto">
         <table className={cn('w-full text-sm', allCols ? 'min-w-[48rem]' : 'xl:min-w-[48rem]')} data-testid="scorecard-table">
           <caption className="sr-only">{t('byElevator')}</caption>
-          <thead className="text-start text-[12px] text-muted">
+          <thead className="text-start text-xs text-muted">
             <tr className="border-b border-line">
               <th className="sticky start-0 z-10 bg-surface py-2 pe-3 text-start font-medium">{t('elevator')}</th>
               <th className="py-2 pe-3 text-end font-medium">{t('uptimeShort')}</th>
@@ -207,7 +207,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
               <tr key={e.id}>
                 <td className="sticky start-0 z-10 bg-surface py-2 pe-3">
                   <span className="font-medium">{e.name}</span> <span className="text-muted">({e.code})</span>
-                  <span className="block text-[12px] text-muted">{e.building.name}</span>
+                  <span className="block text-xs text-muted">{e.building.name}</span>
                 </td>
                 <td className="py-2 pe-3 text-end">{up(e)}</td>
                 <td className="py-2 pe-3 text-end">{e.faults}</td>
@@ -227,7 +227,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
           </tbody>
         </table>
       </div>
-      <p className="text-[12px] text-muted">
+      <p className="text-xs text-muted">
         {day(data.period.from)} – {day(data.period.to)} · {t('definitions', { trapped: data.targets.trappedMinutes, urgent: data.targets.urgentMinutes, normal: data.targets.normalMinutes })}
       </p>
     </div>

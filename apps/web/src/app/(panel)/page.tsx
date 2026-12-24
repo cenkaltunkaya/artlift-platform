@@ -50,7 +50,7 @@ function MonthOverviewLink() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{t('monthCard.title')}</span>
-        <span className="block truncate text-[13px] text-muted max-sm:hidden">{t('monthCard.text')}</span>
+        <span className="block truncate text-[0.8125rem] text-muted max-sm:hidden">{t('monthCard.text')}</span>
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
     </Link>

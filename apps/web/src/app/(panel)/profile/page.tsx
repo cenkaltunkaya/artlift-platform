@@ -447,7 +447,7 @@ export default function ProfilePage() {
       {customer ? (
         // ekran-portal-15 (24.12.2026 denetim): müşteri profilinde teknik bölümler kapalı gelir; IP adresi gösterilmez.
         <details data-testid="profile-advanced" className="group rounded-2xl border border-line bg-surface">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 text-[15px] font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 text-base font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             <Shield className="size-5 shrink-0 text-muted" aria-hidden />
             <span className="min-w-0 flex-1">
               {t('advancedTitle')}

@@ -285,7 +285,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                     {s.color && <En81Dot color={s.color} />}
                     <span>{s.title}</span>
                   </p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted">
                     {!s.required && <Badge>{t('optional')}</Badge>}
                     {s.source === 'EN81' && <Badge tone="brand">{t('fromEn81')}</Badge>}
                     {s.source === 'EXTRA' && <Badge>{t('extra')}</Badge>}
@@ -297,7 +297,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                     {v.waiting && <PendingMark />}
                   </p>
                   {v.status === 'NOT_NEEDED' && s.reason && !v.waiting && (
-                    <p className="mt-0.5 text-[13px] text-muted">{t('reasonShown', { reason: s.reason })}</p>
+                    <p className="mt-0.5 text-[0.8125rem] text-muted">{t('reasonShown', { reason: s.reason })}</p>
                   )}
                   <Photos workOrderId={w.id} ids={s.photoFileIds} local={v.localPhotos} />
                 </div>
@@ -408,7 +408,7 @@ export function CustomerTasksCard({ w, canMark }: { w: WorkOrderDetail; canMark:
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{x.title}</span>
-                <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                <span className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
                   <Badge tone={status === 'DONE' ? 'success' : 'warning'}>{tw(`taskStatus.${status}`)}</Badge>
                   {waiting && <PendingMark />}
                 </span>
@@ -985,7 +985,7 @@ export function EntriesCard({ w, limit }: { w: WorkOrderDetail; limit?: number }
               </span>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="break-words whitespace-pre-wrap">{body(e)}</p>
-                <p className="text-[13px] text-muted">
+                <p className="text-[0.8125rem] text-muted">
                   {e.createdBy ? fullName(e.createdBy) : '—'} · {d.dateTime(e.occurredAt)}
                 </p>
                 <Photos workOrderId={w.id} ids={e.photoFileIds} />
@@ -1049,7 +1049,7 @@ export function CallManager({ w, className }: { w: WorkOrderDetail; className?: 
       <Phone className="size-5 shrink-0" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span>{t('callManager')}</span>
-        <span className="truncate text-[13px] font-normal text-muted">
+        <span className="truncate text-[0.8125rem] font-normal text-muted">
           {b.managerName ? `${b.managerName} · ` : ''}
           <span dir="ltr">{formatPhone(b.managerPhone)}</span>
         </span>
@@ -1201,7 +1201,7 @@ export function DeliverForm({
           {(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />}
         </Field>
       </div>
-      {!ready && <p className="text-[13px] text-muted">{t('needs')}</p>}
+      {!ready && <p className="text-[0.8125rem] text-muted">{t('needs')}</p>}
       {error && <Alert>{error}</Alert>}
       {footer ? footer(button) : <div className="flex justify-end">{button}</div>}
     </div>

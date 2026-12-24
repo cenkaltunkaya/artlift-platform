@@ -159,7 +159,7 @@ export default function ContactsPage() {
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  'h-8 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'h-8 shrink-0 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors',
                   kind === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
                 )}
               >

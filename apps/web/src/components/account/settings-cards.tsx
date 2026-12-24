@@ -58,7 +58,7 @@ function AccountForm({ initial, editable }: { initial: AccountSettings; editable
     <fieldset disabled={!editable} className="flex flex-col gap-5 p-5">
       <div>
         <p className="mb-2 text-sm font-semibold">{t('serviceCodes')}</p>
-        <p className="mb-3 text-[13px] text-muted">{t('serviceCodesHint')}</p>
+        <p className="mb-3 text-[0.8125rem] text-muted">{t('serviceCodesHint')}</p>
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {SERVICE_CODE_KEYS.map((k) => (
             <Field key={k} label={t(`service.${k}`)} error={errors[`serviceCodes.${k}`]}>
@@ -98,10 +98,10 @@ function AccountForm({ initial, editable }: { initial: AccountSettings; editable
       </Field>
       <div>
         <p className="mb-2 text-sm font-semibold">{t('bankTitle')}</p>
-        <p className="mb-3 text-[13px] text-muted">{t('bankHint')}</p>
+        <p className="mb-3 text-[0.8125rem] text-muted">{t('bankHint')}</p>
         {/* ekran-portal-04: IBAN boşken (online ödeme de kapalıysa) borçlu müşteri portalda ödeme yolu göremez. */}
         {!initial.iban.trim() && (
-          <p data-testid="bank-missing" className="mb-3 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2 text-[13px] text-warning">
+          <p data-testid="bank-missing" className="mb-3 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2 text-[0.8125rem] text-warning">
             {t('bankMissing')}
           </p>
         )}
@@ -178,7 +178,7 @@ export function OnlinePaymentCard() {
           >
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{t('enabled')}</span>
-              <span className="block text-[13px] text-muted">{t('enabledHint')}</span>
+              <span className="block text-[0.8125rem] text-muted">{t('enabledHint')}</span>
             </span>
             <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', s.enabled ? 'bg-brand' : 'bg-line')} aria-hidden>
               <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', s.enabled ? 'start-5.5' : 'start-0.5')} />
@@ -201,7 +201,7 @@ export function OnlinePaymentCard() {
             ))}
           </div>
           {s.provider === 'fake' && <Alert tone="warning">{t('fakeProvider')}</Alert>}
-          <p className="text-[13px] text-muted">{t('keysNote')}</p>
+          <p className="text-[0.8125rem] text-muted">{t('keysNote')}</p>
         </div>
       )}
     </Card>

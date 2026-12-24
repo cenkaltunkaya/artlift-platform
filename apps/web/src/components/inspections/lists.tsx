@@ -164,14 +164,14 @@ export function RecordsList({ pendingOnly, elevatorId, limit = 50, compact }: { 
                 <Link href={`/inspections/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-mono text-[13px] font-medium">{r.number}</span>
+                      <span className="font-mono text-[0.8125rem] font-medium">{r.number}</span>
                       <InspectionStatusBadge status={r.status} />
                       <KindBadge kind={r.kind} />
                       <ColorName color={r.labelColor} className="text-sm" />
                       {r.corrected && <Badge>{t('records.corrected')}</Badge>}
                     </span>
                     {!elevatorId && <span className="mt-0.5 block truncate font-medium">{elevatorText(r)}</span>}
-                    <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
+                    <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-muted">
                       <span>{t('records.inspectedOn', { date: day(r.inspectedOn) })}</span>
                       {r.bodyName && <span>{r.bodyName}</span>}
                       {r.defectCount > 0 && <span>{t('records.defects', { count: r.defectCount, open: r.openDefects })}</span>}
@@ -230,13 +230,13 @@ export function AppointmentList({ status, elevatorId, manage }: { status: string
               <Link href={`/elevators/${a.elevator.id}`} className="mt-0.5 block truncate text-sm font-medium hover:underline">
                 {label}
               </Link>
-              <span className="block truncate text-[13px] text-muted">
+              <span className="block truncate text-[0.8125rem] text-muted">
                 {[a.customer.name, a.bodyName, a.technician ? fullName(a.technician) : t('appointment.noTechnician')].filter(Boolean).join(' · ')}
               </span>
-              {a.postponedFrom && <span className="block text-[13px] text-warning">{t('appointment.postponedFrom', { date: day(a.postponedFrom) })}</span>}
-              {a.status === 'CANCELLED' && a.cancelReason && <span className="block text-[13px] text-muted">{a.cancelReason}</span>}
+              {a.postponedFrom && <span className="block text-[0.8125rem] text-warning">{t('appointment.postponedFrom', { date: day(a.postponedFrom) })}</span>}
+              {a.status === 'CANCELLED' && a.cancelReason && <span className="block text-[0.8125rem] text-muted">{a.cancelReason}</span>}
               {a.inspection && (
-                <Link href={`/inspections/${a.inspection.id}`} className="font-mono text-[13px] text-brand hover:underline">
+                <Link href={`/inspections/${a.inspection.id}`} className="font-mono text-[0.8125rem] text-brand hover:underline">
                   {a.inspection.number}
                 </Link>
               )}

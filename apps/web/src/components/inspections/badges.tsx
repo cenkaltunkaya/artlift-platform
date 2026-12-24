@@ -139,7 +139,7 @@ export function ColorPicker<C extends LabelColor | En81Color>({
             aria-checked={on}
             onClick={() => onChange(c)}
             className={cn(
-              'flex items-center gap-2.5 rounded-xl border-2 px-3 text-start text-[15px] font-semibold transition-colors',
+              'flex items-center gap-2.5 rounded-xl border-2 px-3 text-start text-base font-semibold transition-colors',
               big ? 'h-16' : 'h-12',
               on ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:border-muted/50',
             )}

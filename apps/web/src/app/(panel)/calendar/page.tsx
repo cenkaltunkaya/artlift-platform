@@ -370,7 +370,7 @@ function CalendarView() {
                 {/* Ekran okuyucu tam tarihi, ardından görünen etiketleri okur (hiz-erisilebilirlik-14). */}
                 <span className="sr-only">{dayLabel(d)}</span>
                 {chips.slice(0, full ? 12 : 4)}
-                {chips.length > (full ? 12 : 4) && <span className="text-[11px] text-muted">{t('more', { count: chips.length - (full ? 12 : 4) })}</span>}
+                {chips.length > (full ? 12 : 4) && <span className="text-xs text-muted">{t('more', { count: chips.length - (full ? 12 : 4) })}</span>}
               </button>
             );
           })}

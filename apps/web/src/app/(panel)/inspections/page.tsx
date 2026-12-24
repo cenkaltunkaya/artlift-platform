@@ -135,11 +135,11 @@ function OverviewItem({ r }: { r: OverviewRow }) {
         <Link href={`/elevators/${e.id}`} className="mt-1 block truncate font-medium hover:underline">
           {r.building.name} – {e.name} <span className="font-mono text-xs font-normal text-muted">{e.code}</span>
         </Link>
-        <span className="block truncate text-[13px] text-muted">
+        <span className="block truncate text-sm text-muted">
           {r.customer.name}
           {r.maintenanceTechnician ? ` · ${fullName(r.maintenanceTechnician)}` : ''}
         </span>
-        <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+        <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
           <span>{e.labelValidUntil ? t('overview.validUntil', { date: day(e.labelValidUntil) }) : t('overview.noValidUntil')}</span>
           {r.fixDeadline && (
             <span className={cn(r.fixState === 'OVERDUE' ? 'font-medium text-danger' : r.fixState === 'SOON' && 'font-medium text-warning')}>
@@ -377,7 +377,7 @@ function AppointmentsTab() {
           <option value="CANCELLED">{t('appointmentStatus.CANCELLED')}</option>
           <option value="">{t('filter.allAppointments')}</option>
         </Select>
-        <p className="text-[13px] text-muted">{t('appointment.listHint')}</p>
+        <p className="text-sm text-muted">{t('appointment.listHint')}</p>
       </div>
       <AppointmentList status={status} manage={can('inspection.manage')} />
     </>

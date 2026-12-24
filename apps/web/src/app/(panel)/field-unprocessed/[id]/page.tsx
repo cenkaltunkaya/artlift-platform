@@ -192,7 +192,7 @@ function LinkDialog({ r, open, onOpenChange, onDone }: { r: UnprocessedDetail; o
         <Field label={t('note')} hint={tc('optional')}>
           {(fid, d) => <Textarea id={fid} aria-describedby={d} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        <p className="text-[13px] text-muted">{t('linkRule')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('linkRule')}</p>
         {error && <Alert>{error}</Alert>}
       </div>
     </Dialog>
@@ -276,7 +276,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
                 t('closedText')
               )}
             </span>
-            <span className="text-[13px]">
+            <span className="text-[0.8125rem]">
               {/* Ar-Ge tur 6 kalanları: kural reddi kendiliğinden kapanır (teknisyene gösterildi; ofisin işi yok). */}
               {r.resolutionNote === 'RULE_REJECTION'
                 ? t('ruleRejection', { time: d.dateTime(r.resolvedAt) })
@@ -339,7 +339,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
                     <Link href={`/elevators/${r.related.elevator.id}`} className="font-medium text-brand hover:underline">
                       <span className="font-mono">{r.related.elevator.code}</span> · {r.related.elevator.name}
                     </Link>
-                    <span className="block text-[13px] text-muted">{r.related.elevator.building}</span>
+                    <span className="block text-[0.8125rem] text-muted">{r.related.elevator.building}</span>
                   </dd>
                 </div>
               )}

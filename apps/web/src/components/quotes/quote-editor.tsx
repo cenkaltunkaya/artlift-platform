@@ -521,7 +521,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const mainSummary = [customer?.name, tt(type), title.trim() || null].filter(Boolean).join(' · ');
   const label = (text: string, node: ReactNode, className?: string) => (
     <label className={cn('flex min-w-0 flex-col gap-1', className)}>
-      <span className="text-[11px] font-medium text-muted sm:sr-only">{text}</span>
+      <span className="text-xs font-medium text-muted sm:sr-only">{text}</span>
       {node}
     </label>
   );
@@ -562,7 +562,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                       setLines((ls) => ls.filter((l) => !l.elevatorId));
                     }}
                   />
-                  {customer && !customer.addVat && <p className="text-[13px] text-muted">{t('noVatCustomer')}</p>}
+                  {customer && !customer.addVat && <p className="text-[0.8125rem] text-muted">{t('noVatCustomer')}</p>}
                 </div>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <span className="text-sm font-medium" id="quote-type">
@@ -692,7 +692,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                     title={t('showCosts')}
                     className={cn(
                       // Telefonda kısa ad: açıklama başlığın yanında sıkışmasın (Cenk 20.12: düğmeler kartı uzatmasın).
-                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors max-sm:px-2.5',
+                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors max-sm:px-2.5',
                       showCosts ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink',
                     )}
                   >
@@ -705,7 +705,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             />
             <div className="flex flex-col gap-3 p-3 sm:p-4">
               {lines.length > 0 && (
-                <div aria-hidden className="hidden grid-cols-[1.25rem_minmax(0,1fr)_4rem_7.25rem_6.75rem_6.5rem_5rem] gap-x-2 px-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase sm:grid">
+                <div aria-hidden className="hidden grid-cols-[1.25rem_minmax(0,1fr)_4rem_7.25rem_6.75rem_6.5rem_5rem] gap-x-2 px-2.5 text-xs font-semibold tracking-wide text-muted uppercase sm:grid">
                   <span />
                   <span>{t('colName')}</span>
                   <span className="text-end">{t('quantity')}</span>
@@ -746,7 +746,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                                 className="h-10 font-medium"
                               />
                             )}
-                            {l.materialId && <p className="mt-0.5 truncate text-[11px] text-muted">{t('fromMaterial')}{l.materialCode ? ` · ${l.materialCode}` : ''}</p>}
+                            {l.materialId && <p className="mt-0.5 truncate text-xs text-muted">{t('fromMaterial')}{l.materialCode ? ` · ${l.materialCode}` : ''}</p>}
                           </div>
                           <div className="order-last flex items-center justify-end">
                             <button
@@ -822,7 +822,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                             )}
                             {!l.elevatorId && (
                               <div className="sm:col-span-4">
-                                <Button variant="ghost" className="h-9 px-2 text-[13px]" onClick={() => duplicateLine(l.key)}>
+                                <Button variant="ghost" className="h-9 px-2 text-[0.8125rem]" onClick={() => duplicateLine(l.key)}>
                                   <Copy className="size-4" aria-hidden />
                                   {t('duplicateLine')}
                                 </Button>
@@ -1036,7 +1036,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             <p className="truncate text-lg font-semibold tabular-nums" data-testid="grand-total">
               {preview ? f.money(preview.grandTotal) : '—'}
             </p>
-            {reason && <p className="truncate text-[12px] text-muted">{reason}</p>}
+            {reason && <p className="truncate text-xs text-muted">{reason}</p>}
           </div>
           <Button variant={can('quote.send') ? 'secondary' : 'primary'} className="h-12 px-5 text-base" disabled={!ready || (!dirty && !!initial)} loading={busy === 'save'} onClick={onSave}>
             {t('save')}

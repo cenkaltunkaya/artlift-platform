@@ -31,7 +31,7 @@ export function SessionList({ sessions, action, hideIp = false }: { sessions: Se
               {deviceName(s.userAgent) ?? t(s.client === 'mobile' ? 'mobileApp' : 'browser')}
               {s.current && <Badge tone="success">{t('current')}</Badge>}
             </p>
-            <p className="text-[13px] text-muted">
+            <p className="text-[0.8125rem] text-muted">
               {t('lastActive', { date: d.dateTime(s.lastUsedAt) })}
               {s.ip && !hideIp && (
                 <>

@@ -80,7 +80,7 @@ export function SiteRow({ w, canPlan }: { w: SiteRowItem; canPlan: boolean }) {
           <WorkOrderPriorityBadge priority={w.priority} />
           <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
         </span>
-        <span className="mt-0.5 block truncate text-[13px] text-muted">
+        <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">
           {[w.title || null, w.building.name, w.plannedStart ? tl('planned', { start: day(w.plannedStart), end: day(w.plannedEnd) }) : tl('notPlanned')].filter(Boolean).join(' · ')}
         </span>
       </Link>

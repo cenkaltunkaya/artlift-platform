@@ -122,7 +122,7 @@ function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-ink">{a.label}</span>
-        {a.hint && <span className="block truncate text-[12px] leading-4 text-muted">{a.hint}</span>}
+        {a.hint && <span className="block truncate text-xs leading-4 text-muted">{a.hint}</span>}
       </span>
     </Link>
   );
@@ -131,7 +131,7 @@ function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="pt-4 first:pt-0" data-testid="quick-section">
-      <h3 className="pb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">{title}</h3>
+      <h3 className="pb-2 text-xs font-semibold tracking-wider text-muted uppercase">{title}</h3>
       {children}
     </section>
   );
@@ -218,8 +218,8 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
             className="z-50 max-h-(--radix-popover-content-available-height) w-[30rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-xl data-[state=open]:animate-[dialog-fade-in_140ms_ease-out]"
           >
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[15px] font-semibold text-ink">{t('title')}</p>
-              <kbd className="rounded border border-line bg-canvas px-1.5 font-sans text-[11px] text-muted">Alt N</kbd>
+              <p className="text-base font-semibold text-ink">{t('title')}</p>
+              <kbd className="rounded border border-line bg-canvas px-1.5 font-sans text-xs text-muted">Alt N</kbd>
             </div>
             <QuickCreatePanel data={data} onPick={() => setPop(false)} />
           </P.Content>
@@ -245,7 +245,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
           >
             {!compact && <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line" />}
             <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-3">
-              <D.Title className="text-[17px] font-semibold tracking-tight text-ink">{t('title')}</D.Title>
+              <D.Title className="text-lg font-semibold tracking-tight text-ink">{t('title')}</D.Title>
               <D.Description className="sr-only">{t('description')}</D.Description>
               <D.Close className="rounded-lg px-2 py-1 text-sm font-medium text-muted hover:bg-canvas">{t('close')}</D.Close>
             </div>
@@ -272,7 +272,7 @@ export function QuickCreateTab({ open, onToggle }: { open: boolean; onToggle: ()
       onClick={onToggle}
       aria-label={open ? t('close') : t('open')}
       aria-expanded={open}
-      className="group flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/80"
+      className="group flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/80"
     >
       <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-on-brand shadow-lg ring-4 shadow-brand/40 ring-night transition-transform duration-150 group-active:scale-90">
         <Plus className={cn('size-6 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-45')} strokeWidth={2.5} aria-hidden />

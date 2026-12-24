@@ -69,7 +69,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
           <span className="font-medium">{o.supplier}</span>
         )}
         {o.supplierCard && (o.supplierCard.phone || o.supplierCard.email) && (
-          <span className="flex flex-wrap gap-x-3 text-[13px]">
+          <span className="flex flex-wrap gap-x-3 text-[0.8125rem]">
             {o.supplierCard.contactName && <span className="text-muted">{o.supplierCard.contactName}</span>}
             {o.supplierCard.phone && (
               <a href={`tel:${o.supplierCard.phone.replace(/\s/g, '')}`} className="text-brand hover:underline" dir="ltr">
@@ -84,7 +84,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
           </span>
         )}
         {!o.supplierCard && can('stock.manage') && (
-          <Link href="/stock/suppliers" className="text-[13px] text-brand hover:underline">
+          <Link href="/stock/suppliers" className="text-[0.8125rem] text-brand hover:underline">
             {t('detail.noCard')}
           </Link>
         )}

@@ -83,15 +83,15 @@ function DetailDialog({ row, view, query, onClose }: { row: ProfitRow | null; vi
         <div className="flex flex-col gap-5 text-sm">
           <dl className="grid grid-cols-3 gap-2 rounded-lg bg-canvas p-3 text-center">
             <div>
-              <dt className="text-[12px] text-muted">{t('revenue')}</dt>
+              <dt className="text-xs text-muted">{t('revenue')}</dt>
               <dd className="font-semibold tabular-nums">{f.money(d.totals.revenue)}</dd>
             </div>
             <div>
-              <dt className="text-[12px] text-muted">{t('cost')}</dt>
+              <dt className="text-xs text-muted">{t('cost')}</dt>
               <dd className="font-semibold tabular-nums">{f.money(d.totals.cost)}</dd>
             </div>
             <div>
-              <dt className="text-[12px] text-muted">{t('profit')}</dt>
+              <dt className="text-xs text-muted">{t('profit')}</dt>
               <dd className={cn('font-semibold tabular-nums', Number(d.totals.profit) < 0 && 'text-danger')}>{f.money(d.totals.profit)}</dd>
             </div>
           </dl>
@@ -105,7 +105,7 @@ function DetailDialog({ row, view, query, onClose }: { row: ProfitRow | null; vi
                   <li key={r.id} className="flex items-start justify-between gap-3 px-3 py-2">
                     <span className="min-w-0">
                       <span className="block">{r.description || tk(r.kind)}</span>
-                      <span className="block text-[12px] text-muted">
+                      <span className="block text-xs text-muted">
                         {day(r.entryDate)} · {r.number} · {tk(r.kind)}
                       </span>
                     </span>
@@ -125,7 +125,7 @@ function DetailDialog({ row, view, query, onClose }: { row: ProfitRow | null; vi
                   <li key={i} className="flex items-start justify-between gap-3 px-3 py-2">
                     <span className="min-w-0">
                       <span className="block">{c.material ? `${c.material.code} · ${c.material.name}` : c.name}</span>
-                      <span className="block text-[12px] text-muted">
+                      <span className="block text-xs text-muted">
                         {day(c.date)} · {ts(c.source)}
                         {c.refNumber ? ` · ${c.refNumber}` : ''}
                         {c.quantity ? ` · ${f.num(c.quantity, 3)} × ${f.money(c.unitCost)}` : ''}
@@ -256,8 +256,8 @@ function ProfitPageView() {
                   <button type="button" onClick={() => setOpen(r)} className="flex w-full items-start gap-3 px-4 py-3 text-start active:bg-canvas">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{h.title}</span>
-                      {h.sub && <span className="block truncate text-[13px] text-muted">{h.sub}</span>}
-                      <span className="mt-0.5 block text-[13px] text-muted tabular-nums">
+                      {h.sub && <span className="block truncate text-sm text-muted">{h.sub}</span>}
+                      <span className="mt-0.5 block text-sm text-muted tabular-nums">
                         {f.money(r.revenue)} − {f.money(r.cost)}
                       </span>
                       <span className="mt-1 flex flex-wrap gap-1">
@@ -266,7 +266,7 @@ function ProfitPageView() {
                     </span>
                     <span className="flex shrink-0 flex-col items-end">
                       <span className={profitCls(r.profit)}>{f.money(r.profit)}</span>
-                      <span className="text-[12px] text-muted">{f.pct(r.margin)}</span>
+                      <span className="text-xs text-muted">{f.pct(r.margin)}</span>
                     </span>
                     <ChevronRight className="mt-1 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
                   </button>
@@ -294,7 +294,7 @@ function ProfitPageView() {
                           <button type="button" onClick={() => setOpen(r)} className="text-start font-medium text-brand hover:underline">
                             {h.title}
                           </button>
-                          {h.sub && <span className="block text-[12px] text-muted">{h.sub}</span>}
+                          {h.sub && <span className="block text-xs text-muted">{h.sub}</span>}
                         </td>
                         <td className={tdEnd}>{f.money(r.revenue)}</td>
                         <td className={tdEnd}>{f.money(r.cost)}</td>
@@ -320,7 +320,7 @@ function ProfitPageView() {
             </button>
           </div>
         )}
-        <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted sm:px-5">{t('legend')}</p>
+        <p className="border-t border-line px-4 py-2.5 text-xs text-muted sm:px-5">{t('legend')}</p>
       </Card>
       <DetailDialog row={open} view={view} query={periodQuery()} onClose={() => setOpen(null)} />
     </div>

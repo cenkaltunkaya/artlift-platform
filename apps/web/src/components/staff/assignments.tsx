@@ -43,7 +43,7 @@ export function AssignmentRows({
                 <Link href={`/asset-assignments/${a.id}`} className="block font-medium hover:underline">
                   {a.asset?.name ?? a.number}
                 </Link>
-                <span className="block text-[13px] text-muted">
+                <span className="block text-[0.8125rem] text-muted">
                   {a.asset ? `${ta(a.asset.type)} · ` : ''}
                   <span className="font-mono">{a.number}</span>
                   {showUser && a.user ? ` · ${fullName(a.user)}` : ''} · {d.date(a.givenAt)}

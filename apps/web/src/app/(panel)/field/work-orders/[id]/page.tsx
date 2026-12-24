@@ -150,7 +150,7 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
           <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
         </p>
         {w.title && <p className="mt-1 text-sm">{w.title}</p>}
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
           {w.elevators.map((e) => (
             <span key={e.id} className="inline-flex items-center gap-1">
               {e.name} <span className="font-mono">{e.code}</span>
@@ -194,7 +194,7 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
           <div className="flex flex-col gap-1.5">
             {w.stepCounts.requiredDone < w.stepCounts.required && (
-              <p className="text-center text-[13px] text-muted">
+              <p className="text-center text-[0.8125rem] text-muted">
                 {t('stepsLeft', { count: w.stepCounts.required - w.stepCounts.requiredDone })}
               </p>
             )}

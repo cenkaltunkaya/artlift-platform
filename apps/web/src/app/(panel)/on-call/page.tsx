@@ -72,7 +72,7 @@ function NowCard({ workHours }: { workHours?: WorkHours }) {
         ) : (
           <p className="mt-0.5 text-lg font-semibold text-warning">{inactiveUser ? t('now.inactive') : t('now.nobody')}</p>
         )}
-        {workHours && <p className="mt-1 text-[13px] text-muted">{t('now.handover', { time: workHours.handoverTime })}</p>}
+        {workHours && <p className="mt-1 text-[0.8125rem] text-muted">{t('now.handover', { time: workHours.handoverTime })}</p>}
       </div>
       {user && (
         <a href={`tel:${user.phone}`} className="inline-flex h-10 items-center gap-2 self-start rounded-lg border border-line px-4 text-sm font-medium hover:bg-canvas sm:self-center" dir="ltr">
@@ -119,7 +119,7 @@ function WorkHoursSummary({ workHours }: { workHours: WorkHours }) {
             </span>
           </li>
         ))}
-        {workHours.holidays.length > 0 && <li className="mt-2 text-[13px] text-muted">{t('holidays', { count: workHours.holidays.length })}</li>}
+        {workHours.holidays.length > 0 && <li className="mt-2 text-[0.8125rem] text-muted">{t('holidays', { count: workHours.holidays.length })}</li>}
       </ul>
     </Card>
   );
@@ -207,7 +207,7 @@ function WeekRow({
           {dirty && (
             <div className="flex items-center gap-2 md:basis-full md:justify-end">
               {/* Bu hafta ve geçmiş haftalar için değişiklik açıkça söylenir (gece arızası bu kişiye gider). */}
-              {(isCurrent || past) && <span className="me-auto text-[13px] text-warning">{t(isCurrent ? 'confirmCurrent' : 'confirmPast')}</span>}
+              {(isCurrent || past) && <span className="me-auto text-[0.8125rem] text-warning">{t(isCurrent ? 'confirmCurrent' : 'confirmPast')}</span>}
               <Button size="sm" variant="ghost" disabled={busy} onClick={reset}>
                 {t('discard')}
               </Button>

@@ -32,7 +32,7 @@ export function MaintenanceHistoryCard({ elevatorId }: { elevatorId: string }) {
                     <MaintenanceFlags m={m} />
                   </span>
                   {m.completedAt && (
-                    <span className="mt-0.5 block text-[13px] text-muted">
+                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
                       {d.dateTime(m.completedAt)}
                       {m.performedBy ? ` · ${fullName(m.performedBy)}` : ''}
                     </span>

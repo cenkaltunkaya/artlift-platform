@@ -74,7 +74,7 @@ function Kpi({
           {icon}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] leading-snug text-muted">{label}</span>
+          <span className="block text-[0.8125rem] leading-snug text-muted">{label}</span>
           <span className="block text-2xl leading-tight font-semibold tabular-nums break-words" data-testid={testId ? `${testId}-value` : undefined}>
             {value}
           </span>
@@ -109,7 +109,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** Kutucuk içindeki küçük satır (etiket — değer). */
 function Line({ label, value, tone }: { label: string; value: ReactNode; tone?: 'danger' | 'warning' }) {
   return (
-    <span className="flex items-baseline justify-between gap-3 text-[13px]">
+    <span className="flex items-baseline justify-between gap-3 text-[0.8125rem]">
       <span className="min-w-0 truncate text-muted">{label}</span>
       <span className={cn('shrink-0 font-medium tabular-nums', tone === 'danger' && 'text-danger', tone === 'warning' && 'text-warning')}>{value}</span>
     </span>
@@ -235,7 +235,7 @@ function DashboardView() {
                 >
                   <span className="mt-3 flex flex-col gap-1.5">
                     {agingKeys.map((k, i) => (
-                      <span key={k} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2 text-[12px]">
+                      <span key={k} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2 text-xs">
                         <span className="text-muted">{t(`aging.${k}`)}</span>
                         <Bar value={Number(money.openBalance.aging[k])} max={Math.max(1, Number(money.openBalance.total))} tone={agingTone[i]} />
                         <span className="tabular-nums">{f.moneyShort(money.openBalance.aging[k])}</span>
@@ -252,7 +252,7 @@ function DashboardView() {
                     href={drillHref(money.staffCash.drill)}
                     monthly={monthly}
                   >
-                    <span className="mt-2 block text-[13px] text-muted">
+                    <span className="mt-2 block text-[0.8125rem] text-muted">
                       {money.staffCash.count ? t('staffCashHint', { count: money.staffCash.count, days: money.staffCash.oldestDays ?? 0 }) : t('staffCashNone')}
                     </span>
                   </Kpi>
@@ -265,11 +265,11 @@ function DashboardView() {
                   href={drillHref(money.toInvoice.drill)}
                   monthly={monthly}
                 >
-                  <span className="mt-2 block text-[13px] text-muted">{t('entries', { count: money.toInvoice.count })}</span>
+                  <span className="mt-2 block text-[0.8125rem] text-muted">{t('entries', { count: money.toInvoice.count })}</span>
                 </Kpi>
                 {money.openBalance.topDebtors.length > 0 && (
                   <Card className="min-w-0 p-4">
-                    <p className="mb-2 text-[13px] font-medium text-muted">{t('topDebtors')}</p>
+                    <p className="mb-2 text-[0.8125rem] font-medium text-muted">{t('topDebtors')}</p>
                     <ol className="flex flex-col gap-1">
                       {money.openBalance.topDebtors.map((x) => (
                         <li key={x.customer.id}>
@@ -283,7 +283,7 @@ function DashboardView() {
                   </Card>
                 )}
               </div>
-              <p className="text-[12px] text-muted">{vat ? t('vatIncludedNote') : t('vatNote')}</p>
+              <p className="text-xs text-muted">{vat ? t('vatIncludedNote') : t('vatNote')}</p>
             </Section>
           )}
 
@@ -446,7 +446,7 @@ function DashboardView() {
                 {d.staff.items.map((s) => (
                   <li key={s.user.id} className="px-4 py-3 text-sm">
                     <p className="font-medium">{fullName(s.user)}</p>
-                    <p className="mt-0.5 text-[13px] text-muted">
+                    <p className="mt-0.5 text-[0.8125rem] text-muted">
                       {t('staffLine', {
                         m: s.maintCompleted,
                         f: s.faultResolved,
@@ -494,7 +494,7 @@ function DashboardView() {
               {t('sms', { messages: d.sms.messages, segments: d.sms.segments })}
             </Link>
           )}
-          <p className="text-[12px] text-muted" data-testid="generated-at">
+          <p className="text-xs text-muted" data-testid="generated-at">
             {t('updatedAt', { time })}
           </p>
         </>

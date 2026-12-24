@@ -40,10 +40,10 @@ export default function PortalQuotesPage() {
                 <Link href={`/portal/quotes/${r.id}`} className="flex items-center gap-3 px-4 py-4 active:bg-canvas sm:px-5">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{r.title || tt(r.type)}</span>
-                    <span className="block truncate text-[13px] text-muted">
+                    <span className="block truncate text-[0.8125rem] text-muted">
                       <span className="font-mono">{r.displayNumber}</span> · {r.building?.name ?? r.customer.name}
                     </span>
-                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
                       {r.canDecide ? <span className="font-medium text-brand">{t('awaiting', { date: day(r.validUntil) })}</span> : <QuoteStatusBadge status={r.status} portal />}
                     </span>
                   </span>

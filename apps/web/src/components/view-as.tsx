@@ -125,7 +125,7 @@ export function ViewAsDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </ul>
           </>
         )}
-        <p className="text-[13px] text-muted">{t('readOnlyNote')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('readOnlyNote')}</p>
       </div>
     </Dialog>
   );
@@ -156,7 +156,7 @@ export function ViewAsBanner({ me }: { me: Me }) {
         <span aria-hidden className="block truncate font-semibold">
           {fullName(me.user)} <span className="font-normal opacity-90">({roles})</span>
         </span>
-        <span aria-hidden className="block truncate text-[12px] opacity-90">{t('bannerSub')}</span>
+        <span aria-hidden className="block truncate text-xs opacity-90">{t('bannerSub')}</span>
       </span>
       <Button size="sm" variant="secondary" className="h-9 shrink-0" loading={busy} onClick={() => void stop()} aria-label={t('stop')}>
         <LogOut className="size-4 rtl:-scale-x-100" aria-hidden />

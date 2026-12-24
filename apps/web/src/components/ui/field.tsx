@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 
 const control =
-  'w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-ink placeholder:text-muted/70 transition-colors hover:border-muted/50 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-canvas disabled:text-muted aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15';
+  'w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-muted/70 transition-colors hover:border-muted/50 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15 disabled:bg-canvas disabled:text-muted aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15';
 
 type FieldProps = {
   label: ReactNode;
@@ -28,11 +28,11 @@ export function Field({ label, error, hint, children, className, required }: Fie
       </label>
       {children(id, error || hint ? msgId : undefined)}
       {error ? (
-        <p id={msgId} className="text-[13px] text-danger" role="alert">
+        <p id={msgId} className="text-sm text-danger" role="alert">
           {t.has(error) ? t(error) : t('errors.invalid')}
         </p>
       ) : hint ? (
-        <p id={msgId} className="text-[13px] text-muted">
+        <p id={msgId} className="text-[0.8125rem] text-muted">
           {hint}
         </p>
       ) : null}

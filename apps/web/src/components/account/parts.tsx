@@ -125,7 +125,7 @@ export function ReasonDialog({
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!error} aria-required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         {error && !error.startsWith('errors.') && (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-[0.8125rem] text-danger">
             {error}
           </p>
         )}

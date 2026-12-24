@@ -87,17 +87,17 @@ export default function UncoveredElevatorsPage() {
                       <span className="block truncate font-medium">
                         {e.name} <span className="font-mono text-xs text-muted">{e.code}</span>
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[0.8125rem] text-muted">
                         {e.building.name}
                       </span>
                       {e.lastContract ? (
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
                           <ContractStatusBadge status={e.lastContract.status} />
                           {/* 24.12.2026 denetim (ekran-masaustu-para-15): taslak henüz yürürlükte değil; "son sözleşme / bitiş" denmez. */}
                           {e.lastContract.status === 'DRAFT' ? t('draftContract', { number: e.lastContract.number }) : t('lastContract', { number: e.lastContract.number, date: day(e.lastContract.endDate) })}
                         </span>
                       ) : (
-                        <span className="mt-1 block text-[13px] text-warning">{t('never')}</span>
+                        <span className="mt-1 block text-[0.8125rem] text-warning">{t('never')}</span>
                       )}
                     </Link>
                     {can('quote.create') && (

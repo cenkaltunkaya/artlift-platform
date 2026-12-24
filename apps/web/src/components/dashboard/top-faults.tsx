@@ -73,7 +73,7 @@ export function TopFaultsCard() {
                 </span>
                 <span className="text-end">
                   <span className="block text-lg leading-tight font-semibold tabular-nums">{r.total}</span>
-                  <span className="block text-[11px] text-muted">{t('faults')}</span>
+                  <span className="block text-xs text-muted">{t('faults')}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
               </Link>

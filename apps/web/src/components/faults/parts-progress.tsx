@@ -26,7 +26,7 @@ export function PartsSteps({ steps }: { steps: Step[] }) {
             <span className={cn('h-0.5 flex-1', i === 0 ? 'opacity-0' : s.state === 'todo' ? 'bg-line' : 'bg-success')} />
             <span
               className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-semibold',
+                'flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold',
                 s.state === 'done' && 'border-success bg-success text-white',
                 s.state === 'current' && 'border-warning bg-warning-soft text-warning',
                 s.state === 'todo' && 'border-line text-muted',
@@ -37,7 +37,7 @@ export function PartsSteps({ steps }: { steps: Step[] }) {
             </span>
             <span className={cn('h-0.5 flex-1', i === steps.length - 1 ? 'opacity-0' : steps[i + 1]!.state === 'todo' ? 'bg-line' : 'bg-success')} />
           </span>
-          <span className={cn('text-[12px] leading-tight', s.state === 'todo' ? 'text-muted' : s.state === 'failed' ? 'text-danger' : s.state === 'current' ? 'font-medium text-warning' : 'text-ink')}>
+          <span className={cn('text-xs leading-tight', s.state === 'todo' ? 'text-muted' : s.state === 'failed' ? 'text-danger' : s.state === 'current' ? 'font-medium text-warning' : 'text-ink')}>
             {t(s.key)}
           </span>
         </li>
@@ -112,7 +112,7 @@ export function FaultQuotesCard({ f, linkQuotes }: { f: FaultDetail; linkQuotes:
                   <span className="font-mono text-sm font-medium">{q.number}</span>
                 )}
                 <Badge tone={QUOTE_STATUS_TONE[q.status]}>{ts(q.status)}</Badge>
-                <span className="text-[13px] text-muted">{d.dateTime(q.decidedAt ?? q.sentAt ?? q.createdAt)}</span>
+                <span className="text-[0.8125rem] text-muted">{d.dateTime(q.decidedAt ?? q.sentAt ?? q.createdAt)}</span>
               </div>
               {q.parts.length > 0 && <p className="text-sm">{partsText(q.parts)}</p>}
               {steps && <PartsSteps steps={steps} />}

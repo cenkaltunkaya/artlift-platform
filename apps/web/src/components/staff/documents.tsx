@@ -29,7 +29,7 @@ export function DocumentRows({ items }: { items: StaffDocument[] }) {
           <div className="flex items-start justify-between gap-3">
             <span className="min-w-0">
               <span className="block font-medium">{d.title || tt(d.type)}</span>
-              <span className="block text-[13px] text-muted">
+              <span className="block text-[0.8125rem] text-muted">
                 {d.title ? `${tt(d.type)} · ` : ''}
                 {d.docNo ? `${t('no', { no: d.docNo })} · ` : ''}
                 {d.issuedOn ? t('issued', { date: day(d.issuedOn) }) : ''}
@@ -148,7 +148,7 @@ export function DocumentDialog({
             </Select>
           )}
         </Field>
-        {health && <p className="text-[13px] text-muted">{t('healthHint')}</p>}
+        {health && <p className="text-[0.8125rem] text-muted">{t('healthHint')}</p>}
         <Field label={t('title')}>
           {(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} />}
         </Field>

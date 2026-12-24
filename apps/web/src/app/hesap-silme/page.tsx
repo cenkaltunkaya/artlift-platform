@@ -53,7 +53,7 @@ function AccountDeletionInfo() {
         </div>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-          <p className="mt-1.5 text-[15px] text-muted">{t('intro', { company: brand?.name ?? 'Artlift' })}</p>
+          <p className="mt-1.5 text-base text-muted">{t('intro', { company: brand?.name ?? 'Artlift' })}</p>
         </div>
 
         {deleted && (
@@ -105,7 +105,7 @@ function AccountDeletionInfo() {
               </Card>
             )
           ))}
-        <p className="text-[13px] text-muted">{t('legal')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('legal')}</p>
         <CompanyFooter className="border-t border-line pt-4 pb-4" />
       </div>
     </main>

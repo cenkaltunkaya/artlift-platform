@@ -170,7 +170,7 @@ export function DecisionRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{title}</span>
-        <span className="block truncate text-[13px] text-muted">{text}</span>
+        <span className="block truncate text-[0.8125rem] text-muted">{text}</span>
       </span>
       {review ? <span className="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">{t('reviewBadge')}</span> : end}
     </>

@@ -52,7 +52,7 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
               {x.icon}
             </span>
             <span className="min-w-0">
-              <dt className="text-[12px] leading-tight text-muted">{x.label}</dt>
+              <dt className="text-xs leading-tight text-muted">{x.label}</dt>
               <dd className="text-lg font-semibold tabular-nums">{x.value}</dd>
             </span>
           </Card>
@@ -77,7 +77,7 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
             />
             <div className="grid gap-4 p-4 text-sm sm:grid-cols-2 sm:p-5">
               <div>
-                <p className="mb-1 text-[12px] font-medium tracking-wide text-muted uppercase">{t('maintenance')}</p>
+                <p className="mb-1 text-xs font-medium tracking-wide text-muted uppercase">{t('maintenance')}</p>
                 {e.maintenance ? (
                   <p>
                     <SummaryLink portal={portal} href={maintHref(e.maintenance.id)} file={`${e.maintenance.number ?? 'bakim'}-bakim-formu.pdf`}>{e.maintenance.number ?? t('form')}</SummaryLink> · {d.dateTime(e.maintenance.completedAt)}
@@ -94,7 +94,7 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
                 {e.openDefects > 0 && <p className="mt-1 text-warning">{t('defects', { count: e.openDefects })}</p>}
               </div>
               <div>
-                <p className="mb-1 text-[12px] font-medium tracking-wide text-muted uppercase">{t('faultList')}</p>
+                <p className="mb-1 text-xs font-medium tracking-wide text-muted uppercase">{t('faultList')}</p>
                 {e.faults.length === 0 ? (
                   <p className="text-muted">{t('noFaults')}</p>
                 ) : (

@@ -261,7 +261,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
             </button>
           ))}
         </div>
-        {err('category') && <p className="mt-1 text-[13px] text-danger">{t('chooseCategory')}</p>}
+        {err('category') && <p className="mt-1 text-[0.8125rem] text-danger">{t('chooseCategory')}</p>}
       </fieldset>
 
       <fieldset>
@@ -286,7 +286,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
             </button>
           ))}
         </div>
-        {err('paymentSource') && <p className="mt-1 text-[13px] text-danger">{t('chooseSource')}</p>}
+        {err('paymentSource') && <p className="mt-1 text-[0.8125rem] text-danger">{t('chooseSource')}</p>}
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">

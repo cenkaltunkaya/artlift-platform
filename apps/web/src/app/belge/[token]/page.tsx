@@ -80,9 +80,9 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
             <FileX2 className="size-7" aria-hidden />
           </span>
           <h1 className="mt-5 text-xl font-semibold text-balance">{expired ? t('expiredTitle') : missing ? t('notFoundTitle') : t('errorTitle')}</h1>
-          <p className="mt-2 text-[15px] text-pretty text-muted">{expired ? t('expiredText') : missing ? t('notFoundText') : t('errorText')}</p>
+          <p className="mt-2 text-base text-pretty text-muted">{expired ? t('expiredText') : missing ? t('notFoundText') : t('errorText')}</p>
           {!missing && (
-            <button type="button" onClick={() => void q.refetch()} className="mt-6 h-11 rounded-xl border border-line px-5 text-[15px] font-medium">
+            <button type="button" onClick={() => void q.refetch()} className="mt-6 h-11 rounded-xl border border-line px-5 text-base font-medium">
               {t('retry')}
             </button>
           )}
@@ -102,7 +102,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt={companyName} className="h-8 w-auto max-w-36 object-contain" />
           ) : (
-            <span className="truncate text-[15px] font-semibold">{companyName}</span>
+            <span className="truncate text-base font-semibold">{companyName}</span>
           )}
           <div className="ms-auto flex items-center gap-1">
             <button
@@ -116,7 +116,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
             </button>
             <a
               href={pdfUrl}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-[15px] font-medium text-on-brand transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-base font-medium text-on-brand transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <Download className="size-4" aria-hidden />
               {t('pdf')}
@@ -165,7 +165,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
               </div>
             </div>
             <div className="print:hidden">
-              <p className="text-[13px] font-medium tracking-wide text-brand uppercase" lang="tr">
+              <p className="text-[0.8125rem] font-medium tracking-wide text-brand uppercase" lang="tr">
                 {v.title}
               </p>
               <h1 className="mt-1 text-2xl font-semibold tabular-nums">{v.number}</h1>
@@ -174,7 +174,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
           </div>
 
           {v.banner && (
-            <p className="flex items-center gap-2 bg-danger-soft px-5 py-3 text-[15px] font-semibold text-danger sm:px-7">
+            <p className="flex items-center gap-2 bg-danger-soft px-5 py-3 text-base font-semibold text-danger sm:px-7">
               <TriangleAlert className="size-5 shrink-0" aria-hidden />
               {v.banner}
             </p>
@@ -182,15 +182,15 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
           {v.highlight && (
             <div className={cn('flex items-center justify-between gap-3 px-5 py-4 sm:px-7 print:mt-2 print:rounded-md print:px-3 print:py-1.5', TONE_BG[v.highlight.tone])}>
               <span className="text-sm font-medium opacity-80 print:text-[8.5pt]">{v.highlight.label}</span>
-              <span className={cn('text-end font-semibold tabular-nums', v.kind === 'receipt' ? 'text-2xl print:text-[14pt]' : 'text-[17px] print:text-[10pt]', v.banner && 'line-through')}>{v.highlight.value}</span>
+              <span className={cn('text-end font-semibold tabular-nums', v.kind === 'receipt' ? 'text-2xl print:text-[14pt]' : 'text-lg print:text-[10pt]', v.banner && 'line-through')}>{v.highlight.value}</span>
             </div>
           )}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 px-5 py-5 sm:grid-cols-4 sm:px-7 print:grid-cols-4 print:gap-y-1.5 print:px-0 print:py-2.5">
             {v.facts.map((f) => (
               <div key={f.label} className={cn('min-w-0', f.value.length > 28 && 'col-span-2')}>
-                <dt className="text-[12px] text-muted print:text-[7.5pt]">{f.label}</dt>
-                <dd className="mt-0.5 text-[15px] font-medium wrap-anywhere print:text-[9pt]">{f.value}</dd>
+                <dt className="text-xs text-muted print:text-[7.5pt]">{f.label}</dt>
+                <dd className="mt-0.5 text-base font-medium wrap-anywhere print:text-[9pt]">{f.value}</dd>
               </div>
             ))}
           </dl>
@@ -199,7 +199,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
             <SectionView key={i} s={s} />
           ))}
 
-          <p className="border-t border-line px-5 py-4 text-center text-[12px] text-muted sm:px-7 print:px-0 print:py-2 print:text-[7pt]">{v.footer}</p>
+          <p className="border-t border-line px-5 py-4 text-center text-xs text-muted sm:px-7 print:px-0 print:py-2 print:text-[7pt]">{v.footer}</p>
         </article>
 
         {(v.company.phone || v.company.email) && (
@@ -227,7 +227,7 @@ function Paper({ children }: { children: ReactNode }) {
 function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-2.5 flex items-baseline justify-between gap-3">
-      <h2 className="text-[15px] font-semibold print:text-[10pt]">{children}</h2>
+      <h2 className="text-base font-semibold print:text-[10pt]">{children}</h2>
       {aside}
     </div>
   );
@@ -240,7 +240,7 @@ function SectionView({ s }: { s: Section }) {
       return (
         <section className={wrap}>
           <SectionTitle>{s.title}</SectionTitle>
-          <p className="text-[15px] leading-relaxed whitespace-pre-line print:text-[9pt]">{s.body}</p>
+          <p className="text-base leading-relaxed whitespace-pre-line print:text-[9pt]">{s.body}</p>
         </section>
       );
     case 'pairs':
@@ -250,8 +250,8 @@ function SectionView({ s }: { s: Section }) {
           <dl className="grid grid-cols-2 gap-4">
             {s.items.map((p) => (
               <div key={p.label}>
-                <dt className="text-[12px] text-muted print:text-[7.5pt]">{p.label}</dt>
-                <dd className="mt-0.5 text-[15px] font-medium print:text-[9pt]">{p.value}</dd>
+                <dt className="text-xs text-muted print:text-[7.5pt]">{p.label}</dt>
+                <dd className="mt-0.5 text-base font-medium print:text-[9pt]">{p.value}</dd>
               </div>
             ))}
           </dl>
@@ -262,14 +262,14 @@ function SectionView({ s }: { s: Section }) {
         <section className={cn(wrap, s.screenOnly && 'print:hidden')}>
           <SectionTitle>{s.title}</SectionTitle>
           {s.items.length === 0 ? (
-            <p className="text-[15px] text-muted print:text-[9pt]">{s.empty}</p>
+            <p className="text-base text-muted print:text-[9pt]">{s.empty}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-line">
               {s.items.map((it, i) => (
                 <li key={i} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0 print:py-1">
                   {(it.tone ?? s.tone) && <Dot tone={(it.tone ?? s.tone)!} />}
-                  <span className={cn('min-w-0 flex-1 text-[15px] print:text-[9pt]', (it.tone ?? s.tone) === 'bad' && 'text-danger')}>{it.text}</span>
-                  {it.extra && <span className="shrink-0 text-end text-[13px] text-muted print:text-[8pt]">{it.extra}</span>}
+                  <span className={cn('min-w-0 flex-1 text-base print:text-[9pt]', (it.tone ?? s.tone) === 'bad' && 'text-danger')}>{it.text}</span>
+                  {it.extra && <span className="shrink-0 text-end text-[0.8125rem] text-muted print:text-[8pt]">{it.extra}</span>}
                 </li>
               ))}
             </ul>
@@ -283,16 +283,16 @@ function SectionView({ s }: { s: Section }) {
         <section className={cn(wrap, 'grid grid-cols-2 gap-3 print:break-inside-avoid')}>
           {s.items.map((g) => (
             <div key={g.label} className="flex min-h-32 flex-col rounded-xl border border-line p-3 print:min-h-[22mm] print:rounded-md print:p-2">
-              <p className="text-[12px] text-muted print:text-[7.5pt]">{g.label}</p>
+              <p className="text-xs text-muted print:text-[7.5pt]">{g.label}</p>
               <div className="flex flex-1 items-center">
                 {g.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={g.image} alt="" className="max-h-16 w-auto max-w-full object-contain print:max-h-[12mm]" />
                 ) : g.missing ? (
-                  <p className="text-[13px] font-medium text-warning print:text-[8.5pt]">{g.missing}</p>
+                  <p className="text-[0.8125rem] font-medium text-warning print:text-[8.5pt]">{g.missing}</p>
                 ) : null}
               </div>
-              <p className="text-[14px] font-semibold print:text-[9pt]">{g.name}</p>
+              <p className="text-sm font-semibold print:text-[9pt]">{g.name}</p>
             </div>
           ))}
         </section>
@@ -317,7 +317,7 @@ function Checklist({ s, wrap }: { s: Extract<Section, { type: 'checklist' }>; wr
   const [open, setOpen] = useState<number | null>(null);
   return (
     <section className={wrap}>
-      <SectionTitle aside={<span className="text-[13px] text-muted print:text-[8pt]">{s.summary}</span>}>{s.title}</SectionTitle>
+      <SectionTitle aside={<span className="text-[0.8125rem] text-muted print:text-[8pt]">{s.summary}</span>}>{s.title}</SectionTitle>
       <div className="flex flex-col gap-2 print:block print:columns-2 print:gap-6">
         {s.groups.map((g, i) => {
           const bad = g.items.filter((x) => x.result === 'FAULT').length;
@@ -331,8 +331,8 @@ function Checklist({ s, wrap }: { s: Extract<Section, { type: 'checklist' }>; wr
                 onClick={() => setOpen(isOpen ? null : i)}
                 className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-start print:hidden"
               >
-                <span className="min-w-0 flex-1 text-[15px] font-medium">{g.title}</span>
-                <span className={cn('shrink-0 text-[13px] tabular-nums', bad ? 'font-semibold text-danger' : 'text-muted')}>
+                <span className="min-w-0 flex-1 text-base font-medium">{g.title}</span>
+                <span className={cn('shrink-0 text-[0.8125rem] tabular-nums', bad ? 'font-semibold text-danger' : 'text-muted')}>
                   {bad ? t('faultCount', { count: bad }) : ok ? `${ok}/${g.items.length}` : s.legend.NA}
                 </span>
                 <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', isOpen && 'rotate-180 text-brand')} aria-hidden />
@@ -342,7 +342,7 @@ function Checklist({ s, wrap }: { s: Extract<Section, { type: 'checklist' }>; wr
                 {g.items.map((it) => (
                   <li key={it.title} className="flex items-start gap-2.5 py-1.5 print:gap-1.5 print:py-0">
                     <Dot tone={RESULT_TONE[it.result]} />
-                    <span className={cn('min-w-0 flex-1 text-[14px] print:text-[7.5pt] print:leading-[10pt]', it.result === 'FAULT' && 'font-medium text-danger', it.result === 'NA' && 'text-muted')}>{it.title}</span>
+                    <span className={cn('min-w-0 flex-1 text-sm print:text-[7.5pt] print:leading-[10pt]', it.result === 'FAULT' && 'font-medium text-danger', it.result === 'NA' && 'text-muted')}>{it.title}</span>
                   </li>
                 ))}
               </ul>
@@ -350,7 +350,7 @@ function Checklist({ s, wrap }: { s: Extract<Section, { type: 'checklist' }>; wr
           );
         })}
       </div>
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted print:text-[7pt]">
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted print:text-[7pt]">
         {(['OK', 'FAULT', 'NA'] as const).map((r) => (
           <span key={r} className="inline-flex items-center gap-1.5">
             <Dot tone={RESULT_TONE[r]} />

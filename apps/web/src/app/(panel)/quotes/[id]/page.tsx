@@ -39,7 +39,7 @@ function Step({ label, time, extra, done }: { label: string; time: string | null
       <span className={cn('absolute start-0 top-1.5 size-2.5 rounded-full', done ?? time ? 'bg-brand' : 'bg-line')} aria-hidden />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-[13px] text-muted">
+        <span className="block text-sm text-muted">
           {time ? d.dateTime(time) : '—'}
           {extra ? ` · ${extra}` : ''}
         </span>

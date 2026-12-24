@@ -87,11 +87,11 @@ function RevenueListView() {
                     <span className="block truncate font-medium">
                       {r.elevator.code} · {r.elevator.name}
                     </span>
-                    <span className="block truncate text-[13px] text-muted">
+                    <span className="block truncate text-[0.8125rem] text-muted">
                       {r.building.name} · {r.customer.name}
                     </span>
                     {r.contract && (
-                      <span className="block text-[13px] text-muted">
+                      <span className="block text-[0.8125rem] text-muted">
                         {r.contract.number}
                         {r.contract.endDate ? ` · ${t('ends', { date: day(r.contract.endDate) })}` : ''}
                       </span>
@@ -126,7 +126,7 @@ function RevenueListView() {
                       </td>
                       <td className={td}>
                         {r.building.name}
-                        <span className="block text-[12px] text-muted">{r.customer.name}</span>
+                        <span className="block text-xs text-muted">{r.customer.name}</span>
                       </td>
                       <td className={`${td} text-muted`}>{r.region ?? '—'}</td>
                       <td className={tdEnd}>{r.monthlyPrice ? f.money(r.monthlyPrice) : <Badge tone="warning">{t('noPrice')}</Badge>}</td>

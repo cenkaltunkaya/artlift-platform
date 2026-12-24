@@ -148,7 +148,7 @@ export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDon
           )}
         </Field>
       )}
-      {type === 'SICK' && <p className="text-[13px] text-muted">{t('sickHint')}</p>}
+      {type === 'SICK' && <p className="text-[0.8125rem] text-muted">{t('sickHint')}</p>}
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('start')}>
           {(id) => (
@@ -361,7 +361,7 @@ export function LeaveActions({ leave, onChanged }: { leave: LeaveRequest; onChan
           {needWeeks.length > 0 && (
             <fieldset className="flex flex-col gap-3 rounded-lg border border-warning/40 p-3">
               <legend className="px-1 text-sm font-semibold">{t('onCallTitle')}</legend>
-              <p className="text-[13px] text-muted">{t('onCallHint')}</p>
+              <p className="text-[0.8125rem] text-muted">{t('onCallHint')}</p>
               {needWeeks.map((w) => (
                 <Field key={w} label={t('onCallWeek', { week: day(w) })}>
                   {(id) => (

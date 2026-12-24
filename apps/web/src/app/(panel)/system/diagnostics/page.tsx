@@ -89,7 +89,7 @@ function ItemRow({ check, it }: { check: string; it: DiagnosticItem }) {
   const body = (
     <>
       <span className={cn('min-w-0 font-medium break-words', it.href && 'text-brand-strong group-hover:underline')}>{title}</span>
-      {(sub || line) && <span className="text-[13px] text-muted">{[sub, line].filter(Boolean).join(' · ')}</span>}
+      {(sub || line) && <span className="text-[0.8125rem] text-muted">{[sub, line].filter(Boolean).join(' · ')}</span>}
     </>
   );
   return (
@@ -118,7 +118,7 @@ function CheckRow({ r, onFix }: { r: DiagnosticResult; onFix: (k: DiagnosticFixK
         <StatusIcon status={r.status} className="mt-0.5" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-[15px] font-semibold">{t(`${base}.title` as 'title')}</h3>
+            <h3 className="text-base font-semibold">{t(`${base}.title` as 'title')}</h3>
             <Badge tone={TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
           </div>
           <p className={cn('text-sm', problem ? 'text-ink' : 'text-muted')}>{text}</p>
@@ -130,13 +130,13 @@ function CheckRow({ r, onFix }: { r: DiagnosticResult; onFix: (k: DiagnosticFixK
               </div>
               {r.items.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[13px] font-medium text-muted">{t('affected')}</p>
+                  <p className="mb-1 text-[0.8125rem] font-medium text-muted">{t('affected')}</p>
                   <ul className="-mx-3 flex flex-col">
                     {r.items.map((it) => (
                       <ItemRow key={it.id} check={r.key} it={it} />
                     ))}
                   </ul>
-                  {r.count > r.items.length && <p className="text-[13px] text-muted">{t('more', { n: r.count - r.items.length })}</p>}
+                  {r.count > r.items.length && <p className="text-[0.8125rem] text-muted">{t('more', { n: r.count - r.items.length })}</p>}
                 </div>
               )}
               {(r.fixable || r.link) && (
@@ -148,7 +148,7 @@ function CheckRow({ r, onFix }: { r: DiagnosticResult; onFix: (k: DiagnosticFixK
                     </Button>
                   )}
                   {r.link && (
-                    <Link href={r.link} className="inline-flex h-8 items-center gap-1 rounded-lg border border-line px-3 text-[13px] font-medium hover:bg-canvas">
+                    <Link href={r.link} className="inline-flex h-8 items-center gap-1 rounded-lg border border-line px-3 text-[0.8125rem] font-medium hover:bg-canvas">
                       {t('openPage')}
                       <ArrowUpRight className="size-4" aria-hidden />
                     </Link>
@@ -204,7 +204,7 @@ function SectionCard({ section, results, onFix }: { section: DiagnosticSection; 
           </ul>
         </details>
       )}
-      {section === 'server' && <p className="border-t border-line px-5 py-3 text-[13px] text-muted">{t('serverMore')}</p>}
+      {section === 'server' && <p className="border-t border-line px-5 py-3 text-[0.8125rem] text-muted">{t('serverMore')}</p>}
     </Card>
   );
 }
@@ -280,7 +280,7 @@ function FixDialog({ check, onClose, onDone }: { check: DiagnosticFixKey; onClos
             )}
           </>
         )}
-        <p className="text-[13px] text-muted">{t('fixAudit')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('fixAudit')}</p>
       </div>
     </Dialog>
   );
@@ -293,7 +293,7 @@ function SummaryBox({ status, value }: { status: DiagnosticStatus; value: number
       <StatusIcon status={status} />
       <div className="flex flex-col">
         <span className="text-xl leading-tight font-semibold tabular-nums">{value}</span>
-        <span className="text-[13px] text-muted">{t(`summary.${status}`)}</span>
+        <span className="text-[0.8125rem] text-muted">{t(`summary.${status}`)}</span>
       </div>
     </div>
   );
@@ -353,7 +353,7 @@ export default function DiagnosticsPage() {
               );
             })}
           </div>
-          {!can('system.backup') && <p className="text-[13px] text-muted">{t('serverOnly')}</p>}
+          {!can('system.backup') && <p className="text-[0.8125rem] text-muted">{t('serverOnly')}</p>}
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => run(chosen)} loading={busy} className="max-sm:w-full">
               <Stethoscope className="size-4" aria-hidden />
@@ -374,7 +374,7 @@ export default function DiagnosticsPage() {
                 <SummaryBox key={s} status={s} value={scan.summary[s.toLowerCase() as 'ok']} />
               ))}
             </div>
-            <p className="text-[13px] text-muted">{t('lastScan', { at: d.dateTime(scan.finishedAt), seconds: Math.max(1, Math.round(scan.durationMs / 1000)) })}</p>
+            <p className="text-[0.8125rem] text-muted">{t('lastScan', { at: d.dateTime(scan.finishedAt), seconds: Math.max(1, Math.round(scan.durationMs / 1000)) })}</p>
             {problems === 0 && <Alert tone="success">{t('allGood')}</Alert>}
           </div>
           {scan.sections.map((s) => (

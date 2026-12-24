@@ -92,11 +92,11 @@ function PayDialog({ customer, open, onOpenChange }: { customer: { id: string; n
           </Field>
         )}
         {error && !error.startsWith('errors.') && (
-          <p role="alert" className="text-[13px] text-danger">
+          <p role="alert" className="text-[0.8125rem] text-danger">
             {error}
           </p>
         )}
-        <p className="text-[13px] text-muted">{t('paySecure')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('paySecure')}</p>
       </div>
     </Dialog>
   );
@@ -264,7 +264,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
                     <li key={r.id} className="flex items-center gap-3 px-4 py-3">
                       <span className="min-w-0 flex-1">
                         <span className={cn('block text-sm font-medium', r.reversed && 'text-muted line-through')}>{r.description}</span>
-                        <span className="block text-[13px] text-muted">
+                        <span className="block text-[0.8125rem] text-muted">
                           {day(r.date)}
                           {r.invoiceNo ? ` · ${ta('statement.invoiceNo', { no: r.invoiceNo })}` : ''}
                         </span>
@@ -292,7 +292,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
                       {p.number}
                       {p.status === 'REVERSED' && <Badge tone="danger">{ta('reversedBadge')}</Badge>}
                     </span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {day(p.paidOn)} · {ta(`method.${p.method}`)}
                     </span>
                   </span>

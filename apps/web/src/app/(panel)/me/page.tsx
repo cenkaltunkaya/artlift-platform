@@ -40,7 +40,7 @@ export default function MePage() {
     <section aria-labelledby="me-field" className="flex flex-col gap-3">
       <div>
         <h2 id="me-field" className="text-base font-semibold">{t('fieldTitle')}</h2>
-        <p className="text-[13px] text-muted">{t('fieldText')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('fieldText')}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {can('fault.claim') && <LinkTile href="/field/faults" icon={<FaultIcon />} title={tn('fieldFaults')} />}

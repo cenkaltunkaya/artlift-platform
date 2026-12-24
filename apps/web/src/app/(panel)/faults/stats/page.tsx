@@ -386,7 +386,7 @@ function FaultStats() {
             {t('groupByBuilding')}
           </Button>
         </div>
-        {custom && !customReady && <p className="text-[13px] text-danger">{t('filter.badRange')}</p>}
+        {custom && !customReady && <p className="text-[0.8125rem] text-danger">{t('filter.badRange')}</p>}
         {/* Telefonda süzgeçler açılır-kapanır: liste ekranın altında kaybolmasın. */}
         <Button
           variant="ghost"
@@ -530,7 +530,7 @@ function FaultStats() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{r.elevator.name}</span>
-                          <span className="block truncate text-[13px] text-muted">
+                          <span className="block truncate text-[0.8125rem] text-muted">
                             {r.building.name} · <span className="font-mono">{r.elevator.code}</span>
                           </span>
                           {r.trapped > 0 && (
@@ -556,7 +556,7 @@ function FaultStats() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{r.building.name}</span>
-                          <span className="block truncate text-[13px] text-muted">
+                          <span className="block truncate text-[0.8125rem] text-muted">
                             {t('elevatorCount', { count: r.elevatorCount })} · {r.customer.name}
                           </span>
                           {r.trapped > 0 && (

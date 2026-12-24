@@ -99,7 +99,7 @@ function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
 function CountBadge({ n, label }: { n: number; label: string }) {
   if (!n) return null;
   return (
-    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] font-semibold text-white tabular-nums">
+    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-semibold text-white tabular-nums">
       <span aria-hidden>{n > 99 ? '99+' : n}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -189,7 +189,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
           if (!collapsible)
             return (
               <div key={g.key} className="mb-2">
-                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-white/60 uppercase">{t(`group.${g.key}`)}</p>
+                <p className="px-2.5 pt-1 pb-1.5 text-xs font-semibold tracking-wider text-white/60 uppercase">{t(`group.${g.key}`)}</p>
                 {list}
               </div>
             );
@@ -201,7 +201,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                 aria-expanded={expanded}
                 aria-controls={listId}
                 className={cn(
-                  'flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-[11px] font-semibold tracking-wider uppercase transition-colors hover:text-white/85',
+                  'flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-xs font-semibold tracking-wider uppercase transition-colors hover:text-white/85',
                   onNavigate && 'h-10',
                   g.key === activeGroup ? 'text-white/80' : 'text-white/50',
                 )}
@@ -319,7 +319,7 @@ function PortalBrand({ name }: { name: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={brand.logoUrl} alt={name} className="h-8 w-auto max-w-36 object-contain dark:rounded-md dark:bg-white dark:px-1.5 dark:py-0.5" />
       ) : (
-        <span className="truncate text-[15px] font-semibold text-ink">{name}</span>
+        <span className="truncate text-base font-semibold text-ink">{name}</span>
       )}
     </Link>
   );
@@ -351,7 +351,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
             aria-current={active ? 'page' : undefined}
             aria-label={short ? x.label : undefined}
             className={cn(
-              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] leading-tight transition-colors active:bg-white/5',
+              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-white/5',
               active ? 'font-semibold text-white' : 'font-medium text-white/60',
             )}
           >
@@ -364,7 +364,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
             >
               <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
               {!!x.badge && (
-                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
                   <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                 </span>
@@ -376,11 +376,11 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
         );
       })}
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
-      <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 transition-colors active:bg-white/5">
+      <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/60 transition-colors active:bg-white/5">
         <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
           <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
           {menuBadge + menuPending > 0 && (
-            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
             </span>
           )}
@@ -406,7 +406,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
   const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
   const current = currentTab(pathname, tabs, direct, home);
-  const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10.5px] leading-tight transition-colors';
+  const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-center text-xs leading-tight transition-colors';
   const badge = menuBadge + menuPending;
   return (
     <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex xl:hidden print:hidden">
@@ -414,12 +414,12 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
         {/* Dar şeritte logo küçük ama tam (marka-02): "LI" simgesi yerine firmanın logosu. */}
         <BrandLogo logoUrl={logoUrl} name={name} surface="dark" size="rail" />
       </div>
-      <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
+      <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1 py-2">
         <button type="button" onClick={onMenu} aria-label={tNav('openMenu')} className={cn(cell, 'font-medium text-white/70 hover:bg-white/5 hover:text-white active:bg-white/10')}>
           <span className="relative flex h-8 w-12 items-center justify-center">
             <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
             {badge > 0 && (
-              <span aria-hidden data-testid="rail-menu-badge" className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+              <span aria-hidden data-testid="rail-menu-badge" className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                 {badge > 99 ? '99+' : badge}
               </span>
             )}
@@ -436,7 +436,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
               <span className={cn('relative flex h-8 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand text-on-brand shadow-sm shadow-brand/40')}>
                 <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
                 {!!x.badge && (
-                  <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                  <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                     {x.badge > 99 ? '99+' : x.badge}
                     <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                   </span>
@@ -500,7 +500,7 @@ function HeaderBack({ back }: { back: BackTarget }) {
       onClick={target.onClick}
       data-testid="header-back"
       data-back-link=""
-      className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-[15px] font-semibold text-brand active:bg-brand-soft lg:hidden"
+      className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-base font-semibold text-brand active:bg-brand-soft lg:hidden"
     >
       <ChevronLeft className="size-6 shrink-0 rtl:rotate-180" aria-hidden />
       <span className="truncate">{target.label}</span>

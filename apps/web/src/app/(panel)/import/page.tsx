@@ -121,7 +121,7 @@ export default function ImportPage() {
             <label htmlFor="import-files" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line px-6 py-8 text-center hover:border-brand/50 hover:bg-brand-soft/30">
               <Upload className="size-6 text-muted" aria-hidden />
               <span className="font-medium text-brand">{t('choose')}</span>
-              <span className="text-[13px] text-muted">.xlsx · .csv</span>
+              <span className="text-[0.8125rem] text-muted">.xlsx · .csv</span>
             </label>
             {files.length > 0 && (
               <ul className="flex flex-col gap-1.5">
@@ -183,12 +183,12 @@ export default function ImportPage() {
                 <AlertTriangle className="size-4 text-warning" aria-hidden />
                 {t('warnings', { count: preview.warnings.length })}
               </h3>
-              <p className="mt-0.5 text-[13px] text-muted">{preview.warnings.length ? t('warningsHint') : t('noWarnings')}</p>
+              <p className="mt-0.5 text-[0.8125rem] text-muted">{preview.warnings.length ? t('warningsHint') : t('noWarnings')}</p>
               {preview.warnings.length > 0 && (
                 <ul className="mt-3 max-h-96 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
                   {(showAll ? preview.warnings : preview.warnings.slice(0, SHOW)).map((w, i) => (
                     <li key={i} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-3">
-                      <span className="shrink-0 text-[13px] text-muted sm:w-44">{t('row', { file: t(`file.${w.file}`), row: w.row })}</span>
+                      <span className="shrink-0 text-[0.8125rem] text-muted sm:w-44">{t('row', { file: t(`file.${w.file}`), row: w.row })}</span>
                       <span>
                         {t(`warning.${w.code}`, {
                           name: w.params.name ?? '',

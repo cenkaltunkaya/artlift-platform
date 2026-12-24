@@ -130,7 +130,7 @@ export function DateCalendar({ value, onChange, today, min, max, scroll = false,
               onChange(d);
             }}
             className={cn(
-              'flex size-11 items-center justify-center rounded-full text-[15px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              'flex size-11 items-center justify-center rounded-full text-base tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
               selected
                 ? 'bg-brand font-semibold text-on-brand shadow-sm'
                 : ok
@@ -165,7 +165,7 @@ export function DateCalendar({ value, onChange, today, min, max, scroll = false,
           const g = monthGrid(m);
           return (
             <div role="rowgroup" key={m} data-month={m} aria-label={f.dateTime(utc(`${m}-01`), { month: 'long', year: 'numeric', timeZone: 'UTC' })}>
-              <p aria-hidden className="px-3 pt-4 pb-1.5 text-[15px] font-semibold text-ink capitalize">
+              <p aria-hidden className="px-3 pt-4 pb-1.5 text-base font-semibold text-ink capitalize">
                 {f.dateTime(utc(`${m}-01`), { month: 'short', year: 'numeric', timeZone: 'UTC' })}
               </p>
               {/* Bugünden önce biten haftalar gösterilmez (iOS'taki gibi bu haftadan başlar). */}
@@ -193,7 +193,7 @@ export function DateCalendar({ value, onChange, today, min, max, scroll = false,
         >
           <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden />
         </button>
-        <p className="text-[15px] font-semibold text-ink capitalize" aria-live="polite">
+        <p className="text-base font-semibold text-ink capitalize" aria-live="polite">
           {title}
         </p>
         <button

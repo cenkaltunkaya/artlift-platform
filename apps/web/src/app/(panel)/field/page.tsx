@@ -83,7 +83,7 @@ export default function FieldPage() {
               <p className="truncate font-semibold">
                 {elevatorLabel(active.elevator)}
               </p>
-              <p className="text-[13px] text-muted">{t('active.started', { time: d.dateTime(active.startedAt) })}</p>
+              <p className="text-[0.8125rem] text-muted">{t('active.started', { time: d.dateTime(active.startedAt) })}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -178,7 +178,7 @@ export default function FieldPage() {
                     <span className="block truncate font-medium">
                       {elevatorLabel(m.elevator)}
                     </span>
-                    <span className="block truncate text-[13px] text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</span>
+                    <span className="block truncate text-[0.8125rem] text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</span>
                     <span className="mt-1 flex items-center gap-2">
                       <MaintenanceStatusBadge status={m.status} />
                       <PlannedChip m={m} />

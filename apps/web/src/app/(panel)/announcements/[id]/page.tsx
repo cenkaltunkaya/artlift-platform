@@ -86,7 +86,7 @@ export default function AnnouncementDetailPage() {
             </Alert>
           )}
           {!a.withdrawnAt && !!a.pending && <Alert tone="brand">{t('pending', { count: a.pending })}</Alert>}
-          <AnnouncementCard level={a.level} title={a.title} body={a.body} createdAt={a.createdAt} footer={<p className="mt-2 text-[13px] text-muted">{t('sentBy', { name: a.createdBy })}</p>} />
+          <AnnouncementCard level={a.level} title={a.title} body={a.body} createdAt={a.createdAt} footer={<p className="mt-2 text-[0.8125rem] text-muted">{t('sentBy', { name: a.createdBy })}</p>} />
           <Card>
             <CardHeader icon={<CheckCheck />} title={t('recipients')} description={t('readSummary', { read: a.readCount, total: a.recipientCount })} />
             {shown.length === 0 ? (
@@ -97,7 +97,7 @@ export default function AnnouncementDetailPage() {
                   <li key={r.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{r.name}</span>
-                      <span className="block truncate text-[13px] text-muted">{[r.roleKey ? tr(r.roleKey as 'resident') : null, r.building?.name ?? r.customer?.name, r.phone].filter(Boolean).join(' · ')}</span>
+                      <span className="block truncate text-[0.8125rem] text-muted">{[r.roleKey ? tr(r.roleKey as 'resident') : null, r.building?.name ?? r.customer?.name, r.phone].filter(Boolean).join(' · ')}</span>
                     </span>
                     {r.readAt ? <Badge tone="success">{t('readAt', { at: d.dateTime(r.readAt) })}</Badge> : <Badge>{t('notRead')}</Badge>}
                   </li>

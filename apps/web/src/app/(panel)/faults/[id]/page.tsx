@@ -46,7 +46,7 @@ function Step({ label, time, extra }: { label: string; time: string | null; extr
       <span className={`absolute start-0 top-1.5 size-2.5 rounded-full ${time ? 'bg-brand' : 'bg-line'}`} aria-hidden />
       <span className="min-w-0">
         <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-[13px] text-muted">
+        <span className="block text-sm text-muted">
           {time ? d.dateTime(time) : '—'}
           {extra ? ` · ${extra}` : ''}
         </span>
@@ -419,12 +419,12 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             <Step label={t('step.resolved')} time={f.resolvedAt} extra={f.resolvedAt ? t('total', { d: dur(f.createdAt, f.resolvedAt) ?? '' }) : null} />
           </ol>
           {f.qrPermission && (
-            <p data-testid="qr-permission-note" className="border-t border-line px-5 py-3 text-[13px] text-muted">
+            <p data-testid="qr-permission-note" className="border-t border-line px-5 py-3 text-sm text-muted">
               {t('qrPermissionNote', { reason: t(`qrReason.${f.qrPermission.reason}`), name: f.qrPermission.decidedBy ? fullName(f.qrPermission.decidedBy) : '—' })}
             </p>
           )}
           {f.locationStatus && (
-            <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
+            <p className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3 text-sm text-muted">
               {t(`location.${f.locationStatus}`, { distance: f.distanceM ?? 0 })}
               {f.latitude !== null && f.longitude !== null && (
                 <a href={mapsUrl(f.latitude, f.longitude)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand">
@@ -451,7 +451,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <Badge tone={PART_REQUEST_TONE[r.status]}>{tpr(`status.${r.status}`)}</Badge>
-                      <span className="text-[13px] text-muted">
+                      <span className="text-sm text-muted">
                         {fullName(r.requestedBy)} · {d.dateTime(r.requestedAt)}
                       </span>
                     </span>

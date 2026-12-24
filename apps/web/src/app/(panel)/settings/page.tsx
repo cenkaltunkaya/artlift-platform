@@ -300,7 +300,7 @@ function AdminLinks() {
     <section aria-labelledby="settings-hub" className="mb-6 flex flex-col gap-3">
       <div>
         <h2 id="settings-hub" className="text-base font-semibold">{t('title')}</h2>
-        <p className="text-[13px] text-muted">{t('text')}</p>
+        <p className="text-[0.8125rem] text-muted">{t('text')}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {links.map((l) => (
@@ -353,7 +353,7 @@ export default function SettingsPage() {
       <section aria-labelledby="settings-personal" className="mt-8 flex flex-col gap-3">
         <div>
           <h2 id="settings-personal" className="text-base font-semibold">{t('personal.title')}</h2>
-          <p className="text-[13px] text-muted">{t('personal.text')}</p>
+          <p className="text-[0.8125rem] text-muted">{t('personal.text')}</p>
         </div>
         <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('personal.quickMenu')} />
         <AccordionGroup>

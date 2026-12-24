@@ -23,7 +23,7 @@ const istanbulTime = (iso: string) =>
 
 const chip = (on: boolean) =>
   cn(
-    'h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+    'h-9 shrink-0 rounded-full border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors',
     on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
   );
 

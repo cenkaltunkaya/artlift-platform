@@ -53,7 +53,7 @@ function MissingPriceList() {
         <li key={m.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{m.customer.name}</span>
-            <span className="block text-[13px] text-muted">
+            <span className="block text-[0.8125rem] text-muted">
               {m.building.name} · {m.elevator.name} ({m.elevator.code}) · {m.period} · {m.number ?? ''} · {d.date(m.completedAt)}
             </span>
           </span>
@@ -116,10 +116,10 @@ function RedLabelHolds() {
                 <span className="font-medium">{m.customer.name}</span>
                 <Badge tone="danger">{t('redLabelBadge')}</Badge>
               </span>
-              <span className="block text-[13px] text-muted">
+              <span className="block text-[0.8125rem] text-muted">
                 {m.building.name} · {m.elevator.name} ({m.elevator.code}) · {m.period} · {m.number ?? ''} · {d.date(m.completedAt)}
               </span>
-              <Link href={`/inspections/${m.inspection.id}`} className="block text-[13px] text-brand hover:underline">
+              <Link href={`/inspections/${m.inspection.id}`} className="block text-[0.8125rem] text-brand hover:underline">
                 {t('redLabelInspection', { number: m.inspection.number })}
                 {m.inspection.fixDeadline ? ` · ${t('redLabelFix', { date: day(m.inspection.fixDeadline) })}` : ''}
               </Link>
@@ -204,7 +204,7 @@ function RepairQuotes() {
                 <span className="font-medium">{r.customer.name}</span>
                 {r.faultId && <Badge>{t('fromFault')}</Badge>}
               </span>
-              <span className="block truncate text-[13px] text-muted">
+              <span className="block truncate text-[0.8125rem] text-muted">
                 {[r.title, r.building?.name, r.decidedAt ? t('approvedOn', { date: d.date(r.decidedAt) }) : null].filter(Boolean).join(' · ')}
               </span>
             </Link>
@@ -277,7 +277,7 @@ function WorkOrders() {
                 <span className="font-medium">{w.customer?.name}</span>
                 <Badge tone={w.billingStatus === 'PENDING' ? 'warning' : 'brand'}>{t(`billing.${w.billingStatus}`)}</Badge>
               </span>
-              <span className="block truncate text-[13px] text-muted">{w.title}</span>
+              <span className="block truncate text-[0.8125rem] text-muted">{w.title}</span>
             </span>
             <span className="text-sm tabular-nums text-muted">
               {t('woAmounts', { total: money(w.total.total), charged: money(w.charged.total), remaining: money(w.remaining.total) })}

@@ -188,7 +188,7 @@ export function BuildingForm({
             {text('managerEmail', t('buildings.form.managerEmail'), { type: 'email', ltr: true, hint: t('buildings.form.managerEmailHint'), className: 'sm:col-span-2' })}
             <div className="sm:col-span-2">
               <Checkbox label={t('buildings.form.residentsSeeBalance')} {...form.register('residentsSeeBalance')} />
-              <p className="mt-1 text-[13px] text-muted">{t('buildings.form.residentsSeeBalanceHint')}</p>
+              <p className="mt-1 text-sm text-muted">{t('buildings.form.residentsSeeBalanceHint')}</p>
             </div>
           </div>
         </FormSection>
@@ -206,7 +206,7 @@ export function BuildingForm({
           }}
         />
         {(e.latitude || e.longitude) && (
-          <p className="mt-2 text-[13px] text-danger" role="alert">
+          <p className="mt-2 text-sm text-danger" role="alert">
             {t('errors.invalid_coordinate')}
           </p>
         )}

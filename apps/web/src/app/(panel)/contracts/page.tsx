@@ -257,7 +257,7 @@ function ContractsList() {
             )}
           </Field>
         </FilterBar>
-        {expiring && <p className="border-b border-line px-4 py-2 text-[13px] text-muted">{t('expiringHint', { days: expiring })}</p>}
+        {expiring && <p className="border-b border-line px-4 py-2 text-sm text-muted">{t('expiringHint', { days: expiring })}</p>}
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
@@ -301,10 +301,10 @@ function ContractsList() {
                         <span className="truncate font-medium">{r.customer.name}</span>
                         <ProspectBadge status={r.customer.status} />
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-sm text-muted">
                         <span className="font-mono">{r.number}</span> · {tsrc(r.source)} · {t('elevatorCount', { count: r.elevatorCount })}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
                         <ContractStatusBadge status={r.status} />
                         {r.priceReviewPending && <Badge tone="warning">{tk('priceReviewBadge')}</Badge>}
                         <span className={cn(r.daysToEnd !== null && r.daysToEnd <= 30 && 'font-medium text-warning')}>

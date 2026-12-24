@@ -223,7 +223,7 @@ export function DecisionDialog({
               ))}
             </div>
             {fields.byRole && (
-              <p className="mt-1 text-[13px] text-danger" role="alert">
+              <p className="mt-1 text-[0.8125rem] text-danger" role="alert">
                 {t('byRoleRequired')}
               </p>
             )}
@@ -233,7 +233,7 @@ export function DecisionDialog({
               <Input id={id} aria-describedby={d} type="tel" inputMode="tel" dir="ltr" className="text-start rtl:text-end" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" />
             )}
           </Field>
-          {personMissing && <p className="text-[13px] text-muted">{t('personRequired')}</p>}
+          {personMissing && <p className="text-[0.8125rem] text-muted">{t('personRequired')}</p>}
         </div>
         <Field label={reasonRequired ? t('rejectReason') : t('note')} hint={reasonRequired ? t('rejectReasonHint') : undefined}>
           {(id, d) => <Textarea id={id} aria-describedby={d} aria-required={reasonRequired || undefined} rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />}

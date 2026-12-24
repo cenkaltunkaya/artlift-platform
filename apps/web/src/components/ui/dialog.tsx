@@ -98,7 +98,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
                 >
                   <X className="size-5" aria-hidden />
                 </D.Close>
-                <D.Title className="truncate text-center text-[17px] leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
+                <D.Title className="truncate text-center text-lg leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
                 <button
                   type="button"
                   onClick={confirm.onConfirm}
@@ -125,7 +125,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
               </span>
             )}
             <div className={`min-w-0 flex-1 ${icon && !description ? 'self-center' : ''}`}>
-              <D.Title className="text-[17px] leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
+              <D.Title className="text-lg leading-6 font-semibold tracking-tight text-ink">{title}</D.Title>
               {description ? (
                 <D.Description className="mt-0.5 text-sm leading-5 text-muted">{description}</D.Description>
               ) : (

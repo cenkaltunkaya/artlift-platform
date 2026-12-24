@@ -271,7 +271,7 @@ export function MediaViewer({ items, start = 0, onClose }: { items: MediaItem[];
     } else if (dy > 120 || (fast && dy > 60)) onClose();
   };
 
-  const bar = 'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-[15px] font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50';
+  const bar = 'inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-base font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50';
   const showImage = item.kind !== 'file' ? item.url : loaded?.kind === 'image' ? loaded.src : undefined;
   const swipeStyle = !zoomed && (drag.x || drag.y) ? { transform: `translate(${drag.x}px, ${drag.y}px)`, opacity: 1 - Math.min(0.5, drag.y / 400) } : undefined;
 
@@ -290,7 +290,7 @@ export function MediaViewer({ items, start = 0, onClose }: { items: MediaItem[];
               <X className="size-5" aria-hidden />
               {tc('close')}
             </D.Close>
-            <D.Title className="min-w-0 flex-1 truncate px-1 text-center text-[15px] font-semibold">
+            <D.Title className="min-w-0 flex-1 truncate px-1 text-center text-base font-semibold">
               {item.label}
               {many && <span className="ms-2 font-normal text-white/70 tabular-nums">{t('counter', { n: i + 1, total: items.length })}</span>}
             </D.Title>

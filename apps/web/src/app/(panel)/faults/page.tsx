@@ -358,7 +358,7 @@ function FaultsList() {
                 ['overdue', overdue, setOverdue, 'accent-[var(--color-danger)]'],
               ] as const
             ).map(([k, on, set, accent]) => (
-              <label key={k} className="flex min-h-12 items-center gap-3 px-3 text-[15px]">
+              <label key={k} className="flex min-h-12 items-center gap-3 px-3 text-base">
                 <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className={cn('size-5', accent)} />
                 {t(`filter.${k}`)}
               </label>
@@ -374,7 +374,7 @@ function FaultsList() {
           </div>
         </FilterBar>
         {list.data && (elevatorId || from || to || cause || awaitingParts || overdue) && (
-          <p className="border-b border-line px-4 py-2 text-[13px] text-muted" data-testid="fault-count">
+          <p className="border-b border-line px-4 py-2 text-sm text-muted" data-testid="fault-count">
             {t('filteredCount', { count: rows.length, more: list.hasNextPage ? '+' : '' })}
           </p>
         )}

@@ -33,7 +33,7 @@ export function NotificationBell() {
       >
         <Bell className="size-5" />
         {unread > 0 && (
-          <span aria-hidden className="absolute end-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-white ring-2 ring-surface">
+          <span aria-hidden className="absolute end-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-xs leading-4 font-semibold text-white ring-2 ring-surface">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

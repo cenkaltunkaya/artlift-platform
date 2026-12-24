@@ -21,8 +21,9 @@
    * Yazı ölçeği (marka-09) — yedi kademe, telefon uygulamasıyla ortak (packages/shared design-tokens `font`):
    *   12 `text-xs` (rozet, tablo altı not) · 14 `text-sm` (gövde, tablo) · 16 `text-base` (form alanı, sahada gövde)
    *   18 `text-lg` · 20 `text-xl` · 24 `text-2xl` (büyük sayı) · 28 `text-display` (karşılama başlığı)
-   * 12'nin altı yoktur (dokunmatikte 9-11 px sınıfları 12'ye çıkarılır, aşağıda). Yeni kodda `text-[13px]`,
-   * `text-[15px]` gibi ara boylar yazılmaz; eskiler dokunulan sayfada 14 / 16'ya çekilir.
+   * 12'nin altı yoktur. Ekran yazısında piksel boy (`text-[13px]`) YAZILMAZ: kullanıcı tarayıcının yazı boyutunu
+   * büyütünce büyümez (hiz-erisilebilirlik-16). Kalan tek ara boy `text-[0.8125rem]` (13); sayfaya dokunuldukça
+   * `text-sm` olur. Belge (baskı) boyları punto ile kalır.
    */
   --text-display: 1.75rem;
   --text-display--line-height: 1.2;
@@ -287,19 +288,6 @@ code.font-mono,
 }
 
 /*
- * Büyütme kapalı olduğundan (aşağıdaki kural) telefonda/tablette 12 pikselden küçük yazı kalmaz
- * (hiz-erisilebilirlik-09): alt menü etiketleri, rozet sayıları, takvim etiketleri. Bilgisayarda tarayıcı
- * büyütmesi açık olduğundan sıkı görünüm değişmez.
- */
-@media (pointer: coarse) {
-  .text-\[9px\],
-  .text-\[10px\],
-  .text-\[11px\] {
-    font-size: 0.75rem;
-  }
-}
-
-/*
  * Tablet (dokunmatik, 768 px ve üstü; denetim 24.12.2026 ekran-tablet-11): yatay tablette düğmeler fare ölçüsünde
  * (32-36 px) kalıyordu. Parmakla kullanılan geniş ekranda düğme, sekme, açılır kutu ve menü satırı en az 44 px;
  * onay kutuları 24 px (etiketiyle birlikte dokunulur). Telefon düzeni (ayrı ayarlı) ve fareli bilgisayar değişmez.
@@ -495,11 +483,11 @@ html {
  * gövde yazısı 16 px olur; soluk yazı bir ton koyulaşır. Üst şerit, alt sekme çubuğu ve sayfa başlığı bandı (PageHeader;
  * telefonda tek satıra sığacak biçimde ayarlı) bu kuralın dışındadır.
  */
-html[data-portal] :is(main, [role='dialog']) :is(.text-\[11px\], .text-\[12px\], .text-xs, .text-\[13px\]):not([data-page-header] *) {
+html[data-portal] :is(main, [role='dialog']) :is(.text-xs, .text-\[0\.8125rem\]):not([data-page-header] *) {
   font-size: 0.875rem;
   line-height: var(--tw-leading, 1.25rem);
 }
-html[data-portal] :is(main, [role='dialog']) :is(.text-sm, .text-\[15px\]):not([data-page-header] *) {
+html[data-portal] :is(main, [role='dialog']) .text-sm:not([data-page-header] *) {
   font-size: 1rem;
   line-height: var(--tw-leading, 1.5rem);
 }

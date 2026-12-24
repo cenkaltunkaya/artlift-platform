@@ -137,7 +137,7 @@ export default function ReportsPage() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{t(`${g.key}.${i.key}.name`)}</span>
-                        <span className="block text-[13px] text-muted">{t(`${g.key}.${i.key}.description`)}</span>
+                        <span className="block text-[0.8125rem] text-muted">{t(`${g.key}.${i.key}.description`)}</span>
                       </span>
                       {i.exportKey && can('report.export') && (
                         <Badge className="shrink-0">

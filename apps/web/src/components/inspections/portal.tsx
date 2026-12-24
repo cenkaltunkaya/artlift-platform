@@ -67,7 +67,7 @@ export function PortalInspectionCard({ elevator }: { elevator: PortalElevatorDet
                         <span className="font-medium">{day(r.inspectedOn)}</span>
                         <ColorName color={r.labelColor} />
                       </span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[0.8125rem] text-muted">
                         {[r.number, r.bodyName, r.defects.length ? t('defects', { count: r.defects.length }) : ''].filter(Boolean).join(' · ')}
                       </span>
                     </span>

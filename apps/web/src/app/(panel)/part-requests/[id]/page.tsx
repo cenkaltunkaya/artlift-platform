@@ -649,7 +649,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                             <span className="text-xs text-muted">{tf(`cause.${x.cause as 'ORDINARY'}`)}</span>
                           )}
                         </span>
-                        <span className="block truncate text-[13px] text-muted">
+                        <span className="block truncate text-sm text-muted">
                           {d.date(x.createdAt)} · {x.description || '—'}
                         </span>
                       </span>

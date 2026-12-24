@@ -47,7 +47,7 @@ export default function StockValuePage() {
                     <span className="flex items-center justify-between gap-3 text-sm">
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{x.name}</span>
-                        <span className="block text-[12px] text-muted">{tdt.has(x.type as 'CENTRAL') ? tdt(x.type as 'CENTRAL') : x.type}</span>
+                        <span className="block text-xs text-muted">{tdt.has(x.type as 'CENTRAL') ? tdt(x.type as 'CENTRAL') : x.type}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {x.missingPrice > 0 && <Badge tone="warning">{t('missingCount', { count: x.missingPrice })}</Badge>}

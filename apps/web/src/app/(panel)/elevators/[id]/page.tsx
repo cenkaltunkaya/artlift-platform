@@ -91,7 +91,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         <Card className="h-fit p-5">
           <p className="text-sm font-medium">{t('code')}</p>
           <p className="mt-1 font-mono text-lg font-semibold">{e.code}</p>
-          <p className="mt-1 text-[13px] text-muted">{t('codeHint')}</p>
+          <p className="mt-1 text-sm text-muted">{t('codeHint')}</p>
           {qrUrl && (
             <div className="mt-4 flex justify-center rounded-lg border border-line bg-white p-3">
               <QRCodeSVG value={qrUrl} size={160} level="M" marginSize={0} title={e.code} />

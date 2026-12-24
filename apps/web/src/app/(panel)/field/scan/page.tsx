@@ -388,7 +388,7 @@ function Scanner() {
           }}
         />
       ) : (
-        <p className="text-center text-[13px] text-muted">{t('manualNotAllowed')}</p>
+        <p className="text-center text-[0.8125rem] text-muted">{t('manualNotAllowed')}</p>
       )}
 
       <Dialog

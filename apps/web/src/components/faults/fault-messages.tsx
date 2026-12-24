@@ -89,10 +89,10 @@ export function FaultMessagesCard({ f }: { f: FaultDetail }) {
                     <ChannelIcon channel={m.channel} className="shrink-0 text-muted" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{tm(`kind.${m.kind}`)}</span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[0.8125rem] text-muted">
                         {d.dateTime(m.createdAt)} · <span dir="ltr">{recipientText(m)}</span>
                       </span>
-                      {extra && <span className={cn('block text-[13px]', m.status === 'QUEUED' ? 'text-warning' : 'text-muted')}>{extra}</span>}
+                      {extra && <span className={cn('block text-[0.8125rem]', m.status === 'QUEUED' ? 'text-warning' : 'text-muted')}>{extra}</span>}
                     </span>
                     <MessageStatusBadge m={m} />
                     <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
@@ -232,7 +232,7 @@ function FaultSmsDialog({ f, onClose }: { f: FaultDetail; onClose: () => void })
                 aria-pressed={preset === k}
                 onClick={() => choose(k)}
                 className={cn(
-                  'h-9 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'h-9 shrink-0 rounded-full border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors',
                   preset === k ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
                 )}
               >
@@ -249,7 +249,7 @@ function FaultSmsDialog({ f, onClose }: { f: FaultDetail; onClose: () => void })
         </Field>
         {text.trim() && (
           <div className="rounded-lg bg-canvas px-3 py-2.5 text-sm" data-testid="sms-preview">
-            <span className="block text-[13px] font-medium text-muted">{t('preview')}</span>
+            <span className="block text-[0.8125rem] font-medium text-muted">{t('preview')}</span>
             {full}
           </div>
         )}

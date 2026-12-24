@@ -127,14 +127,14 @@ export function UserForm({
                       {r.name}
                       {customer && <Badge>{t('roles.side.CUSTOMER')}</Badge>}
                     </span>
-                    <span className="mt-0.5 block text-[13px] text-muted">{customer ? t('users.form.customerRoleLater') : r.description}</span>
+                    <span className="mt-0.5 block text-[0.8125rem] text-muted">{customer ? t('users.form.customerRoleLater') : r.description}</span>
                   </span>
                 </label>
               );
             })}
         </div>
         {e.roleAssignments && (
-          <p className="mt-2 text-[13px] text-danger" role="alert">
+          <p className="mt-2 text-[0.8125rem] text-danger" role="alert">
             {t(e.roleAssignments.message ?? e.roleAssignments.root?.message ?? 'errors.role_required')}
           </p>
         )}

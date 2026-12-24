@@ -161,7 +161,7 @@ export function PartRequestAlert() {
       </span>
       <button type="button" onClick={openIt} className="min-w-0 flex-1 text-start">
         <span className="block text-sm font-semibold text-danger">{fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title')}</span>
-        <span className="block truncate text-[13px] text-ink/80">{text}</span>
+        <span className="block truncate text-[0.8125rem] text-ink/80">{text}</span>
       </button>
       <button type="button" onClick={openIt} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-danger px-3 text-sm font-medium text-white hover:opacity-90">
         {t('open')}

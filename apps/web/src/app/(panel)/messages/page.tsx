@@ -53,7 +53,7 @@ function UsageTiles() {
         <details className="group rounded-xl border border-line bg-surface">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
             <span className="flex-1">{t('byKind')}</span>
-            {u.sms.balance && <span className="text-[13px] font-normal text-muted">{t('balance', { balance: u.sms.balance })}</span>}
+            {u.sms.balance && <span className="text-[0.8125rem] font-normal text-muted">{t('balance', { balance: u.sms.balance })}</span>}
             <ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" aria-hidden />
           </summary>
           <ul className="divide-y divide-line border-t border-line text-sm">
@@ -268,7 +268,7 @@ function MessagesList() {
                     href={`/messages/${m.id}`}
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-canvas/60 active:bg-canvas lg:grid-cols-[9rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem_3.5rem_1rem]"
                   >
-                    <span className="order-3 text-[13px] text-muted tabular-nums lg:order-none">{d.dateTime(m.createdAt)}</span>
+                    <span className="order-3 text-[0.8125rem] text-muted tabular-nums lg:order-none">{d.dateTime(m.createdAt)}</span>
                     <span className="order-1 flex min-w-0 items-center gap-2 font-medium lg:order-none">
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand" title={t(`channel.${m.channel}`)}>
                         <ChannelIcon channel={m.channel} />
@@ -276,10 +276,10 @@ function MessagesList() {
                       </span>
                       <span className="truncate">{t(`kind.${m.kind}`)}</span>
                     </span>
-                    <span dir="ltr" className={`order-4 col-span-2 truncate text-start text-[13px] text-muted lg:order-none lg:col-span-1 lg:block lg:text-sm rtl:text-end ${m.to ? '' : 'max-lg:hidden'}`}>
+                    <span dir="ltr" className={`order-4 col-span-2 truncate text-start text-[0.8125rem] text-muted lg:order-none lg:col-span-1 lg:block lg:text-sm rtl:text-end ${m.to ? '' : 'max-lg:hidden'}`}>
                       {recipientText(m)}
                     </span>
-                    <span className="order-5 col-span-2 truncate text-[13px] text-muted lg:order-none lg:col-span-1 lg:text-sm">{m.customer?.name ?? ''}</span>
+                    <span className="order-5 col-span-2 truncate text-[0.8125rem] text-muted lg:order-none lg:col-span-1 lg:text-sm">{m.customer?.name ?? ''}</span>
                     <span className="order-2 lg:order-none">
                       <MessageStatusBadge m={m} />
                     </span>

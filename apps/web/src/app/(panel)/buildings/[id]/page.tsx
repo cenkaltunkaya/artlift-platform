@@ -227,7 +227,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
                       {e.archivedAt && <Badge>{tc('archived')}</Badge>}
                     </span>
                     <span className="block text-sm text-muted">
-                      <span className="font-mono text-[13px]">{e.code}</span> · {te(`type.${e.type}`)}
+                      <span className="font-mono text-sm">{e.code}</span> · {te(`type.${e.type}`)}
                       {e.identityNo ? ` · ${e.identityNo}` : ''}
                     </span>
                   </span>

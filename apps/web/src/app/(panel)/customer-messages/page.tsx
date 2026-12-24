@@ -75,7 +75,7 @@ export default function CustomerMessagesPage() {
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className="ps-9" />
           </label>
           {customer && (
-            <button type="button" onClick={() => setCustomer(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[13px] font-medium whitespace-nowrap text-brand-strong">
+            <button type="button" onClick={() => setCustomer(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[0.8125rem] font-medium whitespace-nowrap text-brand-strong">
               {t('customerFilterClear', { name: customer.name ?? '' })}
             </button>
           )}

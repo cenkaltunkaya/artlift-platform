@@ -391,7 +391,7 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{status}</p>
-          <p className="text-[13px] text-muted tabular-nums">
+          <p className="text-[0.8125rem] text-muted tabular-nums">
             {dayDone
               ? t('range', { start: time(firstIn.at), end: time(lastOut.at) })
               : firstIn

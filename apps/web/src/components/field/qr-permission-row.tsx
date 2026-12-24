@@ -48,10 +48,10 @@ export function QrPermissionDecisionRow({ r }: { r: QrPermissionRow }) {
           <span className="block font-medium">
             {r.user ? fullName(r.user) : ''} · {t(`reason.${r.reason}`)}
           </span>
-          <span className="block text-[13px] text-muted">
+          <span className="block text-[0.8125rem] text-muted">
             {[r.elevator ? `${r.elevator.code} · ${r.elevator.building.name}` : null, work, dt.relative(r.createdAt)].filter(Boolean).join(' · ')}
           </span>
-          {r.note && <span className="block text-[13px] text-ink">“{r.note}”</span>}
+          {r.note && <span className="block text-[0.8125rem] text-ink">“{r.note}”</span>}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex">

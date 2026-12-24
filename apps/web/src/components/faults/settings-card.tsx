@@ -67,7 +67,7 @@ function Editor({ initial }: { initial: FaultSettings }) {
       <fieldset disabled={!editable} className="flex flex-col gap-5 p-5">
         <div>
           <p className="text-sm font-semibold">{t('alertUsers')}</p>
-          <p className="mb-2 text-[13px] text-muted">{t('alertUsersHint')}</p>
+          <p className="mb-2 text-[0.8125rem] text-muted">{t('alertUsersHint')}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {staff.data?.map((s) => (
               <Checkbox
@@ -83,7 +83,7 @@ function Editor({ initial }: { initial: FaultSettings }) {
           </div>
           {/* Denetim 24.12.2026 (backend-saha-21): seçili ama artık aktif olmayan kişiler (uyarı onlara gitmez). */}
           {staff.data && alertIds.some((id) => !staff.data.some((s) => s.id === id)) && (
-            <p className="mt-2 text-[13px] text-danger" role="status">
+            <p className="mt-2 text-[0.8125rem] text-danger" role="status">
               {t('alertInactive', { count: alertIds.filter((id) => !staff.data.some((s) => s.id === id)).length })}
             </p>
           )}
@@ -143,7 +143,7 @@ function Editor({ initial }: { initial: FaultSettings }) {
         </div>
         <div>
           <p className="text-sm font-semibold">{t('targets')}</p>
-          <p className="mb-2 text-[13px] text-muted">{t('targetsHint')}</p>
+          <p className="mb-2 text-[0.8125rem] text-muted">{t('targetsHint')}</p>
           <div className="grid gap-5 sm:grid-cols-3">
             {(
               [

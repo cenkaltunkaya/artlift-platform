@@ -125,14 +125,14 @@ export default function CustomerMessagePage() {
                 )}
               </Field>
             ) : (
-              <p className="text-[13px] text-muted">{c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned')}</p>
+              <p className="text-[0.8125rem] text-muted">{c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned')}</p>
             )}
           </Card>
           <Card>
             <Thread messages={c.messages} ownSide="STAFF" />
             <ReplyBox allowInternal onSend={send} disabledText={c.status === 'RESOLVED' ? t('resolvedHint') : undefined} />
           </Card>
-          <p className="text-[13px] text-muted">{t('noAttachments')}</p>
+          <p className="text-[0.8125rem] text-muted">{t('noAttachments')}</p>
         </>
       )}
     </div>

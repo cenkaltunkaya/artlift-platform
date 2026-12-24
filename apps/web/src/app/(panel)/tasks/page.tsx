@@ -152,7 +152,7 @@ export default function TasksPage() {
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  'h-8 shrink-0 rounded-full border px-3 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'h-8 shrink-0 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors',
                   filter === f ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
                 )}
               >
@@ -162,11 +162,11 @@ export default function TasksPage() {
             {filter === 'done' && (
               <div className="relative ms-auto min-w-40 flex-1 sm:max-w-64">
                 <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchDone')} aria-label={t('searchDone')} className="h-8 ps-8 text-[13px]" />
+                <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchDone')} aria-label={t('searchDone')} className="h-8 ps-8 text-sm" />
               </div>
             )}
             {record && (
-              <button type="button" onClick={() => setRecord(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-[13px] font-medium whitespace-nowrap text-brand-strong">
+              <button type="button" onClick={() => setRecord(null)} className="h-8 shrink-0 rounded-full border border-brand bg-brand-soft px-3 text-sm font-medium whitespace-nowrap text-brand-strong">
                 {t('recordFilterClear')}
               </button>
             )}

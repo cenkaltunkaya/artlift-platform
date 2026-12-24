@@ -372,7 +372,7 @@ export function LeaveTab({ userId }: { userId: string }) {
                     <span className="block font-medium">
                       {day(l.startDate)} – {day(l.endDate)}
                     </span>
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-[0.8125rem] text-muted">
                       {tt(l.type)} · {t('daysCount', { days: ld(l.days) })} ·{' '}
                       <span className="font-mono">{l.number}</span>
                     </span>

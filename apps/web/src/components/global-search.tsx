@@ -111,7 +111,7 @@ export function GlobalSearch() {
         <span className="sr-only md:hidden">{t('open')}</span>
         <span className="hidden min-w-0 flex-1 truncate text-start whitespace-nowrap md:block">{t('button')}</span>
         {/* Klavyesiz (dokunmatik) cihazda kısayol etiketi gösterilmez (ekran-tablet-19). */}
-        <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-[11px] text-muted md:pointer-fine:block">Ctrl K</kbd>
+        <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-xs text-muted md:pointer-fine:block">Ctrl K</kbd>
       </button>
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
@@ -374,7 +374,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
         />
         {loading && <span aria-hidden className="size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand" />}
-        <D.Close className="shrink-0 rounded-md px-2 py-1 text-[13px] text-muted hover:bg-canvas hover:text-ink">{tc('close')}</D.Close>
+        <D.Close className="shrink-0 rounded-md px-2 py-1 text-[0.8125rem] text-muted hover:bg-canvas hover:text-ink">{tc('close')}</D.Close>
       </div>
       <div ref={listRef} id="global-search-list" role="listbox" aria-label={t('results')} className="min-h-0 flex-1 overflow-y-auto p-2">
         {!q && !recentGroup && <p className="px-3 py-8 text-center text-sm text-muted">{t('hint')}</p>}
@@ -382,7 +382,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         {ready && !loading && !flat.length && <p className="px-3 py-8 text-center text-sm text-muted">{t('empty', { query: q })}</p>}
         {shown.map((g) => (
           <div key={g.key} role="group" aria-label={t(`group.${g.key}`)} className="pb-1">
-            <p className="px-3 pt-2.5 pb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">{t(`group.${g.key}`)}</p>
+            <p className="px-3 pt-2.5 pb-1 text-xs font-semibold tracking-wider text-muted uppercase">{t(`group.${g.key}`)}</p>
             {g.hits.map((h) => {
               index += 1;
               const i = index;
@@ -403,7 +403,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{h.title}</span>
-                    {h.meta && <span className="block truncate text-[13px] text-muted">{h.meta}</span>}
+                    {h.meta && <span className="block truncate text-[0.8125rem] text-muted">{h.meta}</span>}
                   </span>
                   {on && <CornerDownLeft aria-hidden className="hidden size-4 shrink-0 text-brand sm:block" />}
                 </div>
@@ -412,7 +412,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </div>
-      <div className="hidden shrink-0 items-center gap-4 border-t border-line bg-canvas/60 px-5 py-2.5 text-[12px] text-muted sm:flex sm:rounded-b-2xl">
+      <div className="hidden shrink-0 items-center gap-4 border-t border-line bg-canvas/60 px-5 py-2.5 text-xs text-muted sm:flex sm:rounded-b-2xl">
         <span>
           <kbd className="font-sans">↑ ↓</kbd> {t('keys.move')}
         </span>

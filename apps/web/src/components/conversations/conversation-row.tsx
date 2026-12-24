@@ -19,11 +19,11 @@ export function ConversationRow({ c, when, hideCustomer, active }: { c: StaffCon
             {c.status === 'RESOLVED' ? <Badge tone="success">{t('status.RESOLVED')}</Badge> : c.waiting ? <Badge tone="warning">{t('waiting')}</Badge> : null}
             {c.unread && <span className="sr-only">{t('unreadLabel')}</span>}
           </span>
-          <span className="mt-0.5 block truncate text-[13px] text-muted">
+          <span className="mt-0.5 block truncate text-[0.8125rem] text-muted">
             {c.lastMessage?.internal && <Lock className="me-1 inline size-3" aria-hidden />}
             {c.lastMessage ? `${c.lastMessage.side === 'STAFF' ? `${t('staffPrefix')} ` : ''}${c.lastMessage.body}` : ''}
           </span>
-          <span className="mt-1 block truncate text-[13px] text-muted">
+          <span className="mt-1 block truncate text-[0.8125rem] text-muted">
             {[c.number, hideCustomer ? null : c.customer.name, c.building && c.building.name !== c.customer.name ? c.building.name : null, c.createdBy.name, t(`recipient.${c.recipient}`) + (c.technician ? ` (${c.technician.name})` : ''), c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned'), when]
               .filter(Boolean)
               .join(' · ')}

@@ -38,7 +38,7 @@ export function SwitchRow({
           {label}
           {badge}
         </span>
-        {description && <span className="mt-0.5 block text-[13px] text-muted">{description}</span>}
+        {description && <span className="mt-0.5 block text-sm text-muted">{description}</span>}
       </span>
       <span className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-line', (disabled || busy) && 'opacity-60')} aria-hidden>
         <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-[inset-inline-start]', checked ? 'start-5.5' : 'start-0.5')} />

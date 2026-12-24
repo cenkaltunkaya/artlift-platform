@@ -372,7 +372,7 @@ function DayDialog({
         )}
         {requesting && (
           <>
-            <p className="flex items-start gap-2 text-[13px] text-muted">
+            <p className="flex items-start gap-2 text-[0.8125rem] text-muted">
               <MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t('requestHint')}
             </p>

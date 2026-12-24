@@ -14,7 +14,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline';
  * elle boy verilmez. Asıl (dolu) düğme yanındaki ikincil düğmeden küçük olmaz.
  */
 type Size = 'sm' | 'md' | 'lg';
-const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-[13px]', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base' };
+const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base' };
 
 const variants: Record<Variant, string> = {
   primary: 'btn-primary bg-brand text-on-brand hover:bg-brand-strong shadow-sm',

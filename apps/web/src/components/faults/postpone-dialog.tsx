@@ -137,7 +137,7 @@ export function DayPickerDialog({
       confirm={{ onConfirm: () => void save(), disabled: !day, busy, label: confirmLabel, testId: 'postpone-confirm' }}
       subheader={
         <p
-          className={cn('flex min-h-11 items-center rounded-xl bg-canvas px-4 text-[17px] ring-1 ring-line/70', day ? 'font-medium text-ink' : 'text-muted/80')}
+          className={cn('flex min-h-11 items-center rounded-xl bg-canvas px-4 text-lg ring-1 ring-line/70', day ? 'font-medium text-ink' : 'text-muted/80')}
           aria-live="polite"
           data-testid="postpone-selected"
         >
@@ -157,15 +157,15 @@ export function DayPickerDialog({
               className={cn(rowCls, day === r.day ? 'bg-brand-soft' : 'hover:bg-canvas')}
             >
               {r.icon}
-              <span className={cn('flex-1 text-[16px] font-semibold', day === r.day ? 'text-brand' : 'text-ink')}>{t(r.key)}</span>
-              <span className="text-[15px] text-muted capitalize">{weekday(r.day)}</span>
+              <span className={cn('flex-1 text-base font-semibold', day === r.day ? 'text-brand' : 'text-ink')}>{t(r.key)}</span>
+              <span className="text-base text-muted capitalize">{weekday(r.day)}</span>
             </button>
           ) : null,
         )}
         {onClear && (
           <button type="button" data-testid="postpone-clear" disabled={busy} onClick={() => void clear()} className={cn(rowCls, 'hover:bg-canvas')}>
             <Ban className="text-muted" />
-            <span className="flex-1 text-[16px] font-semibold text-ink">{t('noDate')}</span>
+            <span className="flex-1 text-base font-semibold text-ink">{t('noDate')}</span>
           </button>
         )}
       </div>
@@ -185,7 +185,7 @@ export function DayPickerDialog({
             // Klavye açılınca kutu görünür alana gelsin (iOS'ta pencere küçülür).
             setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
           }}
-          className="h-11 w-full rounded-xl border border-line bg-canvas px-4 text-[16px] text-ink placeholder:text-muted/80 focus:border-brand focus:outline-none"
+          className="h-11 w-full rounded-xl border border-line bg-canvas px-4 text-base text-ink placeholder:text-muted/80 focus:border-brand focus:outline-none"
         />
         <p className="mt-2 text-xs leading-5 text-muted">{description}</p>
       </div>

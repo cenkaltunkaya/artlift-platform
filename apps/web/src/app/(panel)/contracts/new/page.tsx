@@ -183,7 +183,7 @@ export default function NewContractPage() {
       </div>
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex items-center justify-end gap-3">
-          {(!customer || bad) && <p className="me-auto text-[13px] text-muted">{!customer ? t('needCustomer') : t('needPrice')}</p>}
+          {(!customer || bad) && <p className="me-auto text-[0.8125rem] text-muted">{!customer ? t('needCustomer') : t('needPrice')}</p>}
           <Button className="h-12 px-6 text-base" disabled={!customer || bad || !validStart} loading={busy} onClick={save}>
             {t('save')}
           </Button>

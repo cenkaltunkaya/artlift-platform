@@ -80,7 +80,7 @@ export function UseAppNotice() {
           <Smartphone className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id="app-notice-title" className="text-[15px] font-semibold text-brand-strong">
+          <h2 id="app-notice-title" className="text-base font-semibold text-brand-strong">
             {t('title')}
           </h2>
           <p className="mt-0.5 text-sm text-ink">{t('text')}</p>

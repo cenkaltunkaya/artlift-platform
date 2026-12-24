@@ -145,8 +145,8 @@ function NewFault() {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand/40 bg-brand-soft/50 px-3 py-2">
                 <span>
                   <span className="font-medium">{elevatorLabel(selected.data)}</span>
-                  <span className="ms-2 font-mono text-[13px] text-muted">{selected.data.code}</span>
-                  <span className="block text-[13px] text-muted">{selected.data.building.customer.name}</span>
+                  <span className="ms-2 font-mono text-[0.8125rem] text-muted">{selected.data.code}</span>
+                  <span className="block text-[0.8125rem] text-muted">{selected.data.building.customer.name}</span>
                 </span>
                 <Button size="sm" variant="ghost" onClick={() => setElevatorId('')}>
                   {t('change')}
@@ -181,9 +181,9 @@ function NewFault() {
                             <Link href={`/customers/${c.id}`} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-canvas">
                               <span>
                                 <span className="font-medium">{c.name}</span>
-                                <span className="block text-[13px] text-muted">{t('noElevator.counts', { buildings: c.buildingCount, elevators: c.elevatorCount })}</span>
+                                <span className="block text-[0.8125rem] text-muted">{t('noElevator.counts', { buildings: c.buildingCount, elevators: c.elevatorCount })}</span>
                               </span>
-                              <span className="flex items-center gap-1 text-[13px] text-brand">
+                              <span className="flex items-center gap-1 text-[0.8125rem] text-brand">
                                 {t('noElevator.open')}
                                 <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                               </span>
@@ -207,7 +207,7 @@ function NewFault() {
                       <button type="button" onClick={() => setElevatorId(e.id)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-sm hover:bg-canvas">
                         <span>
                           <span className="font-medium">{elevatorLabel(e)}</span>
-                          <span className="block text-[13px] text-muted">{[e.code, e.building.customer.name, e.building.region].filter(Boolean).join(' · ')}</span>
+                          <span className="block text-[0.8125rem] text-muted">{[e.code, e.building.customer.name, e.building.region].filter(Boolean).join(' · ')}</span>
                         </span>
                         <RunStateBadge state={e.runState} hideWorking />
                       </button>
@@ -224,7 +224,7 @@ function NewFault() {
               <TriangleAlert className="mt-0.5 size-4.5 shrink-0 text-warning" aria-hidden />
               {t('openWarning.title', { count: openFaults.length })}
             </p>
-            <p className="mt-1 text-[13px] text-muted">{t('openWarning.text')}</p>
+            <p className="mt-1 text-[0.8125rem] text-muted">{t('openWarning.text')}</p>
             <ul className="mt-3 flex flex-col gap-1.5">
               {openFaults.map((f) => (
                 <li key={f.id}>
@@ -290,7 +290,7 @@ function NewFault() {
             </Button>
           }
         >
-          {missing && <p className="me-auto text-[13px] text-muted">{missing}</p>}
+          {missing && <p className="me-auto text-[0.8125rem] text-muted">{missing}</p>}
           <Link href={backHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
             {tc('cancel')}
           </Link>
@@ -342,7 +342,7 @@ function PriorityPicker({ value, onChange }: { value: Priority; onChange: (v: Pr
               <Icon className={cn('mt-0.5 size-5 shrink-0', active ? '' : p.idle)} aria-hidden />
               <span className="font-semibold">
                 {t(p.value)}
-                <span className={cn('block text-[13px] font-normal', active && p.value === 'TRAPPED' ? 'text-white/90' : 'text-muted')}>{t(`${p.value}Hint`)}</span>
+                <span className={cn('block text-[0.8125rem] font-normal', active && p.value === 'TRAPPED' ? 'text-white/90' : 'text-muted')}>{t(`${p.value}Hint`)}</span>
               </span>
             </label>
           );

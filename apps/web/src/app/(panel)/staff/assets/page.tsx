@@ -161,7 +161,7 @@ export default function AssetsPage() {
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{a.name}</span>
-                      <span className="block truncate text-[13px] text-muted">
+                      <span className="block truncate text-[0.8125rem] text-muted">
                         <span className="font-mono">{a.code}</span> · {ta(a.type)}
                         {a.serial ? ` · ${a.serial}` : ''}
                         {a.plate ? ` · ${a.plate}` : ''}

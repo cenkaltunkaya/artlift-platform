@@ -553,7 +553,20 @@ export function FormSection({
 }
 
 /** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
-export function FormActions({ children }: { children: ReactNode }) {
+export function FormActions({
+  children,
+  early,
+  earlyFrom,
+}: {
+  children: ReactNode;
+  /**
+   * Adımlı formda (telefon) son adımdan önce de kaydedilebilsin diye gösterilen düğme: kalan adımlar isteğe bağlıysa
+   * (ör. arıza açarken "bildiren ve teknisyen") kullanıcı İleri'ye basmadan kaydeder (denetim 24.12.2026, ekran-telefon-07).
+   */
+  early?: ReactNode;
+  /** `early` düğmesinin göründüğü adımın (FormSection) id'si. */
+  earlyFrom?: string;
+}) {
   const steps = useFormSteps();
   const tc = useTranslations('common');
   // Telefonda adım adım formda alt menü çubuğu gizlenir: forma yer kalır (ekran-telefon-05).
@@ -583,10 +596,13 @@ export function FormActions({ children }: { children: ReactNode }) {
           // Son adım: formun kendi düğmeleri alt alta, asıl düğme üstte (Vazgeç bağlantısı burada gereksiz, gizlenir).
           <div className="flex min-w-0 flex-1 flex-col-reverse gap-2 [&>.btn-ghost]:hidden [&>a:not([class*=btn])]:hidden [&>button]:w-full">{children}</div>
         ) : (
-          <button type="button" onClick={() => void steps.next()} className={buttonClass({ className: 'min-w-0 flex-1' })}>
+          <>
+          {early && steps.current === earlyFrom && <div className="shrink-0">{early}</div>}
+          <button type="button" onClick={() => void steps.next()} className={buttonClass({ variant: early && steps.current === earlyFrom ? 'secondary' : 'primary', className: 'min-w-0 flex-1' })}>
             <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>
             <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
           </button>
+          </>
         )}
       </div>
     );

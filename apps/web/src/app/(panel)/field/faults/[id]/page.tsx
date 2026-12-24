@@ -20,7 +20,7 @@ import { use, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
-import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PHOTO_MAX, PhotosCard } from '@/components/field/form-parts';
+import { CompleteBar, MANAGER_CARD_ID, ManagerCard, managerReady, NoteCard, PartsCard, PHOTO_MAX, PhotosCard } from '@/components/field/form-parts';
 import { FaultQuotesCard } from '@/components/faults/parts-progress';
 import { ApprovedPartsNote, FieldPartRequestsCard, PartRequestComposer } from '@/components/part-requests/field';
 import { BackLink } from '@/components/registry/back-link';
@@ -186,6 +186,7 @@ function Form({ f }: { f: FaultDetail }) {
         busy={busy}
         label={t('complete')}
         hint={!draft.runState || !draft.cause ? t('needChoices') : noteMissing ? tp('rejectedNote') : tform('needManager')}
+        hintTarget={draft.runState && draft.cause && !noteMissing ? MANAGER_CARD_ID : undefined}
         onComplete={() =>
           pending
             ? confirm({ title: tp('pendingCloseTitle'), description: tp('pendingCloseText'), confirmLabel: tp('closeAnyway'), danger: true, run: () => finish(true) })

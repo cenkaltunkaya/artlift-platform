@@ -98,3 +98,34 @@ test('ekran-telefon-13: ana sayfada karşılama tek satır, sayı kutuları ilk 
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   expect((await top.boundingBox())!.height).toBeGreaterThan(closed);
 });
+
+test('ekran-telefon-07: arıza açarken 2. adımdan doğrudan kaydedilir (3. adım isteğe bağlı)', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  const H = { 'x-requested-with': 'artlift' };
+  const mk = async (url: string, data: object) => {
+    const r = await page.request.post(`/api/v1${url}`, { headers: H, data });
+    expect(r.status(), `${url}: ${await r.text()}`).toBe(201);
+    return r.json();
+  };
+  const tag = Date.now().toString(36).slice(-5);
+  const c = await mk('/customers', { name: `Kısa ${tag} Sitesi` });
+  const b = await mk('/buildings', { customerId: c.id, name: `Kısa ${tag} Blok` });
+  const e = await mk('/elevators', { buildingId: b.id, name: 'Yolcu' });
+  await page.goto('/faults/new');
+  await page.getByPlaceholder('Asansör, bina, cari veya kod ara').fill(e.code);
+  await page.getByRole('button', { name: new RegExp(`Kısa ${tag} Blok`) }).click();
+  // 1. adımda kaydet düğmesi yok; 2. adımda İleri'nin yanında var.
+  const save = page.getByRole('button', { name: 'Arızayı kaydet' });
+  await expect(save).toHaveCount(0);
+  await page.getByRole('button', { name: /^İleri/ }).click();
+  await expect(page.getByText('Adım 2 / 3')).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByLabel('Arıza açıklaması').fill('Kapı kapanmıyor');
+  const next = page.getByRole('button', { name: /^İleri/ });
+  const [sb, nb] = [(await save.boundingBox())!, (await next.boundingBox())!];
+  expect(Math.abs(sb.y - nb.y)).toBeLessThan(4); // aynı satırda, alt satıra kaymaz
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await save.click();
+  await expect(page.getByRole('heading', { level: 1, name: `Kısa ${tag} Blok – Yolcu` })).toBeVisible();
+});

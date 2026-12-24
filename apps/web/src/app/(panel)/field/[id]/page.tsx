@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { offlineToast } from '@/lib/offline';
 import { useConfirm } from '@/components/confirm';
 import { ChecklistEditor } from '@/components/maintenance/checklist';
-import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { CompleteBar, MANAGER_CARD_ID, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
 import { MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
@@ -97,6 +97,7 @@ function Form({ m }: { m: MaintenanceDetail }) {
         ready={ready}
         busy={busy}
         hint={missing.length ? t('missing', { count: missing.length }) : t('needManager')}
+        hintTarget={missing.length ? undefined : MANAGER_CARD_ID}
         onComplete={() => confirm({ title: t('complete'), description: t('completeConfirm'), confirmLabel: t('complete'), run: finish })}
       />
     </div>

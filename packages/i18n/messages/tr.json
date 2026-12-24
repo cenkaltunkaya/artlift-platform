@@ -2722,7 +2722,9 @@
     "notFound": "Bu kod bulunamadı",
     "register": "Bu binada oturuyor veya çalışıyor musunuz?",
     "registerText": "Kayıt olun; asansörün durumunu görün ve arıza bildirin.",
-    "login": "Giriş yap"
+    "login": "Giriş yap",
+    "trapped112": "İçeride mahsur kalan varsa 112'yi arayın",
+    "loginReport": "Kayıtlıysanız giriş yapıp arıza bildirin"
   },
   "importer": {
     "title": "Veri aktarımı",

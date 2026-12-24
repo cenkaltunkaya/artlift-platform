@@ -1,7 +1,7 @@
 'use client';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery } from '@tanstack/react-query';
-import { Phone } from 'lucide-react';
+import { Phone, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,7 +39,8 @@ async function staffLookup(code: string): Promise<string | null> {
 /**
  * QR etiketinin açtığı sayfa. Personel girişliyse doğrudan asansör kartına gider.
  * Değilse yalnızca bakım firmasının adı ve telefonu gösterilir (bina/müşteri bilgisi gösterilmez).
- * Arıza bildirimi formu müşteri portalı aşamasında buraya eklenecek.
+ * Kayıtsız kişinin buradan arıza bildirmesi (ekran-portal-02, 24.12.2026 denetim) proje sahibinin kararını bekliyor:
+ * o zamana kadar sayfa arama düğmesini, mahsur için 112'yi ve kayıtlı kişiye "giriş yapıp bildirin" yolunu gösterir.
  */
 export default function QrPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
@@ -81,6 +82,11 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
               {t('call')} · <span className="ltr-nums">{formatPhone(pub.data.phone)}</span>
             </a>
           )}
+          {/* Mahsur kalan için her durumda bir arama yolu: firma telefonu boş olsa da 112 görünür. */}
+          <a href="tel:112" data-testid="qr-112" className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger/40 px-3 text-sm font-medium text-danger">
+            <Siren className="size-4 shrink-0" aria-hidden />
+            {t('trapped112')}
+          </a>
         </div>
       ) : (
         <p className="text-muted">{t('notFound')}</p>
@@ -97,8 +103,8 @@ export default function QrPage({ params }: { params: Promise<{ code: string }> }
           <StoreLinks withTitle />
         </div>
       )}
-      <Link href={`/login?next=${encodeURIComponent(`/q/${code}`)}`} className="text-sm text-muted hover:text-ink">
-        {t('login')}
+      <Link href={`/login?next=${encodeURIComponent(`/q/${code}`)}`} className="inline-flex min-h-11 items-center text-sm text-muted hover:text-ink">
+        {pub.data ? t('loginReport') : t('login')}
       </Link>
     </main>
   );

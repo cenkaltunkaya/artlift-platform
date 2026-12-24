@@ -59,3 +59,14 @@ test('ekran-portal-01: firma telefonu yokken mahsur bildiriminde 112 düğmesi �
   await expect(call).toHaveAttribute('href', 'tel:112');
   await p.context().close();
 });
+
+test('ekran-portal-02: QR sayfasında kayıtsız kişi mahsur için 112 yolunu ve giriş bağlantısını görür', async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  await p.goto(`/q/${world.elevatorCode}`);
+  await expect(p.getByTestId('qr-112')).toHaveAttribute('href', 'tel:112');
+  await expect(p.getByRole('link', { name: 'Kayıtlıysanız giriş yapıp arıza bildirin' })).toBeVisible();
+  // Bugünkü kural değişmedi: oturumsuz sayfada bina/müşteri adı görünmez.
+  await expect(p.getByText(`Denetim Blok ${tag}`)).toHaveCount(0);
+  await ctx.close();
+});

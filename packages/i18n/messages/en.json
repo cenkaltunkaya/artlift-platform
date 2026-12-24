@@ -2722,7 +2722,9 @@
     "notFound": "This code was not found",
     "register": "Do you live or work in this building?",
     "registerText": "Register to see the elevator's status and report faults.",
-    "login": "Sign in"
+    "login": "Sign in",
+    "trapped112": "If someone is trapped inside, call 112",
+    "loginReport": "Already registered? Sign in to report a fault"
   },
   "importer": {
     "title": "Data import",

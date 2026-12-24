@@ -6969,6 +6969,7 @@
       "toInvoice": "{count} satır faturalanacak"
     },
     "statement": {
+      "truncated": "Bu dönemde {count} hareket var; yalnız en yeni {shown} tanesi listeleniyor. Toplamlar ve kapanış bakiyesi hepsini kapsar. Eskileri görmek için dönemi daraltın.",
       "title": "Ekstre",
       "notFound": "Cari bulunamadı",
       "customerCard": "Cari kartı",

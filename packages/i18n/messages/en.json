@@ -6969,6 +6969,7 @@
       "toInvoice": "{count} lines to invoice"
     },
     "statement": {
+      "truncated": "There are {count} movements in this period; only the latest {shown} are listed. Totals and the closing balance cover all of them. Narrow the period to see older ones.",
       "title": "Statement",
       "notFound": "Customer not found",
       "customerCard": "Customer card",

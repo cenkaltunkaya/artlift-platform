@@ -58,6 +58,8 @@ export type Statement = {
   totalDebit: Money;
   totalCredit: Money;
   rows: StatementRow[];
+  rowCount?: number;
+  truncated?: boolean;
 };
 
 export type Entry = {

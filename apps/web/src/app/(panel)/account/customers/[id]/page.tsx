@@ -142,6 +142,11 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
           <Skeleton className="m-4 h-40" />
         ) : (
           <>
+            {statement.data.truncated && (
+              <div className="border-b border-line p-3">
+                <Alert tone="brand">{t('statement.truncated', { count: statement.data.rowCount ?? 0, shown: statement.data.rows.length })}</Alert>
+              </div>
+            )}
             {from && (
               <div className="flex justify-between border-b border-line px-4 py-2 text-sm">
                 <span className="text-muted">{t('statement.openingBalance')}</span>

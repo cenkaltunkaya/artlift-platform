@@ -65,8 +65,10 @@ export async function registerOfflineWorker(): Promise<ServiceWorkerRegistration
 export async function swMessage<T = { ok: boolean }>(msg: Record<string, unknown>, timeoutMs = 120_000): Promise<T | null> {
   if (!OFFLINE_ENABLED || !swSupported()) return null;
   try {
-    const reg = await navigator.serviceWorker.ready;
-    const worker = reg.active;
+    // `ready`, kayıt hiç yapılamadıysa (gizli pencere, engelli tarayıcı) sonsuza dek bekler: süre onu da kapsar.
+    // Yoksa "Çıkış yap" oturumu kapatır ama giriş sayfasına geçemezdi.
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise<null>((r) => setTimeout(() => r(null), timeoutMs))]);
+    const worker = reg?.active;
     if (!worker) return null;
     return await new Promise<T | null>((resolve) => {
       const ch = new MessageChannel();
@@ -89,6 +91,9 @@ export async function clearOfflineData(): Promise<void> {
   } catch {
     /* depolama kapalı */
   }
+  // Hiç kayıt yoksa silinecek önbellek de yoktur: beklenmez.
+  const registered = swSupported() ? await navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined;
+  if (!registered) return;
   await swMessage({ type: 'logout' }, 5000);
 }
 

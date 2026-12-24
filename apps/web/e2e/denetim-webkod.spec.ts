@@ -219,6 +219,9 @@ test('web-kod-18/19: bildirim kaydı açılışta sessizce eşitlenir, çıkış
   await page.getByTestId('user-menu').click();
   await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
   await page.waitForURL(/\/login/);
+  // Çıkıştan sonra menü sayaçlarının geciken isteği sayfayı "geri dönüş adresiyle" yeniden yüklemez.
+  await page.waitForTimeout(1500);
+  expect(new URL(page.url()).search).toBe('');
   expect(removed).toEqual(['https://push.example.test/send/abc']);
   expect(await page.evaluate(() => localStorage.getItem('test.unsubscribed'))).toBe('1');
   expect(await page.evaluate(() => localStorage.getItem('artlift.push.wanted'))).toBeTruthy();

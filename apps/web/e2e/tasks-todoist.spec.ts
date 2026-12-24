@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { loginOwner } from './helpers';
-import { openTasks, seedTasks } from './tasks-todoist-flow';
+import { cleanupTasks, openTasks, seedTasks } from './tasks-todoist-flow';
 
 const SHOTS = process.env.SHOTS_DIR;
+
+test.afterEach(async ({ page }) => {
+  await cleanupTasks(page);
+});
 
 test('görevler: büyük saat, öncelik sırası, çentik + geri al, ertele, alt görev, sürükle-bırak, sil, arşiv', async ({ page }) => {
   await loginOwner(page);

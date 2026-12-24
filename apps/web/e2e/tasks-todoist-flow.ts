@@ -7,8 +7,7 @@ const inMinutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
 export async function seedTasks(page: Page, tag: string) {
   const me = (await (await page.request.get('/api/v1/me', { headers: H })).json()).user.id as string;
   // Önceki denemelerin açık E2E görevleri silinir (liste kısa kalsın, sürükleme ekranda olsun).
-  const old = await (await page.request.get('/api/v1/tasks?view=all&status=open&limit=200', { headers: H })).json();
-  for (const x of old.items as { id: string; title: string }[]) if (x.title.startsWith('E2E')) await page.request.post(`/api/v1/tasks/${x.id}/delete`, { headers: H, data: {} });
+  await cleanupTasks(page);
   const mk = async (data: Record<string, unknown>) => (await (await page.request.post('/api/v1/tasks', { headers: H, data: { assigneeId: me, ...data } })).json()) as { id: string; version: number };
   const today15 = new Date();
   // Bugün 15:00 (Türkiye) geçtiyse 1 saat sonrası.
@@ -26,4 +25,13 @@ export async function seedTasks(page: Page, tag: string) {
 export async function openTasks(page: Page) {
   await page.goto('/tasks');
   await expect(page.getByTestId('task-list')).toBeVisible();
+}
+
+/**
+ * Açık E2E görevlerini siler. Test sonunda da çağrılır: bugünkü görevler ana sayfada "Bugünkü görevlerim" kutusunu
+ * açar ve sonraki ana sayfa testlerinin ilk ekranını aşağı iter.
+ */
+export async function cleanupTasks(page: Page) {
+  const old = await (await page.request.get('/api/v1/tasks?view=all&status=open&limit=200', { headers: H })).json();
+  for (const x of (old.items ?? []) as { id: string; title: string }[]) if (x.title.startsWith('E2E')) await page.request.post(`/api/v1/tasks/${x.id}/delete`, { headers: H, data: {} });
 }

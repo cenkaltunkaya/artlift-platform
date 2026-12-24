@@ -15,7 +15,8 @@ import { ContactDialog } from '@/components/contacts/contact-dialog';
 import { Button } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
 import { Input } from '@/components/ui/field';
-import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton } from '@/components/ui/misc';
+import { useDesktopScreen } from '@/components/ui/accordion';
+import { ActionsTh, Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton } from '@/components/ui/misc';
 import { LoadError } from '@/components/ui/load-error';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -33,6 +34,7 @@ export default function ContactsPage() {
   const tc = useTranslations('common');
   const can = useCan();
   const router = useRouter();
+  const desktop = useDesktopScreen();
   const [archived, setArchived] = useState<Archived>('false');
   const [kind, setKind] = useState<ContactKind | ''>('');
   const [q, setQ] = useSearchInUrl();
@@ -190,6 +192,44 @@ export default function ContactsPage() {
               )
             }
           />
+        ) : desktop ? (
+          // 24.12.2026 denetim (ekran-masaustu-saha-17): bilgisayarda (1280 px ve üstü) tablo; telefon ve tablette kart satırları.
+          <table className="w-full text-sm" data-testid="contact-list">
+            <thead>
+              <tr className="border-b border-line text-xs text-muted">
+                {(['name', 'role', 'phone', 'email'] as const).map((k) => (
+                  <th key={k} scope="col" className="px-3 py-2.5 text-start font-medium first:ps-4">
+                    {t(`col.${k}`)}
+                  </th>
+                ))}
+                <ActionsTh />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {items.map((c) => (
+                <tr key={c.id} {...menu.bind(c)} className="relative hover:bg-canvas/60">
+                  <td className="px-3 py-2.5 ps-4">
+                    <span className="flex items-center gap-3">
+                      <InitialsTile name={c.name} />
+                      <Link href={`/contacts/${c.id}`} className="font-medium after:absolute after:inset-0">
+                        {c.name}
+                      </Link>
+                      {c.archivedAt && <Badge>{tc('archived')}</Badge>}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-muted">{where(c)}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">{c.phone ? <span className="ltr-nums">{showPhone(c.phone)}</span> : <span className="text-muted">—</span>}</td>
+                  <td className="max-w-64 truncate px-3 py-2.5 text-muted">{c.email ?? '—'}</td>
+                  <td className="py-1.5 pe-2">
+                    <span className="relative z-10 flex items-center justify-end gap-2">
+                      <ContactActions compact name={c.name} phone={c.phone} email={c.email} className="shrink-0 flex-nowrap" />
+                      {menu.button(c)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <ul className="divide-y divide-line" data-testid="contact-list">
             {items.map((c) => (

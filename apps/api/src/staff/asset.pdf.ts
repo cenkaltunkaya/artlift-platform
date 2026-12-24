@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -99,7 +99,7 @@ export function renderAssetPdf(d: AssetPdfData): Promise<Buffer> {
     if (d.returned.note) row(t('note'), d.returned.note);
     signature(t('returnerSignature'), d.returned.signer, d.returned.signature, d.returned.signatureMissing);
   }
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${d.number}  ·  ${i}/${n}` : t('footer')));
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

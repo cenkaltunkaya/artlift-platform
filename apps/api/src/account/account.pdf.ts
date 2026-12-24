@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
@@ -117,7 +117,7 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
     doc.font('regular').fontSize(7).fillColor(MUTED).text(pdfUpper(t.s_bank!, loc), 40, y);
     doc.font('regular').fontSize(9).fillColor(INK).text([d.bank.bankName, d.bank.accountHolder, d.bank.iban].filter(Boolean).join('\n'), 40, y + 10, { width: W });
   }
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${d.customer.name}  ·  ${i}/${n}` : ''));
+  drawFooter(doc, frame, footerLabel(d.company, d.customer.code));
   doc.end();
   return done;
 }
@@ -182,7 +182,7 @@ export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   y += 86 + 18;
 
   doc.font('regular').fontSize(8.5).fillColor(MUTED).text(t.r_footer!, L, y, { width: W });
-  drawFooter(doc, frame, () => d.company.name);
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

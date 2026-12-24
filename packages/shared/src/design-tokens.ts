@@ -13,7 +13,7 @@ export const DESIGN_TOKENS = {
     surface: '#ffffff',
     canvas: '#f5f6f8',
     line: '#e3e6eb',
-    muted: '#667085',
+    muted: '#5f6a7e',
     danger: '#c4320a',
     dangerSoft: '#fef0eb',
     success: '#127a4b',

@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
@@ -97,10 +97,10 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
   y = doc.y + 4;
   const cols = [
     { w: 20, align: 'left' as const },
-    { w: 62, align: 'left' as const },
-    { w: 82, align: 'left' as const },
+    { w: 70, align: 'left' as const },
+    { w: 86, align: 'left' as const },
     { w: 120, align: 'left' as const },
-    { w: W - 20 - 62 - 82 - 120 - 80, align: 'left' as const },
+    { w: W - 20 - 70 - 86 - 120 - 80, align: 'left' as const },
     { w: 80, align: 'right' as const },
   ];
   const header = ['#', t('code'), t('identityNo'), t('elevator'), t('address'), t('monthlyPrice')];
@@ -195,7 +195,7 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
       doc.restore();
     }
   }
-  drawFooter(doc, frame, (i, n) => `${all.footer}  ·  ${d.number}  ·  ${i}/${n}`);
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

@@ -4,7 +4,7 @@ import type { Checklist, CheckResult } from '@artlift/shared';
 
 const require = createRequire(import.meta.url);
 export { FONT, FONT_BOLD } from '../common/pdf-paper.js';
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, drawLegend, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 
 type Messages = Record<string, string>;
 const cache = new Map<string, Messages>();
@@ -110,7 +110,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     const cx = 48 + (i % 4) * infoW;
     const cy = y + 6 + Math.floor(i / 4) * 34;
     doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
-    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
+    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 23.5, ellipsis: true });
   });
   y += infoH + 6;
 
@@ -159,14 +159,14 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
       const ix = col[colIdx]!;
       const r = d.answers[it.id] ?? 'NA';
       const [sym, color] = mark[r];
-      doc.font('bold').fontSize(7.8).fillColor(color).text(sym, ix + 4, colY[colIdx]!, { width: 10 });
+      doc.font('symbol').fontSize(7.8).fillColor(color).text(sym, ix + 4, colY[colIdx]!, { width: 10 });
       doc.font('regular').fontSize(7.3).fillColor(r === 'FAULT' ? '#c0262d' : ink).text(it.title, ix + 16, colY[colIdx]! + 0.5, { width: w - 20, height: rowH, ellipsis: true });
       colY[colIdx]! += rowH;
     }
     colY[colIdx]! += 4;
   }
   y = Math.max(colY[0]!, colY[1]!) + 2;
-  doc.font('regular').fontSize(7).fillColor(muted).text(`✓ ${t.ok}   ✗ ${t.fault}   – ${t.na}`, 40, y);
+  drawLegend(doc, [['✓', t.ok!], ['✗', t.fault!], ['–', t.na!]], 40, y, muted);
   y = doc.y + 8;
 
   const section = (title: string, body: () => void) => {
@@ -208,7 +208,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   }
 
   // Alt bilgi her sayfada (sayfa numarasıyla).
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t.footer}  ·  ${i}/${n}` : t.footer!));
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

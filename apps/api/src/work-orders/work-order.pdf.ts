@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, drawLegend, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type WorkOrderPdfData = {
@@ -100,7 +100,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
     const cx = 40 + (i % 4) * infoW;
     const cy = y + Math.floor(i / 4) * 34;
     doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
-    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
+    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 23.5, ellipsis: true });
   });
   y += Math.ceil(info.length / 4) * 34 + 2;
   doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t('elevators'), d.locale), 40, y);
@@ -120,7 +120,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
       doc.addPage();
       y = 40;
     }
-    doc.font('bold').fontSize(8).fillColor(color).text(sym, 44, y, { width: 12 });
+    doc.font('symbol').fontSize(8).fillColor(color).text(sym, 44, y, { width: 12 });
     doc.font('regular').fontSize(8).fillColor(ink).text(extra ? `${text} — ${extra}` : text, 58, y, { width: W - 20 });
     y = doc.y + 2;
   };
@@ -151,7 +151,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
       row(s, c, it.title, it.value ? `${it.value}${it.unit ? ` ${it.unit}` : ''}` : '');
     }
     const notOk = d.inspection.items.filter((i) => i.result === 'NOT_OK').length;
-    doc.font('regular').fontSize(7).fillColor(muted).text(`✓ ${t('ok')}   ✗ ${t('notOk')}   – ${t('na')}`, 40, y);
+    drawLegend(doc, [['✓', t('ok')], ['✗', t('notOk')], ['–', t('na')]], 40, y, muted);
     y = doc.y + 2;
     const verdict = notOk === 0 ? t('inspectionPassed') : d.inspection.override ? t('inspectionAccepted') : t('inspectionFailed');
     doc.font('bold').fontSize(8.5).fillColor(notOk === 0 ? '#127a4b' : '#a15c07').text(verdict, 40, y, { width: W });
@@ -200,7 +200,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
     doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 1, { width: colW - 30, height: 24, ellipsis: true });
   }
 
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${i}/${n}` : t('footer')));
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

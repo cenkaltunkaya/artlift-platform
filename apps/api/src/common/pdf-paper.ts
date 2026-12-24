@@ -1,12 +1,22 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DESIGN_TOKENS } from '@artlift/shared';
 import PDFDocument from 'pdfkit';
 
 const require = createRequire(import.meta.url);
 const FONT_DIR = join(dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
-export const FONT = join(FONT_DIR, 'DejaVuSans.ttf');
-export const FONT_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
+/**
+ * Belgelerin yazı tipi ekranla aynıdır: IBM Plex Sans (denetim 24.12.2026, marka-15; dosyalar `apps/api/assets/fonts`,
+ * SIL OFL lisanslı). Dosya bulunamazsa (eksik kurulum) eski DejaVu Sans'a düşülür: belge yine üretilir.
+ * ✓ ✗ ○ gibi işaretler Plex'te yok; onlar için `symbol` (DejaVu) kayıtlıdır.
+ */
+const PLEX_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'fonts');
+const plex = (file: string, fallback: string) => (existsSync(join(PLEX_DIR, file)) ? join(PLEX_DIR, file) : join(FONT_DIR, fallback));
+export const FONT = plex('IBMPlexSans-Regular.woff', 'DejaVuSans.ttf');
+export const FONT_BOLD = plex('IBMPlexSans-SemiBold.woff', 'DejaVuSans-Bold.ttf');
+export const FONT_SYMBOL = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
 
 /**
  * Evrak boyutu (Cenk 22.12.2026; docs/02 §"Evrak boyutu"): her belge dikey. Büyük belgeler A4, küçük fiş ve
@@ -20,9 +30,10 @@ export const PAPER = {
 } as const;
 export type Paper = keyof typeof PAPER;
 
-export const PDF_INK = '#231F20';
-export const PDF_MUTED = '#6B7280';
-export const PDF_LINE = '#E5E7EB';
+/** Kâğıt renkleri ekranın açık temasıyla aynı kaynaktan (packages/shared design-tokens). */
+export const PDF_INK = DESIGN_TOKENS.light.ink;
+export const PDF_MUTED = DESIGN_TOKENS.light.muted;
+export const PDF_LINE = DESIGN_TOKENS.light.line;
 
 /** Antette basılan firma bilgileri. Vergi ve web alanları boşsa o satır hiç basılmaz. */
 export type PdfCompany = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string; taxOffice?: string; taxNumber?: string; website?: string };
@@ -42,6 +53,7 @@ export function createPdf(paper: Paper, info: { Title: string; Author: string },
   const doc = new PDFDocument({ size: p.size, layout: 'portrait', margin: p.margin, bufferPages: opts.bufferPages ?? false, info });
   doc.registerFont('regular', FONT);
   doc.registerFont('bold', FONT_BOLD);
+  doc.registerFont('symbol', FONT_SYMBOL);
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
@@ -238,6 +250,28 @@ export function drawFooter(doc: PDFKit.PDFDocument, f: PdfFrame, label: (page: n
     doc.switchToPage(i);
     write(i - range.start + 1, range.count);
   }
+}
+
+/**
+ * Ortak alt bilgi metni (marka-15): firma adı · telefon · belge no · sayfa. Bütün evraklar aynı satırı basar;
+ * `extra` belgeye özgü kısa not içindir (ör. rapor açıklaması).
+ */
+export const footerLabel =
+  (company: PdfCompany, number?: string | null, extra?: string | null) =>
+  (page: number, total: number): string =>
+    [extra, company.name, company.phone, number, `${page}/${total}`].filter(Boolean).join('  ·  ');
+
+/** "✓ Uygun   ✗ Uygun değil   – Yok" gibi açıklama satırı: işaretler `symbol`, yazılar gövde yazı tipiyle. */
+export function drawLegend(doc: PDFKit.PDFDocument, items: [string, string][], x: number, y: number, color: string, size = 7) {
+  let cx = x;
+  for (const [sym, text] of items) {
+    doc.font('symbol').fontSize(size).fillColor(color).text(sym, cx, y, { lineBreak: false });
+    cx += doc.widthOfString(sym) + 3;
+    doc.font('regular').fontSize(size).fillColor(color).text(text, cx, y, { lineBreak: false });
+    cx += doc.widthOfString(text) + 10;
+  }
+  doc.x = x;
+  doc.y = y + size * 1.35;
 }
 
 /** Üretilen PDF'teki her sayfanın boyutu (MediaBox). Testlerde kullanılır. */

@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 
 /**
  * Rapor PDF'leri (B.7): yönetim paneli özeti, puantaj, müşteri aylık bakım özeti. Hepsi aynı sade düzen: firma başlığı,
@@ -108,7 +108,7 @@ export function renderReportPdf(d: ReportPdfData): Promise<Buffer> {
 
   // Alt bilgi her sayfada; eskiden alt kenar boşluğuna taştığı için boş bir sayfa daha açılıyordu.
   const footer = d.footer;
-  drawFooter(doc, frame, (i, n) => [footer, n > 1 ? `${i}/${n}` : ''].filter(Boolean).join('  ·  '));
+  drawFooter(doc, frame, footerLabel(d.company, null, footer));
   doc.end();
   return done;
 }

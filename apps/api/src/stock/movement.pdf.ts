@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -124,7 +124,7 @@ export function renderMovementPdf(d: MovementPdfData): Promise<Buffer> {
   sign(L, t('deliveredBy'), d.type === 'IN' ? d.supplier : (d.source?.person ?? d.createdBy));
   sign(L + boxW + gap, t('receivedBy'), d.type === 'OUT' ? null : (d.target?.person ?? null));
 
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${d.number}  ·  ${i}/${n}` : t('footer')));
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

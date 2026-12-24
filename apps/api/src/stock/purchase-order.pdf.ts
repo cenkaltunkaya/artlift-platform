@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -85,7 +85,7 @@ export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer>
   }
   doc.fillColor(ink).text(t('request'), 40, y, { width: W });
 
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${i}/${n}` : t('footer')));
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

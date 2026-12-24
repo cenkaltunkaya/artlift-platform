@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 /** Müşteri teklif PDF'i verisi. İç maliyet ve kâr bu tipte yoktur (ayrı DTO). */
@@ -281,7 +281,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       doc.restore();
     }
   }
-  drawFooter(doc, frame, (i, n) => `${t.footer}  ·  ${d.displayNumber}  ·  ${i}/${n}`);
+  drawFooter(doc, frame, footerLabel(d.company, d.displayNumber));
   doc.end();
   return done;
 }

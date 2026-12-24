@@ -206,7 +206,7 @@ test('müşteri tarafı kişi (bina yöneticisi) Bekleyen işlemler\'i görmez: 
     await expect(m.page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: /Bekleyen işlemler/ })).toHaveCount(0);
     await expect(m.page.getByTestId('pending-notice')).toHaveCount(0);
     await m.page.goto('/pending');
-    await expect(m.page.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+    await expect(m.page.getByText('Bu bölüm size açık değil')).toBeVisible();
     await expect(m.page.getByTestId('pending-list')).toHaveCount(0);
     expect(posts).toBe(0);
   } finally {

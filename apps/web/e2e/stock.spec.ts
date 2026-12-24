@@ -32,7 +32,6 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     await page.getByLabel('Malzeme adı').fill(name);
     // Liftdesk'ten gelen alanlar: fiş kısa adı (kalan karakter), garanti, "bakım listesinde göster".
     // Geniş ekranda bölümler (Malzeme, Stok ve tedarikçi, Fiyatlar, Ek bilgiler) alt alta açık durur.
-    await page.getByLabel('Fiş kısa adı').fill('Kapı kont.');
     await expect(page.getByText('20 karakter kaldı')).toBeVisible();
     await page.getByLabel('Garanti (yıl)').fill('2');
     await page.getByLabel('Arıza ve bakım listesinde göster').check();

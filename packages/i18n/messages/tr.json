@@ -104,6 +104,7 @@
     "allColumns": "Tüm sütunlar",
     "fewerColumns": "Az sütun",
     "noAccessCustomerTitle": "Bu bölüm size açık değil",
+    "noAccessCustomerStaffText": "Bu sayfa firma personeli içindir. Bilgi için firmamızla görüşebilirsiniz.",
     "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz.",
     "clearSearch": "Aramayı ve süzgeçleri temizle"
   },

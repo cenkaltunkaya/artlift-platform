@@ -479,6 +479,8 @@
     }
   },
   "users": {
+    "staffCard": "Staff card",
+    "fillStaffCard": "Fill in the staff card",
     "reset2fa": {
       "action": "Reset two-step verification",
       "title": "Reset two-step verification for {name}?",

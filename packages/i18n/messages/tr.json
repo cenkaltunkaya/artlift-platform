@@ -479,6 +479,8 @@
     }
   },
   "users": {
+    "staffCard": "Personel kartı",
+    "fillStaffCard": "Personel kartını doldur",
     "reset2fa": {
       "action": "İki adımlı doğrulamayı sıfırla",
       "title": "{name} için iki adımlı doğrulama sıfırlansın mı?",

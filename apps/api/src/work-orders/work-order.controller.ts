@@ -100,7 +100,7 @@ export class WorkOrderController {
   }
 
   /** Çok parçalı: "data" (JSON, markStepSchema) + "photos" (en fazla 5). */
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Post(':id/steps/:stepId/mark')
   @UseInterceptors(photosUpload)
   markStep(
@@ -120,13 +120,13 @@ export class WorkOrderController {
     return this.wo.addStep(auth, id, body, requestMeta(req).ip);
   }
 
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Post(':id/arrive')
   arrive(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(arrivalSchema)) body: z.output<typeof arrivalSchema>, @Req() req: AppRequest) {
     return this.wo.arrive(auth, id, body, requestMeta(req).ip);
   }
 
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Post(':id/notes')
   note(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(noteSchema)) body: z.output<typeof noteSchema>, @Req() req: AppRequest) {
     return this.wo.note(auth, id, body, requestMeta(req).ip);
@@ -138,7 +138,7 @@ export class WorkOrderController {
   }
 
   /** Çok parçalı: "data" (JSON, extraWorkSchema) + "photos" (en fazla 5). */
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Post(':id/extra-work')
   @UseInterceptors(photosUpload)
   extraWork(
@@ -167,7 +167,7 @@ export class WorkOrderController {
     return this.wo.resume(auth, id, requestMeta(req).ip);
   }
 
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Post(':id/customer-tasks/:taskId/mark')
   markCustomerTask(
     @CurrentAuth() auth: AuthContext,
@@ -196,7 +196,7 @@ export class WorkOrderController {
     return this.wo.returnMaterials(auth, id, body, requestMeta(req).ip);
   }
 
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Post(':id/usage')
   usage(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(workOrderUsageSchema)) body: z.output<typeof workOrderUsageSchema>, @Req() req: AppRequest) {
     return this.wo.usage(auth, id, body, requestMeta(req).ip);
@@ -207,7 +207,7 @@ export class WorkOrderController {
     return this.wo.startInspection(auth, id, body, requestMeta(req).ip);
   }
 
-@AllowOutdatedApp()
+  @AllowOutdatedApp()
   @Put(':id/inspection')
   answerInspection(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(inspectionAnswersSchema)) body: z.output<typeof inspectionAnswersSchema>, @Req() req: AppRequest) {
     return this.wo.answerInspection(auth, id, body, requestMeta(req).ip);

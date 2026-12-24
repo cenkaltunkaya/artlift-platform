@@ -198,8 +198,10 @@ export function showFlash() {
   try {
     const raw = sessionStorage.getItem(FLASH_KEY);
     if (!raw) return;
-    sessionStorage.removeItem(FLASH_KEY);
     const f = JSON.parse(raw) as { text: string; at: number };
+    // Bu sayfa açıldıktan sonra yazılmış bildirim bir sonraki sayfanındır (açılır açılmaz kaydedince yitmesin).
+    if (f.at >= performance.timeOrigin) return;
+    sessionStorage.removeItem(FLASH_KEY);
     if (Date.now() - f.at < FLASH_MS) toast.warning(f.text);
   } catch {
     /* bozuk kayıt: yok sayılır */

@@ -13,8 +13,13 @@ export type AnnouncementRow = {
   smsCount: number;
   createdAt: string;
   createdBy: string;
+  /** Denetim 24.12.2026 (backend-saha-16): geri çekildiyse an. */
+  withdrawnAt?: string | null;
 };
 export type AnnouncementDetail = AnnouncementRow & {
+  withdrawReason?: string;
+  /** Bildirimi henüz yazılmamış alıcı sayısı (gönderim sürüyor). */
+  pending?: number;
   recipients: { userId: string; name: string; phone: string; roleKey: string | null; customer: { id: string; name: string } | null; building: { id: string; name: string } | null; readAt: string | null }[];
 };
 export type AnnouncementPreview = {

@@ -404,3 +404,84 @@ describe('backend-saha-14 ve -15: yapılmayan eski bakımlar, devir', () => {
     expect((await owner.post('/maintenance/reassign', { fromUserId: s.t2.id, toUserId: s.t1.id, period: shift(thisMonth(), 1) })).status).toBe(201);
   });
 });
+
+describe('backend-saha-16: kalabalık duyuru, çift gönderim, geri çekme', () => {
+  const BODY = { title: 'Elektrik kesintisi', body: 'Yarın 09:00-12:00 arası asansörü kullanmayın.', level: 'IMPORTANT', target: { mode: 'ALL' } };
+  async function people(n: number) {
+    const s = await setup();
+    const users = [];
+    for (let i = 0; i < n; i++) users.push(await portalUser(app, owner, 'BUILDING', s.b.id, 'resident', `0532 700 00 ${String(10 + i)}`, `Sakin${i}`));
+    return { ...s, users };
+  }
+
+  it('duyuru önce kaydedilir, alıcılara parça parça gider; kimseye iki kez gitmez; yarıda kalan gönderimi tarama tamamlar', async () => {
+    const { AnnouncementService } = await import('../src/announcements/announcement.service.js');
+    const svc = app.get(AnnouncementService);
+    const s = await people(5);
+    const sent = await owner.post('/announcements', BODY);
+    expect(sent.status).toBe(201);
+    expect(sent.body).toMatchObject({ recipients: 5, duplicate: false, pending: 0 });
+    for (const u of s.users) expect(await notes(u.web, 'portal.announcement_important')).toHaveLength(1);
+    expect((await sql(`SELECT count(*)::int AS n FROM announcement_recipient WHERE delivered_at IS NULL`))[0].n).toBe(0);
+
+    // Yarıda kalmış gönderim (2'şerli parçalarla, 3 alıcı bekliyor): tarama kalanını tamamlar, gönderilmiş olana yeniden gitmez.
+    await sql(`UPDATE announcement SET created_at = now() - interval '10 minutes'`);
+    const again = await owner.post('/announcements', { ...BODY, title: 'Su kesintisi' });
+    await sql(`UPDATE notification SET read_at = now()`);
+    await sql(`UPDATE announcement_recipient SET delivered_at = NULL WHERE announcement_id = $1 AND user_id = ANY($2::uuid[])`, [again.body.id, s.users.slice(0, 3).map((u) => u.id)]);
+    // İstek içindeki gönderimle yarışmasın diye yeni duyuruya 3 dakika dokunulmaz.
+    expect(await svc.resumePending()).toBe(0);
+    expect(await svc.deliver((await sql(`SELECT id FROM tenant WHERE slug = 'artlift'`))[0].id, again.body.id, 2)).toBe(3);
+    expect((await sql(`SELECT count(*)::int AS n FROM notification WHERE read_at IS NULL`))[0].n).toBe(3);
+    expect(await svc.resumePending(new Date(Date.now() + 5 * MIN))).toBe(0);
+    const detail = (await owner.get(`/announcements/${again.body.id}`)).body;
+    expect(detail).toMatchObject({ recipientCount: 5, pending: 0 });
+  });
+
+  it('çift tıklama: aynı duyuru 2 dakika içinde ikinci kez gönderilmez', async () => {
+    const s = await people(2);
+    const [a, b] = await Promise.all([owner.post('/announcements', BODY), owner.post('/announcements', BODY)]);
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
+    expect(a.body.id).toBe(b.body.id);
+    expect([a.body.duplicate, b.body.duplicate].sort()).toEqual([false, true]);
+    expect(await sql(`SELECT id FROM announcement`)).toHaveLength(1);
+    expect(await notes(s.users[0]!.web, 'portal.announcement_important')).toHaveLength(1);
+    // Metni farklı duyuru ayrı duyurudur.
+    const other = await owner.post('/announcements', { ...BODY, body: 'Kesinti ertelendi.' });
+    expect(other.body).toMatchObject({ duplicate: false });
+    expect(other.body.id).not.toBe(a.body.id);
+  });
+
+  it('geri çek: müşteri artık görmez, sıradaki SMS iptal olur, geçmişte "geri çekildi" kalır; yetkisiz geri çekemez', async () => {
+    const s = await people(2);
+    // Sessiz saat açık: SMS sabaha kadar sırada bekler.
+    await sql(`UPDATE tenant SET settings = settings || '{"messaging":{"quietHours":{"enabled":true,"start":"00:00","end":"23:59"}}}'::jsonb WHERE slug = 'artlift'`);
+    const sent = await owner.post('/announcements', { ...BODY, sms: true });
+    expect(sent.status).toBe(201);
+    const me = s.users[0]!.web;
+    expect((await me.get('/portal/announcements')).body.items).toHaveLength(1);
+    expect((await me.get('/portal/inbox')).body.announcements).toBe(1);
+
+    expect((await s.t1.client.post(`/announcements/${sent.body.id}/withdraw`, {})).status).toBe(403);
+    expect((await me.post(`/announcements/${sent.body.id}/withdraw`, {})).status).toBe(403);
+    const w = await owner.post(`/announcements/${sent.body.id}/withdraw`, { reason: 'Yanlış bölgeye gitti' });
+    expect(w.status).toBe(200);
+    expect(w.body.withdrawnAt).toBeTruthy();
+    // Tekrar basış bir şey değiştirmez.
+    expect((await owner.post(`/announcements/${sent.body.id}/withdraw`, {})).status).toBe(200);
+    expect(await sql(`SELECT id FROM audit_log WHERE action = 'announcement.withdraw'`)).toHaveLength(1);
+
+    expect((await me.get('/portal/announcements')).body.items).toHaveLength(0);
+    expect((await me.get('/portal/inbox')).body.announcements).toBe(0);
+    expect((await me.post(`/portal/announcements/${sent.body.id}/read`)).status).toBe(404);
+    const queued = await sql(`SELECT status FROM message WHERE ref_type = 'announcement' AND ref_id = $1 AND channel = 'SMS'`, [sent.body.id]);
+    expect(queued.length).toBe(sent.body.smsCount);
+    expect(queued.every((m) => m.status === 'CANCELLED')).toBe(true);
+    expect((await sentSms(app)).filter((m) => /Elektrik kesintisi/.test(m.text))).toHaveLength(0);
+    // Gönderim geçmişinde kalır.
+    const row = (await owner.get('/announcements')).body.items.find((x: { id: string }) => x.id === sent.body.id);
+    expect(row.withdrawnAt).toBeTruthy();
+    expect((await owner.get(`/announcements/${sent.body.id}`)).body).toMatchObject({ withdrawReason: 'Yanlış bölgeye gitti' });
+  });
+});

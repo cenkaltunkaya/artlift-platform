@@ -77,8 +77,9 @@ export default function NewAnnouncementPage() {
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await post<{ id: string; recipients: number }>('/announcements', { title, body, level, target, sms });
-      toast.success(t('sent', { count: r.recipients }));
+      const r = await post<{ id: string; recipients: number; duplicate?: boolean }>('/announcements', { title, body, level, target, sms });
+      if (r.duplicate) toast.info(t('duplicate'));
+      else toast.success(t('sent', { count: r.recipients }));
       await qc.invalidateQueries({ queryKey: ['announcements'] });
       router.push(`/announcements/${r.id}`);
     } catch (e) {

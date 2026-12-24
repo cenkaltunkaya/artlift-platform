@@ -1656,7 +1656,8 @@
         "file_remove": "Görevden dosya kaldırıldı"
       },
       "announcement": {
-        "send": "Müşterilere duyuru gönderildi"
+        "send": "Müşterilere duyuru gönderildi",
+        "withdraw": "Duyuru geri çekildi"
       },
       "conversation": {
         "create": "Müşteri yeni mesaj açtı",
@@ -12289,7 +12290,20 @@
       "confirmText": "Gönderilen duyuru değiştirilemez. Uygulama ve portal bildirimi ücretsizdir.",
       "confirmSms": "SMS de gidecek: {count} kişi, yaklaşık {segments} SMS (ücretli). Gönderilen duyuru değiştirilemez."
     },
-    "new_badge": "Yeni"
+    "new_badge": "Yeni",
+    "withdraw": {
+      "button": "Geri çek",
+      "title": "Duyuruyu geri çek",
+      "description": "Duyuru müşterilerin portalından ve uygulamasından kalkar; henüz gönderilmemiş bildirim ve sırada bekleyen SMS iptal edilir. Telefona ulaşmış bildirim ve gitmiş SMS geri alınamaz.",
+      "reason": "Gerekçe (isteğe bağlı)",
+      "back": "Vazgeç",
+      "submit": "Geri çek",
+      "done": "Duyuru geri çekildi."
+    },
+    "withdrawn": "Geri çekildi",
+    "withdrawnAt": "Bu duyuru {at} tarihinde geri çekildi; müşteriler artık görmüyor.",
+    "pending": "{count} alıcıya gönderim sürüyor; birkaç dakika içinde tamamlanır.",
+    "duplicate": "Bu duyuru az önce gönderilmişti; ikinci kez gönderilmedi."
   },
   "portalMessages": {
     "title": "Mesajlar",

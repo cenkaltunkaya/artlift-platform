@@ -1656,7 +1656,8 @@
         "file_remove": "File removed from task"
       },
       "announcement": {
-        "send": "Announcement sent to customers"
+        "send": "Announcement sent to customers",
+        "withdraw": "Announcement withdrawn"
       },
       "conversation": {
         "create": "Customer opened a new message",
@@ -12289,7 +12290,20 @@
       "confirmText": "A sent announcement cannot be edited. App and portal notifications are free.",
       "confirmSms": "SMS will also go: {count} people, about {segments} SMS (paid). A sent announcement cannot be edited."
     },
-    "new_badge": "New"
+    "new_badge": "New",
+    "withdraw": {
+      "button": "Withdraw",
+      "title": "Withdraw announcement",
+      "description": "The announcement disappears from the customers’ portal and app; notifications not yet sent and queued SMS are cancelled. Notifications already delivered and SMS already sent cannot be recalled.",
+      "reason": "Reason (optional)",
+      "back": "Back",
+      "submit": "Withdraw",
+      "done": "Announcement withdrawn."
+    },
+    "withdrawn": "Withdrawn",
+    "withdrawnAt": "This announcement was withdrawn on {at}; customers no longer see it.",
+    "pending": "Sending to {count} recipient(s) is still in progress; it will finish within a few minutes.",
+    "duplicate": "This announcement had just been sent; it was not sent a second time."
   },
   "portalMessages": {
     "title": "Messages",

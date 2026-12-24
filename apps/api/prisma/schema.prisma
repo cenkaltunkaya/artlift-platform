@@ -3178,6 +3178,10 @@ model Announcement {
   createdBy      User      @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  /// Denetim 24.12.2026 (backend-saha-16): geri çekildi (müşteri artık görmez; gönderim geçmişinde "geri çekildi" kalır)
+  withdrawnAt    DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnById  String?   @map("withdrawn_by_id") @db.Uuid
+  withdrawReason String    @default("") @map("withdraw_reason")
 
   recipients AnnouncementRecipient[]
 
@@ -3199,6 +3203,8 @@ model AnnouncementRecipient {
   /// building_manager / building_staff / resident (eşleşen atamanın rolü)
   roleKey        String?      @map("role_key")
   readAt         DateTime?    @map("read_at") @db.Timestamptz(3)
+  /// Denetim 24.12.2026 (backend-saha-16): bildirimi (ve varsa SMS'i) kuyruğa yazıldı; boşsa gönderim sürüyor
+  deliveredAt    DateTime?    @map("delivered_at") @db.Timestamptz(3)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@unique([announcementId, userId])

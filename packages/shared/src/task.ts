@@ -39,6 +39,7 @@ export const TASK_ALERT_MAX_LATE_MS = 24 * 60 * 60_000;
 
 export const TASK_TITLE_MAX = 200;
 export const TASK_NOTE_MAX = 2000;
+export const TASK_PLACE_MAX = 200;
 /** Saat yazılmazsa görev bu saatte dolar (Türkiye saati). */
 export const TASK_DEFAULT_TIME = '09:00';
 
@@ -68,6 +69,17 @@ export const createTaskSchema = z.object({
   /** Saatsiz: yalnız gün verildi (dueAt o günün 09:00'ı olarak gönderilir). */
   allDay: z.boolean().default(false),
   ref: refSchema,
+  /** "Nerede / kimin için" (24.12.2026): seçilen cari (bağlı kayıt varsa oradan gelir) ya da serbest yazı. */
+  customerId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
+  placeText: text(TASK_PLACE_MAX),
+  /** Çözüm ortağı (tedarikçi kartı). */
+  partnerId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
   /** Alt görev: üst görev (kişisi üst görevden gelir; bağlı kayıt verilmez). */
   parentId: z
     .uuid()
@@ -88,6 +100,10 @@ export const updateTaskSchema = z.object({
   allDay: z.boolean().optional(),
   /** Başka görevin altına taşı (sürükle-bırak) ya da null: alt görevden çıkar. */
   parentId: z.uuid().nullable().optional(),
+  /** Bağlı kaydı olmayan üst görevde cari değiştirilebilir (null: kaldır). */
+  customerId: z.uuid().nullable().optional(),
+  placeText: text(TASK_PLACE_MAX).optional(),
+  partnerId: z.uuid().nullable().optional(),
 });
 
 /** Ertele: yeni son zaman (atanan kişi de erteleyebilir). */

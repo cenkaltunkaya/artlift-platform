@@ -1,6 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { createSupplierSchema, supplierListSchema, supplierNameKey, updateSupplierSchema, searchWords } from '@artlift/shared';
+import {
+  createSupplierSchema,
+  partnerLookupSchema,
+  supplierContactSchema,
+  supplierListSchema,
+  supplierNameKey,
+  updateSupplierContactSchema,
+  updateSupplierSchema,
+  searchWords,
+} from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
@@ -12,6 +21,13 @@ import { orderSelect, orderView, receivedMap } from './purchase-orders.service.j
 type CreateInput = z.output<typeof createSupplierSchema>;
 type UpdateInput = z.output<typeof updateSupplierSchema>;
 type ListQuery = z.output<typeof supplierListSchema>;
+type ContactInput = z.output<typeof supplierContactSchema>;
+type ContactUpdate = z.output<typeof updateSupplierContactSchema>;
+
+const contactSelect = { id: true, name: true, department: true, phone: true, email: true, version: true } satisfies Prisma.SupplierContactSelect;
+const DEPT_ORDER = ['TECHNICAL', 'SALES', 'ACCOUNTING', 'MANAGEMENT', 'OTHER'];
+const byDept = <T extends { department: string; name: string }>(a: T, b: T) =>
+  DEPT_ORDER.indexOf(a.department) - DEPT_ORDER.indexOf(b.department) || a.name.localeCompare(b.name, 'tr');
 
 /**
  * Serbest yazılmış tedarikçi adını karşılaştırma biçimi (SQL): kırpılmış, boşluklar teke inmiş, küçük harf.
@@ -30,6 +46,10 @@ const supplierSelect = {
   taxNumber: true,
   address: true,
   note: true,
+  kind: true,
+  district: true,
+  website: true,
+  iban: true,
   archivedAt: true,
   createdAt: true,
   version: true,
@@ -61,7 +81,15 @@ export class SuppliersService {
       const rows = await tx.supplier.findMany({
         where: {
           ...(q.archived === 'all' ? {} : q.archived === 'true' ? { archivedAt: { not: null } } : { archivedAt: null }),
-          AND: words.map((w) => ({ OR: [{ name: { contains: w, mode: 'insensitive' } }, { contactName: { contains: w, mode: 'insensitive' } }, { phone: { contains: w } }] })),
+          ...(q.kind ? { kind: q.kind } : {}),
+          AND: words.map((w) => ({
+            OR: [
+              { name: { contains: w, mode: 'insensitive' } },
+              { contactName: { contains: w, mode: 'insensitive' } },
+              { phone: { contains: w } },
+              { contacts: { some: { archivedAt: null, OR: [{ name: { contains: w, mode: 'insensitive' } }, { phone: { contains: w } }] } } },
+            ],
+          })),
         },
         select: supplierSelect,
         orderBy: { name: 'asc' },
@@ -70,7 +98,7 @@ export class SuppliersService {
       const stats = await this.stats(tx);
       const items = rows.map((r) => ({ ...r, ...(stats.get(supplierNameKey(r.name)) ?? { openOrders: 0, lastPurchaseAt: null, materialCount: 0 }) }));
       let unlinked: { name: string; openOrders: number; lastPurchaseAt: Date | null; materialCount: number }[] = [];
-      if (q.archived !== 'true') {
+      if (q.archived !== 'true' && !q.kind) {
         const all = await tx.supplier.findMany({ select: { name: true } });
         const carded = new Set(all.map((s) => supplierNameKey(s.name)));
         unlinked = [...stats.entries()]
@@ -135,8 +163,20 @@ export class SuppliersService {
     const materials = materialIds.length
       ? await tx.material.findMany({ where: { id: { in: materialIds.map((m) => m.id) } }, select: { id: true, code: true, name: true, unit: true }, orderBy: { name: 'asc' } })
       : [];
+    const contacts = (await tx.supplierContact.findMany({ where: { supplierId: s.id, archivedAt: null }, select: contactSelect })).sort(byDept);
+    // Firmayla ilgili görevler (görev yöneticisi görür; açıklar önce, son 30).
+    const tasks = auth.permissions.has('task.manage')
+      ? await tx.task.findMany({
+          where: { partnerId: s.id, deletedAt: null, archivedAt: null, parentId: null },
+          select: { id: true, title: true, status: true, dueAt: true, allDay: true, priority: true, completedAt: true, assignee: { select: { firstName: true, lastName: true } } },
+          orderBy: [{ status: 'desc' }, { dueAt: { sort: 'asc', nulls: 'last' } }, { id: 'desc' }],
+          take: 30,
+        })
+      : null;
     return {
       ...s,
+      contacts,
+      tasks: tasks?.map(({ assignee, ...t }) => ({ ...t, assigneeName: `${assignee.firstName} ${assignee.lastName}`.trim() })) ?? null,
       orders: orders.map((o) => {
         const v = orderView(o, received, withCost);
         return { id: v.id, number: v.number, status: v.status, expectedDate: v.expectedDate, overdue: v.overdue, createdAt: v.createdAt, lineCount: v.lineCount, receivedLineCount: v.receivedLineCount, ...(withCost ? { total: v.total, currency: v.currency } : {}) };
@@ -162,6 +202,10 @@ export class SuppliersService {
           taxNumber: input.taxNumber ?? null,
           address: input.address ?? null,
           note: input.note ?? null,
+          kind: input.kind ?? 'SUPPLIER',
+          district: input.district ?? null,
+          website: input.website ?? null,
+          iban: input.iban ?? null,
         },
         select: supplierSelect,
       });
@@ -188,7 +232,8 @@ export class SuppliersService {
         data.name = name;
         data.nameKey = key;
       }
-      for (const k of ['contactName', 'phone', 'email', 'taxOffice', 'taxNumber', 'address', 'note'] as const) if (input[k] !== undefined) data[k] = input[k];
+      for (const k of ['contactName', 'phone', 'email', 'taxOffice', 'taxNumber', 'address', 'note', 'district', 'website', 'iban'] as const) if (input[k] !== undefined) data[k] = input[k];
+      if (input.kind) data.kind = input.kind;
       const after = await tx.supplier.update({ where: { id }, data, select: supplierSelect });
       let carried = { materials: 0, orders: 0 };
       if (renamed) {
@@ -212,6 +257,81 @@ export class SuppliersService {
       const after = await tx.supplier.update({ where: { id }, data: { archivedAt: archived ? new Date() : null, version: { increment: 1 } }, select: supplierSelect });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: archived ? 'supplier.archive' : 'supplier.restore', entityType: 'supplier', entityId: id, before: { archivedAt: before.archivedAt }, after: { name: after.name, archivedAt: after.archivedAt }, ip });
       return this.detail(tx, auth, after);
+    });
+  }
+
+  // ---------- Kişiler (24.12.2026) ----------
+
+  addContact(auth: AuthContext, supplierId: string, input: ContactInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const s = await tx.supplier.findUnique({ where: { id: supplierId }, select: { id: true } });
+      if (!s) throw Errors.notFound();
+      const c = await tx.supplierContact.create({
+        data: { tenantId: auth.tenantId, supplierId, name: input.name, department: input.department, phone: input.phone ?? null, email: input.email ?? null },
+        select: contactSelect,
+      });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'supplier.contact_add', entityType: 'supplier', entityId: supplierId, after: c, ip });
+      return c;
+    });
+  }
+
+  updateContact(auth: AuthContext, supplierId: string, contactId: string, input: ContactUpdate, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.supplierContact.findFirst({ where: { id: contactId, supplierId, archivedAt: null }, select: contactSelect });
+      if (!before) throw Errors.notFound();
+      if (before.version !== input.version) throw Errors.versionConflict();
+      const data: Prisma.SupplierContactUpdateInput = { version: { increment: 1 } };
+      if (input.name !== undefined) data.name = input.name;
+      if (input.department !== undefined) data.department = input.department;
+      if (input.phone !== undefined) data.phone = input.phone;
+      if (input.email !== undefined) data.email = input.email;
+      const after = await tx.supplierContact.update({ where: { id: contactId }, data, select: contactSelect });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'supplier.contact_update', entityType: 'supplier', entityId: supplierId, before, after, ip });
+      return after;
+    });
+  }
+
+  /** Kişi kaldırma: kayıt silinmez, arşivlenir. */
+  archiveContact(auth: AuthContext, supplierId: string, contactId: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const before = await tx.supplierContact.findFirst({ where: { id: contactId, supplierId, archivedAt: null }, select: contactSelect });
+      if (!before) throw Errors.notFound();
+      await tx.supplierContact.update({ where: { id: contactId }, data: { archivedAt: new Date(), version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'supplier.contact_remove', entityType: 'supplier', entityId: supplierId, before, ip });
+      return { ok: true };
+    });
+  }
+
+  // ---------- Görevden arama ve hızlı ekleme (24.12.2026) ----------
+
+  /** Görev formundaki "Çözüm ortağı" kutusu: ad ile arar (arşivdekiler hariç). IBAN/vergi bilgisi dönmez. */
+  lookup(auth: AuthContext, q: z.output<typeof partnerLookupSchema>) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const words = searchWords(q.q);
+      const items = await tx.supplier.findMany({
+        where: { archivedAt: null, AND: words.map((w) => ({ name: { contains: w, mode: 'insensitive' as const } })) },
+        select: { id: true, name: true, kind: true, phone: true },
+        orderBy: { name: 'asc' },
+        take: 12,
+      });
+      return { items };
+    });
+  }
+
+  /** "Ekle": yalnız adla kart açar; aynı ad varsa (arşivde değilse) o kart döner. */
+  quickCreate(auth: AuthContext, name: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const clean = name.trim().replace(/\s+/g, ' ');
+      const key = supplierNameKey(clean);
+      const existing = await tx.supplier.findFirst({ where: { nameKey: key }, select: { id: true, name: true, kind: true, phone: true, archivedAt: true } });
+      if (existing) {
+        if (existing.archivedAt) throw Errors.conflict('SUPPLIER_NAME_TAKEN');
+        const { archivedAt: _a, ...rest } = existing;
+        return rest;
+      }
+      const created = await tx.supplier.create({ data: { tenantId: auth.tenantId, name: clean, nameKey: key }, select: { id: true, name: true, kind: true, phone: true } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'supplier.create', entityType: 'supplier', entityId: created.id, after: { ...created, source: 'task' }, ip });
+      return created;
     });
   }
 }

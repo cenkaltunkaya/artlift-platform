@@ -319,6 +319,19 @@ export function TaskMeta({ task, hideRef }: { task: Task; hideRef?: boolean }) {
         <span key="cust">{task.customer.name}</span>
       ),
     );
+  if (!task.customer && task.placeText) parts.push(<span key="place">{task.placeText}</span>);
+  if (task.partner)
+    parts.push(
+      can('stock.read') ? (
+        <Link key="partner" href={`/stock/suppliers/${task.partner.id}`} onClick={stop} className="hover:text-brand hover:underline" data-testid="task-partner">
+          {task.partner.name}
+        </Link>
+      ) : (
+        <span key="partner" data-testid="task-partner">
+          {task.partner.name}
+        </span>
+      ),
+    );
   return (
     <p className="mt-0.5 text-xs text-muted">
       {parts.map((p, i) => (

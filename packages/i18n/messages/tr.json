@@ -212,7 +212,7 @@
     "messageTemplates": "Mesaj şablonları",
     "purchaseOrders": "Satın alma",
     "purchaseOrdersTab": "Siparişler",
-    "suppliersTab": "Tedarikçiler",
+    "suppliersTab": "Çözüm ortakları",
     "deleted": "Silinenler",
     "portalScorecard": "Performans karnesi",
     "tasks": "Görevler",
@@ -223,7 +223,8 @@
     "portalMessages": "Mesajlar",
     "customerMessages": "Müşteri mesajları",
     "userMenu": "Hesap menüsü: {name}",
-    "quickMenu": "Hızlı menü"
+    "quickMenu": "Hızlı menü",
+    "partners": "Çözüm ortakları"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -1606,7 +1607,10 @@
         "create": "Tedarikçi kartı açıldı",
         "update": "Tedarikçi kartı güncellendi",
         "archive": "Tedarikçi arşivlendi",
-        "restore": "Tedarikçi arşivden çıkarıldı"
+        "restore": "Tedarikçi arşivden çıkarıldı",
+        "contact_add": "Çözüm ortağına kişi eklendi",
+        "contact_update": "Çözüm ortağındaki kişi güncellendi",
+        "contact_remove": "Çözüm ortağından kişi kaldırıldı"
       },
       "contact": {
         "create": "Rehbere kişi eklendi",
@@ -2110,7 +2114,10 @@
     "qr_permission_decided": "Bu isteğe zaten karar verildi.",
     "work_order_postpone_range": "Yeni başlangıç yarından başlayıp en çok 90 gün sonrası olabilir.",
     "work_order_postpone_started": "Yalnız planlanmış ve henüz başlamamış şantiye ertelenebilir. Başlamış işin bitişini \"Tarihi değiştir\" ile uzatın.",
-    "work_order_postpone_not_later": "Yeni başlangıç bugünkü planlanan başlangıçtan sonra olmalı."
+    "work_order_postpone_not_later": "Yeni başlangıç bugünkü planlanan başlangıçtan sonra olmalı.",
+    "task_place_locked": "Bu görevin carisi bağlı kayıttan ya da üst görevden geliyor, değiştirilemez.",
+    "task_customer": "Seçilen cari bulunamadı.",
+    "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde."
   },
   "customers": {
     "title": "Cariler",
@@ -4834,11 +4841,11 @@
       "mailSubject": "{number} satın alma siparişi"
     },
     "suppliers": {
-      "title": "Tedarikçiler",
-      "description": "Malzeme aldığınız firmalar: iletişim, vergi bilgisi, siparişler ve girişler tek kartta.",
-      "new": "Yeni tedarikçi",
-      "edit": "Tedarikçiyi düzenle",
-      "create": "Tedarikçiyi kaydet",
+      "title": "Çözüm ortakları",
+      "description": "Çalıştığınız firmalar (tedarikçi, taşeron, muayene firması): bölüm bölüm kişiler, vergi ve banka bilgisi, siparişler ve görevler tek kartta.",
+      "new": "Yeni firma",
+      "edit": "Firmayı düzenle",
+      "create": "Firmayı kaydet",
       "created": "{name} kaydedildi.",
       "renameHint": "Adı değiştirirseniz aynı adı taşıyan malzeme kartları ve siparişler de yeni adı alır. Eski stok girişleri olduğu gibi kalır.",
       "viewLabel": "Görünüm",
@@ -4846,11 +4853,11 @@
         "active": "Aktif",
         "archived": "Arşiv"
       },
-      "search": "Ad, yetkili veya telefon ara",
-      "empty": "Henüz tedarikçi kartı yok.",
+      "search": "Firma adı veya telefon ara",
+      "empty": "Henüz firma kartı yok.",
       "emptyHint": "Aşağıda girişlerde ve siparişlerde yazdığınız adlar varsa tek tuşla kart açabilirsiniz.",
-      "emptyArchived": "Arşivde tedarikçi yok.",
-      "emptySearch": "Aramaya uyan tedarikçi yok.",
+      "emptyArchived": "Arşivde firma yok.",
+      "emptySearch": "Aramaya uyan firma yok.",
       "noContact": "İletişim bilgisi yok",
       "openOrders": "{count} açık sipariş",
       "openOrdersShort": "{count} sipariş",
@@ -4859,14 +4866,14 @@
       "unlinkedTitle": "Kartı açılmamış tedarikçiler ({count})",
       "unlinkedHint": "Stok girişlerinde, malzeme kartlarında veya siparişlerde yazılmış ama kartı olmayan adlar.",
       "createCard": "Kart aç",
-      "notFound": "Tedarikçi bulunamadı.",
-      "back": "Tedarikçiler",
+      "notFound": "Firma bulunamadı.",
+      "back": "Çözüm ortakları",
       "newOrder": "Yeni sipariş",
-      "restored": "Tedarikçi arşivden çıkarıldı.",
-      "archivedDone": "Tedarikçi arşivlendi.",
-      "archivedAlert": "Bu tedarikçi arşivde: stok girişinde ve siparişte öneri olarak çıkmaz.",
+      "restored": "Firma arşivden çıkarıldı.",
+      "archivedDone": "Firma arşivlendi.",
+      "archivedAlert": "Bu firma arşivde: görevde, stok girişinde ve siparişte öneri olarak çıkmaz.",
       "orders": "Siparişler",
-      "noOrders": "Bu tedarikçiye sipariş verilmemiş.",
+      "noOrders": "Bu firmaya sipariş verilmemiş.",
       "receipts": "Stok girişleri",
       "receiptsHint": "Son 30 giriş",
       "noReceipts": "Bu adla stok girişi yok.",
@@ -4883,8 +4890,50 @@
         "taxNumber": "Vergi / TC kimlik no",
         "tax": "Vergi bilgisi",
         "address": "Adres",
-        "note": "Not"
-      }
+        "note": "Not",
+        "kind": "Türü",
+        "district": "İlçe",
+        "website": "Web sitesi",
+        "iban": "IBAN"
+      },
+      "kind": {
+        "SUPPLIER": "Tedarikçi",
+        "SUBCONTRACTOR": "Taşeron",
+        "INSPECTION": "Muayene firması",
+        "OTHER": "Diğer"
+      },
+      "kindPlural": {
+        "SUPPLIER": "Tedarikçiler",
+        "SUBCONTRACTOR": "Taşeronlar",
+        "INSPECTION": "Muayene firmaları",
+        "OTHER": "Diğer"
+      },
+      "kindAll": "Tümü",
+      "kindLabel": "Firma türü",
+      "department": {
+        "TECHNICAL": "Teknik",
+        "SALES": "Satış",
+        "ACCOUNTING": "Muhasebe",
+        "MANAGEMENT": "Yönetim",
+        "OTHER": "Diğer"
+      },
+      "contacts": "Kişiler",
+      "contactsHint": "Bölüm bölüm: teknik, satış, muhasebe.",
+      "noContacts": "Bu firmaya kişi eklenmemiş.",
+      "contact": {
+        "add": "Kişi ekle",
+        "edit": "Kişiyi düzenle",
+        "name": "Ad soyad",
+        "department": "Bölüm",
+        "remove": "Kaldır",
+        "removeTitle": "{name} kaldırılsın mı?",
+        "removeText": "Kişi listeden kalkar; kayıt silinmez, işlem geçmişinde durur.",
+        "removed": "Kişi kaldırıldı.",
+        "editLabel": "{name} kişisini düzenle",
+        "removeLabel": "{name} kişisini kaldır"
+      },
+      "tasks": "Görevler",
+      "noTasks": "Bu firmayla ilgili görev yok."
     },
     "scan": {
       "title": "Malzeme okut",
@@ -11485,7 +11534,10 @@
       "resultPlaceholder": "İsteğe bağlı: ne oldu?",
       "priority": "Öncelik",
       "ref": "Bağlı kayıt",
-      "createdBy": "Açan"
+      "createdBy": "Açan",
+      "place": "Nerede / kimin için",
+      "placeHint": "3 harf yazınca cariler çıkar. Cari değilse yazdığınız gibi kalır.",
+      "partner": "Çözüm ortağı"
     },
     "quick": {
       "today": "Bugün",
@@ -11614,7 +11666,17 @@
     "detach": "Ayrı görev yap",
     "detachOne": "Ayrı görev yap: {title}",
     "deleteOne": "Sil: {title}",
-    "allDay": "Saatsiz"
+    "allDay": "Saatsiz",
+    "place": {
+      "placeholder": "Cari, bina ya da yer",
+      "clear": "Cariyi kaldır"
+    },
+    "partner": {
+      "placeholder": "Firma adı (Ametal, Yükseliş…)",
+      "clear": "Firmayı kaldır",
+      "add": "\"{name}\" ekle",
+      "added": "{name} çözüm ortaklarına eklendi."
+    }
   },
   "survey": {
     "title": "Hizmetimizi değerlendirin",

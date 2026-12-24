@@ -70,7 +70,7 @@ import { PortalService } from './portal/portal.service.js';
 import { PortalDocumentsController } from './portal/portal-documents.controller.js';
 import { PortalDocumentsService } from './portal/portal-documents.service.js';
 import { OnCallService } from './oncall/oncall.service.js';
-import { DepotsController, MaterialsController, PurchaseOrdersController, StockController, SuppliersController } from './stock/stock.controller.js';
+import { DepotsController, MaterialsController, PartnersController, PurchaseOrdersController, StockController, SuppliersController } from './stock/stock.controller.js';
 import { PurchaseOrdersService } from './stock/purchase-orders.service.js';
 import { SuppliersService } from './stock/suppliers.service.js';
 import { MaterialsService } from './stock/materials.service.js';
@@ -208,6 +208,7 @@ import { ChainService } from './chain/chain.service.js';
     StockController,
     PurchaseOrdersController,
     SuppliersController,
+    PartnersController,
     QuoteController,
     PortalQuoteController,
     ContractController,

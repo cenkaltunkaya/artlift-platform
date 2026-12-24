@@ -30,7 +30,7 @@ test('arama yaz → kayda gir → geri: arama kutusu dolu, liste süzülü (teda
   }
   await searchOpenBack(page, {
     path: '/stock/suppliers',
-    box: 'Ad, yetkili veya telefon ara',
+    box: 'Firma adı veya telefon ara',
     text: `Elma ${tag}`,
     open: new RegExp(`Arama Elma ${tag}`),
     detail: /\/stock\/suppliers\/[0-9a-f-]{36}/,

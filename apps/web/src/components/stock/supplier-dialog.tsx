@@ -1,4 +1,5 @@
 'use client';
+import { SUPPLIER_KINDS } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Factory } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -6,15 +7,17 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input, Textarea } from '@/components/ui/field';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import type { Supplier, SupplierDetail } from '@/lib/stock';
 
-const FIELDS = ['contactName', 'phone', 'email', 'taxOffice', 'taxNumber'] as const;
+// Kişiler kartta bölüm bölüm eklenir (24.12.2026); eski tek "yetkili kişi" alanı formdan kalktı.
+const FIELDS = ['phone', 'email', 'district', 'website', 'taxOffice', 'taxNumber'] as const;
+const LTR = new Set<string>(['email', 'phone', 'taxNumber', 'website', 'iban']);
 
 /**
- * Yeni tedarikçi / düzenleme penceresi (kısa form). Yalnız ad zorunlu; kartı olmayan bir addan açılınca ad dolu gelir.
+ * Yeni çözüm ortağı (tedarikçi kartı) / düzenleme penceresi (kısa form). Yalnız ad zorunlu; kartı olmayan bir addan açılınca ad dolu gelir.
  */
 export function SupplierDialog({
   open,
@@ -35,7 +38,10 @@ export function SupplierDialog({
   const errorText = useErrorText();
   const [v, setV] = useState<Record<string, string>>(() => ({
     name: supplier?.name ?? initialName ?? '',
-    contactName: supplier?.contactName ?? '',
+    kind: supplier?.kind ?? 'SUPPLIER',
+    district: supplier?.district ?? '',
+    website: supplier?.website ?? '',
+    iban: supplier?.iban ?? '',
     phone: supplier?.phone ?? '',
     email: supplier?.email ?? '',
     taxOffice: supplier?.taxOffice ?? '',
@@ -96,6 +102,17 @@ export function SupplierDialog({
         <Field label={t('field.name')} error={errors.name} className="sm:col-span-2">
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.name} value={v.name} onChange={set('name')} autoComplete="off" autoFocus={!supplier} />}
         </Field>
+        <Field label={t('field.kind')} error={errors.kind} className="sm:col-span-2">
+          {(id, d) => (
+            <Select id={id} aria-describedby={d} value={v.kind} onChange={set('kind')}>
+              {SUPPLIER_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {t(`kind.${k}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         {FIELDS.map((k) => (
           <Field key={k} label={t(`field.${k}`)} error={errors[k]}>
             {(id, d) => (
@@ -107,13 +124,16 @@ export function SupplierDialog({
                 onChange={set(k)}
                 autoComplete="off"
                 type={k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}
-                inputMode={k === 'phone' || k === 'taxNumber' ? 'tel' : undefined}
-                dir={k === 'email' || k === 'phone' || k === 'taxNumber' ? 'ltr' : undefined}
-                className={k === 'email' || k === 'phone' || k === 'taxNumber' ? 'text-start rtl:text-end' : undefined}
+                inputMode={k === 'phone' || k === 'taxNumber' ? 'tel' : k === 'website' ? 'url' : undefined}
+                dir={LTR.has(k) ? 'ltr' : undefined}
+                className={LTR.has(k) ? 'text-start rtl:text-end' : undefined}
               />
             )}
           </Field>
         ))}
+        <Field label={t('field.iban')} error={errors.iban} className="sm:col-span-2">
+          {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.iban} value={v.iban} onChange={set('iban')} autoComplete="off" dir="ltr" className="text-start font-mono rtl:text-end" placeholder="TR00 0000 0000 0000 0000 0000 00" />}
+        </Field>
         <Field label={t('field.address')} error={errors.address} className="sm:col-span-2">
           {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} value={v.address} onChange={set('address')} />}
         </Field>

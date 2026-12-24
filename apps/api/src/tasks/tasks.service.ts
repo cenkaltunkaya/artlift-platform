@@ -48,6 +48,16 @@ const taskSelect = {
   parentId: true,
   version: true,
   customer: { select: { id: true, name: true } },
+  placeText: true,
+  // Çözüm ortağı (24.12.2026): pencerede Ara düğmesi ve bölüm bölüm kişiler.
+  partner: {
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      contacts: { where: { archivedAt: null }, select: { id: true, name: true, department: true, phone: true, email: true }, orderBy: { name: 'asc' as const }, take: 10 },
+    },
+  },
   // Alt görevler (silinmemiş); satırda "2/3", pencerede liste.
   subtasks: {
     where: { deletedAt: null, archivedAt: null },
@@ -133,7 +143,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       const statusWhere: Prisma.TaskWhereInput =
         q.status === 'open' ? { status: 'OPEN' } : q.status === 'done' ? { status: { in: ['DONE', 'CANCELLED'] } } : q.status === 'cancelled' ? { status: 'CANCELLED' } : {};
       const searchWhere: Prisma.TaskWhereInput = q.q
-        ? { OR: [{ title: { contains: q.q, mode: 'insensitive' } }, { note: { contains: q.q, mode: 'insensitive' } }] }
+        ? {
+            OR: [
+              { title: { contains: q.q, mode: 'insensitive' } },
+              { note: { contains: q.q, mode: 'insensitive' } },
+              { placeText: { contains: q.q, mode: 'insensitive' } },
+              { customer: { name: { contains: q.q, mode: 'insensitive' } } },
+              { partner: { name: { contains: q.q, mode: 'insensitive' } } },
+            ],
+          }
         : {};
       const dueEnd = istanbulDayEnd(now);
       // Saatsiz görev gün bitince gecikir.
@@ -194,7 +212,15 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       if (parent && input.ref) throw Errors.badRequest('TASK_SUBTASK_REF');
       const assigneeId = parent ? parent.assigneeId : input.assigneeId;
       if (!parent) await this.assertAssignee(tx, assigneeId);
-      const customerId = parent ? parent.customerId : input.ref ? await this.resolveRef(tx, input.ref.type, input.ref.id) : null;
+      // Cari: alt görevde üstten, bağlı kayıtta kayıttan; yoksa "Nerede / kimin için" kutusunda seçilen cari.
+      const customerId = parent
+        ? parent.customerId
+        : input.ref
+          ? await this.resolveRef(tx, input.ref.type, input.ref.id)
+          : input.customerId
+            ? await this.assertCustomer(tx, auth, input.customerId)
+            : null;
+      if (input.partnerId) await this.assertPartner(tx, input.partnerId);
       const created = await tx.task.create({
         data: {
           tenantId: auth.tenantId,
@@ -208,6 +234,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           refType: input.ref?.type ?? null,
           refId: input.ref?.id ?? null,
           customerId,
+          placeText: customerId ? null : input.placeText,
+          partnerId: input.partnerId,
           createdById: auth.userId,
         },
         select: taskSelect,
@@ -230,7 +258,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = await tx.task.findFirst({
         where: { id, archivedAt: null, deletedAt: null },
-        select: { id: true, status: true, version: true, title: true, note: true, assigneeId: true, dueAt: true, priority: true, parentId: true, refType: true, _count: { select: { subtasks: { where: { deletedAt: null } } } } },
+        select: { id: true, status: true, version: true, title: true, note: true, assigneeId: true, dueAt: true, priority: true, parentId: true, refType: true, customerId: true, placeText: true, partnerId: true, _count: { select: { subtasks: { where: { deletedAt: null } } } } },
       });
       if (!before) throw Errors.notFound();
       if (before.status !== 'OPEN') throw Errors.conflict('TASK_NOT_OPEN');
@@ -252,6 +280,10 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       if (parentId && input.assigneeId && input.assigneeId !== (parentChange?.assigneeId ?? before.assigneeId)) throw Errors.badRequest('TASK_SUBTASK_ASSIGNEE');
       if (!parentId && input.assigneeId && input.assigneeId !== before.assigneeId) await this.assertAssignee(tx, input.assigneeId);
       const assigneeId = parentChange?.assigneeId ?? (parentId ? undefined : input.assigneeId);
+      // "Nerede / kimin için": bağlı kayıtlı görevde ve alt görevde cari kayıttan/üstten gelir, elle değişmez.
+      if (input.customerId !== undefined && input.customerId !== before.customerId && (before.refType || parentId)) throw Errors.badRequest('TASK_PLACE_LOCKED');
+      const customerId = input.customerId === undefined || input.customerId === before.customerId ? undefined : input.customerId ? await this.assertCustomer(tx, auth, input.customerId) : null;
+      if (input.partnerId && input.partnerId !== before.partnerId) await this.assertPartner(tx, input.partnerId);
       const dueAt = input.dueAt === undefined ? undefined : input.dueAt === null ? null : new Date(input.dueAt);
       const dueChanged = dueAt !== undefined && (dueAt?.getTime() ?? null) !== (before.dueAt?.getTime() ?? null);
       const { count } = await tx.task.updateMany({
@@ -262,6 +294,9 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           ...(assigneeId ? { assigneeId } : {}),
           ...(parentChange ? { parentId: parentChange.parentId, ...(parentChange.customerId !== undefined ? { customerId: parentChange.customerId } : {}) } : {}),
           ...(input.priority ? { priority: input.priority } : {}),
+          ...(customerId !== undefined && !parentChange ? { customerId } : {}),
+          ...(customerId ? { placeText: null } : input.placeText !== undefined ? { placeText: input.placeText } : {}),
+          ...(input.partnerId !== undefined ? { partnerId: input.partnerId } : {}),
           ...(input.allDay !== undefined ? { allDay: input.allDay } : {}),
           ...(dueAt === null ? { allDay: false } : {}),
           // Son zaman değişince yeni zamanda yeniden bir kez bildirilir.
@@ -279,8 +314,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         action: 'task.update',
         entityType: 'task',
         entityId: id,
-        before: { title: before.title, assigneeId: before.assigneeId, dueAt: before.dueAt?.toISOString() ?? null, priority: before.priority, parentId: before.parentId },
-        after: { title: after.title, assigneeId: after.assignee.id, dueAt: after.dueAt?.toISOString() ?? null, priority: after.priority, parentId: after.parentId },
+        before: { title: before.title, assigneeId: before.assigneeId, dueAt: before.dueAt?.toISOString() ?? null, priority: before.priority, parentId: before.parentId, customerId: before.customerId, placeText: before.placeText, partnerId: before.partnerId },
+        after: { title: after.title, assigneeId: after.assignee.id, dueAt: after.dueAt?.toISOString() ?? null, priority: after.priority, parentId: after.parentId, customerId: after.customer?.id ?? null, placeText: after.placeText, partnerId: after.partner?.id ?? null },
         ip,
       });
       return this.view(after, await this.refLabels(tx, [after]));
@@ -460,6 +495,20 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   // ---------- Yardımcılar ----------
 
   /** Alt görev açılacak / taşınacak üst görev: açık, silinmemiş ve kendisi alt görev olmayan (tek kademe). */
+  /** "Nerede / kimin için" carisi: cari okuma izni ve kayıt gerekir. */
+  private async assertCustomer(tx: Tx, auth: AuthContext, id: string) {
+    this.assertRefRead(auth, 'CUSTOMER');
+    const c = await tx.customer.findFirst({ where: { id }, select: { id: true } });
+    if (!c) throw Errors.badRequest('TASK_CUSTOMER');
+    return c.id;
+  }
+
+  /** Çözüm ortağı: arşivde olmayan tedarikçi kartı. */
+  private async assertPartner(tx: Tx, id: string) {
+    const p = await tx.supplier.findFirst({ where: { id, archivedAt: null }, select: { id: true } });
+    if (!p) throw Errors.badRequest('TASK_PARTNER');
+  }
+
   private async loadParent(tx: Tx, id: string) {
     const p = await tx.task.findFirst({ where: { id, archivedAt: null, deletedAt: null }, select: { id: true, status: true, parentId: true, assigneeId: true, customerId: true } });
     if (!p) throw Errors.badRequest('TASK_PARENT');

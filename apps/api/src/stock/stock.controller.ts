@@ -9,6 +9,10 @@ import {
   createMovementSchema,
   createPurchaseOrderSchema,
   createSupplierSchema,
+  partnerLookupSchema,
+  quickPartnerSchema,
+  supplierContactSchema,
+  updateSupplierContactSchema,
   depotListSchema,
   depotTargetsSchema,
   materialLabelsSchema,
@@ -358,5 +362,55 @@ export class SuppliersController {
   @RequirePermission('stock.manage')
   restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     return this.suppliers.setArchived(auth, id, false, requestMeta(req).ip);
+  }
+
+  @Post(':id/contacts')
+  @RequirePermission('stock.manage')
+  addContact(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(supplierContactSchema)) body: z.output<typeof supplierContactSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.suppliers.addContact(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id/contacts/:contactId')
+  @RequirePermission('stock.manage')
+  updateContact(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('contactId', ParseUUIDPipe) contactId: string,
+    @Body(new ZodPipe(updateSupplierContactSchema)) body: z.output<typeof updateSupplierContactSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.suppliers.updateContact(auth, id, contactId, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/contacts/:contactId/archive')
+  @RequirePermission('stock.manage')
+  archiveContact(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('contactId', ParseUUIDPipe) contactId: string, @Req() req: AppRequest) {
+    return this.suppliers.archiveContact(auth, id, contactId, requestMeta(req).ip);
+  }
+}
+
+/**
+ * Görevden çözüm ortağı arama ve hızlı ekleme (24.12.2026). Görevleri gören arar (ad, tür, telefon; vergi/IBAN yok);
+ * görev açabilen (task.manage) yalnız adla kart açar.
+ */
+@Controller('partners')
+export class PartnersController {
+  constructor(private readonly suppliers: SuppliersService) {}
+
+  @Get()
+  @RequirePermission('task.read')
+  lookup(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(partnerLookupSchema)) q: z.output<typeof partnerLookupSchema>) {
+    return this.suppliers.lookup(auth, q);
+  }
+
+  @Post()
+  @RequirePermission('task.manage')
+  quickCreate(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(quickPartnerSchema)) body: z.output<typeof quickPartnerSchema>, @Req() req: AppRequest) {
+    return this.suppliers.quickCreate(auth, body.name, requestMeta(req).ip);
   }
 }

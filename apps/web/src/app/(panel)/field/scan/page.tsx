@@ -302,7 +302,7 @@ function Scanner() {
     <div className="flex flex-col gap-4">
       <div>
         <BackLink href={woId ? `/field/work-orders/${woId}` : faultMode ? '/field/faults' : '/field'}>{woId ? tw('field.backToWork') : faultMode ? t('backFaults') : t('back')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight">{woId ? tw('field.arriveTitle') : faultMode ? t('titleFault') : t('title')}</h1>
+        <h1 className="title-record">{woId ? tw('field.arriveTitle') : faultMode ? t('titleFault') : t('title')}</h1>
         <p className="mt-1 text-sm text-muted">{woId ? tw('field.arriveText') : faultMode ? (faultId ? t('descriptionFaultArrive') : t('descriptionFaultNew')) : t('description')}</p>
       </div>
 

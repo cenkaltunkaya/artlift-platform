@@ -82,7 +82,7 @@ export default function AccountEntryPage({ params }: { params: Promise<{ id: str
               <ReceiptText />
             </HeaderIcon>
             <div className="min-w-0">
-              <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="flex flex-wrap items-center gap-2 title-record">
                 <span className="font-mono">{e.number}</span>
                 <Badge tone={e.direction === 'DEBIT' ? 'warning' : 'success'}>{t(`kind.${e.kind}`)}</Badge>
                 {e.reversedById && <Badge tone="danger">{t('reversedBadge')}</Badge>}

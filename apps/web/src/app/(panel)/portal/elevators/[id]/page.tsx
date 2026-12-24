@@ -202,7 +202,7 @@ function ElevatorPage({ id }: { id: string }) {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/portal">{t('back')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+        <h1 className="title-record">
           {elevatorLabel(e)}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">

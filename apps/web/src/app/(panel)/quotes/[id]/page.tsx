@@ -174,7 +174,7 @@ function QuoteDetailView({ id }: { id: string }) {
               <FileText />
             </HeaderIcon>
             <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               <span className="font-mono">{x.displayNumber}</span>
               <QuoteStatusBadge status={x.status} />
             </h1>

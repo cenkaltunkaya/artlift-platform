@@ -63,7 +63,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
             <HeaderIcon>
               <Wrench />
             </HeaderIcon>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{elevatorLabel(m.elevator)}</h1>
+            <h1 className="title-record">{elevatorLabel(m.elevator)}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
               {m.number && (
                 <>

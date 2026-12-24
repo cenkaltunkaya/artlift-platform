@@ -162,7 +162,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             <HeaderIcon tone={f.trapped && open ? 'danger' : 'brand'}>
               <Siren />
             </HeaderIcon>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{elevatorLabel(f.elevator)}</h1>
+            <h1 className="title-record">{elevatorLabel(f.elevator)}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
               <span className="font-mono">{f.number}</span>·
               <Link href={`/elevators/${f.elevator.id}`} className="font-mono text-brand hover:underline">

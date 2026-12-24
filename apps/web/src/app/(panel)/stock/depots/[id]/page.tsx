@@ -69,7 +69,7 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
         <BackLink href="/stock/depots">{t('title')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {d.name}
               {d.isDefault && <Badge tone="brand">{t('default')}</Badge>}
               {archived && <Badge>{tc('archived')}</Badge>}

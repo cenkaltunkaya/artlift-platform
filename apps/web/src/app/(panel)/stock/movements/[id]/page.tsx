@@ -128,7 +128,7 @@ export default function MovementDetailPage({ params }: { params: Promise<{ id: s
       <div>
         <BackLink href="/stock/movements">{t('back')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="flex flex-wrap items-center gap-2 title-record">
             <span dir="ltr">{m.number}</span>
             <MovementTypeBadge type={m.type} />
             {m.reversedById && <Badge>{t('reversedBadge')}</Badge>}

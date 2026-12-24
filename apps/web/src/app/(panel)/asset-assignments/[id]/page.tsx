@@ -44,7 +44,7 @@ export default function AssignmentPage({ params }: { params: Promise<{ id: strin
           <HeaderIcon>
             <PackageCheck />
           </HeaderIcon>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{a.asset?.name}</h1>
+          <h1 className="title-record">{a.asset?.name}</h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
             <span className="font-mono">{a.number}</span>
             {a.asset && <span>{ta(a.asset.type)}</span>}

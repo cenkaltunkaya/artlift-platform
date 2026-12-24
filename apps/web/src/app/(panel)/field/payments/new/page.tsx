@@ -182,7 +182,7 @@ function Collect() {
     <div className="flex flex-col gap-4 pb-28">
       <div>
         <BackLink href={back}>{ta('field.title')}</BackLink>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2 title-record">
           <HandCoins className="size-6 text-brand" aria-hidden />
           {t('title')}
         </h1>

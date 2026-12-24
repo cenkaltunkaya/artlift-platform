@@ -176,7 +176,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
         <BackLink href="/work-orders">{t('back')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               <span className="font-mono">{w.number}</span>
               <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
               <WorkOrderTypeBadge type={w.type} />

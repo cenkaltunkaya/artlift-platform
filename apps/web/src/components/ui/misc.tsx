@@ -250,7 +250,7 @@ export function PageHeader({
             </span>
           )}
           <div className="min-w-0">
-            <h1 title={hasStats && typeof description === 'string' ? description : undefined} className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[22px]">
+            <h1 title={hasStats && typeof description === 'string' ? description : undefined} className="title-record max-sm:line-clamp-2">
               {title}
             </h1>
             {/* Telefonda açıklama tek satır ve küçük (denetim 24.12.2026, ekran-telefon-19): başlık kartı alçalır, form ilk

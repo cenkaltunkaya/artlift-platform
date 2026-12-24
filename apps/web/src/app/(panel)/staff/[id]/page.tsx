@@ -189,7 +189,7 @@ function Card_({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-4">
           <Avatar user={c.user} size="xl" tone="brand" />
           <div className="min-w-0 flex-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {fullName(c.user)}
               {c.onLeaveToday && <Badge tone="warning">{t('onLeaveBadge')}</Badge>}
               {c.user.archivedAt && <Badge>{t('archived')}</Badge>}

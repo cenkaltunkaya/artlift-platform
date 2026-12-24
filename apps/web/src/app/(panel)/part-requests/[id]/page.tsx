@@ -395,7 +395,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
             <HeaderIcon tone={awaiting ? 'danger' : 'brand'}>
               <PackageSearch />
             </HeaderIcon>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="title-record">
               {r.building.name} – {r.elevator.name}
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">

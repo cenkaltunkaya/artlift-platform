@@ -50,7 +50,7 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
           <HeaderIcon>
             <ReceiptText />
           </HeaderIcon>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="title-record">
             {cat(e.category)} · <span className="tabular-nums">{f.money(e.amount)}</span>
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">

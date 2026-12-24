@@ -107,7 +107,7 @@ export default function MessageDetailPage({ params }: { params: Promise<{ id: st
           <HeaderIcon>
             <ChannelIcon channel={m.channel} />
           </HeaderIcon>
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="flex flex-wrap items-center gap-2 title-record">
             {t(`kind.${m.kind}`)}
             <MessageStatusBadge m={m} />
             {m.urgent && <Badge tone="danger">{t('urgent')}</Badge>}

@@ -105,7 +105,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
     <div className="flex flex-col gap-4 pb-24">
       <div>
         <BackLink href="/field/inspections">{t('title')}</BackLink>
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2 title-record">
           <ShieldCheck className="size-6 text-brand" aria-hidden />
           {t('formTitle')}
         </h1>

@@ -72,6 +72,11 @@
       "short": "Could not load this information."
     },
     "stepOf": "Step {n} of {total}",
+    "crashTitle": "Something went wrong",
+    "crashText": "Something unexpected went wrong. Try again first; if it does not help, go back to the home page. If it keeps happening, tell your administrator.",
+    "crashRetry": "Try again",
+    "crashHome": "Back to home",
+    "crashCode": "Error code: {code}",
     "stepBack": "Back",
     "next": "Next",
     "nextTo": "Next: {title}",

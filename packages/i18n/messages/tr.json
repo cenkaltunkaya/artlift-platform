@@ -72,6 +72,11 @@
       "short": "Bilgi yüklenemedi."
     },
     "stepOf": "Adım {n} / {total}",
+    "crashTitle": "Bir sorun oluştu",
+    "crashText": "Beklenmeyen bir hata oluştu. Önce tekrar deneyin; düzelmezse ana sayfaya dönün. Sorun sürerse firmanızın yöneticisine haber verin.",
+    "crashRetry": "Tekrar dene",
+    "crashHome": "Ana sayfaya dön",
+    "crashCode": "Hata kodu: {code}",
     "stepBack": "Geri",
     "next": "İleri",
     "nextTo": "İleri: {title}",

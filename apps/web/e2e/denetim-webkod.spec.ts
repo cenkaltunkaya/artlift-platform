@@ -74,3 +74,22 @@ test('web-kod-09: ana sayfa kutusu hata olunca sonsuz gri kutu yerine "Tekrar de
   await row.getByRole('button', { name: 'Tekrar dene' }).click();
   await expect(page.getByTestId('load-error-inline')).toHaveCount(0, { timeout: 30_000 });
 });
+
+test('web-kod-08: beklenmedik hatada çevrilmiş hata ekranı ve Tekrar dene çıkar, menü yerinde kalır', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  let broken = true;
+  // Sunucu beklenmeyen biçimde yanıt verirse sayfa çizilirken çöker.
+  await page.route(/\/api\/v1\/customers\?/, (route) => (broken ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: 5, counts: null }) }) : route.continue()));
+  await page.goto('/customers');
+  const screen = page.getByTestId('error-screen');
+  await expect(screen).toBeVisible({ timeout: 40_000 });
+  await expect(screen.getByRole('heading', { name: 'Bir sorun oluştu' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ana sayfaya dön' })).toBeVisible();
+  broken = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await screen.getByRole('button', { name: 'Tekrar dene' }).click();
+  await page.reload();
+  await expect(page.getByTestId('error-screen')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});

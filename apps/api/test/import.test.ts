@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createStaff, loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
+import { readTable } from '../src/import/table.js';
+import { detectKind } from '../src/import/plan.js';
 
 const fixture = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)));
 const CUSTOMERS = 'liftdesk-musteriler.csv';
@@ -83,6 +85,37 @@ describe('Liftdesk / Excel içe aktarma', () => {
     const list = (await owner.get('/customers?q=1001')).body.items;
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ id: existing.body.id, buildingCount: 2 });
+  });
+
+  it('urun-22: boş cari ve bina-asansör şablonu iner; aktarım şablonu kendi biçimi olarak tanır; izinsiz kişi indiremez', async () => {
+    const get = (c: Client, kind: string) =>
+      c.agent
+        .get(`/api/v1/import/registry/template/${kind}`)
+        .set({ 'x-tenant': c.tenant })
+        .buffer(true)
+        .parse((r, cb) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (x: Buffer) => chunks.push(x));
+          r.on('end', () => cb(null, Buffer.concat(chunks)));
+        });
+    const customers = await get(owner, 'customers');
+    const elevators = await get(owner, 'elevators');
+    expect(customers.status).toBe(200);
+    expect(customers.headers['content-disposition']).toContain('cari-sablonu.xlsx');
+    expect(elevators.headers['content-disposition']).toContain('bina-asansor-sablonu.xlsx');
+    expect((await readTable({ buffer: customers.body as Buffer, originalname: 'c.xlsx' })).headers).toEqual(expect.arrayContaining(['cari kodu', 'firma adi', 'telefon']));
+    expect(detectKind(await readTable({ buffer: customers.body as Buffer, originalname: 'c.xlsx' }))).toBe('customers');
+    expect(detectKind(await readTable({ buffer: elevators.body as Buffer, originalname: 'e.xlsx' }))).toBe('elevators');
+    // Boş şablon olduğu gibi yüklenirse önizleme hata vermez, kayıt çıkmaz
+    const pre = await owner.agent
+      .post('/api/v1/import/registry/preview')
+      .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+      .attach('files', customers.body as Buffer, 'cari-sablonu.xlsx')
+      .attach('files', elevators.body as Buffer, 'bina-asansor-sablonu.xlsx');
+    expect(pre.status, JSON.stringify(pre.body)).toBe(201);
+    expect((await owner.get('/import/registry/template/baska')).status).toBe(404);
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    expect((await tech.client.get('/import/registry/template/customers')).status).toBe(403);
   });
 
   it('tanınmayan dosya reddedilir', async () => {

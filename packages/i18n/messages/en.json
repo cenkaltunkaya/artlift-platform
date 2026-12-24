@@ -2834,6 +2834,9 @@
     "login": "Sign in"
   },
   "importer": {
+    "templates": "Preparing the file by hand? Blank templates:",
+    "templateCustomers": "Customer template",
+    "templateElevators": "Building and elevator template",
     "title": "Data import",
     "description": "Import customer and elevator lists exported from Liftdesk (or Excel files with the same headers).",
     "step1": "1. Choose files",

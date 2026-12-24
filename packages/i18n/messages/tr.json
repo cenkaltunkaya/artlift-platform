@@ -2834,6 +2834,9 @@
     "login": "Giriş yap"
   },
   "importer": {
+    "templates": "Dosyayı elle hazırlayacaksanız boş şablon:",
+    "templateCustomers": "Cari şablonu",
+    "templateElevators": "Bina ve asansör şablonu",
     "title": "Veri aktarımı",
     "description": "Liftdesk'ten aldığınız müşteri ve asansör listelerini (ya da aynı başlıklarla hazırlanmış Excel dosyalarını) sisteme aktarın.",
     "step1": "1. Dosyaları seçin",

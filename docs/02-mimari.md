@@ -1343,3 +1343,4 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - **urun-21:** `GET /setup/progress`, `POST /setup/dismiss|reopen` (`settings.manage`). Sayılar canlı sorgu; gizleme `tenant.settings.setup.dismissed`. Yanıtta yalnız sayılar.
 - **urun-18:** tablo `company_document` (`valid_until date`, `task_ids uuid[]`, `deleted_at`). `GET /company-documents` (`settings.read`), `POST`, `PUT /:id` (sürüm denetimli), `POST /:id/delete` (`settings.manage`). Durum `companyDocumentState` (shared).
 - **urun-25:** yeni tablo yok; talep = `audit_log` `stock.restock_request` (araç başına en yenisi, 30 gün). Açık = istenen kalemlerden biri araçta hâlâ hedefin altında. `GET /stock/restock-requests` (`stock.move`); `GET /stock/my` yanıtına `restockRequest { open, remaining }`.
+- **urun-22:** `GET /import/registry/template/customers|elevators` (`customer.import`); başlıklar `REGISTRY_TEMPLATES` (import.controller.ts).

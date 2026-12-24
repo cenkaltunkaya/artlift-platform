@@ -1,12 +1,12 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Upload } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { TechnicianMatchCard } from '@/components/registry/technician-match-card';
-import { Button, LinkButton } from '@/components/ui/button';
+import { Button, buttonClass, LinkButton } from '@/components/ui/button';
 import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -94,6 +94,18 @@ export default function ImportPage() {
         <Card>
           <CardHeader title={t('step1')} description={t('step1Hint')} />
           <div className="flex flex-col gap-4 p-5">
+            {/* Denetim 24.12.2026 (urun-22): elle hazırlanacak dosya için boş şablonlar. */}
+            <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="import-templates">
+              <span className="text-muted">{t('templates')}</span>
+              <a href="/api/v1/import/registry/template/customers" download className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+                <Download className="size-4" aria-hidden />
+                {t('templateCustomers')}
+              </a>
+              <a href="/api/v1/import/registry/template/elevators" download className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+                <Download className="size-4" aria-hidden />
+                {t('templateElevators')}
+              </a>
+            </div>
             <input
               ref={input}
               type="file"

@@ -41,7 +41,6 @@ export default function WorkOrderScreen() {
   const tc = useTranslations('mobile.common');
   const tw = useTranslations('workOrders.field');
   const td = useTranslations('workOrders.delivery');
-  const tph = useTranslations('mobile.photo');
   const errorText = useErrorText();
   const openWeb = useOpenWeb();
   const submit = useSubmit();
@@ -115,7 +114,6 @@ export default function WorkOrderScreen() {
     try {
       const ph = await takePhoto(services.files, d.clientId, 'photos', d.photos.length);
       if (ph) setStep(s.id, { photos: [...d.photos, ph] });
-      else if (Platform.OS !== 'web') setError(tph('cameraDenied'));
     } finally {
       setPhotoBusy(null);
     }

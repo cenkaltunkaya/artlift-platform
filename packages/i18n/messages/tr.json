@@ -11262,6 +11262,15 @@
       "camera": "Fotoğraf çek",
       "gallery": "Galeriden seç",
       "cameraDenied": "Kamera izni verilmedi. Telefonun Ayarlar bölümünden Artlift'e kamera izni verebilir ya da galeriden seçebilirsiniz."
+    },
+    "permissionDenied": {
+      "cameraTitle": "Kamera izni kapalı",
+      "cameraText": "Fotoğraf çekmek ve QR okutmak için kamera izni gerekli. Telefonun Ayarlar bölümünden Artlift'e kamera izni verin.",
+      "locationTitle": "Konum izni kapalı",
+      "locationText": "Konum izni kapalı olduğu için konum alınamadı. Telefonun Ayarlar bölümünden Artlift'e konum izni verin.",
+      "openSettings": "Ayarları aç",
+      "later": "Sonra",
+      "cameraScan": "Kamera izni kapalı. Bir kez reddedildiği için telefon artık sormuyor; izni Ayarlar'dan açın."
     }
   },
   "quickCreate": {

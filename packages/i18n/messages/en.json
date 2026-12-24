@@ -11262,6 +11262,15 @@
       "camera": "Take photo",
       "gallery": "Choose from library",
       "cameraDenied": "Camera permission was not given. You can allow it for Artlift in your phone's Settings, or choose from your library."
+    },
+    "permissionDenied": {
+      "cameraTitle": "Camera permission is off",
+      "cameraText": "Taking photos and scanning QR codes needs camera permission. Allow camera access for Artlift in your phone's Settings.",
+      "locationTitle": "Location permission is off",
+      "locationText": "Location could not be taken because location permission is off. Allow location access for Artlift in your phone's Settings.",
+      "openSettings": "Open Settings",
+      "later": "Later",
+      "cameraScan": "Camera permission is off. Because it was denied once, the phone no longer asks; turn it on in Settings."
     }
   },
   "quickCreate": {

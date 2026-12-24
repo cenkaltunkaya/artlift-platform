@@ -1,3 +1,4 @@
+import { notePermission } from '../lib/permission';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -43,6 +44,7 @@ export function ProfilePhoto() {
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.9, exif: false };
     if (from === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
+      notePermission('camera', !perm.granted, true);
       if (!perm.granted) return setMsg({ tone: 'danger', text: tm('cameraDenied') });
     }
     const r = from === 'camera' ? await ImagePicker.launchCameraAsync({ ...opts, cameraType: ImagePicker.CameraType.front }) : await ImagePicker.launchImageLibraryAsync(opts);

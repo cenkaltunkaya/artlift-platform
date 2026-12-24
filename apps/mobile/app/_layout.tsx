@@ -9,6 +9,7 @@ import { useTranslations } from 'use-intl';
 import { AppProvider, useApp } from '../src/app-state';
 import { deepLinkToKeep, gateRedirect, resumeDeepLink } from '../src/auth/gate';
 import type { Side } from '../src/auth/session';
+import { PermissionPrompts } from '../src/components/permission-prompts';
 import { openWeb } from '../src/components/web-link';
 import { I18nProvider } from '../src/i18n';
 import { kv, KV } from '../src/lib/kv';
@@ -136,6 +137,7 @@ function Shell() {
         {/* mobil-08: QR bağlantısı ekranı düzgün başlık alır ("q/[code]" yazmaz). */}
         <Stack.Screen name="q/[code]" options={{ title: tc('qrLinkTitle') }} />
       </Stack>
+      <PermissionPrompts />
       <BiometricLock />
     </>
   );

@@ -1,13 +1,16 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { notePermission } from '../lib/permission';
 import type { FileStore, OutboxFile } from '../offline/types';
 
 /**
  * Fotoğraf: kamera → en uzun kenar 1600 px JPEG (web'le aynı) → `outbox/<clientId>/` (galeriye YAZILMAZ).
- * İzin verilmezse null.
+ * İzin verilmezse null (kullanıcıya "Ayarları aç" seçenekli mesaj gösterilir); vazgeçilirse de null.
  */
 export async function takePhoto(files: FileStore, clientId: string, field: string, index: number): Promise<OutboxFile | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
+  // mobil-11: izin yoksa düğme sessiz kalmaz; açık mesaj + "Ayarları aç" gösterilir.
+  notePermission('camera', !perm.granted, true);
   if (!perm.granted) return null;
   const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9, exif: false, allowsEditing: false });
   if (r.canceled || !r.assets[0]) return null;

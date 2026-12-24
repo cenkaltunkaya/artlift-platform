@@ -5,7 +5,9 @@ import { useRef, useState } from 'react';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
+import { OpenSettingsButton } from '../../../src/components/permission-prompts';
 import { usePackage } from '../../../src/field/data';
+import { permissionStep } from '../../../src/lib/permission';
 import { formatPhone, manualCodeAllowed, telUrl } from '../../../src/field/today';
 import { T } from '../../../src/ui/theme';
 import { Banner, Button, Card, Field, P, Row, Screen } from '../../../src/ui/kit';
@@ -14,6 +16,7 @@ import { Banner, Button, Card, Field, P, Row, Screen } from '../../../src/ui/kit
 export default function Scan() {
   const t = useTranslations('mobile.field.scan');
   const tc = useTranslations('mobile.common');
+  const tp = useTranslations('mobile.permissionDenied');
   const tm = useTranslations('mobile.field.mobileToday');
   const { services, session } = useApp();
   const { expect } = useLocalSearchParams<{ expect?: string }>();
@@ -61,9 +64,19 @@ export default function Scan() {
           />
         </View>
       ) : Platform.OS !== 'web' ? (
-        <Card>
-          <P>{t('permission')}</P>
-          <Button title={t('grant')} onPress={() => void requestPerm()} />
+        <Card testID="scan-permission">
+          {/* mobil-11: izin kalıcı reddedildiyse "İzin ver" işe yaramaz; Ayarlar'a yönlendirilir. */}
+          {permissionStep(perm) === 'SETTINGS' ? (
+            <>
+              <P>{tp('cameraScan')}</P>
+              <OpenSettingsButton testID="scan-open-settings" />
+            </>
+          ) : (
+            <>
+              <P>{t('permission')}</P>
+              <Button title={t('grant')} onPress={() => void requestPerm()} />
+            </>
+          )}
         </Card>
       ) : null}
       <View style={{ gap: T.space.md, marginTop: T.space.md }}>

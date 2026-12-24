@@ -35,6 +35,9 @@ export class MemoryDb implements LocalDb {
     else this.meta.set(key, value);
     this.save();
   }
+  async listMeta(prefix: string) {
+    return [...this.meta].filter(([k]) => k.startsWith(prefix)).map(([key, value]) => ({ key, value }));
+  }
   async outboxInsert(item: OutboxItem) {
     if (this.outbox.has(item.clientId)) throw new Error('duplicate clientId');
     this.outbox.set(item.clientId, { ...item });

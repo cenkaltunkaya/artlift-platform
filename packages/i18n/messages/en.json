@@ -11013,7 +11013,15 @@
         "deleteAccount": "Delete my account",
         "version": "Version {version}",
         "web": "Other tasks (web)",
-        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now.",
+        "logoutConfirmTitle": "Sign out?",
+        "logoutConfirm": "Your session on this phone will be closed. You will need your phone number and password to sign in again.",
+        "logoutRiskTitle": "Signing out will delete these",
+        "logoutRiskPending": "{count, plural, one {# record is} other {# records are}} waiting to be sent",
+        "logoutRiskUnreported": "{count, plural, one {# unprocessed record has} other {# unprocessed records have}} not reached the office yet",
+        "logoutRiskDrafts": "{count, plural, one {# unfinished form} other {# unfinished forms}} (checked items, notes, photos, signature)",
+        "logoutRiskHint": "Where you have internet, send them from Pending actions and finish the unfinished forms first. Once you sign out they cannot be recovered.",
+        "logoutDelete": "Delete and sign out"
       },
       "mobileMaintenance": {
         "torchOn": "Torch: on",

@@ -11013,7 +11013,15 @@
         "deleteAccount": "Hesabımı sil",
         "version": "Sürüm {version}",
         "web": "Diğer işler (web)",
-        "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+        "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda.",
+        "logoutConfirmTitle": "Çıkış yapılsın mı?",
+        "logoutConfirm": "Bu telefondaki oturumunuz kapanacak. Yeniden girmek için telefon numaranız ve şifreniz gerekir.",
+        "logoutRiskTitle": "Çıkarsanız bunlar silinir",
+        "logoutRiskPending": "{count} kayıt gönderilmeyi bekliyor",
+        "logoutRiskUnreported": "{count} işlenemeyen kayıt ofise henüz iletilmedi",
+        "logoutRiskDrafts": "{count} yarım form (işaretlediğiniz maddeler, notlar, fotoğraflar, imza)",
+        "logoutRiskHint": "İnternet olan bir yerde önce Bekleyen işlemler ekranından gönderin ve yarım formları tamamlayın. Çıkarsanız bunlar geri getirilemez.",
+        "logoutDelete": "Sil ve çık"
       },
       "mobileMaintenance": {
         "torchOn": "Fener: açık",

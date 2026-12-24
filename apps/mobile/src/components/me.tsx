@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
 import { availableSides } from '../auth/session';
 import { APP_VERSION } from '../config';
+import { hasLogoutRisk, logoutRisk } from '../field/logout-risk';
 import { LOCALES, useLocale } from '../i18n';
 import { kv, KV } from '../lib/kv';
 import { T } from '../ui/theme';
@@ -37,12 +38,28 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
   const me = session.me;
   const sides = availableSides(me);
 
+  // mobil-05: çıkış HER ZAMAN onay sorar. Silinecek emek (bekleyen kayıt, ofise iletilmemiş kayıt, yarım form) varsa
+  // sayılarıyla yazılır ve onay düğmesi "Sil ve çık" olur.
   const logout = async () => {
-    const r = await services.session.logout();
-    if (r.done) return;
-    Alert.alert(t('field.me.logoutPendingTitle'), t('field.me.logoutPending', { count: r.pending }), [
+    const risk = await logoutRisk(services.db, services.outbox);
+    const risky = hasLogoutRisk(risk);
+    const lines = [
+      risk.pending ? `• ${t('field.me.logoutRiskPending', { count: risk.pending })}` : null,
+      risk.unreported ? `• ${t('field.me.logoutRiskUnreported', { count: risk.unreported })}` : null,
+      risk.drafts ? `• ${t('field.me.logoutRiskDrafts', { count: risk.drafts })}` : null,
+    ].filter(Boolean);
+    const title = risky ? t('field.me.logoutRiskTitle') : t('field.me.logoutConfirmTitle');
+    const text = risky ? `${lines.join('\n')}\n\n${t('field.me.logoutRiskHint')}` : t('field.me.logoutConfirm');
+    const run = () => void services.session.logout({ force: true });
+    if (Platform.OS === 'web') {
+      // Web ön izlemesinde Alert yok: tarayıcının onay penceresi.
+      const ask = (globalThis as { confirm?: (m: string) => boolean }).confirm;
+      if (!ask || ask(`${title}\n\n${text}`)) run();
+      return;
+    }
+    Alert.alert(title, text, [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('field.me.logoutAnyway'), style: 'destructive', onPress: () => void services.session.logout({ force: true }) },
+      { text: risky ? t('field.me.logoutDelete') : t('field.me.logout'), style: 'destructive', onPress: run },
     ]);
   };
 

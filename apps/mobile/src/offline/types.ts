@@ -83,6 +83,8 @@ export type NewOutboxItem = Pick<OutboxItem, 'clientId' | 'action' | 'method' | 
 export interface LocalDb {
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string | null): Promise<void>;
+  /** Anahtarı `prefix` ile başlayan kayıtlar (ör. `draft:` taslakları). */
+  listMeta(prefix: string): Promise<{ key: string; value: string }[]>;
   outboxInsert(item: OutboxItem): Promise<void>;
   /** `seq` sırasıyla. */
   outboxList(statuses?: OutboxStatus[]): Promise<OutboxItem[]>;

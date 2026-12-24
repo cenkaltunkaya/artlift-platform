@@ -6372,7 +6372,8 @@
       "VALID": "Valid",
       "DUE_SOON": "Due soon",
       "EXPIRED": "Expired",
-      "NONE": "No label"
+      "NONE": "No label",
+      "NO_DATE": "Date missing"
     },
     "labelColor": {
       "GREEN": "Green",
@@ -6467,7 +6468,12 @@
       "noAppointment": "No appointment",
       "record": "Record inspection",
       "appointmentLink": "View appointment",
-      "empty": "No elevators match this filter."
+      "empty": "No elevators match this filter.",
+      "setValidUntil": "Enter date",
+      "setValidUntilTitle": "Label valid-until date",
+      "setValidUntilHint": "The label colour is set but the valid-until date is empty. Enter it so reminders can work.",
+      "setValidUntilReason": "Valid-until date entered later",
+      "setValidUntilDone": "Valid-until date saved"
     },
     "records": {
       "empty": "No inspection records.",
@@ -10034,7 +10040,8 @@
         "VALID": "Valid",
         "DUE_SOON": "Expiring soon",
         "EXPIRED": "Expired",
-        "NONE": "No label"
+        "NONE": "No label",
+        "NO_DATE": "Date missing"
       },
       "definitions": "Definitions: Uptime is the share of time outside the periods in which the elevator was stopped by a fault (entrapment, reported not working or closed as not working); it is estimated from fault records. Cancelled faults and false reports are excluded. Arrival time runs from the fault being opened until the technician arrives on site. Targets: entrapment {trapped} min, urgent {urgent} min, normal {normal} min. Maintenance counts as on time when done within its own month; the current month's maintenance counts as pending. Forms are completed maintenance visits and faults closed on site.",
       "footer": "This scorecard is generated automatically from fault, maintenance and inspection records.",

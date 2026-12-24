@@ -6372,7 +6372,8 @@
       "VALID": "Geçerli",
       "DUE_SOON": "Yaklaşıyor",
       "EXPIRED": "Süresi geçti",
-      "NONE": "Etiket yok"
+      "NONE": "Etiket yok",
+      "NO_DATE": "Tarihi girilmemiş"
     },
     "labelColor": {
       "GREEN": "Yeşil",
@@ -6467,7 +6468,12 @@
       "noAppointment": "Randevu yok",
       "record": "Denetim gir",
       "appointmentLink": "Randevuyu gör",
-      "empty": "Bu süzgece uyan asansör yok."
+      "empty": "Bu süzgece uyan asansör yok.",
+      "setValidUntil": "Tarih gir",
+      "setValidUntilTitle": "Etiketin geçerlilik tarihi",
+      "setValidUntilHint": "Etiket rengi girilmiş ama geçerlilik tarihi boş. Tarihi yazın; hatırlatmalar buna göre çalışır.",
+      "setValidUntilReason": "Geçerlilik tarihi sonradan girildi",
+      "setValidUntilDone": "Geçerlilik tarihi kaydedildi"
     },
     "records": {
       "empty": "Denetim kaydı yok.",
@@ -10034,7 +10040,8 @@
         "VALID": "Geçerli",
         "DUE_SOON": "Süresi yaklaşıyor",
         "EXPIRED": "Süresi geçmiş",
-        "NONE": "Etiket yok"
+        "NONE": "Etiket yok",
+        "NO_DATE": "Tarihi girilmemiş"
       },
       "definitions": "Tanımlar: Çalışma oranı, asansörün arıza nedeniyle durduğu (mahsur kalma, çalışmıyor bildirimi ya da çalışmıyor kapanışı) süre dışında kalan oranıdır; arıza kayıtlarından yaklaşık hesaplanır. Arızalar iptal edilen ve hatalı ihbarlar hariçtir. Varış süresi arızanın açılışından teknisyenin sahaya varışına kadardır. Hedef süreler: mahsur {trapped} dk, acil {urgent} dk, normal {normal} dk. Bakım kendi ayı içinde yapıldıysa zamanında sayılır; içinde bulunulan ayın bakımı bekleyen sayılır. Formlar tamamlanan bakımlar ve sahada kapatılan arızalardır.",
       "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır.",

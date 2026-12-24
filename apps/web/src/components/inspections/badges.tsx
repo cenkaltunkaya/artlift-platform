@@ -52,7 +52,7 @@ export function LabelStatusBadge({
     );
   }
   const days =
-    daysLeft === null || daysLeft === undefined || status === 'NONE'
+    daysLeft === null || daysLeft === undefined || status === 'NONE' || status === 'NO_DATE'
       ? ''
       : daysLeft < 0
         ? ` · ${t('daysAgo', { days: -daysLeft })}`

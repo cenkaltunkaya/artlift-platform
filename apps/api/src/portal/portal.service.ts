@@ -7,6 +7,7 @@ import {
   INVITE_ALPHABET,
   istanbulDate,
   labelStatus,
+  publicLabelStatus,
   KVKK_VERSION,
   OPEN_FAULT_STATUSES,
   portalAddSchema,
@@ -76,7 +77,7 @@ export class PortalService {
     const s = await this.settings.inspectionSettings(tenantId);
     const due = Math.max(...s.reminderDays);
     const day = istanbulDate();
-    return (color: string, validUntil: Date | null) => labelStatus(color, validUntil ? validUntil.toISOString().slice(0, 10) : null, day, due).status;
+    return (color: string, validUntil: Date | null) => publicLabelStatus(labelStatus(color, validUntil ? validUntil.toISOString().slice(0, 10) : null, day, due).status);
   }
 
   // ---------- Kapsam ----------

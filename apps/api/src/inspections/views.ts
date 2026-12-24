@@ -14,7 +14,8 @@ export type UserRef = { id: string; firstName: string; lastName: string };
 export function labelStatusWhere(status: LabelStatus, today: string, dueSoonDays: number): Prisma.ElevatorWhereInput {
   const limit = toDay(addDays(today, dueSoonDays));
   const t = toDay(today);
-  if (status === 'NONE') return { OR: [{ labelColor: 'NONE' }, { labelValidUntil: null }] };
+  if (status === 'NONE') return { labelColor: 'NONE' };
+  if (status === 'NO_DATE') return { labelColor: { not: 'NONE' }, labelValidUntil: null };
   if (status === 'EXPIRED') return { labelColor: { not: 'NONE' }, labelValidUntil: { lt: t } };
   if (status === 'DUE_SOON') return { labelColor: { not: 'NONE' }, labelValidUntil: { gte: t, lte: limit } };
   return { labelColor: { not: 'NONE' }, labelValidUntil: { gt: limit } };

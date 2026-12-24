@@ -190,3 +190,27 @@ test('ekran-tablet-12: dokunmatik tablette "..." menüsü büyük satırlı aç�
   expect(cancel.y).toBeGreaterThan(sep.y);
   await ctx.close();
 });
+
+test('ekran-tablet-15: arıza istatistikleri tablosu tablette sığar, ilk sütun sabit, "Tüm sütunlar" kalanını açar', async ({ page }) => {
+  await loginOwner(page);
+  const tag = Date.now().toString(36).slice(-5);
+  const c = await mk(page, '/customers', { name: `İstatistik ${tag} Cari` });
+  const b = await mk(page, '/buildings', { customerId: c.id, name: `İstatistik ${tag} Blok` });
+  const e = await mk(page, '/elevators', { buildingId: b.id, name: 'Yolcu' });
+  await mk(page, '/faults', { elevatorId: e.id, description: `İstatistik arızası ${tag}` });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/faults/stats');
+  const table = page.getByTestId('fault-stats-table');
+  await expect(table).toBeVisible();
+  const fits = () => table.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth);
+  expect(await fits()).toBeLessThanOrEqual(0);
+  await expect(table.getByRole('columnheader', { name: 'Cari' })).toBeHidden();
+  expect(await table.locator('tbody tr').first().locator('td').nth(1).evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+  await page.getByRole('button', { name: 'Tüm sütunlar' }).click();
+  await expect(table.getByRole('columnheader', { name: 'Cari' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Az sütun' })).toBeVisible();
+  // Bilgisayarda bütün sütunlar hep görünür, düğme yok.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole('button', { name: 'Az sütun' })).toBeHidden();
+  await expect(table.getByRole('columnheader', { name: 'Cari' })).toBeVisible();
+});

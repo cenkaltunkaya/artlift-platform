@@ -85,7 +85,9 @@
       "next": "Sonraki",
       "failed": "Dosya açılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun."
-    }
+    },
+    "allColumns": "Tüm sütunlar",
+    "fewerColumns": "Az sütun"
   },
   "locale": {
     "choose": "Dil seçin",

@@ -85,7 +85,9 @@
       "next": "Next",
       "failed": "The file could not be opened. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it."
-    }
+    },
+    "allColumns": "All columns",
+    "fewerColumns": "Fewer columns"
   },
   "locale": {
     "choose": "Choose language",

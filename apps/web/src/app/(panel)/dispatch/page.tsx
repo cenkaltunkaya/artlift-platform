@@ -558,7 +558,7 @@ export default function DispatchPage() {
     </ul>
   );
 
-  const loading = q.isPending && <Skeleton className="h-40" />;
+  const loading = q.isPending && <Skeleton className="h-72" />;
   const selectedJob = (() => {
     if (!b || !selected) return null;
     if (selected.startsWith('f:')) {
@@ -589,6 +589,7 @@ export default function DispatchPage() {
               ]
             : undefined
         }
+        statsPending={q.isPending}
       />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -609,9 +610,10 @@ export default function DispatchPage() {
           ))}
         </div>
         <span className="text-sm text-muted">{d.longDate(`${date}T12:00:00+03:00`)}</span>
-        {b && <span className="text-xs text-muted">{t('updated', { time: d.time(b.generatedAt) })}</span>}
+        {/* Yükleme sürerken de yer tutar: veri gelince satır (telefonda ikiye) bölünüp alttakileri itmesin (hiz-erisilebilirlik-07). */}
+        {b ? <span className="text-xs text-muted">{t('updated', { time: d.time(b.generatedAt) })}</span> : q.isPending && <span aria-hidden className="invisible text-xs">{t('updated', { time: '00:00' })}</span>}
       </div>
-      {canDrag && b && (b.faults.some(faultAssignable) || (canPlanMaintenance && b.maintenances?.some(maintAssignable))) && <p className="text-sm text-muted max-lg:hidden">{t('assign.hint')}</p>}
+      {canDrag && (b ? b.faults.some(faultAssignable) || (canPlanMaintenance && b.maintenances?.some(maintAssignable)) : q.isPending) && <p className="text-sm text-muted max-lg:hidden">{t('assign.hint')}</p>}
       {day !== 'today' && <Alert tone="brand">{day === 'yesterday' ? t('pastDay') : t('futureDay')}</Alert>}
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
 
@@ -625,13 +627,15 @@ export default function DispatchPage() {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
         <Card className={cn('flex flex-col gap-5 p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto', tab !== 'list' && 'max-lg:hidden')}>
-          {loading}
-          {faultsSection}
-          {maintenanceSection}
+          {loading || (
+            <>
+              {faultsSection}
+              {maintenanceSection}
+            </>
+          )}
         </Card>
         <Card className={cn('flex flex-col gap-3 p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto', tab !== 'technicians' && 'max-lg:hidden')}>
-          {loading}
-          {techSection}
+          {loading || techSection}
           <p className="text-xs text-muted">{t('privacy')}</p>
         </Card>
         <Card className={cn('flex flex-col gap-2 p-3 lg:sticky lg:top-4', tab !== 'map' && 'max-lg:hidden')}>

@@ -370,3 +370,28 @@ test('hiz-erisilebilirlik-12: form yazılırken oturum düşerse giriş sayfası
   // Oturum gerçekten açıldı.
   expect(await page.evaluate(() => fetch('/api/v1/me', { headers: { 'x-requested-with': 'artlift' } }).then((r) => r.status))).toBe(200);
 });
+
+test('hiz-erisilebilirlik-07: Dağıtım panosu ve Yeni arıza açılırken içerik zıplamaz (kayma 0,10 altında)', async ({ page }) => {
+  test.setTimeout(180_000);
+  await loginOwner(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  for (const url of ['/dispatch', '/faults/new', '/reports']) {
+    // Sunucu yanıtı geciktirilir: yükleme iskeleti gerçekten görünür, sonra veri gelir.
+    await page.route(/\/api\/v1\/(dispatch|elevators|reports\/catalog)/, async (route) => {
+      await new Promise((r) => setTimeout(r, 600));
+      await route.continue();
+    });
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+    if (url === '/dispatch') await expect(page.getByTestId('page-header-stats')).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), url).toBeLessThan(0.1);
+    await page.unroute(/\/api\/v1\/(dispatch|elevators|reports\/catalog)/);
+  }
+});

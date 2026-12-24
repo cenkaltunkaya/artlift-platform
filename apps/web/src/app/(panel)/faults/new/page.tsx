@@ -13,7 +13,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { FormSteps } from '@/components/ui/accordion';
-import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
+import { Alert, Card, FormActions, FormSection, PageHeader, Skeleton } from '@/components/ui/misc';
 import { allowLeave, useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError } from '@/lib/api';
 import { isNetworkError, packageElevators, submitAction } from '@/lib/field-actions';
@@ -186,6 +186,8 @@ function NewFault() {
                     )}
                   </div>
                 )}
+                {/* İlk liste gelene kadar yeri ayrılır: sonuçlar gelince alttaki bölümler aşağı kaymaz (hiz-erisilebilirlik-07). */}
+                {search.isLoading && !q && <Skeleton className="h-64 rounded-lg" />}
                 <ul className={cn('max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line', !search.data?.items.length && 'hidden')}>
                   {search.data?.items.map((e) => (
                     <li key={e.id}>

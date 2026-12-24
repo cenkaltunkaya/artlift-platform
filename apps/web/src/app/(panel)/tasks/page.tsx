@@ -99,6 +99,7 @@ export default function TasksPage() {
               ]
             : undefined
         }
+        statsPending={list.isPending}
         actions={
           manage && (
             <Button onClick={() => setAdding(true)}>

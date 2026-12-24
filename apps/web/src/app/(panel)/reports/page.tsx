@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { NoAccess } from '@/components/reports/parts';
 import { cn } from '@/lib/cn';
 import { LinkButton } from '@/components/ui/button';
@@ -45,6 +45,8 @@ const GROUP_ICON: Record<string, ReactNode> = {
   downloads: <History />,
 };
 
+const BAND_KEY = 'artlift.reports.band';
+
 /**
  * Raporlar menüsü (B.2): kişinin görebildiği başlıklar sunucudan gelir (yetkisi olmayan başlık hiç dönmez).
  * Mevcut listeler yeniden yazılmaz: rapora dokununca liste ekranı süzgeçleri dolu açılır.
@@ -55,10 +57,21 @@ export default function ReportsPage() {
   const can = useCan();
   const allowed = REPORT_MENU_PERMS.some((p) => can(p));
   const q = useQuery({ queryKey: ['reports', 'catalog'], queryFn: () => api<Catalog>('/reports/catalog'), enabled: allowed });
-  if (!allowed) return <NoAccess />;
   const groups = q.data?.groups ?? [];
   const dashboard = groups.find((g) => g.key === 'dashboard');
   const rest = groups.filter((g) => g.key !== 'dashboard');
+  // Bu kişide en son kaç özet kutusu vardı (yetkiye göre 0-3): yükleme iskeleti aynı sayıda kutuyla yer tutar.
+  const bandCount = q.data ? (dashboard?.items.length ?? 0) : null;
+  const [bandGuess, setBandGuess] = useState(0);
+  useLayoutEffect(() => {
+    try {
+      if (bandCount === null) setBandGuess(Number(localStorage.getItem(BAND_KEY) ?? 0) || 0);
+      else localStorage.setItem(BAND_KEY, String(bandCount));
+    } catch {
+      // depolama kapalı: iskelet bandsız çizilir
+    }
+  }, [bandCount]);
+  if (!allowed) return <NoAccess />;
   return (
     <div className="flex flex-col gap-6">
       <ReportsTabs />
@@ -93,6 +106,14 @@ export default function ReportsPage() {
               </span>
               <ChevronRight className="size-5 shrink-0 text-white/60 rtl:rotate-180" aria-hidden />
             </Link>
+          ))}
+        </div>
+      )}
+      {/* Özet bandının yeri yüklenirken de ayrılır: veri gelince aşağıdaki kutular kaymaz (hiz-erisilebilirlik-07). */}
+      {!q.data && bandGuess > 0 && (
+        <div aria-hidden className={cn('grid gap-3', bandGuess > 1 && 'md:grid-cols-2', bandGuess > 2 && 'xl:grid-cols-3')}>
+          {Array.from({ length: bandGuess }, (_, i) => (
+            <Skeleton key={i} className="h-[121px] rounded-2xl xl:h-32" />
           ))}
         </div>
       )}

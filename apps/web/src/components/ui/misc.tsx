@@ -207,6 +207,7 @@ export function PageHeader({
   actions,
   icon,
   stats,
+  statsPending,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -215,9 +216,12 @@ export function PageHeader({
   icon?: ReactNode;
   /** Sayfaya özel özet sayılar; telefonda yana kayan tek satır olur. */
   stats?: BandStat[];
+  /** Sayılar veri gelince belirecekse true: yerleri baştan ayrılır, veri gelince sayfa aşağı kaymaz (hiz-erisilebilirlik-07). */
+  statsPending?: boolean;
 }) {
   const tc = useTranslations('common');
-  const hasStats = !!stats?.length;
+  const reserve = !stats?.length && !!statsPending;
+  const hasStats = !!stats?.length || reserve;
   const [open, setOpen] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -275,7 +279,8 @@ export function PageHeader({
           </div>
         )}
       </div>
-      {hasStats && (
+      {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 h-9 sm:mt-5 sm:h-11" />}
+      {hasStats && !reserve && (
         <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
           {stats!.map((s) => (
             <BandStatChip key={s.key} s={s} />

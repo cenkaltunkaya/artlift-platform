@@ -354,6 +354,7 @@ function CalendarView() {
               ]
             : undefined
         }
+        statsPending={q.isPending}
       />
 
       <div className="flex flex-wrap items-center gap-2">

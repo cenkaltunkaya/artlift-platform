@@ -1,18 +1,44 @@
 name: CI
 
+# Denetim 24.12.2026 (test-08/09/10/11): iş üç parçaya bölündü ve parçalar aynı anda koşar.
+#  - hizli : gizli bilgi taraması, çeviri, tip kontrolü, kod denetimi, yedek betikleri, ortak paket ve mobil testleri
+#  - api   : sunucu testleri 4 parça; her parça kendi PostgreSQL'inde (dosyalar birbirinden bağımsız: her dosya veriyi sıfırlar)
+#  - e2e   : ekran testleri 4 parça; her parça kendi veritabanı, API ve web sunucusuyla
+#  - check : hepsinin sonucunu tek satırda toplar (dal korumasında zorunlu kontrol olarak "check" seçilir)
+# Çalışma dallarında yalnız birleştirme isteğiyle (pull_request) tetiklenir; eskiden aynı değişiklik için hem "push" hem
+# "pull_request" koşusu başlıyor, biri diğerini beklemeden tüm sırayı iki kez dolduruyordu. Ana dalda "push" ile çalışır.
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # Birleştirme isteğine yeni gönderim gelince eski koşu iptal edilir; ana daldaki koşular birbirini iptal etmez.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DATABASE_URL: postgresql://artlift:artlift@localhost:5432/artlift
+  APP_DATABASE_URL: postgresql://artlift_app:artlift_app@localhost:5432/artlift
+  PORT: '4000'
+  DEFAULT_TENANT_SLUG: artlift
+  JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-00
+  ENCRYPTION_KEY: ci-only-key-ci-only-key-ci-only-key-11
+  COOKIE_SECURE: 'false'
+  STORAGE_DIR: ./storage
+  SMS_PROVIDER: console
+  SEED_OWNER_PHONE: '+905000000000'
+  SEED_OWNER_PASSWORD: Degistir123
+  NEXT_TELEMETRY_DISABLED: '1'
+  # Aşama 15: e2e'de "Yedekler" onay penceresi (gerçek geri yükleme yapılmaz; istek dosyası test sonunda silinir)
+  BACKUP_REQUEST_SECRET: ci-only-backup-secret-ci-only-backup-secret
 
 jobs:
-  check:
+  hizli:
+    name: Hızlı kontroller
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17-alpine  # Docker Hub oran sınırına (429) takılmamak için aynı resmi imajın AWS kopyası
@@ -24,21 +50,6 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U artlift -d artlift"
           --health-interval 5s --health-timeout 3s --health-retries 20
-    env:
-      DATABASE_URL: postgresql://artlift:artlift@localhost:5432/artlift
-      APP_DATABASE_URL: postgresql://artlift_app:artlift_app@localhost:5432/artlift
-      PORT: '4000'
-      DEFAULT_TENANT_SLUG: artlift
-      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-00
-      ENCRYPTION_KEY: ci-only-key-ci-only-key-ci-only-key-11
-      COOKIE_SECURE: 'false'
-      STORAGE_DIR: ./storage
-      SMS_PROVIDER: console
-      SEED_OWNER_PHONE: '+905000000000'
-      SEED_OWNER_PASSWORD: Degistir123
-      NEXT_TELEMETRY_DISABLED: '1'
-      # Aşama 15: e2e'de "Yedekler" onay penceresi (gerçek geri yükleme yapılmaz; istek dosyası test sonunda silinir)
-      BACKUP_REQUEST_SECRET: ci-only-backup-secret-ci-only-backup-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -58,6 +69,7 @@ jobs:
         continue-on-error: true
         run: pnpm audit --prod --audit-level high || echo "::warning title=Açık taraması::Kullanılan paketlerde yüksek seviyeli açık bildirimi var ya da tarama yapılamadı; 'pnpm audit --prod' çıktısına bakın."
 
+      # Yedek betiği testi migration'ları uygular; migration'lar artlift_app rolüne yetki verir.
       - name: Veritabanı rolleri
         run: PGPASSWORD=artlift psql -h localhost -U artlift -d artlift -f infra/postgres/init.sql
 
@@ -83,31 +95,155 @@ jobs:
           sudo apt-get install -y -q postgresql-client-17 >/dev/null
           PATH="/usr/lib/postgresql/17/bin:$PATH" PGHOST=localhost PGUSER=artlift PGPASSWORD=artlift deploy/yedek/test-yerel.sh
 
-      - name: Birim testleri (ortak paket)
-        run: pnpm --filter @artlift/shared test
+      # test-26: kapsam ölçümü yalnız rapordur (sınır yok); özet tablosu iş kaydında görünür.
+      - name: Birim testleri ve kapsam ölçümü (ortak paket)
+        run: pnpm --filter @artlift/shared test:coverage
 
-      - name: Birim testleri (mobil)
-        run: pnpm --filter mobile test
+      - name: Birim testleri ve kapsam ölçümü (mobil)
+        run: pnpm --filter mobile test:coverage
 
+      - name: Birim testleri ve kapsam ölçümü (web)
+        run: pnpm --filter @artlift/web test:coverage
+
+  api:
+    name: API testleri (${{ matrix.parca }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: artlift
+          POSTGRES_PASSWORD: artlift
+          POSTGRES_DB: artlift
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U artlift -d artlift"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Veritabanı rolleri
+        run: PGPASSWORD=artlift psql -h localhost -U artlift -d artlift -f infra/postgres/init.sql
+
+      - name: Ortak paket ve veritabanı istemcisi
+        run: pnpm --filter @artlift/shared build && pnpm --filter @artlift/api exec prisma generate
+
+      # Dosyalar parçalara vitest'in kendi bölmesiyle dağıtılır; yeni test dosyası kendiliğinden bir parçaya düşer.
       - name: API testleri (gerçek PostgreSQL)
-        run: pnpm --filter @artlift/api test
+        run: pnpm --filter @artlift/api exec vitest run --shard=${{ matrix.parca }}/4
+
+  e2e:
+    name: Ekran testleri (${{ matrix.parca }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: artlift
+          POSTGRES_PASSWORD: artlift
+          POSTGRES_DB: artlift
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U artlift -d artlift"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Veritabanı rolleri
+        run: PGPASSWORD=artlift psql -h localhost -U artlift -d artlift -f infra/postgres/init.sql
+
+      # test-11: derleme ara dosyaları ve test tarayıcısı saklanıp yeniden kullanılır.
+      - name: Derleme önbelleği (Next.js)
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
+      - name: Test tarayıcısı önbelleği
+        id: tarayici
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Derleme
-        run: pnpm -r build
+        run: pnpm --filter @artlift/shared build && pnpm -r build
 
       - name: Geliştirme veritabanını kur
         working-directory: apps/api
         run: pnpm db:migrate && pnpm db:seed
 
+      - name: Test tarayıcısı (önbellekte yoksa indir)
+        if: steps.tarayici.outputs.cache-hit != 'true'
+        working-directory: apps/web
+        run: npx playwright install chromium
+
+      - name: Test tarayıcısının sistem paketleri
+        working-directory: apps/web
+        run: npx playwright install-deps chromium
+
+      # Dosyalar parçalara Playwright'ın kendi bölmesiyle dağıtılır (dosya içi sıra korunur). Her parça kendi boş
+      # veritabanıyla başlar; bir test dosyası başka dosyanın açtığı kayda güvenmemelidir.
       - name: Uçtan uca web testleri
         run: |
           (cd apps/api && THROTTLE_MULTIPLIER=20 PUSH_PROVIDER=fake EMAIL_PROVIDER=fake node dist/main.js > ../../api.log 2>&1 &)
           (cd apps/web && npx next start --port 3000 > ../../web.log 2>&1 &)
           npx wait-on -t 60000 http://localhost:4000/api/v1/health http://localhost:3000/login
-          cd apps/web && npx playwright install --with-deps chromium && npx playwright test --trace off
+          cd apps/web && npx playwright test --shard=${{ matrix.parca }}/4
 
       - name: Sunucu kayıtları
         if: failure()
         run: |
           tail -n 100 api.log web.log || true
           for f in apps/web/test-results/*/error-context.md; do [ -f "$f" ] && { echo "== $f"; head -150 "$f"; }; done || true
+
+      # test-10: düşen testin adım kaydı (trace), ekran görüntüsü ve sunucu kayıtları 7 gün indirilebilir.
+      - name: İnceleme paketi (düşen testler)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-inceleme-${{ matrix.parca }}
+          path: |
+            apps/web/test-results/
+            api.log
+            web.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Tek satırlık sonuç: dal korumasında zorunlu kontrol olarak bu iş seçilir ("check"). Parçalardan biri düşer ya da
+  # iptal olursa bu da düşer.
+  check:
+    name: check
+    if: always()
+    needs: [hizli, api, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sonuç
+        run: |
+          echo "hizli=${{ needs.hizli.result }} api=${{ needs.api.result }} e2e=${{ needs.e2e.result }}"
+          [ "${{ needs.hizli.result }}" = "success" ] && [ "${{ needs.api.result }}" = "success" ] && [ "${{ needs.e2e.result }}" = "success" ]

@@ -12,7 +12,10 @@ export default defineConfig({
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
     locale: 'tr-TR',
-    trace: 'off',
+    // test-10: CI'da düşen testin adım kaydı ve ekran görüntüsü saklanır (iş akışı 7 gün indirilebilir paket yapar).
+    // Yerelde kapalı (hızlı); gerekirse `--trace on` ile açılır.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+    screenshot: process.env.CI ? 'only-on-failure' : 'off',
     // Service worker (çevrimdışı önbellek) yalnız kendi testlerinde açılır (offline*.spec.ts): diğer testler ağ
     // isteklerini page.route ile taklit eder; service worker araya girerse taklit görülmez.
     serviceWorkers: 'block',

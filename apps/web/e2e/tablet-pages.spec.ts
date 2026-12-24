@@ -75,3 +75,52 @@ test('ekran-tablet-05: teklif listesi tablette yana taşmaz, cari adı kelime ke
     expect((await name.boundingBox())!.height, `${vp.width}`).toBeLessThanOrEqual(52);
   }
 });
+
+test('ekran-tablet-06/07: dağıtım panosu tablette iki sütun (arızalar + teknisyenler), harita açılır şerit', async ({ page }) => {
+  await loginOwner(page);
+  for (const vp of TABLET) {
+    await page.setViewportSize(vp);
+    await page.goto('/dispatch');
+    const list = page.getByTestId('dispatch-list');
+    const techs = page.getByTestId('dispatch-techs');
+    await expect(list).toBeVisible();
+    await expect(techs).toBeVisible();
+    // Telefon sekmeleri (Liste / Teknisyenler / Harita) tablette yok: ikisi aynı anda, yan yana ve eşit genişlikte.
+    await expect(page.getByRole('tablist', { name: 'Pano bölümleri' })).toBeHidden();
+    const a = (await list.boundingBox())!;
+    const b = (await techs.boundingBox())!;
+    expect(Math.abs(a.y - b.y), `${vp.width}`).toBeLessThan(2);
+    expect(b.x).toBeGreaterThan(a.x + a.width - 1);
+    expect(b.width, `${vp.width}`).toBeGreaterThanOrEqual(320);
+    // Harita kapalı başlar; düğmeyle iki sütunun üstünde açılır, yeniden basınca kapanır.
+    const map = page.locator('#dispatch-map');
+    await expect(map).toBeHidden();
+    await page.getByRole('button', { name: 'Haritayı göster' }).click();
+    await expect(map).toBeVisible();
+    expect((await map.boundingBox())!.y).toBeLessThan((await list.boundingBox())!.y);
+    await page.getByRole('button', { name: 'Haritayı gizle' }).click();
+    await expect(map).toBeHidden();
+    expect(await overflow(page), `${vp.width}`).toBeLessThanOrEqual(0);
+  }
+  // Bilgisayarda üç sütun: harita her zaman açık, aç/kapa düğmesi yok.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/dispatch');
+  await expect(page.locator('#dispatch-map')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Haritayı göster' })).toBeHidden();
+});
+
+test('ekran-tablet-08: dokunmatik ekranda pano "sürükleyin" demez', async ({ browser, page }) => {
+  await loginOwner(page);
+  // Fare ile: sürükleme anlatılır.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/dispatch');
+  await expect(page.getByText(/sürükleyerek ya da “Ata” ile verin/)).toBeVisible();
+  // Dokunmatik (kaba işaretçi): sürükleme kapalıdır, yazı Ata düğmesini söyler.
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 1440, height: 900 }, hasTouch: true, isMobile: true, locale: 'tr-TR', serviceWorkers: 'block' });
+  const touch = await ctx.newPage();
+  await touch.goto('/dispatch');
+  await expect(touch.getByText(/karttaki “Ata” düğmesine basın/)).toBeVisible();
+  await expect(touch.getByText(/sürükleyerek/)).toHaveCount(0);
+  expect(await touch.locator('[draggable=true]').count()).toBe(0);
+  await ctx.close();
+});

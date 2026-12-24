@@ -88,7 +88,9 @@ const priorityTone: Record<DispatchPriority, 'danger' | 'warning' | 'neutral'> =
 const stageTone: Record<DispatchFaultStage, 'danger' | 'warning' | 'brand' | 'success'> = { POOL: 'danger', ASSIGNED: 'warning', EN_ROUTE: 'brand', ON_SITE: 'success' };
 const mTone: Record<DispatchMaintenanceState, 'neutral' | 'brand' | 'danger' | 'success'> = { PLANNED: 'neutral', IN_PROGRESS: 'brand', OVERDUE: 'danger', DONE: 'success' };
 const placeLine = (b: Place, e: { name: string }) => `${b.name} · ${e.name}`;
-const isDesktop = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
+// Üç sütun (liste, teknisyenler, harita) yalnız 1280 px ve üstünde; tablette iki sütun + açılır harita; telefonda sekmeler.
+const isDesktop = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches;
+const isTablet = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
 
 /** Panodan verilebilir mi (docs/01 ikinci adım): sahadaki arıza ve başlamış/yapılmış bakım verilmez. */
 const faultAssignable = (f: BoardFault) => f.stage !== 'ON_SITE';
@@ -161,6 +163,8 @@ export default function DispatchPage() {
   const tw = useTranslations('dispatch.assign');
   const [day, setDay] = useState<Day>('today');
   const [tab, setTab] = useState<Tab>('list');
+  // Tablet: harita, iki sütunun üstünde açılır-kapanır şerittir (denetim 24.12.2026, ekran-tablet-06/07).
+  const [mapOpen, setMapOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const today = istanbulDate(new Date(serverNow()));
   const date = day === 'today' ? today : addDays(today, day === 'yesterday' ? -1 : 1);
@@ -186,7 +190,12 @@ export default function DispatchPage() {
   const [dragging, setDragging] = useState<AssignJob | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [canDrag, setCanDrag] = useState(false);
-  useEffect(() => setCanDrag(finePointer()), []);
+  // Dokunmatik ekranda sürükleme kapalıdır; başlıktaki açıklama da "sürükleyin" demez (ekran-tablet-08).
+  const [touchOnly, setTouchOnly] = useState(false);
+  useEffect(() => {
+    setCanDrag(finePointer());
+    setTouchOnly(!finePointer());
+  }, []);
   const pickerOptions = useTechnicianOptions({ enabled: !!picker });
 
   const faultJob = (f: BoardFault): AssignJob => ({ kind: 'fault', id: f.id, label: f.number, ownerId: q.data?.faults.find((x) => x.id === f.id)?.assignee?.id ?? null });
@@ -287,7 +296,9 @@ export default function DispatchPage() {
 
   const select = (id: string) => {
     setSelected(id);
-    if (placed.has(id) && !isDesktop()) setTab('map');
+    if (!placed.has(id) || isDesktop()) return;
+    if (isTablet()) setMapOpen(true);
+    else setTab('map');
   };
 
   if (!allowed) return <NoAccess />;
@@ -577,7 +588,7 @@ export default function DispatchPage() {
       <PageHeader
         icon={<MapPinned />}
         title={t('title')}
-        description={t('description')}
+        description={touchOnly ? t('descriptionTouch') : t('description')}
         stats={
           counts
             ? [
@@ -610,12 +621,16 @@ export default function DispatchPage() {
         </div>
         <span className="text-sm text-muted">{d.longDate(`${date}T12:00:00+03:00`)}</span>
         {b && <span className="text-xs text-muted">{t('updated', { time: d.time(b.generatedAt) })}</span>}
+        <Button variant="secondary" aria-expanded={mapOpen} aria-controls="dispatch-map" onClick={() => setMapOpen((o) => !o)} className="ms-auto h-11 max-md:hidden xl:hidden">
+          <MapPinned className="size-4" aria-hidden />
+          {mapOpen ? t('map.hide') : t('map.show')}
+        </Button>
       </div>
-      {canDrag && b && (b.faults.some(faultAssignable) || (canPlanMaintenance && b.maintenances?.some(maintAssignable))) && <p className="text-sm text-muted max-lg:hidden">{t('assign.hint')}</p>}
+      {canDrag && b && (b.faults.some(faultAssignable) || (canPlanMaintenance && b.maintenances?.some(maintAssignable))) && <p className="text-sm text-muted max-md:hidden">{t('assign.hint')}</p>}
       {day !== 'today' && <Alert tone="brand">{day === 'yesterday' ? t('pastDay') : t('futureDay')}</Alert>}
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
 
-      <div role="tablist" aria-label={t('tabs.label')} className="grid grid-cols-3 rounded-lg border border-line bg-surface p-0.5 lg:hidden">
+      <div role="tablist" aria-label={t('tabs.label')} className="grid grid-cols-3 rounded-lg border border-line bg-surface p-0.5 md:hidden">
         {TABS.map((x) => (
           <button key={x} type="button" role="tab" aria-selected={tab === x} onClick={() => setTab(x)} className={cn('h-10 rounded-md text-sm font-medium', tab === x ? 'bg-brand text-on-brand' : 'text-muted')}>
             {t(`tabs.${x}`)}
@@ -623,18 +638,18 @@ export default function DispatchPage() {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
-        <Card className={cn('flex flex-col gap-5 p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto', tab !== 'list' && 'max-lg:hidden')}>
+      <div className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_minmax(0,1.25fr)]">
+        <Card data-testid="dispatch-list" className={cn('flex min-w-0 flex-col gap-5 p-3 md:max-h-[calc(100dvh-12rem)] md:overflow-y-auto', tab !== 'list' && 'max-md:hidden')}>
           {loading}
           {faultsSection}
           {maintenanceSection}
         </Card>
-        <Card className={cn('flex flex-col gap-3 p-3 lg:max-h-[calc(100dvh-12rem)] lg:overflow-y-auto', tab !== 'technicians' && 'max-lg:hidden')}>
+        <Card data-testid="dispatch-techs" className={cn('flex min-w-0 flex-col gap-3 p-3 md:max-h-[calc(100dvh-12rem)] md:overflow-y-auto', tab !== 'technicians' && 'max-md:hidden')}>
           {loading}
           {techSection}
           <p className="text-xs text-muted">{t('privacy')}</p>
         </Card>
-        <Card className={cn('flex flex-col gap-2 p-3 lg:sticky lg:top-4', tab !== 'map' && 'max-lg:hidden')}>
+        <Card id="dispatch-map" className={cn('flex min-w-0 flex-col gap-2 p-3 md:max-xl:order-first md:max-xl:col-span-2 xl:sticky xl:top-4', tab !== 'map' && 'max-md:hidden', !mapOpen && 'md:max-xl:hidden')}>
           <h2 className="sr-only">{t('tabs.map')}</h2>
           <DispatchMap
             points={points}
@@ -645,7 +660,7 @@ export default function DispatchPage() {
               if (job) setPicker(job);
             }}
             locale={locale}
-            visible={tab === 'map'}
+            visible={tab === 'map' || mapOpen}
             noKeyText={t('map.noKey')}
             failedText={t('map.failed')}
           />

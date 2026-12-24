@@ -4019,7 +4019,9 @@
         "NORMAL": "Normal fault",
         "MAINTENANCE": "Maintenance",
         "TECH": "Technician"
-      }
+      },
+      "show": "Show map",
+      "hide": "Hide map"
     },
     "assign": {
       "toTechnician": "Assign to technician",
@@ -4033,7 +4035,8 @@
       "notSaved": "Could not assign {job}.",
       "onLeaveToday": "{name} is on leave today",
       "onLeaveDay": "{name} is on leave that day"
-    }
+    },
+    "descriptionTouch": "Open faults, today’s maintenance and technicians on one screen. To assign a job, tap “Assign” on its card."
   },
   "calendar": {
     "title": "Calendar",

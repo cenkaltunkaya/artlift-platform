@@ -4019,7 +4019,9 @@
         "NORMAL": "Normal arıza",
         "MAINTENANCE": "Bakım",
         "TECH": "Teknisyen"
-      }
+      },
+      "show": "Haritayı göster",
+      "hide": "Haritayı gizle"
     },
     "assign": {
       "toTechnician": "Teknisyene ata",
@@ -4033,7 +4035,8 @@
       "notSaved": "{job} atanamadı.",
       "onLeaveToday": "{name} bugün izinde",
       "onLeaveDay": "{name} bu gün izinde"
-    }
+    },
+    "descriptionTouch": "Açık arızalar, günün bakımları ve teknisyenler tek ekranda. İşi vermek için karttaki “Ata” düğmesine basın."
   },
   "calendar": {
     "title": "Takvim",

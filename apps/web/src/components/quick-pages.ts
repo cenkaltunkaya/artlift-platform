@@ -5,7 +5,7 @@ import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
-import { ALL_PAGES, audienceFits, FLAT_HIDDEN, NAV } from './nav';
+import { ALL_PAGES, audienceFits, FLAT_HIDDEN, NAV, pageLabelKey } from './nav';
 
 /**
  * Hızlı menüye eklenebilen sayfalar (Cenk 23.12: "programın tamamından bir menüyü buraya ekleyeyim").
@@ -78,7 +78,7 @@ export function useQuickPages(): QuickPage[] {
   return useMemo(
     () =>
       quickPagesFor(can, { isCustomer, assigned }, (key, parent) => ({
-        label: ACTION_KEYS.has(key) ? ta(key as 'newUser') : tn(key as 'dashboard'),
+        label: ACTION_KEYS.has(key) ? ta(key as 'newUser') : tn(pageLabelKey(key) as 'dashboard'),
         parent: parent ? tn(parent as 'dashboard') : undefined,
       })),
     [can, isCustomer, assigned, tn, ta],

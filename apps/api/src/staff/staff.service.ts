@@ -78,7 +78,7 @@ export class StaffService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const users = await tx.user.findMany({
         where: q.archived ? { archivedAt: { not: null }, roleAssignments: { some: { role: { side: 'COMPANY' } } } } : staffWhere,
-        select: { id: true, firstName: true, lastName: true, phone: true, status: true, archivedAt: true, photoFileId: true },
+        select: { id: true, firstName: true, lastName: true, phone: true, status: true, archivedAt: true, photoFileId: true, lastLoginAt: true, totpEnabled: true },
         orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
       });
       const ids = users.map((u) => u.id);
@@ -115,8 +115,11 @@ export class StaffService {
       const assets = can('asset.read')
         ? new Map((await tx.assetAssignment.groupBy({ by: ['userId'], where: { userId: { in: ids }, returnedAt: null }, _count: { _all: true } })).map((a) => [a.userId, a._count._all]))
         : null;
-      return users.map((u) => ({
+      // urun-30: giriş bilgisi yalnız hesap yönetimi izni (user.read) olana gider; personel izni tek başına yetmez.
+      const seeAccount = can('user.read');
+      return users.map(({ lastLoginAt, totpEnabled, ...u }) => ({
         ...u,
+        ...(seeAccount ? { account: { lastLoginAt, totpEnabled } } : {}),
         profile: profileView(profiles.get(u.id) ?? null, auth.permissions.has('staff.sensitive')),
         onLeaveToday: onLeave.has(u.id),
         expiredDocuments: exp.get(u.id) ?? 0,

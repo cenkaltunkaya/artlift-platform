@@ -124,3 +124,22 @@ test('urun-33: kayıtlı görünüm aynı listedeyken de uygulanır, Hızlı men
     for (const id of made) await page.request.post(`/api/v1/me/saved-views/${id}/delete`, { headers: H, data: {} });
   }
 });
+
+test('urun-30: Personel tek listedir; son giriş aynı satırda, giriş/rol sayfası kişinin menüsünden açılır', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  await page.goto('/staff');
+  await expect(page.getByRole('heading', { level: 1, name: 'Personel', exact: true })).toBeVisible();
+  // İki listeyi ayıran sekmeler yok; kişi buradan eklenir.
+  await expect(page.getByRole('link', { name: 'Giriş ve rol', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Yeni personel' })).toBeVisible();
+  await expect(page.getByTestId('staff-table').getByRole('columnheader', { name: 'Son giriş' })).toBeVisible();
+  await expect(page.getByTestId('staff-last-login').first()).not.toBeEmpty();
+  await page.getByTestId('staff-table').getByRole('row').nth(1).getByRole('button').click();
+  await page.getByRole('menuitem', { name: 'Giriş ve rol' }).click();
+  await expect(page).toHaveURL(/\/users\/[0-9a-f-]{36}$/);
+  // Portal ve onay bekleyenler dahil bütün hesaplar ayrı sayfada; oradan Personel'e dönülür.
+  await page.goto('/staff');
+  await page.getByRole('link', { name: 'Tüm hesaplar' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tüm giriş hesapları' })).toBeVisible();
+});

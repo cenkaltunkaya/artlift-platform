@@ -13,7 +13,7 @@ import type { FaultRow } from '@/lib/faults';
 import type { QuoteListItem } from '@/lib/quotes';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import type { Customer, Elevator, Page } from '@/lib/types';
-import { ALL_PAGES, audienceFits } from './nav';
+import { ALL_PAGES, audienceFits, pageLabelKey } from './nav';
 import { useQuickCreate } from './quick-create';
 
 type Hit = { id: string; href: string; icon: LucideIcon; title: string; meta?: string };
@@ -192,9 +192,9 @@ function Palette({ onClose }: { onClose: () => void }) {
     const needle = fold(q);
     const seen = new Set<string>();
     return ALL_PAGES.filter((i) => audienceFits(i.audience, isCustomer) && (!i.permission || can(i.permission)) && (!i.when || i.when(can)))
-      .filter((i) => [tn(i.key), ...(i.alias ?? []).map((a) => tn(`alias.${a}`))].some((n) => fold(n).includes(needle)))
+      .filter((i) => [tn(pageLabelKey(i.key)), ...(i.alias ?? []).map((a) => tn(`alias.${a}`))].some((n) => fold(n).includes(needle)))
       .filter((i) => !seen.has(i.href) && !!seen.add(i.href))
-      .map((i) => ({ id: i.href, href: i.href, icon: i.icon, title: tn(i.key), meta: i.parent ? tn(i.parent) : tn(`group.${i.group}`) }))
+      .map((i) => ({ id: i.href, href: i.href, icon: i.icon, title: tn(pageLabelKey(i.key)), meta: i.parent ? tn(i.parent) : tn(`group.${i.group}`) }))
       .slice(0, LIMIT);
   }, [q, can, isCustomer, tn]);
 

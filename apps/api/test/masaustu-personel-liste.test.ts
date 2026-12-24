@@ -17,7 +17,7 @@ afterAll(async () => {
   await app.close();
 });
 
-type Row = { id: string; roles: string[]; leaveBalance?: string | null; pendingRequests?: number; openAssets?: number };
+type Row = { id: string; roles: string[]; leaveBalance?: string | null; pendingRequests?: number; openAssets?: number; account?: { lastLoginAt: string | null; totpEnabled: boolean } };
 
 describe('personel listesi: rol, kalan izin, bekleyen talep, zimmet', () => {
   it('yetkili hepsini görür; bekleyen izin talebi sayılır; yalnız personel okuyan role izin/talep/zimmet alanları gönderilmez; teknisyen listeyi alamaz', async () => {
@@ -32,6 +32,9 @@ describe('personel listesi: rol, kalan izin, bekleyen talep, zimmet', () => {
     expect(row.pendingRequests).toBe(1);
     expect(row.openAssets).toBe(0);
     expect(typeof row.leaveBalance).toBe('string');
+    // urun-30: giriş bilgisi aynı listede, yalnız hesap izni (user.read) olana.
+    expect(row.account?.totpEnabled).toBe(false);
+    expect(row.account?.lastLoginAt).toEqual(expect.any(String));
 
     expect((await owner.post('/roles', { name: 'Yalnız personel okur', side: 'COMPANY', permissions: ['staff.read'] })).status).toBe(201);
     const reader = await createStaff(app, owner, 'Yalnız personel okur', '0533 777 77 77');
@@ -40,6 +43,9 @@ describe('personel listesi: rol, kalan izin, bekleyen talep, zimmet', () => {
     expect('leaveBalance' in limited).toBe(false);
     expect('pendingRequests' in limited).toBe(false);
     expect('openAssets' in limited).toBe(false);
+    expect('account' in limited).toBe(false);
+    expect('lastLoginAt' in limited).toBe(false);
+    expect((await reader.client.get('/users')).status).toBe(403);
 
     expect((await tech.client.get('/staff')).status).toBe(403);
   });

@@ -17,7 +17,7 @@ import { useCan } from '@/lib/session';
 import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
-import { StaffTabs } from '@/components/section-tabs';
+import { BackLink } from '@/components/registry/back-link';
 import { useSearchInUrl } from '@/lib/url-filters';
 
 /** Anlık bildirim açık/kapalı göstergesi (yalnızca personel; portal kullanıcılarında push yok). */
@@ -56,6 +56,7 @@ const STATUSES = ['ACTIVE', 'PENDING', 'INACTIVE', 'ALL'] as const;
 
 export default function UsersPage() {
   const t = useTranslations('users');
+  const tn = useTranslations('nav');
   const can = useCan();
   const d = useDate();
   const [status, setStatus] = useState<(typeof STATUSES)[number]>('ACTIVE');
@@ -79,11 +80,12 @@ export default function UsersPage() {
 
   return (
     <div>
-      <StaffTabs />
+      {/* urun-30: günlük liste Personel sayfasıdır; burası bütün giriş hesapları (portal ve onay bekleyenler dahil). */}
+      {can('staff.read') && <BackLink href="/staff">{tn('users')}</BackLink>}
       <PageHeader
         icon={<Users />}
-        title={t('title')}
-        description={t('description')}
+        title={t('allTitle')}
+        description={t('allDescription')}
         actions={
           <>
             <LinkButton href="/users/phones" variant="secondary">

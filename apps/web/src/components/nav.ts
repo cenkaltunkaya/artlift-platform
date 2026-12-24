@@ -197,7 +197,7 @@ export const NAV: NavGroup[] = [
   {
     key: 'staff',
     items: [
-      // Personel: Kart sekmesi (personel kartları) + Giriş ve rol sekmesi (kullanıcılar).
+      // Personel: tek liste (urun-30). /users bütün giriş hesaplarıdır; Personel sayfasındaki düğmeden açılır, sekme değildir.
       { href: '/staff', key: 'users', icon: Users, pages: [{ href: '/staff', key: 'staffCards', permission: 'staff.read' }, { href: '/users', key: 'users', permission: 'user.read' }] },
       { href: '/staff/leave', key: 'leaveList', icon: CalendarDays, permission: 'leave.read' },
       { href: '/staff/timesheets', key: 'timesheets', icon: Clock, permission: 'attendance.read' },
@@ -294,6 +294,12 @@ export function buildMenu(can: Can, isCustomer: boolean): { flat: boolean; group
 
 /** Sayfa kişinin tarafına uygun mu (müşteri tarafı / şirket tarafı / ikisi). */
 export const audienceFits = (audience: Audience | undefined, isCustomer: boolean) => audience === 'all' || (isCustomer ? audience === 'customer' : !audience);
+
+/**
+ * Sayfanın arama ve Hızlı menüdeki adı. "users" anahtarı kişilerin kayıtlı Hızlı menüsünde durduğu için değişmez; menü
+ * maddesinin adı "Personel", /users sayfasının adı "Tüm giriş hesapları"dır (urun-30).
+ */
+export const pageLabelKey = (key: string) => (key === 'users' ? 'usersTab' : key);
 
 /** Tüm sayfalar düz liste (menüde olmayanlar dahil): sayfa izni denetimi ve Ctrl+K araması için. */
 export type FlatPage = NavPage & { icon: LucideIcon; audience?: Audience; group: string; parent?: string; alias?: string[] };

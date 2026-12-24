@@ -236,7 +236,7 @@
     "monthEnd": "Ay sonu",
     "advancesExpenses": "Avans ve harcamalar",
     "uncoveredElevators": "Sözleşmesiz asansörler",
-    "usersTab": "Giriş ve rol",
+    "usersTab": "Tüm giriş hesapları",
     "alias": {
       "faults": "Arıza listesi",
       "maintenance": "Bakım listesi",
@@ -507,6 +507,8 @@
     }
   },
   "users": {
+    "allTitle": "Tüm giriş hesapları",
+    "allDescription": "Sisteme giriş yapabilen herkes: personel, bina yöneticileri ve onay bekleyenler.",
     "staffCard": "Personel kartı",
     "fillStaffCard": "Personel kartını doldur",
     "reset2fa": {
@@ -9622,7 +9624,9 @@
       "handoverUnowned": "{faults} arıza havuza döndü; {workOrders} iş emri, {elevators} asansör ve {onCallWeeks} nöbet haftası sahipsiz kaldı. Ofise bildirim gitti."
     },
     "staff": {
-      "title": "Personel kartları",
+      "account": "Giriş ve rol",
+      "allAccounts": "Tüm hesaplar",
+      "title": "Personel",
       "description": "Çalışanların izin, puantaj, hesap, zimmet ve belge bilgileri",
       "count": "Kişi",
       "onLeaveToday": "Bugün izinli",

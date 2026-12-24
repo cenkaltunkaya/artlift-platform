@@ -24,21 +24,6 @@ export function MonthEndTabs() {
   );
 }
 
-/** Personel → Personel kartları + Giriş ve rol (kullanıcılar). */
-export function StaffTabs() {
-  const t = useTranslations('nav');
-  const can = useCan();
-  return (
-    <PageTabs
-      label={t('users')}
-      tabs={[
-        { href: '/staff', label: t('staffCards'), show: can('staff.read') },
-        { href: '/users', label: t('usersTab'), show: can('user.read') },
-      ]}
-    />
-  );
-}
-
 /** Personel → Avans ve harcamalar. */
 export function AdvanceExpenseTabs() {
   const t = useTranslations('nav');

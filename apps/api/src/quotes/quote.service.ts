@@ -1235,7 +1235,11 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const materials = new Map((await tx.material.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true } })).map((m) => [m.id, m]));
       const number = quoteNumber(q);
       let movement: { id: string; number: string } | null = null;
-      if (depot && stocked.length) {
+      // Borç ters kaydedilip teklif yeniden teslim ediliyorsa (denetim backend-para-08) önceki depo çıkışı tanınır:
+      // çıkış duruyorsa stok ikinci kez düşmez, yalnız borç yeniden yazılır; çıkış da geri alınmışsa yenisi yazılır.
+      const previous = await tx.stockMovement.findFirst({ where: { refType: 'QUOTE', refId: q.id, reversedById: null }, select: { id: true, number: true } });
+      if (previous) movement = previous;
+      if (depot && stocked.length && !previous) {
         const lines: LedgerLine[] = stocked.map((l) => ({ materialId: l.materialId!, depotId: depot.id, quantity: l.quantity.negated() }));
         const r = await postMovement(tx, {
           tenantId: auth.tenantId,
@@ -1261,8 +1265,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         });
       }
       const entry = await this.account.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, q.id, { reason: '', entryDate: input.entryDate });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { source: input.source, depotId: depot?.id ?? null, movement: movement?.number ?? null, entry: entry?.number ?? null }, ip });
-      return { quote: await this.detail(tx, auth, await this.load(tx, id)), movement, entry: entry ? { id: entry.id, number: entry.number } : null };
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.deliver', entityType: 'quote', entityId: q.id, after: { source: input.source, depotId: depot?.id ?? null, movement: movement?.number ?? null, entry: entry?.number ?? null, ...(previous ? { movementReused: true } : {}) }, ip });
+      return { quote: await this.detail(tx, auth, await this.load(tx, id)), movement, movementReused: Boolean(previous), entry: entry ? { id: entry.id, number: entry.number } : null };
     });
   }
 

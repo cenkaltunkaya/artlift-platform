@@ -831,7 +831,9 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       // Malzemeli yedek parça satışı teklif ekranındaki "Teslim edildi" ile yapılır (stoktan düşüş + borç birlikte);
       // burada yalnız borç yazılırsa malzeme depoda görünmeye devam ederdi.
       const parts = await tx.quote.findFirst({ where: { id: quoteId, type: 'PARTS', faultId: null, lines: { some: { materialId: { not: null } } } }, select: { id: true } });
-      if (parts) throw Errors.conflict('QUOTE_DELIVER_ON_QUOTE');
+      // Depo çıkışı daha önce yapılmış ve duruyorsa (borç ters kaydedilmiş teklif) yalnız borç yeniden yazılır (backend-para-08).
+      const issued = parts ? await tx.stockMovement.count({ where: { refType: 'QUOTE', refId: quoteId, reversedById: null } }) : 0;
+      if (parts && !issued) throw Errors.conflict('QUOTE_DELIVER_ON_QUOTE');
       const e = await this.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, quoteId, input);
       return entryView(e!);
     });

@@ -124,4 +124,47 @@ describe('Yedek parça teklifi teslim', () => {
     expect((await tech.client.post(`/quotes/${q.id}/ordered`, { ordered: true, version: q.version })).status).toBe(403);
     expect(await balance(s.m.id, s.depot)).toBe(5);
   });
+
+  it('borç ters kaydedilince yeniden teslim: depo çıkışı duruyorsa stok ikinci kez düşmez, yalnız borç yazılır (backend-para-08)', async () => {
+    const s = await setup();
+    const q = await approvedParts(s);
+    const r = await owner.post(`/quotes/${q.id}/deliver`, { depotId: s.depot, version: q.version });
+    expect(r.status).toBe(201);
+    expect(await balance(s.m.id, s.depot)).toBe(3);
+    expect((await owner.post(`/account/entries/${r.body.entry.id}/reverse`, { reason: 'Tarih yanlış yazıldı' })).status).toBe(201);
+    const back = (await owner.get(`/quotes/${q.id}`)).body;
+    expect(back.status).toBe('APPROVED');
+
+    // Eskiden: 500 (stok hareketi tekil indeksi). Artık önceki çıkış tanınır.
+    const again = await owner.post(`/quotes/${q.id}/deliver`, { depotId: s.depot, version: back.version, entryDate: '2026-12-01' });
+    expect(again.status).toBe(201);
+    expect(again.body).toMatchObject({ movementReused: true, movement: { id: r.body.movement.id }, quote: { status: 'CONVERTED' } });
+    expect(await balance(s.m.id, s.depot)).toBe(3);
+    const debits = ((await owner.get(`/account/entries?customerId=${s.c.id}`)).body.items as { kind: string; reversedById: string | null; entryDate: string; totalAmount: string }[]).filter((e) => e.kind === 'REPAIR');
+    expect(debits.filter((e) => !e.reversedById)).toEqual([expect.objectContaining({ entryDate: '2026-12-01', totalAmount: '440.00' })]);
+
+    // Hesap ekranındaki "İş yapıldı" da çıkış duruyorken borcu yeniden yazar.
+    expect((await owner.post(`/account/entries/${again.body.entry.id}/reverse`, { reason: 'Yeniden denenecek' })).status).toBe(201);
+    const done = await owner.post(`/account/quotes/${q.id}/work-done`, {});
+    expect(done.status).toBe(201);
+    expect(await balance(s.m.id, s.depot)).toBe(3);
+    expect((await owner.get(`/quotes/${q.id}`)).body.status).toBe('CONVERTED');
+  });
+
+  it('borç ters kaydı + depo çıkışı da geri alınmışsa yeniden teslimde yeni çıkış yazılır (backend-para-08)', async () => {
+    const s = await setup();
+    const q = await approvedParts(s);
+    const r = await owner.post(`/quotes/${q.id}/deliver`, { depotId: s.depot, version: q.version });
+    expect((await owner.post(`/account/entries/${r.body.entry.id}/reverse`, { reason: 'Satış iptal' })).status).toBe(201);
+    expect((await owner.post(`/stock/movements/${r.body.movement.id}/reverse`, { reason: 'Parça geri alındı' })).status).toBe(201);
+    expect(await balance(s.m.id, s.depot)).toBe(5);
+    // Çıkış geri alındıysa hesap ekranından yalnız borç yazılamaz (malzeme depoda kalmasın).
+    expect((await owner.post(`/account/quotes/${q.id}/work-done`, {})).body.code).toBe('QUOTE_DELIVER_ON_QUOTE');
+    const back = (await owner.get(`/quotes/${q.id}`)).body;
+    const again = await owner.post(`/quotes/${q.id}/deliver`, { depotId: s.depot, version: back.version });
+    expect(again.status).toBe(201);
+    expect(again.body.movementReused).toBe(false);
+    expect(again.body.movement.id).not.toBe(r.body.movement.id);
+    expect(await balance(s.m.id, s.depot)).toBe(3);
+  });
 });

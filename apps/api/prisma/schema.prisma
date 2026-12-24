@@ -1053,7 +1053,8 @@ model StockMovement {
   lines StockMovementLine[]
 
   @@unique([tenantId, number])
-  @@unique([tenantId, refType, refId])
+  /// Tekillik koşullu indeksle (ters kaydı yapılmamış hareketler; migration 20261231232000): Prisma şemasında yalnız indeks.
+  @@index([tenantId, refType, refId])
   @@index([tenantId, type, createdAt])
   @@index([tenantId, createdAt])
   @@index([tenantId, purchaseOrderId])

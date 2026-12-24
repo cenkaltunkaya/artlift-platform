@@ -46,3 +46,12 @@ export function showPhone(raw: string) {
   const m = /^(?:\+90|90|0)?(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(d);
   return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : raw;
 }
+
+/**
+ * Adres satırı: adres metni ilçeyi/ili zaten içeriyorsa yinelenmez ("… Nilüfer/Bursa, Nilüfer, Bursa" olmasın;
+ * ekran-portal-21).
+ */
+export function addressLine(address?: string | null, district?: string | null, city?: string | null) {
+  const has = (part: string) => (address ?? '').toLocaleLowerCase('tr').includes(part.toLocaleLowerCase('tr'));
+  return [address, ...[district, city].filter((p): p is string => !!p?.trim() && !has(p.trim()))].filter(Boolean).join(', ');
+}

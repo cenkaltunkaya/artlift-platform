@@ -77,6 +77,12 @@ function AccountForm({ initial, editable }: { initial: AccountSettings; editable
       <div>
         <p className="mb-2 text-sm font-semibold">{t('bankTitle')}</p>
         <p className="mb-3 text-[13px] text-muted">{t('bankHint')}</p>
+        {/* ekran-portal-04: IBAN boşken (online ödeme de kapalıysa) borçlu müşteri portalda ödeme yolu göremez. */}
+        {!initial.iban.trim() && (
+          <p data-testid="bank-missing" className="mb-3 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2 text-[13px] text-warning">
+            {t('bankMissing')}
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label={t('bankName')} error={errors.bankName}>
             {(id) => <Input id={id} value={v.bankName} onChange={(e) => setV({ ...v, bankName: e.target.value })} />}

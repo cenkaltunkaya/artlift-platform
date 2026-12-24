@@ -93,7 +93,7 @@ export type AuditRow = {
   after: unknown;
 };
 
-export type Branding = { name: string; primaryColor: string; logoUrl: string | null; defaultLocale: Locale };
+export type Branding = { name: string; primaryColor: string; logoUrl: string | null; defaultLocale: Locale; phone?: string | null; address?: string | null };
 
 export type TenantSettingsView = {
   companyName: string;

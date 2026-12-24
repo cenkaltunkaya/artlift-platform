@@ -85,7 +85,8 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
 }
 
 /** Toplamlar: ara toplam, genel indirim, KDV matrahı, KDV dökümü, tevkifat, genel toplam; maliyet yetkilisine iç bilgi kutusu. */
-export function QuoteTotals({ totals, currency, addVat = true, withCost, className }: { totals: QuoteTotalsView; currency: string; addVat?: boolean; withCost?: boolean; className?: string }) {
+/** `portal`: müşteri ekranında "KDV matrahı" yerine "Ara toplam" yazar (ekran-portal-18). */
+export function QuoteTotals({ totals, currency, addVat = true, withCost, className, portal = false }: { totals: QuoteTotalsView; currency: string; addVat?: boolean; withCost?: boolean; className?: string; portal?: boolean }) {
   const t = useTranslations('quotes.totals');
   const f = useQuoteFormat();
   const row = (label: string, value: string, strong?: boolean, negative?: boolean) => (
@@ -104,7 +105,7 @@ export function QuoteTotals({ totals, currency, addVat = true, withCost, classNa
       <dl className="flex flex-col gap-1.5 text-sm">
         {hasGeneral && row(t('subtotal'), totals.subtotal)}
         {hasGeneral && row(t('generalDiscount'), totals.generalDiscount, false, true)}
-        {row(t('net'), totals.net)}
+        {row(portal ? t(hasGeneral ? 'netPortalAfterDiscount' : 'netPortal') : t('net'), totals.net)}
         {addVat &&
           totals.vatBreakdown.map((b) => (
             <div key={b.rate}>{row(t('vatRate', { rate: b.rate }), b.vat)}</div>

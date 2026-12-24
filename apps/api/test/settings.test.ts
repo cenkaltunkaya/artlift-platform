@@ -26,6 +26,15 @@ describe('Firma ayarları', () => {
     expect(b.body).toMatchObject({ name: 'Artlift Asansör Ltd.', primaryColor: '#123456', defaultLocale: 'en' });
   });
 
+  it('ekran-portal-19: açık sayfalar firma telefonu ve adresini alır; iç bilgiler (vergi no, gece hattı) gitmez', async () => {
+    const cur = (await owner.get('/settings')).body;
+    const res = await owner.put('/settings', { ...cur, phone: '0224 555 00 11', address: 'Nilüfer / Bursa', taxNumber: '1234567890' });
+    expect(res.status).toBe(200);
+    const b = await client(app).get('/public/branding');
+    expect(b.body).toMatchObject({ phone: '0224 555 00 11', address: 'Nilüfer / Bursa' });
+    expect(Object.keys(b.body).sort()).toEqual(['address', 'defaultLocale', 'logoUrl', 'name', 'phone', 'primaryColor']);
+  });
+
   it('geçersiz renk reddedilir', async () => {
     const res = await owner.put('/settings', { companyName: 'X', primaryColor: 'mavi' });
     expect(res.body.fields.primaryColor).toBe('errors.invalid_color');

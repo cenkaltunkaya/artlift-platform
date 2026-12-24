@@ -4,9 +4,11 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import { CONTRACT_STATUS_TONE, QUOTE_STATUS_TONE, type CustomerStatus } from '@/lib/quotes';
 
-export function QuoteStatusBadge({ status }: { status: QuoteStatus }) {
+/** `portal`: müşteri ekranında iç dil yerine müşteri dili ("İşe dönüştü" yerine "Onaylandı, sözleşme hazırlandı"; ekran-portal-18). */
+export function QuoteStatusBadge({ status, portal = false }: { status: QuoteStatus; portal?: boolean }) {
   const t = useTranslations('quotes.status');
-  return <Badge tone={QUOTE_STATUS_TONE[status]}>{t(status)}</Badge>;
+  const tp = useTranslations('portalQuotes.status');
+  return <Badge tone={QUOTE_STATUS_TONE[status]}>{portal && tp.has(status) ? tp(status) : t(status)}</Badge>;
 }
 
 export function ContractStatusBadge({ status }: { status: ContractStatus }) {

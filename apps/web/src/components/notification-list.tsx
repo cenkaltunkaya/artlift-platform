@@ -1,6 +1,6 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, ClipboardCheck, FilePenLine, FileText, HardHat, Package, Siren, UserCheck, Wallet, type LucideIcon } from 'lucide-react';
+import { Bell, ClipboardCheck, FilePenLine, FileText, HardHat, Megaphone, MessagesSquare, Package, Siren, UserCheck, Wallet, type LucideIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { post } from '@/lib/api';
@@ -20,6 +20,27 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   portal: UserCheck,
   account: Wallet,
 };
+/**
+ * Müşteri bildirimleri hep "portal." ile başlar; arıza, duyuru, teklif ayırt edilsin diye ikinci parçaya bakılır
+ * (ekran-portal-21). Sıra önemli: ilk uyan önek kazanır; hiçbiri uymazsa TYPE_ICON.portal.
+ */
+const PORTAL_ICON: [string, LucideIcon][] = [
+  ['fault', Siren],
+  ['announcement', Megaphone],
+  ['message', MessagesSquare],
+  ['maintenance', ClipboardCheck],
+  ['work_order', HardHat],
+  ['quote', FileText],
+  ['contract', FilePenLine],
+  ['inspection', ClipboardCheck],
+  ['payment', Wallet],
+  ['account', Wallet],
+];
+export function notificationIcon(type: string): LucideIcon {
+  const [head = '', rest = ''] = type.split('.');
+  if (head === 'portal') return PORTAL_ICON.find(([p]) => rest.startsWith(p))?.[1] ?? UserCheck;
+  return TYPE_ICON[head] ?? Bell;
+}
 
 export type NotificationData = Record<string, unknown>;
 export type Notification = { id: string; type: string; title: string; body: string; data: NotificationData; readAt: string | null; createdAt: string };
@@ -222,7 +243,7 @@ export function NotificationItems({ items, onNavigate, className }: { items: Not
     <ul className={cn('divide-y divide-line', className)}>
       {items.map((n) => {
         const trapped = n.type === 'fault.trapped';
-        const Icon = TYPE_ICON[n.type.split('.')[0] ?? ''] ?? Bell;
+        const Icon = notificationIcon(n.type);
         const body = (
           <span className="flex gap-3">
             <span

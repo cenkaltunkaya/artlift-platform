@@ -46,6 +46,10 @@ type Props = {
   children?: ReactNode;
   /** İndirme bitince gösterilecek bilgi (ör. "Ekstre indirildi"). */
   downloadedMessage?: string;
+  /** Telefonda/tablette ara menü açılmadan belge doğrudan önizlemede açılır (ekran-portal-12; İndir/Paylaş/Yazdır önizlemenin üstünde). */
+  direct?: boolean;
+  /** Menü ve önizleme başlığı (verilmezse `label`); ör. "BK-2026-0001 bakım formu". */
+  title?: string;
 };
 
 const safeFallback = (name: string) => {
@@ -128,7 +132,7 @@ const coarse = () => typeof window !== 'undefined' && window.matchMedia('(pointe
 
 type Busy = 'share' | 'download' | 'print' | null;
 
-export function PdfButton({ url, filename, label, variant = 'secondary', size = 'md', className, iconOnly, disabled, icon, children, downloadedMessage }: Props) {
+export function PdfButton({ url, filename, label, variant = 'secondary', size = 'md', className, iconOnly, disabled, icon, children, downloadedMessage, direct, title }: Props) {
   const t = useTranslations('common.pdf');
   const errText = useErrorText();
   const wide = useWideScreen();
@@ -218,7 +222,7 @@ export function PdfButton({ url, filename, label, variant = 'secondary', size = 
       label={label}
       busy={busy !== null && !sheet && !viewer}
       icon={icon}
-      onClick={wide ? undefined : () => setSheet(true)}
+      onClick={wide ? undefined : direct ? view : () => setSheet(true)}
       popup={wide ? 'menu' : 'dialog'}
       expanded={wide ? undefined : sheet}
     >
@@ -252,7 +256,7 @@ export function PdfButton({ url, filename, label, variant = 'secondary', size = 
         trigger
       )}
       {!wide && (
-        <Dialog open={sheet} onOpenChange={setSheet} title={label} icon={<FileText />}>
+        <Dialog open={sheet} onOpenChange={setSheet} title={title ?? label} icon={<FileText />}>
           <div className="-mx-1 -my-1 flex flex-col gap-2">
             <SheetAction icon={<Eye />} onClick={view}>
               {t('view')}
@@ -272,7 +276,7 @@ export function PdfButton({ url, filename, label, variant = 'secondary', size = 
           </div>
         </Dialog>
       )}
-      {viewer && <PdfViewer url={url} label={label} load={load} onClose={() => setViewer(false)} canShare={canShare} share={share} download={download} busy={busy} fail={fail} />}
+      {viewer && <PdfViewer url={url} label={title ?? label} load={load} onClose={() => setViewer(false)} canShare={canShare} share={share} download={download} busy={busy} fail={fail} />}
     </>
   );
 }

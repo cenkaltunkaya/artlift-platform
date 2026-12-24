@@ -100,7 +100,9 @@
     },
     "requiredMark": "required",
     "allColumns": "All columns",
-    "fewerColumns": "Fewer columns"
+    "fewerColumns": "Fewer columns",
+    "noAccessCustomerTitle": "This section is not available to you",
+    "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us."
   },
   "locale": {
     "choose": "Choose language",
@@ -148,6 +150,7 @@
     "fieldUnprocessed": "Unprocessed field records",
     "accountDeletionRequests": "Account deletion requests",
     "openCount": "{count, plural, one {# open record} other {# open records}}",
+    "unreadCount": "{count} unread",
     "myStock": "My vehicle stock",
     "materials": "Materials",
     "depots": "Depots",
@@ -172,6 +175,7 @@
       "approvals": "Approvals",
       "profile": "Profile",
       "badge": "waiting",
+      "badgeUnread": "unread",
       "myWork": "My work",
       "myWorkShort": "My work",
       "menuBadge": "{count} waiting for approval",
@@ -265,6 +269,7 @@
     "sendCode": "Send code",
     "enterCodeTitle": "Enter the SMS code",
     "enterCodeSubtitle": "Type the code you received and your new password.",
+    "codeFirstHint": "Once you enter the 6-digit code you will set your new password.",
     "codeSentInfo": "If the number is registered, a 6-digit code will arrive within a few minutes. It is valid for 5 minutes.",
     "smsCode": "SMS code",
     "newPassword": "New password",
@@ -926,6 +931,9 @@
     "lastName": "Last name",
     "phone": "Mobile phone",
     "phoneHint": "Ask an administrator to change your number.",
+    "phoneHintCustomer": "To change your number, call the company.",
+    "advancedTitle": "Advanced security",
+    "advancedText": "Two-step verification and signed-in devices.",
     "email": "Email",
     "emailPasswordHint": "Enter your current password to change your email.",
     "locale": "Language",
@@ -2730,7 +2738,9 @@
     "notFound": "This code was not found",
     "register": "Do you live or work in this building?",
     "registerText": "Register to see the elevator's status and report faults.",
-    "login": "Sign in"
+    "login": "Sign in",
+    "trapped112": "If someone is trapped inside, call 112",
+    "loginReport": "Already registered? Sign in to report a fault"
   },
   "importer": {
     "title": "Data import",
@@ -4257,7 +4267,7 @@
     "phoneCodeText": "To confirm the number is yours we will text a code to your phone.",
     "donePlace": "Registered for: {name}",
     "codeValid": "The code is valid. The building is shown after you submit your registration.",
-    "title": "Customer portal registration",
+    "title": "Sign up for the Artlift customer page",
     "subtitle": "See your elevator's maintenance and fault status and report faults.",
     "code": "Registration code",
     "codeHint": "The code on the elevator's QR label (e.g. AL-00012) or the invitation code you received.",
@@ -4339,7 +4349,9 @@
       "workingYes": "Yes, it is working",
       "workingNo": "No, it is not working",
       "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company.",
-      "merged": "There was already an open fault for this elevator ({number}); your report was added to it."
+      "merged": "There was already an open fault for this elevator ({number}); your report was added to it.",
+      "missingWhat": "Please describe the problem or tap one of the options above.",
+      "missingWorking": "Please answer this question: is the elevator working right now?"
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
@@ -4352,13 +4364,13 @@
     },
     "awaitingParts": "Awaiting part approval",
     "band": {
-      "elevators": "lifts",
+      "elevators": "elevators",
       "notWorking": "not working",
       "openFaults": "open faults",
       "trapped": "entrapment"
     },
-    "pickTitle": "Which lift?",
-    "pickText": "Choose the lift you want to report.",
+    "pickTitle": "Which elevator?",
+    "pickText": "Choose the elevator you want to report.",
     "trappedNoText": "Entrapment report",
     "faultNoText": "Fault report",
     "serviceForm": "Service form",
@@ -4382,7 +4394,9 @@
     "call": {
       "button": "Call the company",
       "urgent": "Call the company now",
-      "nightLine": "On-call line"
+      "nightLine": "On-call line",
+      "emergency": "Call 112",
+      "emergencyHint": "The company's phone is not on file; in an emergency call 112."
     }
   },
   "portalDocuments": {
@@ -4421,7 +4435,15 @@
     "statementTitle": "{year} account statement",
     "reversed": "Reversed",
     "monthlyTitle": "{month} monthly maintenance summary",
-    "scorecardThisYear": "The performance scorecard is prepared for this year only; for past years the monthly maintenance summaries are listed."
+    "scorecardThisYear": "The performance scorecard is prepared for this year only; for past years the monthly maintenance summaries are listed.",
+    "docTitle": {
+      "contract": "Contract {number}",
+      "maintenance": "Maintenance form {number}",
+      "fault": "Service form {number}",
+      "receipt": "Receipt {number}"
+    },
+    "overdue": "overdue, not done yet (planned for {date})",
+    "overdueMonth": "the {month} service is overdue, not done yet"
   },
   "portalUsers": {
     "title": "Portal users",
@@ -5206,6 +5228,8 @@
       "subtotal": "Subtotal",
       "generalDiscount": "General discount",
       "net": "VAT base",
+      "netPortal": "Subtotal",
+      "netPortalAfterDiscount": "Amount after discount",
       "vatRate": "VAT {rate}%",
       "noVat": "No VAT added (customer setting)",
       "withholding": "VAT withholding ({tenths}/10)",
@@ -5542,6 +5566,7 @@
     },
     "workItems": {
       "en81Title": "EN 81-20 findings",
+      "en81TitlePortal": "Items missing under the safety standard",
       "en81Hint": "Deficiencies found on the elevator. The colour can be changed in the quote; a price line can be linked to an item.",
       "en81Empty": "No items selected yet.",
       "forElevator": "Items are for elevator",
@@ -5978,6 +6003,9 @@
     }
   },
   "portalQuotes": {
+    "status": {
+      "CONVERTED": "Approved, contract prepared"
+    },
     "title": "Quotes",
     "description": "Quotes sent for your building. You can review, approve or reject them.",
     "empty": "No quotes",
@@ -7606,7 +7634,8 @@
       "accountHolder": "Account holder",
       "iban": "IBAN",
       "save": "Save",
-      "saved": "Account settings saved"
+      "saved": "Account settings saved",
+      "bankMissing": "No IBAN entered. If online payment is also off, a customer who owes money only sees \"call the company\" in the portal."
     },
     "online": {
       "title": "Online payment",
@@ -7703,9 +7732,25 @@
       "payPending": "Checking your payment…",
       "payFailed": "The payment was not completed; your balance has not changed. You can try again.",
       "bankTitle": "Pay by bank transfer",
-      "bankText": "Please write your customer name in the description.",
+      "bankText": "You can pay by bank transfer. Please write your site or building name in the description.",
       "bankName": "Bank",
-      "accountHolder": "Account holder"
+      "accountHolder": "Account holder",
+      "howTitle": "How do I pay?",
+      "howOnline": "Use the \"Pay\" button above to pay securely by card.",
+      "howCall": "Call us to pay; we will share the bank details or arrange collection.",
+      "howNone": "Please contact us to arrange payment.",
+      "copy": "Copy",
+      "copyOf": "Copy {label}",
+      "copied": "{label} copied",
+      "range": {
+        "label": "Period",
+        "all": "All",
+        "month": "This month",
+        "quarter": "Last 3 months",
+        "year": "This year"
+      },
+      "rowDebit": "Charge",
+      "rowCredit": "Payment / credit"
     },
     "carryover": {
       "option": "Carried over from a previous period (not counted as revenue)",
@@ -8479,7 +8524,7 @@
   "notificationPrefs": {
     "title": "My notifications",
     "description": "Choose which notifications reach your phone. Urgent fault notifications cannot be turned off.",
-    "descriptionCustomer": "Manage the informational emails sent to you.",
+    "descriptionCustomer": "See what we tell you by SMS, app notification and email; turn emails on or off here.",
     "back": "My profile",
     "categoriesTitle": "Push notification types",
     "categoriesText": "Notifications you turn off won't reach your phone but still appear in the bell.",
@@ -8488,7 +8533,20 @@
     "locked": "Always on",
     "saved": "Preference saved",
     "bellNote": "Bell notifications are always shown; these settings only affect push notifications on your phone.",
-    "customerNote": "If the company has turned off email for your account, no email is sent even when this is on."
+    "customerNote": "If the company has turned off email for your account, no email is sent even when this is on.",
+    "sms": {
+      "title": "What we send by SMS",
+      "text": "We text your registered mobile number only when it is needed.",
+      "items": {
+        "onTheWay": "When someone is trapped in the elevator: the team is on the way",
+        "unsigned": "When maintenance or a repair is finished but no signature could be taken: a link to the form",
+        "quote": "When a quote is prepared for you: a link to the quote",
+        "receipt": "When a payment is received: a link to the receipt",
+        "announcement": "Important announcements from the company (e.g. a change of maintenance day)"
+      },
+      "stopNote": "If you do not want SMS, call the company; SMS can be turned off for your account. Urgent information such as a trapped person may still be sent for safety.",
+      "appNote": "You can turn phone app notifications on or off under Settings > Notifications on your phone."
+    }
   },
   "push": {
     "deviceTitle": "Push notifications on this device",
@@ -10316,7 +10374,14 @@
       "surveyValue": "{avg} / 5 ({n} responses)",
       "surveyResponses": "{n} responses",
       "surveyNone": "No responses",
-      "surveyShort": "Rating"
+      "surveyShort": "Rating",
+      "uptimeInsufficient": "not enough data yet",
+      "uptimeInsufficientHint": "The elevator has been on record for less than 30 days; the rate appears after 30 days.",
+      "portalNote": "The working rate is estimated from fault records. A service counts as on time if done within its own month.",
+      "elevatorUptime": "Working rate",
+      "elevatorFaults": "Faults",
+      "elevatorArrival": "Average arrival",
+      "elevatorMaintenance": "Service on time"
     }
   },
   "reportPages": {
@@ -10745,7 +10810,10 @@
       "privacy": "The summary contains no prices, debts, costs, internal notes or technician phone numbers.",
       "portalDescription": "Maintenance, faults and label status of your building's elevators for the month.",
       "noBuildings": "You are not the manager of any building.",
-      "notAvailable": "You are not allowed to view this building's summary."
+      "notAvailable": "You are not allowed to view this building's summary.",
+      "thisMonth": "This month",
+      "noService": "No service records for {month}",
+      "noServiceText": "There was no planned service or reported fault for your building in this month."
     },
     "settings": {
       "saved": "Report settings saved",

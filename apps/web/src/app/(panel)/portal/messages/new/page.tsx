@@ -69,7 +69,8 @@ export default function NewPortalMessagePage() {
     }
   };
   return (
-    <div className="flex flex-col gap-4">
+    // ekran-portal-13: bilgisayarda yazı kutusu ekranı boydan boya kaplamasın.
+    <div className="flex w-full max-w-3xl flex-col gap-4">
       <BackLink href="/portal/messages">{tm('title')}</BackLink>
       <PageHeader icon={<MessageCircle />} title={t('title')} description={t('description')} />
       {opt.isLoading ? (

@@ -39,10 +39,14 @@ type Docs = {
 
 const isKind = (v: string | null): v is PortalDocumentKind => !!v && (PORTAL_DOCUMENT_KINDS as readonly string[]).includes(v);
 
-/** Belge satırı: başlık, alt bilgi, sağda düğme. */
+/**
+ * Belge satırı: başlık, alt bilgi, sağda düğme. Satırın tamamı dokunulur (ekran-portal-12): düğmenin dokunma alanı
+ * `after:` ile satırı kaplar; telefonda belge ara menü olmadan doğrudan açılır.
+ */
+const ROW_HIT = 'static after:absolute after:inset-0 after:content-[\'\']';
 function Row({ title, meta, action }: { title: ReactNode; meta?: ReactNode; action: ReactNode }) {
   return (
-    <li className="flex items-center gap-3 px-4 py-3 sm:px-5">
+    <li className="relative flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-canvas/60 sm:px-5">
       <FileText className="size-5 shrink-0 text-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium break-words">{title}</span>
@@ -116,7 +120,24 @@ function PortalDocuments() {
     }
   };
 
-  const nextText = (n: Docs['header']['elevators'][number]['nextMaintenance']) => (!n ? t('notPlanned') : n.date ? d.date(n.date) : monthName(n.period));
+  // ekran-portal-07: planlanan gün geçmişse tarih "sonraki bakım" diye basılmaz; gecikme açıkça söylenir.
+  const today = istanbulDate();
+  const nextText = (n: Docs['header']['elevators'][number]['nextMaintenance']) =>
+    !n ? (
+      t('notPlanned')
+    ) : n.date && n.date < today ? (
+      <span data-testid="maintenance-overdue" className="text-warning">
+        {t('overdue', { date: d.date(n.date) })}
+      </span>
+    ) : !n.date && n.period < today.slice(0, 7) ? (
+      <span data-testid="maintenance-overdue" className="text-warning">
+        {t('overdueMonth', { month: monthName(n.period) })}
+      </span>
+    ) : n.date ? (
+      d.date(n.date)
+    ) : (
+      monthName(n.period)
+    );
   const header = data?.header.elevators ?? [];
 
   return (
@@ -218,7 +239,7 @@ function PortalDocuments() {
                       <Badge tone={c.status === 'ACTIVE' ? 'success' : 'neutral'}>{t(`contractStatus.${c.status}`)}</Badge>
                     </span>
                   }
-                  action={<PdfButton iconOnly url={`/api/v1/portal/documents/contracts/${c.id}/pdf`} filename={`${c.number}.pdf`} label={t('openPdf', { name: c.number })} />}
+                  action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/documents/contracts/${c.id}/pdf`} filename={`${c.number}.pdf`} label={t('openPdf', { name: c.number })} title={t('docTitle.contract', { number: c.number })} />}
                 />
               ))}
             {tab === 'inspections' &&
@@ -236,9 +257,9 @@ function PortalDocuments() {
                     }
                     action={
                       f.mime === 'application/pdf' ? (
-                        <PdfButton iconOnly url={portalInspectionFileUrl(i.id, f.id)} filename={f.name || `${i.number}.pdf`} label={t('openPdf', { name: f.name || i.number })} />
+                        <PdfButton iconOnly direct className={ROW_HIT} url={portalInspectionFileUrl(i.id, f.id)} filename={f.name || `${i.number}.pdf`} label={t('openPdf', { name: f.name || i.number })} title={f.name || i.number} />
                       ) : (
-                        <MediaLink items={[{ url: portalInspectionFileUrl(i.id, f.id), label: f.name || t('openFile'), kind: 'file' }]} className="inline-flex h-10 items-center gap-1.5 px-2 text-sm text-brand hover:underline">
+                        <MediaLink items={[{ url: portalInspectionFileUrl(i.id, f.id), label: f.name || t('openFile'), kind: 'file' }]} className={cn('inline-flex h-11 items-center gap-1.5 px-2 text-sm text-brand hover:underline', ROW_HIT)}>
                           <Paperclip className="size-4" aria-hidden />
                           {t('openFile')}
                         </MediaLink>
@@ -253,7 +274,7 @@ function PortalDocuments() {
                   key={m.id}
                   title={t('maintenanceTitle', { month: monthName(m.period), elevator: m.elevator.name })}
                   meta={`${m.number ?? ''} · ${d.date(m.completedAt)} · ${m.elevator.building}`}
-                  action={<PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('openPdf', { name: m.number ?? '' })} />}
+                  action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('openPdf', { name: m.number ?? '' })} title={t('docTitle.maintenance', { number: m.number ?? '' })} />}
                 />
               ))}
             {tab === 'faults' &&
@@ -262,7 +283,7 @@ function PortalDocuments() {
                   key={f.id}
                   title={t('faultTitle', { number: f.number, elevator: f.elevator.name })}
                   meta={`${d.date(f.resolvedAt)} · ${f.elevator.building}${f.trapped ? ` · ${t('trapped')}` : ''}`}
-                  action={<PdfButton iconOnly url={`/api/v1/portal/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('openPdf', { name: f.number })} />}
+                  action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/faults/${f.id}/pdf`} filename={`${f.number}-servis-formu.pdf`} label={t('openPdf', { name: f.number })} title={t('docTitle.fault', { number: f.number })} />}
                 />
               ))}
             {tab === 'receipts' && (
@@ -272,7 +293,7 @@ function PortalDocuments() {
                     key={s.customerId}
                     title={t('statementTitle', { year })}
                     meta={`${s.customer} · ${d.date(s.from)} – ${d.date(s.to)}`}
-                    action={<PdfButton iconOnly url={`/api/v1/portal/account/${s.customerId}/statement.pdf?from=${s.from}&to=${s.to}`} filename={`ekstre-${year}.pdf`} label={t('openPdf', { name: t('statementTitle', { year }) })} />}
+                    action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/account/${s.customerId}/statement.pdf?from=${s.from}&to=${s.to}`} filename={`ekstre-${year}.pdf`} label={t('openPdf', { name: t('statementTitle', { year }) })} title={t('statementTitle', { year })} />}
                   />
                 ))}
                 {data.receipts!.payments.map((p) => (
@@ -285,7 +306,7 @@ function PortalDocuments() {
                         {p.status === 'REVERSED' && <Badge tone="danger">{t('reversed')}</Badge>}
                       </span>
                     }
-                    action={<PdfButton iconOnly url={`/api/v1/portal/account/payments/${p.id}/receipt.pdf`} filename={`${p.number}.pdf`} label={t('openPdf', { name: p.number })} />}
+                    action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/account/payments/${p.id}/receipt.pdf`} filename={`${p.number}.pdf`} label={t('openPdf', { name: p.number })} title={t('docTitle.receipt', { number: p.number })} />}
                   />
                 ))}
               </>
@@ -297,7 +318,7 @@ function PortalDocuments() {
                     key={`${c.customerId}:${c.period}`}
                     title={tSc('title')}
                     meta={`${c.customer} · ${tSc(`periods.${c.period}` as 'periods.ytd')}`}
-                    action={<PdfButton iconOnly url={`/api/v1/portal/reports/scorecard/pdf?customerId=${c.customerId}&period=${c.period}`} filename={`karne_${c.period}.pdf`} label={t('openPdf', { name: tSc('title') })} />}
+                    action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/reports/scorecard/pdf?customerId=${c.customerId}&period=${c.period}`} filename={`karne_${c.period}.pdf`} label={t('openPdf', { name: tSc('title') })} title={tSc('title')} />}
                   />
                 ))}
                 {data.scorecards!.monthly.map((m) => (
@@ -305,7 +326,7 @@ function PortalDocuments() {
                     key={`${m.buildingId}:${m.month}`}
                     title={t('monthlyTitle', { month: monthName(m.month) })}
                     meta={m.building}
-                    action={<PdfButton iconOnly url={`/api/v1/portal/reports/monthly/pdf?buildingId=${m.buildingId}&month=${m.month}`} filename={`aylik-ozet_${m.month}.pdf`} label={t('openPdf', { name: t('monthlyTitle', { month: monthName(m.month) }) })} />}
+                    action={<PdfButton iconOnly direct className={ROW_HIT} url={`/api/v1/portal/reports/monthly/pdf?buildingId=${m.buildingId}&month=${m.month}`} filename={`aylik-ozet_${m.month}.pdf`} label={t('openPdf', { name: t('monthlyTitle', { month: monthName(m.month) }) })} title={t('monthlyTitle', { month: monthName(m.month) })} />}
                   />
                 ))}
               </>

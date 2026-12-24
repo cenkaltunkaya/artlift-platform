@@ -422,3 +422,21 @@ html {
     }
   }
 }
+
+/*
+ * Müşteri portalı "büyük yazı" ölçeği (ekran-portal-14, 24.12.2026 denetim): yaşlı yönetici gözlüksüz okuyabilsin.
+ * Müşteri tarafı kişide (html[data-portal]; bkz. panel-shell) sayfa gövdesi ve pencerelerde ikincil yazı en az 14 px,
+ * gövde yazısı 16 px olur; soluk yazı bir ton koyulaşır. Üst şerit, alt sekme çubuğu ve sayfa başlığı bandı (PageHeader;
+ * telefonda tek satıra sığacak biçimde ayarlı) bu kuralın dışındadır.
+ */
+html[data-portal] :is(main, [role='dialog']) :is(.text-\[11px\], .text-\[12px\], .text-xs, .text-\[13px\]):not([data-page-header] *) {
+  font-size: 0.875rem;
+  line-height: var(--tw-leading, 1.25rem);
+}
+html[data-portal] :is(main, [role='dialog']) :is(.text-sm, .text-\[15px\]):not([data-page-header] *) {
+  font-size: 1rem;
+  line-height: var(--tw-leading, 1.5rem);
+}
+html[data-portal]:not([data-theme='dark']) :is(main, [role='dialog']) {
+  --color-muted: #4a5466;
+}

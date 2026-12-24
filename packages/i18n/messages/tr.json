@@ -100,7 +100,9 @@
     },
     "requiredMark": "zorunlu",
     "allColumns": "Tüm sütunlar",
-    "fewerColumns": "Az sütun"
+    "fewerColumns": "Az sütun",
+    "noAccessCustomerTitle": "Bu bölüm size açık değil",
+    "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz."
   },
   "locale": {
     "choose": "Dil seçin",
@@ -148,6 +150,7 @@
     "fieldUnprocessed": "İşlenemeyen saha kayıtları",
     "accountDeletionRequests": "Hesap silme talepleri",
     "openCount": "{count, plural, one {# açık kayıt} other {# açık kayıt}}",
+    "unreadCount": "{count} okunmamış",
     "myStock": "Aracımdaki stok",
     "materials": "Malzemeler",
     "depots": "Depolar",
@@ -172,6 +175,7 @@
       "approvals": "Onaylar",
       "profile": "Profilim",
       "badge": "bekleyen",
+      "badgeUnread": "okunmamış",
       "myWork": "Benim işlerim",
       "myWorkShort": "İşlerim",
       "menuBadge": "{count} bekleyen onay",
@@ -265,6 +269,7 @@
     "sendCode": "Kod gönder",
     "enterCodeTitle": "SMS kodunu girin",
     "enterCodeSubtitle": "Telefonunuza gelen kodu ve yeni şifrenizi yazın.",
+    "codeFirstHint": "6 haneli kodu yazınca yeni şifrenizi belirleyeceksiniz.",
     "codeSentInfo": "Numara kayıtlıysa birkaç dakika içinde 6 haneli bir kod gelecek. Kod 5 dakika geçerlidir.",
     "smsCode": "SMS kodu",
     "newPassword": "Yeni şifre",
@@ -926,6 +931,9 @@
     "lastName": "Soyad",
     "phone": "Cep telefonu",
     "phoneHint": "Numaranızı değiştirmek için yetkilinize başvurun.",
+    "phoneHintCustomer": "Numaranızı değiştirmek için firmayı arayın.",
+    "advancedTitle": "Gelişmiş güvenlik",
+    "advancedText": "İki adımlı doğrulama ve giriş yapılmış cihazlar.",
     "email": "E-posta",
     "emailPasswordHint": "E-postanızı değiştirmek için mevcut şifrenizi yazın.",
     "locale": "Dil",
@@ -2730,7 +2738,9 @@
     "notFound": "Bu kod bulunamadı",
     "register": "Bu binada oturuyor veya çalışıyor musunuz?",
     "registerText": "Kayıt olun; asansörün durumunu görün ve arıza bildirin.",
-    "login": "Giriş yap"
+    "login": "Giriş yap",
+    "trapped112": "İçeride mahsur kalan varsa 112'yi arayın",
+    "loginReport": "Kayıtlıysanız giriş yapıp arıza bildirin"
   },
   "importer": {
     "title": "Veri aktarımı",
@@ -3036,7 +3046,7 @@
       "title": "Tahsilat Makbuzu",
       "number": "Makbuz no",
       "date": "Tarih",
-      "customer": "Cari",
+      "customer": "Müşteri",
       "payer": "Ödeyen",
       "amount": "Tutar",
       "method": "Ödeme türü",
@@ -4257,7 +4267,7 @@
     "phoneCodeText": "Numaranın size ait olduğunu doğrulamak için telefonunuza SMS ile bir kod göndereceğiz.",
     "donePlace": "Kayıt yapılan yer: {name}",
     "codeValid": "Kod geçerli. Hangi bina olduğu kaydınızı gönderince gösterilir.",
-    "title": "Müşteri portalına kayıt",
+    "title": "Artlift müşteri sayfasına kayıt",
     "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
     "code": "Kayıt kodu",
     "codeHint": "Asansördeki QR etiketinde yazan kod (ör. AL-00012) veya size verilen davet kodu.",
@@ -4339,7 +4349,9 @@
       "workingYes": "Evet, çalışıyor",
       "workingNo": "Hayır, çalışmıyor",
       "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür.",
-      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi."
+      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi.",
+      "missingWhat": "Lütfen ne olduğunu yazın ya da yukarıdaki hazır seçeneklerden birine dokunun.",
+      "missingWorking": "Lütfen bu soruyu yanıtlayın: asansör şu an çalışıyor mu?"
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",
@@ -4382,7 +4394,9 @@
     "call": {
       "button": "Firmayı ara",
       "urgent": "Firmayı şimdi ara",
-      "nightLine": "Nöbet hattı"
+      "nightLine": "Nöbet hattı",
+      "emergency": "112'yi ara",
+      "emergencyHint": "Firmanın telefonu kayıtlı değil; acil durumda 112'yi arayın."
     }
   },
   "portalDocuments": {
@@ -4421,7 +4435,15 @@
     "statementTitle": "{year} hesap ekstresi",
     "reversed": "Ters kaydedildi",
     "monthlyTitle": "{month} aylık bakım özeti",
-    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir."
+    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir.",
+    "docTitle": {
+      "contract": "{number} sözleşmesi",
+      "maintenance": "{number} bakım formu",
+      "fault": "{number} servis formu",
+      "receipt": "{number} makbuzu"
+    },
+    "overdue": "gecikti, henüz yapılmadı (planlanan gün: {date})",
+    "overdueMonth": "{month} bakımı gecikti, henüz yapılmadı"
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",
@@ -5206,6 +5228,8 @@
       "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
+      "netPortal": "Ara toplam",
+      "netPortalAfterDiscount": "İndirimli tutar",
       "vatRate": "KDV %{rate}",
       "noVat": "Carinin ayarı gereği KDV eklenmez",
       "withholding": "KDV tevkifatı ({tenths}/10)",
@@ -5542,6 +5566,7 @@
     },
     "workItems": {
       "en81Title": "EN 81-20 tespitleri",
+      "en81TitlePortal": "Güvenlik standardına göre eksikler",
       "en81Hint": "Asansörde görülen eksikler. Renk teklifte değiştirilebilir; istenirse maddeye fiyat kalemi bağlanır.",
       "en81Empty": "Henüz madde seçilmedi.",
       "forElevator": "Maddeler hangi asansör için",
@@ -5978,6 +6003,9 @@
     }
   },
   "portalQuotes": {
+    "status": {
+      "CONVERTED": "Onaylandı, sözleşme hazırlandı"
+    },
     "title": "Teklifler",
     "description": "Binanız için gönderilen teklifler. İnceleyip onaylayabilir veya reddedebilirsiniz.",
     "empty": "Teklif yok",
@@ -7606,7 +7634,8 @@
       "accountHolder": "Hesap sahibi",
       "iban": "IBAN",
       "save": "Kaydet",
-      "saved": "Cari ayarları kaydedildi"
+      "saved": "Cari ayarları kaydedildi",
+      "bankMissing": "IBAN girilmemiş. Online ödeme de kapalıysa borçlu müşteri portalda yalnız \"firmayı arayın\" yazısını görür; nasıl ödeyeceğini bilemez."
     },
     "online": {
       "title": "Online ödeme",
@@ -7703,9 +7732,25 @@
       "payPending": "Ödemeniz kontrol ediliyor…",
       "payFailed": "Ödeme tamamlanmadı; bakiyeniz değişmedi. Tekrar deneyebilirsiniz.",
       "bankTitle": "Havale / EFT ile ödeme",
-      "bankText": "Açıklamaya cari adınızı yazmayı unutmayın.",
+      "bankText": "Havale / EFT ile ödeyebilirsiniz. Açıklamaya site ya da bina adınızı yazmayı unutmayın.",
       "bankName": "Banka",
-      "accountHolder": "Hesap sahibi"
+      "accountHolder": "Hesap sahibi",
+      "howTitle": "Nasıl öderim?",
+      "howOnline": "Yukarıdaki \"Öde\" düğmesiyle kartla güvenli ödeme yapabilirsiniz.",
+      "howCall": "Ödeme için firmamızı arayın; banka bilgisini ya da tahsilat için gelecek kişiyi bildirelim.",
+      "howNone": "Ödeme için lütfen firmamızla görüşün.",
+      "copy": "Kopyala",
+      "copyOf": "{label} kopyala",
+      "copied": "{label} kopyalandı",
+      "range": {
+        "label": "Dönem",
+        "all": "Tümü",
+        "month": "Bu ay",
+        "quarter": "Son 3 ay",
+        "year": "Bu yıl"
+      },
+      "rowDebit": "Borç",
+      "rowCredit": "Ödeme / indirim"
     },
     "carryover": {
       "option": "Geçmiş dönemden devir (ciroya girmez)",
@@ -8479,7 +8524,7 @@
   "notificationPrefs": {
     "title": "Bildirim tercihlerim",
     "description": "Telefonunuza hangi bildirimlerin geleceğini seçin. Acil arıza bildirimleri kapatılamaz.",
-    "descriptionCustomer": "Size gelen bilgilendirme e-postalarını yönetin.",
+    "descriptionCustomer": "Size SMS, uygulama bildirimi ve e-postayla neleri haber verdiğimizi görün; e-postaları buradan açıp kapatın.",
     "back": "Profilim",
     "categoriesTitle": "Anlık bildirim türleri",
     "categoriesText": "Kapattığınız bildirimler telefonunuza gelmez ama zilde görünmeye devam eder.",
@@ -8488,7 +8533,20 @@
     "locked": "Kapatılamaz",
     "saved": "Tercih kaydedildi",
     "bellNote": "Zil bildirimleri her zaman görünür; bu ayarlar yalnızca telefona gelen anlık bildirimleri etkiler.",
-    "customerNote": "Firmanız cari için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez."
+    "customerNote": "Firma hesabınız için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez.",
+    "sms": {
+      "title": "SMS ile haber verdiklerimiz",
+      "text": "Kayıtlı cep telefonunuza yalnız gerekli durumlarda kısa mesaj gönderiyoruz.",
+      "items": {
+        "onTheWay": "Asansörde mahsur kalan olduğunda: ekip yola çıktı bilgisi",
+        "unsigned": "Bakım ya da arıza tamamlandı ama imza alınamadıysa: formun bağlantısı",
+        "quote": "Size teklif hazırlandığında: teklifin bağlantısı",
+        "receipt": "Ödeme alındığında: makbuzun bağlantısı",
+        "announcement": "Firmanın önemli duyuruları (ör. bakım günü değişikliği)"
+      },
+      "stopNote": "SMS almak istemiyorsanız firmayı arayın; hesabınız için SMS gönderimi kapatılabilir. Mahsur kalma gibi acil bilgiler güvenlik için gönderilmeye devam edebilir.",
+      "appNote": "Telefon uygulamasındaki bildirimleri telefonunuzun Ayarlar > Bildirimler bölümünden açıp kapatabilirsiniz."
+    }
   },
   "push": {
     "deviceTitle": "Bu cihazda anlık bildirim",
@@ -10316,7 +10374,14 @@
       "surveyValue": "{avg} / 5 ({n} yanıt)",
       "surveyResponses": "{n} yanıt",
       "surveyNone": "Yanıt yok",
-      "surveyShort": "Memnuniyet"
+      "surveyShort": "Memnuniyet",
+      "uptimeInsufficient": "henüz yeterli veri yok",
+      "uptimeInsufficientHint": "Asansör sisteme gireli 30 gün olmadı; oran 30 günden sonra yazılır.",
+      "portalNote": "Çalışma oranı arıza kayıtlarından yaklaşık hesaplanır. Bakım, kendi ayı içinde yapıldıysa zamanında sayılır.",
+      "elevatorUptime": "Çalışma oranı",
+      "elevatorFaults": "Arıza",
+      "elevatorArrival": "Ortalama varış",
+      "elevatorMaintenance": "Bakım zamanında"
     }
   },
   "reportPages": {
@@ -10745,7 +10810,10 @@
       "privacy": "Özette fiyat, borç, maliyet, iç not ve teknisyen telefonu yer almaz.",
       "portalDescription": "Binanızdaki asansörlerin o ayki bakım, arıza ve etiket durumu.",
       "noBuildings": "Yöneticisi olduğunuz bina yok.",
-      "notAvailable": "Bu binanın özetini görme yetkiniz yok."
+      "notAvailable": "Bu binanın özetini görme yetkiniz yok.",
+      "thisMonth": "Bu ay",
+      "noService": "{month} için hizmet kaydı yok",
+      "noServiceText": "Bu ayda binanız için planlanmış bakım ya da bildirilmiş arıza bulunmuyor."
     },
     "settings": {
       "saved": "Rapor ayarları kaydedildi",

@@ -1,6 +1,7 @@
 'use client';
 import { House, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { CompanyFooter } from '@/components/company-footer';
 import { LinkButton } from '@/components/ui/button';
 
 /** Bulunamayan adres: markalı, çevrilmiş sayfa (Next.js'in İngilizce varsayılanı yerine). */
@@ -22,6 +23,7 @@ export default function NotFound() {
         <House className="size-4" aria-hidden />
         {t('home')}
       </LinkButton>
+      <CompanyFooter className="mt-10" />
     </main>
   );
 }

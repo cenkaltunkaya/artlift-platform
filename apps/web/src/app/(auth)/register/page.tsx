@@ -36,6 +36,8 @@ function RegisterForm() {
   const [kvkkOpen, setKvkkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  // Denetim guvenlik-20: bina adı oturumsuz kod sorgusunda gelmez; kayıt gönderilince öğrenilir.
+  const [place, setPlace] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
 
@@ -54,7 +56,8 @@ function RegisterForm() {
     setError(null);
     setFields({});
     try {
-      await post('/public/portal/register', { code, roleKey: info.data?.kind === 'elevator' ? roleKey : undefined, ...v, kvkk });
+      const r = await post<{ place?: string }>('/public/portal/register', { code, roleKey: info.data?.kind === 'elevator' ? roleKey : undefined, ...v, kvkk });
+      setPlace(r?.place ?? '');
       setDone(true);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) setFields(e.body.fields);
@@ -72,6 +75,11 @@ function RegisterForm() {
         <div className="flex flex-col items-center gap-4 text-center">
           <Clock className="size-10 text-brand" aria-hidden />
           <p>{info.data?.roleKey === 'building_manager' || roleKey === 'building_manager' ? t('doneManager') : t('doneText')}</p>
+          {place && (
+            <p className="text-sm text-muted" data-testid="register-place">
+              {t('donePlace', { name: place })}
+            </p>
+          )}
           <Link href="/login" className="font-medium text-brand hover:underline">
             {t('toLogin')}
           </Link>
@@ -91,7 +99,7 @@ function RegisterForm() {
           <Alert tone="success">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden />
-              {info.data.kind === 'invite' ? t('forInvite', { name: info.data.name, role: t(`role.${info.data.roleKey}`) }) : t('forBuilding', { name: info.data.name })}
+              {info.data.kind === 'invite' ? t('forInvite', { name: info.data.name, role: t(`role.${info.data.roleKey}`) }) : info.data.name ? t('forBuilding', { name: info.data.name }) : t('codeValid')}
             </span>
           </Alert>
         ) : (

@@ -28,7 +28,9 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   const r = await ctx.newPage();
   await r.goto(`/q/${e.code}`);
   await r.getByRole('link', { name: /Bu binada oturuyor veya çalışıyor musunuz/ }).click();
-  await expect(r.getByText(`E2E Portal Blok ${tag} binası için kayıt`)).toBeVisible();
+  // Denetim guvenlik-20: oturumsuz kod sorgusunda bina adı gösterilmez; kayıt gönderilince görünür.
+  await expect(r.getByText(/Kod geçerli/)).toBeVisible();
+  await expect(r.getByText(`E2E Portal Blok ${tag}`)).toHaveCount(0);
   await r.getByRole('radio', { name: /Sakin/ }).click();
   await r.getByLabel('Ad', { exact: true }).fill('Ayşe');
   await r.getByLabel('Soyad').fill(`Sakin${tag}`);
@@ -37,6 +39,7 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   await r.getByRole('checkbox').check();
   await r.getByRole('button', { name: 'Kayıt ol' }).click();
   await expect(r.getByRole('heading', { name: 'Kaydınız alındı' })).toBeVisible();
+  await expect(r.getByTestId('register-place')).toContainText(`E2E Portal Blok ${tag}`);
 
   // Onay gelmeden giriş yapılamaz.
   await r.goto('/login');

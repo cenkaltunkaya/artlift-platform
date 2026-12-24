@@ -116,14 +116,19 @@ export class PortalService {
 
   // ---------- Kayıt ----------
 
-  /** Kayıt sayfası için kodun neye ait olduğu (bina/cari adı, davetteki rol). */
+  /**
+   * Kayıt sayfası için kodun neye ait olduğu (davetteki rol, bina/cari adı).
+   * Denetim guvenlik-20: asansör kodları sıralıdır (AL-00001…); oturumsuz sorguda bina adı DÖNMEZ (kodları sırayla
+   * deneyen biri müşteri listesini çıkaramasın). Bina adı kayıt gönderildikten sonra yanıtta gelir. Davet kodları
+   * rastgele ve elden verildiği için adı göstermeye devam eder.
+   */
   async resolveCode(tenant: TenantContext, code: string) {
     return this.prisma.tx(tenant.id, async (tx) => {
       const r = await this.findCode(tx, code);
       if (!r) throw Errors.notFound();
       return r.kind === 'invite'
         ? { kind: 'invite' as const, roleKey: r.roleKey, scopeType: r.scopeType, name: r.name }
-        : { kind: 'elevator' as const, roleKey: null, scopeType: 'BUILDING' as const, name: r.name };
+        : { kind: 'elevator' as const, roleKey: null, scopeType: 'BUILDING' as const, name: '' };
     });
   }
 
@@ -199,7 +204,7 @@ export class PortalService {
         after: { roleKey, scopeType, scopeId: r.scopeId, via: r.kind },
         ip,
       });
-      return { status: 'PENDING' as const };
+      return { status: 'PENDING' as const, place: r.name };
     });
   }
 

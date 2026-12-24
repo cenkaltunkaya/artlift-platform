@@ -4127,6 +4127,8 @@
     }
   },
   "register": {
+    "donePlace": "Registered for: {name}",
+    "codeValid": "The code is valid. The building is shown after you submit your registration.",
     "title": "Customer portal registration",
     "subtitle": "See your elevator's maintenance and fault status and report faults.",
     "code": "Registration code",

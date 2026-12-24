@@ -4127,6 +4127,8 @@
     }
   },
   "register": {
+    "donePlace": "Kayıt yapılan yer: {name}",
+    "codeValid": "Kod geçerli. Hangi bina olduğu kaydınızı gönderince gösterilir.",
     "title": "Müşteri portalına kayıt",
     "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
     "code": "Kayıt kodu",

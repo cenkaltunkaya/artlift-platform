@@ -10,7 +10,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { FILE_MAX_BYTES, storeUpload } from '../field/uploads.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { HttpStatus } from '@nestjs/common';
-import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, days1, leaveBalance, onLeaveUserIds, toDay, todayIso, userRef } from './common.js';
+import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, days1, leaveBalance, onLeaveUserIds, toDay, todayIso, userRef, ZERO } from './common.js';
 import { handOverWork, offboardingChecklist } from './offboarding.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -86,11 +86,35 @@ export class StaffService {
       const onLeave = await onLeaveUserIds(tx, today);
       const expired = await tx.staffDocument.groupBy({ by: ['userId'], where: { userId: { in: ids }, archivedAt: null, validUntil: { lt: toDay(today) } }, _count: { _all: true } });
       const exp = new Map(expired.map((e) => [e.userId, e._count._all]));
+      // 24.12.2026 denetim (ekran-masaustu-para-10): bilgisayardaki tablo için rol, kalan izin, bekleyen talep ve zimmet
+      // sayısı. Her sütun kendi iznine bağlıdır; izni olmayana alan hiç gönderilmez.
+      const can = (...p: string[]) => auth.isOwner || p.some((x) => auth.permissions.has(x));
+      const roleRows = await tx.roleAssignment.findMany({ where: { userId: { in: ids }, role: { side: 'COMPANY' } }, select: { userId: true, role: { select: { name: true } } } });
+      const roles = new Map<string, string[]>();
+      for (const r of roleRows) roles.set(r.userId, [...new Set([...(roles.get(r.userId) ?? []), r.role.name])]);
+      const seeLeave = can('leave.read', 'leave.approve', 'staff.manage');
+      const balances = seeLeave ? new Map((await tx.leaveLedger.groupBy({ by: ['userId'], where: { userId: { in: ids } }, _sum: { days: true } })).map((b) => [b.userId, b._sum.days])) : null;
+      const pending = new Map<string, number>();
+      const addPending = (rows: { userId: string; _count: { _all: number } }[]) => rows.forEach((r) => pending.set(r.userId, (pending.get(r.userId) ?? 0) + r._count._all));
+      const seeLeaveReq = can('leave.read', 'leave.approve');
+      const seeAdvance = can('advance.manage');
+      const seeExpense = can('expense.approve');
+      if (seeLeaveReq) addPending(await tx.leaveRequest.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED' }, _count: { _all: true } }));
+      if (seeAdvance) addPending(await tx.advance.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED', deletedAt: null }, _count: { _all: true } }));
+      if (seeExpense) addPending(await tx.expense.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'SUBMITTED', deletedAt: null }, _count: { _all: true } }));
+      const seePending = seeLeaveReq || seeAdvance || seeExpense;
+      const assets = can('asset.read')
+        ? new Map((await tx.assetAssignment.groupBy({ by: ['userId'], where: { userId: { in: ids }, returnedAt: null }, _count: { _all: true } })).map((a) => [a.userId, a._count._all]))
+        : null;
       return users.map((u) => ({
         ...u,
         profile: profileView(profiles.get(u.id) ?? null, auth.permissions.has('staff.sensitive')),
         onLeaveToday: onLeave.has(u.id),
         expiredDocuments: exp.get(u.id) ?? 0,
+        roles: roles.get(u.id) ?? [],
+        ...(balances ? { leaveBalance: days1(balances.get(u.id) ?? ZERO) } : {}),
+        ...(seePending ? { pendingRequests: pending.get(u.id) ?? 0 } : {}),
+        ...(assets ? { openAssets: assets.get(u.id) ?? 0 } : {}),
       }));
     });
   }

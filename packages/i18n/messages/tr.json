@@ -9100,6 +9100,15 @@
         "documents": "Belgeler",
         "performance": "Performans",
         "offboarding": "Ayrılış"
+      },
+      "col": {
+        "name": "Ad soyad",
+        "title": "Unvan",
+        "phone": "Telefon",
+        "role": "Rol",
+        "leave": "Kalan izin (gün)",
+        "pending": "Bekleyen talep",
+        "assets": "Zimmet"
       }
     },
     "approvals": {

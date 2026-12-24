@@ -9100,6 +9100,15 @@
         "documents": "Documents",
         "performance": "Performance",
         "offboarding": "Leaving"
+      },
+      "col": {
+        "name": "Name",
+        "title": "Job title",
+        "phone": "Phone",
+        "role": "Role",
+        "leave": "Leave left (days)",
+        "pending": "Pending requests",
+        "assets": "Assets held"
       }
     },
     "approvals": {

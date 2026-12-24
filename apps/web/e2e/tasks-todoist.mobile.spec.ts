@@ -14,6 +14,9 @@ test('telefonda görevler: basılı tutup sürükleyince alt görev olur; dokunu
   await seedTasks(page, tag);
   await openTasks(page);
   const row = (title: string) => page.getByTestId('task-row').filter({ hasText: title });
+  // Telefonda soldaki saat bloğu yok; saat bilgi satırında.
+  await expect(row(`${tag} Buton siparişi`).getByTestId('task-time')).toBeHidden();
+  await expect(row(`${tag} Buton siparişi`).getByTestId('task-time-inline')).toContainText(/Bugün \d\d:\d\d/i);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/telefon-1-liste.png` });
 
   // Basılı tut (450 ms) + sürükle + bırak: dokunma olaylarını tarayıcıda üretir.

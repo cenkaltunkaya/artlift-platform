@@ -264,12 +264,24 @@ export function SnoozeDialog({ task, onClose, onSnooze }: { task: Task; onClose:
 /** Kısa bilgi satırı: son zaman (gecikti kırmızı), kime, bağlı kayıt / cari. */
 export function TaskMeta({ task, hideRef }: { task: Task; hideRef?: boolean }) {
   const t = useTranslations('tasks');
+  const locale = useLocale();
   const d = useDate();
   const can = useCan();
   const { meId } = useTaskScope();
   const refHref = taskRefHref(task.ref, can);
   const refText = task.ref ? [t(`refType.${task.ref.type}`), task.ref.label].filter(Boolean).join(' · ') : null;
   const parts: ReactNode[] = [];
+  // Telefonda soldaki saat bloğu yok (Cenk 24.12): saat bu satırda, öncelik yazısı gibi renkli ve kalın.
+  const hasInlineTime = task.status === 'OPEN' && !!task.dueAt;
+  if (task.status === 'OPEN' && task.dueAt) {
+    const g = taskGroup(task.dueAt, new Date(serverNow()));
+    const day = g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(task.dueAt, locale);
+    parts.push(
+      <span key="time" className={cn('font-bold sm:hidden', g === 'OVERDUE' || g === 'TODAY' ? 'text-danger' : 'text-ink')} data-testid="task-time-inline">
+        {day} {hhmm(task.dueAt)}
+      </span>,
+    );
+  }
   if (task.priority !== 'NORMAL' && task.status === 'OPEN')
     parts.push(
       <span key="prio" className={cn('font-semibold', PRIORITY_TEXT_CLASS[task.priority])}>
@@ -311,7 +323,8 @@ export function TaskMeta({ task, hideRef }: { task: Task; hideRef?: boolean }) {
     <p className="mt-0.5 text-xs text-muted">
       {parts.map((p, i) => (
         <span key={i}>
-          {i > 0 && ' · '}
+          {/* Saat yalnız telefonda görünür; masaüstünde ardındaki ayraç da gizlenir. */}
+          {i > 0 && <span className={cn(i === 1 && hasInlineTime && 'hidden max-sm:inline')}> · </span>}
           {p}
         </span>
       ))}
@@ -340,7 +353,7 @@ function TimeBlock({ task }: { task: Task }) {
   const at = task.status === 'DONE' ? task.completedAt : task.status === 'OPEN' ? task.dueAt : null;
   if (!at)
     return (
-      <span className="flex w-14 shrink-0 flex-col items-center justify-center self-center text-muted" data-testid="task-time">
+      <span className="hidden w-14 shrink-0 flex-col items-center justify-center self-center text-muted sm:flex" data-testid="task-time">
         <span className="text-lg leading-6 font-bold">—</span>
         <span className="text-[10px] font-semibold tracking-wider uppercase">{task.status === 'OPEN' ? t('noDateShort') : ''}</span>
       </span>
@@ -348,7 +361,7 @@ function TimeBlock({ task }: { task: Task }) {
   const g = task.status === 'OPEN' ? taskGroup(at, new Date(serverNow())) : null;
   const label = task.status === 'DONE' ? t('doneShort') : g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(at, locale);
   return (
-    <span className="flex w-14 shrink-0 flex-col items-center justify-center self-center" data-testid="task-time">
+    <span className="hidden w-14 shrink-0 flex-col items-center justify-center self-center sm:flex" data-testid="task-time">
       <span className={cn('text-[19px] leading-6 font-bold tracking-tight tabular-nums', task.status === 'DONE' ? 'text-muted' : 'text-ink')}>{hhmm(at)}</span>
       <span
         className={cn(
@@ -447,7 +460,8 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
         <span aria-hidden className={cn('w-1 shrink-0 rounded-full', closed ? 'bg-line' : PRIORITY_BAR[task.priority])} data-testid="task-priority-bar" data-priority={task.priority} />
         <span className="min-w-0 flex-1 self-center">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn('text-[15px] font-semibold text-ink', closed && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
+            {/* Telefonda başlık tek satır (Cenk 24.12): tamamı ayrıntı penceresinde. */}
+            <span className={cn('min-w-0 max-w-full truncate text-[15px] font-semibold text-ink sm:whitespace-normal', closed && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
             {task.status === 'CANCELLED' && <Badge>{t('status.CANCELLED')}</Badge>}
           </span>
           {subtitle && <span className="mt-0.5 line-clamp-1 block text-sm text-muted">{subtitle}</span>}
@@ -457,7 +471,7 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
       {hasMenu && (
         <Menu open={menuOpen} onOpenChange={setMenuOpen}>
           <MenuTrigger asChild>
-            <Button size="sm" variant="secondary" className="-me-1 w-10 px-0!" aria-label={t('actionsFor', { title: task.title })} data-testid="task-menu">
+            <Button size="sm" variant="ghost" className="-me-2 w-8 px-0! sm:me-0 sm:w-10 sm:border sm:border-line" aria-label={t('actionsFor', { title: task.title })} data-testid="task-menu">
               <Ellipsis className="size-5" aria-hidden />
             </Button>
           </MenuTrigger>

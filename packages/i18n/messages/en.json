@@ -13102,7 +13102,8 @@
     "cardLast": "Last message {when}",
     "cardEmpty": "No messages",
     "cardEmptyHint": "This customer's portal/app users have not written yet.",
-    "cardAll": "See all messages"
+    "cardAll": "See all messages",
+    "readBy": "Latest message read by: {names}"
   },
   "quickMenu": {
     "title": "Quick menu",

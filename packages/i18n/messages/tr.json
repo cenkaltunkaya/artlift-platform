@@ -13102,7 +13102,8 @@
     "cardLast": "Son mesaj {when}",
     "cardEmpty": "Mesaj yok",
     "cardEmptyHint": "Bu carinin portal/uygulama kullanıcıları henüz mesaj yazmadı.",
-    "cardAll": "Tüm mesajları gör"
+    "cardAll": "Tüm mesajları gör",
+    "readBy": "Son mesajı okuyan: {names}"
   },
   "quickMenu": {
     "title": "Hızlı menü",

@@ -26,7 +26,7 @@ export type StaffConversation = {
 };
 /** `authorPhotoUrl`: yalnız portalda, personel yanıtında (müşteri için imzalı fotoğraf adresi; 23.12.2026). */
 export type ThreadMessage = { id: string; side: 'CUSTOMER' | 'STAFF'; internal?: boolean; mine: boolean; author: string; authorPhotoUrl?: string | null; body: string; createdAt: string };
-export type StaffConversationDetail = StaffConversation & { createdByRole: { key: string | null; name: string } | null; messages: ThreadMessage[] };
+export type StaffConversationDetail = StaffConversation & { createdByRole: { key: string | null; name: string } | null; messages: ThreadMessage[]; readers?: (Ref & { readAt: string })[] };
 export type ConversationSummary = Record<ConversationFilter, number> & { unread: number };
 
 export type CustomerConversation = {

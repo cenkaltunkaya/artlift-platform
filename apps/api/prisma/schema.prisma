@@ -143,6 +143,7 @@ model User {
   announcementInbox     AnnouncementRecipient[]  @relation("AnnouncementRecipientUser")
   conversationsOpened   Conversation[]           @relation("ConversationCreator")
   conversationsAssigned Conversation[]           @relation("ConversationAssignee")
+  conversationReads     ConversationRead[]       @relation("ConversationReader")
   conversationsAsTech   Conversation[]           @relation("ConversationTechnician")
   conversationMessages  ConversationMessage[]    @relation("ConversationMessageAuthor")
 
@@ -3351,6 +3352,7 @@ model Conversation {
   version               Int       @default(1)
 
   messages ConversationMessage[]
+  reads    ConversationRead[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status, lastMessageAt])
@@ -3360,6 +3362,21 @@ model Conversation {
   @@index([tenantId, technicianId])
   @@index([tenantId, assigneeId])
   @@map("conversation")
+}
+
+/// Denetim 24.12.2026 (backend-saha-17): konuşmayı hangi personel en son ne zaman açtı (kişi başına tek satır).
+model ConversationRead {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("ConversationReader", fields: [userId], references: [id], onDelete: Restrict)
+  readAt         DateTime     @map("read_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, conversationId, userId])
+  @@index([tenantId, userId])
+  @@map("conversation_read")
 }
 
 /// Konuşmadaki mesaj. internal = personelin iç notu (müşteriye hiçbir yanıtta dönmez).

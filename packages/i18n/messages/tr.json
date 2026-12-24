@@ -1174,6 +1174,12 @@
     },
     "settings": {
       "holidays_check": "{year} yılının tatillerini kontrol edin: {missing, plural, =0 {dini bayram günlerini Ayarlar > Mesai saatleri listesine ekleyin} other {# sabit resmi tatil (ilki {first}) listede yok; dini bayramlarla birlikte ekleyin}}. Listede olmayan gün mesai içi sayılır, arıza nöbetçiye gitmez."
+    },
+    "oncall": {
+      "assigned": "Nöbet size verildi: {weekStart} – {weekEnd} haftası",
+      "assigned_many": "Nöbet planı: size {count} hafta nöbet verildi (ilki {weekStart} – {weekEnd})",
+      "removed": "{weekStart} – {weekEnd} haftasının nöbeti sizden alındı",
+      "next_week_empty": "Gelecek hafta ({weekStart} – {weekEnd}) nöbetçi yok. Mesai dışı arızalar kimseye atanmaz; nöbet takviminden birini seçin."
     }
   },
   "audit": {

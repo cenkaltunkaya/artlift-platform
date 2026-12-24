@@ -263,3 +263,65 @@ describe('backend-saha-12: resmi tatiller', () => {
     expect((await sql(`SELECT 1 FROM audit_log WHERE action LIKE 'settings.%' AND after::text LIKE '%autoNationalHolidays%'`)).length).toBeGreaterThan(0);
   });
 });
+
+describe('backend-saha-13: nöbet bildirimi ve boş nöbet haftası uyarısı', () => {
+  /** Bugünden sonraki n. pazartesi (YYYY-MM-DD). */
+  const monday = async (n: number) => {
+    const { weekStart } = (await owner.get('/on-call/now')).body as { weekStart: string };
+    const d = new Date(`${weekStart}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 7 * n);
+    return d.toISOString().slice(0, 10);
+  };
+
+  it('nöbet verilen kişiye ve nöbeti alınan kişiye uygulama bildirimi gider; SMS gitmez', async () => {
+    const s = await setup();
+    const week = await monday(2);
+    expect((await owner.put(`/on-call/${week}`, { userId: s.t1.id })).status).toBe(200);
+    const got = await notes(s.t1.client, 'oncall.assigned');
+    expect(got).toHaveLength(1);
+    expect(got[0]!.data).toMatchObject({ weekStart: week });
+    // Aynı kişi yeniden kaydedilirse (not değişikliği) yeni bildirim yok.
+    await owner.put(`/on-call/${week}`, { userId: s.t1.id, note: 'Yılbaşı' });
+    expect(await notes(s.t1.client, 'oncall.assigned')).toHaveLength(1);
+    // Nöbet başkasına geçer: eski kişiye "alındı", yeni kişiye "verildi".
+    await owner.put(`/on-call/${week}`, { userId: s.t2.id });
+    expect(await notes(s.t1.client, 'oncall.removed')).toHaveLength(1);
+    expect(await notes(s.t2.client, 'oncall.assigned')).toHaveLength(1);
+    expect(await notes(s.office.client, 'oncall.assigned')).toHaveLength(0);
+    expect(await sentSms(app)).toHaveLength(0);
+    // Geçmiş hafta düzeltmesi bildirim üretmez.
+    await owner.put('/on-call/2026-01-05', { userId: s.t1.id });
+    expect(await notes(s.t1.client, 'oncall.assigned')).toHaveLength(1);
+    // Nöbeti yönetme yetkisi olmayan atayamaz.
+    expect((await s.t1.client.put(`/on-call/${week}`, { userId: s.t1.id })).status).toBe(403);
+  });
+
+  it('dönüşümlü planda kişi başına tek özet bildirim gider', async () => {
+    const s = await setup();
+    const r = await owner.post('/on-call/rotate', { startWeek: await monday(1), weeks: 4, userIds: [s.t1.id, s.t2.id], overwrite: true });
+    expect(r.status).toBe(201);
+    const many = await notes(s.t1.client, 'oncall.assigned_many');
+    expect(many).toHaveLength(1);
+    expect(many[0]!.data).toMatchObject({ count: 2 });
+    expect(await notes(s.t2.client, 'oncall.assigned_many')).toHaveLength(1);
+  });
+
+  it('cuma günü gelecek haftanın nöbetçisi yoksa nöbeti yönetenlere bir kez uyarı gider; nöbetçi varsa gitmez', async () => {
+    const { StaffScanService } = await import('../src/staff/staff-scan.service.js');
+    const s = await setup();
+    const svc = app.get(StaffScanService);
+    const tenant = (await sql(`SELECT id FROM tenant WHERE slug = 'artlift'`))[0].id as string;
+    // 24.12.2026 Perşembe: henüz değil. 25.12.2026 Cuma: gelecek hafta 28 Aralık – 3 Ocak (yılbaşı haftası).
+    expect(await svc.onCallNextWeekEmpty(tenant, new Date('2026-12-24T10:00:00+03:00'))).toBe(0);
+    expect(await svc.onCallNextWeekEmpty(tenant, new Date('2026-12-25T10:00:00+03:00'))).toBe(1);
+    expect(await svc.onCallNextWeekEmpty(tenant, new Date('2026-12-26T10:00:00+03:00'))).toBe(0);
+    const got = await notes(owner, 'oncall.next_week_empty');
+    expect(got).toHaveLength(1);
+    expect(got[0]!.data).toMatchObject({ weekStart: '2026-12-28', weekEnd: '2027-01-03' });
+    expect(await notes(s.t1.client, 'oncall.next_week_empty')).toHaveLength(0);
+    // Sonraki hafta dolu: uyarı yok.
+    await owner.put('/on-call/2027-01-04', { userId: s.t1.id });
+    expect(await svc.onCallNextWeekEmpty(tenant, new Date('2027-01-01T10:00:00+03:00'))).toBe(0);
+    expect(await sentSms(app)).toHaveLength(0);
+  });
+});

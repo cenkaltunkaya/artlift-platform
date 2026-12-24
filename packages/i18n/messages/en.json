@@ -1174,6 +1174,12 @@
     },
     "settings": {
       "holidays_check": "Check the {year} holidays: {missing, plural, =0 {add the religious holiday dates under Settings > Working hours} other {# fixed public holiday(s) (first: {first}) are not on the list; add them together with the religious holidays}}. A day that is not listed counts as working time and faults do not go to the on-call person."
+    },
+    "oncall": {
+      "assigned": "You are on call for the week {weekStart} – {weekEnd}",
+      "assigned_many": "On-call plan: you were given {count} on-call weeks (first: {weekStart} – {weekEnd})",
+      "removed": "Your on-call duty for the week {weekStart} – {weekEnd} was removed",
+      "next_week_empty": "There is no on-call person next week ({weekStart} – {weekEnd}). Out-of-hours faults will not be assigned to anyone; pick someone in the on-call calendar."
     }
   },
   "audit": {

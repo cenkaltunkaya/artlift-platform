@@ -234,6 +234,62 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # test-05: iPhone taklidi (Safari motoru). Şimdilik YALNIZ BİLGİ: sonucu "check"i etkilemez (continue-on-error) çünkü bu
+  # testler Chrome için yazıldı ve WebKit'te ilk kez koşuyor; yeşile döndükten sonra "check"in needs listesine eklenir.
+  iphone:
+    name: iPhone (Safari motoru, yalnız bilgi)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: artlift
+          POSTGRES_PASSWORD: artlift
+          POSTGRES_DB: artlift
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U artlift -d artlift"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Veritabanı rolleri
+        run: PGPASSWORD=artlift psql -h localhost -U artlift -d artlift -f infra/postgres/init.sql
+      - name: Derleme
+        run: pnpm --filter @artlift/shared build && pnpm -r build
+      - name: Geliştirme veritabanını kur
+        working-directory: apps/api
+        run: pnpm db:migrate && pnpm db:seed
+      - name: Test tarayıcısı (WebKit)
+        working-directory: apps/web
+        run: npx playwright install --with-deps webkit
+      - name: iPhone taklidiyle ekran testleri
+        env:
+          E2E_WEBKIT: '1'
+        run: |
+          (cd apps/api && THROTTLE_MULTIPLIER=20 PUSH_PROVIDER=fake EMAIL_PROVIDER=fake node dist/main.js > ../../api.log 2>&1 &)
+          (cd apps/web && npx next start --port 3000 > ../../web.log 2>&1 &)
+          npx wait-on -t 60000 http://localhost:4000/api/v1/health http://localhost:3000/login
+          cd apps/web && npx playwright test --project iphone
+      - name: İnceleme paketi (düşen testler)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-inceleme
+          path: |
+            apps/web/test-results/
+            api.log
+            web.log
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Tek satırlık sonuç: dal korumasında zorunlu kontrol olarak bu iş seçilir ("check"). Parçalardan biri düşer ya da
   # iptal olursa bu da düşer.
   check:

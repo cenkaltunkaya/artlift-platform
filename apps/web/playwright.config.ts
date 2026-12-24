@@ -25,5 +25,17 @@ export default defineConfig({
   projects: [
     { name: 'masaustu', use: { ...devices['Desktop Chrome'] }, testIgnore: /mobile\.spec\.ts/ },
     { name: 'mobil', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+    // test-05: iPhone taklidi (Safari motoru, WebKit). Yalnız E2E_WEBKIT=1 iken eklenir: WebKit ayrıca kurulmalıdır
+    // (`npx playwright install --with-deps webkit`). iPhone'a özgü hataların çıktığı akışlar: geri tuşu, PDF, fotoğraf
+    // görüntüleme, basılı tutma menüsü, profil ve taşma taraması.
+    ...(process.env.E2E_WEBKIT
+      ? [
+          {
+            name: 'iphone',
+            use: { ...devices['iPhone 14'], launchOptions: {} },
+            testMatch: /(settings-back\.mobile|record-menu\.mobile|media-viewer\.mobile|back-nav\.mobile|pdf-actions|profile|dort-ekran)\.spec\.ts/,
+          },
+        ]
+      : []),
   ],
 });

@@ -28,6 +28,7 @@ import { RolesService } from './roles/roles.service.js';
 import { SettingsController } from './settings/settings.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 import { StorageService } from './storage/storage.service.js';
+import { StorageSweepService } from './storage/storage-sweep.service.js';
 import { MeController } from './me/me.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -285,6 +286,7 @@ import { ChainService } from './chain/chain.service.js';
     RolesService,
     SettingsService,
     StorageService,
+    StorageSweepService,
     UserPhotoService,
     StaffPhotoUrls,
     CustomersService,

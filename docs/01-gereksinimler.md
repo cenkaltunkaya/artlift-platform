@@ -1971,6 +1971,8 @@ Kararlar (22.12):
 
 **mimari-11 — Okunmuş bildirimlerin temizliği (hazır, KAPALI; 24.12.2026 denetim):** Aynı bölüme üçüncü alan eklendi: "Okunmuş bildirimler (ay)". Dolunca zildeki **okunmuş** ve o kadar aydan eski bildirimler silinir (bildirim bir kayıt değil, kaydın habercisidir; arıza, bakım, tahsilat gibi asıl kayıtlar ve işlem geçmişi durur). Okunmamış bildirime dokunulmaz. **Varsayılan 0 = süresiz**; öneri 6 aydır, süreyi Cenk girer. Silme işlem geçmişine sayıyla yazılır. ("Kayıt silinmez" kuralının bilinçli istisnası: bildirim satırı iş kaydı değildir.)
 
+**mimari-15 — Sahipsiz dosyalar (24.12.2026 denetim):** Bir kayıt son anda hata verip kaydedilemediğinde diskte kalan, hiçbir kayda bağlı olmayan (programın hiçbir ekranından açılamayan) dosyalar 24 saat sonra ayrı bir karantina klasörüne alınır, 30 gün orada bekledikten sonra silinir. Kaydı olan hiçbir fotoğraf, imza ya da belgeye dokunulmaz. İşlem geçmişinde "Kaydı olmayan (sahipsiz) dosyalar karantinaya alındı" satırı görünür.
+
 #### C. Kabul kriterleri
 1. Her gece 01:00–05:00 arasında (02:30) tam yedek alınıyor; "Yedekler" sayfasında tarih, tür, boyut ve "Doğrulandı" görünüyor. Yerel denemede: yedek alındı → başka bir veritabanına geri yüklendi → tüm tabloların satır sayıları aynı.
 2. Yedek dosyası parolasız açılamıyor; parola sahibin Bitwarden'ında ve kasada kâğıt çıktısı var (sahip telefonda gösterebiliyor).

@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../db/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { noteJobError, registerJob, trackJob } from '../common/job-heartbeat.js';
+import { StorageSweepService } from '../storage/storage-sweep.service.js';
 
 /** Süresi dolmuş doğrulama kodları (tek kullanımlık, işe yaramaz) bu kadar gün sonra silinir. */
 export const VERIFICATION_CODE_KEEP_DAYS = 30;
@@ -45,6 +46,7 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly sweep: StorageSweepService,
   ) {}
 
   onModuleInit() {
@@ -66,7 +68,21 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
         await this.runTenant(t.id, (t.settings ?? {}) as RetentionSettings, now);
       } catch (e) {
         this.logger.error(e);
+        noteJobError(e);
       }
+      // mimari-15: kaydı olmayan dosyalar karantinaya (firma başına ayrı; biri hata verirse diğerleri sürer).
+      try {
+        await this.sweep.sweepTenant(t.id, now);
+      } catch (e) {
+        this.logger.error(e);
+        noteJobError(e);
+      }
+    }
+    try {
+      await this.sweep.purge(now);
+    } catch (e) {
+      this.logger.error(e);
+      noteJobError(e);
     }
   }
 

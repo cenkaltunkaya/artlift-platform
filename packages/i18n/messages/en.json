@@ -1422,6 +1422,7 @@
       },
       "system": {
         "retention_cleanup": "Personal data past its retention period was hidden",
+        "orphan_files": "Files with no record (orphans) were moved to quarantine",
         "backup_test_failed": "Monthly restore test failed: alert sent",
         "backup_copy_failed": "Off-server backup copy failed: alert sent",
         "job_alert": "Background job failing: alert sent",

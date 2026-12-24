@@ -1422,6 +1422,7 @@
       },
       "system": {
         "retention_cleanup": "Saklama süresi dolan kişisel veriler gizlendi",
+        "orphan_files": "Kaydı olmayan (sahipsiz) dosyalar karantinaya alındı",
         "backup_test_failed": "Aylık geri yükleme denemesi başarısız: uyarı gönderildi",
         "backup_copy_failed": "Yedeğin dış kopyası gönderilemedi: uyarı gönderildi",
         "job_alert": "Arka plan işi hata veriyor: uyarı gönderildi",

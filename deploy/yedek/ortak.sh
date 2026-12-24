@@ -315,7 +315,7 @@ meta_alan() { jq -r --arg k "$2" '.[$k] // empty' "$YEDEK_DIZINI/$1.json" 2>/dev
 # Kullanılabilir taban: dosyaları TAM, doğrulanmış, arşivi yerinde ve TABAN_GUN günden yeni en son yedek. Yoksa boş.
 taban_bul() {
   local f ad
-  for f in $(ls -1 "$YEDEK_DIZINI"/artlift-*.json 2>/dev/null | sort -r); do
+  for f in $(find "$YEDEK_DIZINI" -maxdepth 1 -name 'artlift-*.json' 2>/dev/null | sort -r); do
     ad="$(basename "$f" .json)"
     [[ "$ad" =~ $ADIM_RE ]] || continue
     [ -f "$YEDEK_DIZINI/$ad.tar.gpg" ] || continue

@@ -4425,6 +4425,11 @@
       "INACTIVE": "Pasif"
     },
     "search": "Ad, soyad veya telefon ara",
+    "emptyPENDING": "Onay bekleyen kayıt yok",
+    "emptyACTIVE": "Aktif portal kullanıcısı yok",
+    "emptyINACTIVE": "Pasif portal kullanıcısı yok",
+    "emptyHint": "Bina yöneticisi ya da sakin davet koduyla kaydolduğunda burada görünür; onay bekleyenler ilk sekmede listelenir.",
+    "emptySearch": "Aramaya uyan portal kullanıcısı bulunamadı",
     "empty": "Kayıt yok.",
     "status": {
       "PENDING": "Onay bekliyor",
@@ -7287,6 +7292,8 @@
       "due": "Vade",
       "dueAll": "Tüm vadeler",
       "dueWithin": "{days} gün içinde vadesi gelen",
+      "emptyHint": "Tahsilat girerken ödeme türü olarak Çek seçtiğinizde çek burada görünür.",
+      "emptyFiltered": "Bu süzgece uyan çek bulunamadı",
       "empty": "Çek yok",
       "line": "No {no} · {bank} · vade {due}",
       "dueIn": "Vadeye {days} gün",
@@ -8376,6 +8383,7 @@
         "REJECTED": "Reddedildi",
         "ALL": "Tümü"
       },
+      "emptyHint": "Bir müşteri ya da personel uygulamadan hesabının silinmesini istediğinde talep burada görünür.",
       "empty": "Talep yok",
       "status": {
         "OPEN": "Bekliyor",
@@ -9036,6 +9044,8 @@
       "allTypes": "Tüm türler",
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
+      "emptyHint": "Araç, telefon, takım çantası gibi firmaya ait eşyaları ekleyin; kimde olduğu buradan izlenir.",
+      "emptySearch": "Aramaya uyan demirbaş bulunamadı",
       "empty": "Demirbaş yok.",
       "expiring": "Süresi yaklaşıyor",
       "currentHolder": "Şu an kimde",
@@ -9289,6 +9299,10 @@
       "search": "Ad veya telefon ara",
       "archived": "Pasif",
       "active": "Aktif",
+      "emptyHint": "Kullanıcılar sayfasından personel eklediğinizde kartı burada görünür.",
+      "emptySearch": "Aramaya uyan personel bulunamadı",
+      "emptyArchived": "Arşivde personel yok",
+      "toUsers": "Kullanıcılar",
       "empty": "Personel bulunamadı.",
       "noProfile": "Kart eksik",
       "onLeaveBadge": "İzinde",

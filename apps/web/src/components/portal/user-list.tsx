@@ -2,7 +2,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Phone, UserX, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -14,7 +14,7 @@ import { formatPhone, useDate } from '@/lib/format';
 import type { CustomerUser } from '@/lib/portal';
 
 /** Müşteri tarafı kişi listesi: onay bekleyene onay/ret, aktif olana (ofiste) pasife alma. */
-export function CustomerUserList({ users, canDeactivate, queryKey }: { users: CustomerUser[]; canDeactivate?: boolean; queryKey: unknown[] }) {
+export function CustomerUserList({ users, canDeactivate, queryKey, empty }: { users: CustomerUser[]; canDeactivate?: boolean; queryKey: unknown[]; /** Liste boşken gösterilecek kutu (verilmezse kısa "Kayıt yok"). */ empty?: ReactNode }) {
   const t = useTranslations('portalUsers');
   const d = useDate();
   const qc = useQueryClient();
@@ -39,7 +39,7 @@ export function CustomerUserList({ users, canDeactivate, queryKey }: { users: Cu
     }
   };
 
-  if (!users.length) return <EmptyState title={t('empty')} />;
+  if (!users.length) return empty ?? <EmptyState title={t('empty')} />;
   return (
     <>
       <ul className="divide-y divide-line">

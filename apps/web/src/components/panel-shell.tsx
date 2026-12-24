@@ -725,7 +725,7 @@ function Shell({ children }: { children: ReactNode }) {
             icon={<Lock />}
             // ekran-portal-17: müşteriye "rol / yetki" denmez; kimin görebildiği söylenir.
             title={isCustomerUser ? t('common.noAccessCustomerTitle') : t('common.noAccessTitle')}
-            description={isCustomerUser ? t('common.noAccessCustomerStaffText') : t('common.noAccessText')}
+            description={isCustomerUser ? t(isStaffOnlyPath(pathname) ? 'common.noAccessCustomerStaffText' : 'common.noAccessCustomerText') : t('common.noAccessText')}
             action={
               <Link href={isCustomerUser ? '/portal' : '/'} className="inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong">
                 {isCustomerUser ? t('nav.tab.home') : t('nav.dashboard')}

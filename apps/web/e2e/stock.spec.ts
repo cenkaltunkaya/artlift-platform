@@ -30,9 +30,10 @@ test('malzeme, giriş, araç deposu, transfer, sahada kullanım, sayım ve iptal
     // 1) Malzeme: yalnızca ad yazılarak kaydedilir; kod sistemden gelir.
     await page.goto('/stock/materials/new');
     await page.getByLabel('Malzeme adı').fill(name);
-    // Liftdesk'ten gelen alanlar: fiş kısa adı (kalan karakter), garanti, "bakım listesinde göster".
+    // Liftdesk'ten gelen alanlar: garanti, "bakım listesinde göster".
     // Geniş ekranda bölümler (Malzeme, Stok ve tedarikçi, Fiyatlar, Ek bilgiler) alt alta açık durur.
-    await expect(page.getByText('20 karakter kaldı')).toBeVisible();
+    // Kullanılmayan "Fiş kısa adı" formdan gizlendi (urun-20).
+    await expect(page.getByLabel('Fiş kısa adı')).toHaveCount(0);
     await page.getByLabel('Garanti (yıl)').fill('2');
     await page.getByLabel('Arıza ve bakım listesinde göster').check();
     await page.getByRole('button', { name: 'Malzemeyi kaydet' }).click();

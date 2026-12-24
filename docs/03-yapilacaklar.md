@@ -55,6 +55,50 @@ Gerçek iş girilmeye başlamadan önce bitmesi gereken kısa liste (24.12.2026 
 - [ ] 📱 **Dene (arıza erteleme, 23.12.2026):** Arızalar listesinde mahsur olmayan açık bir arızaya basılı tut → **Ertele** → takvimden bir gün seç → listede "Ertelendi: …" rozeti çıkıyor mu? Arıza sayfasından **Ertelemeyi kaldır**'ı da dene.
 - [ ] 📱 **Dene (saha kalanları, 23.12.2026):** (1) Mahsur bir arızada teknisyen olarak **Yolcular kurtarıldı**'ya bas; arıza sayfasının "Süreç" kısmında ve portalda "Yolcular kurtarıldı" satırı çıkıyor mu, tekrar eden mahsur uyarısı duruyor mu? (2) QR'ı zorunlu bir işte "QR okunmuyor → ofisten izin iste" de; **Onaylar** kutusunda "QR izni"ni onayla, teknisyen bir kez QR'sız başlatabiliyor mu? (3) Onaylı parçası olan arızayı telefonda kapatırken "Kullanılan malzeme" listesi dolu mu geliyor? (4) Başka arıza sürerken "Sahaya vardım" de: telefonda ne yapılacağı yazıyor, ofisin "İşlenemeyen saha kayıtları"na düşmüyor mu?
 
+### Denetim raporu (24.12.2026): kararını bekleyenler
+Maddelerin tamamı denetim raporunda işaretli; burada yalnız senden cevap ya da iş bekleyenler var. Cevap gelmeden ilgili ayar kapalı kalır, eski davranış sürer.
+- [ ] 📱 **guvenlik-12** (Yedekler en çok 14 gün saklanıyor; daha eski bir hata geri alınamaz): Aylık yedekleri 12 ay saklama hazır ama kapalı. Açılsın mı? Önerim: evet.
+- [ ] 📱 **guvenlik-02** (Portala kayıtta telefon doğrulanmıyor; başkasının numarasıyla kayıt açılabiliyor): Portal kaydında SMS koduyla doğrulama hazır ama kapalı. Her kayıt bir SMS ücreti demek. Açılsın mı? Önerim: evet.
+- [ ] 📱 **guvenlik-07** (Kişisel veriler için saklama süresi uygulanmıyor; kayıtlar süresiz birikiyor): Kişisel verileri süresi dolunca gizleyen iş hazır ama kapalı. Süreleri avukatın belirlemeli.
+- [ ] 📱 **guvenlik-17** (Sunucuya hâlâ en yetkili hesapla ve şifreyle girilebiliyor (22.12 raporu, madde 16)): Sunucuya şifre yerine anahtarla bağlanma hazır. Bilgisayar başında birlikte yapacağız.
+- [ ] 📱 **ekran-masaustu-para-01** (Tahsilat kaydedilince müşteriye sormadan SMS gidiyor; geri alınınca düzeltme gitmiyor): Tahsilatta makbuz SMS'i seçimi düzeldi. Makbuz iptal edilince müşteriye SMS gitsin mi? Bu senin kararın.
+- [ ] 📱 **ekran-masaustu-para-11** (Tahsilatta hem "Geri al" hem "Sil" var; iptal edilmiş tahsilatta bile "Sil" duruyor): Para kayıtlarında "Sil" yalnız Yetkili'de mi olsun? Şu an izinler değişmedi.
+- [ ] 📱 **ekran-masaustu-para-08** (Stok girişinde alış fiyatı sorulmuyor): Stok girişinde kart fiyatını güncelleme kutusu var ve kapalı geliyor. Açık mı gelsin?
+- [ ] 📱 **mobil-14** (Tablet düzeni yok: iPad'de büyütülmüş telefon, Android tablette boydan boya kartlar): Tablette içerik ortalandı. Tablete özel iki sütunlu uygulama ister misin?
+- [ ] 📱 **mobil-15** (Uygulama her gün kullanılsa da 30 günde bir yeniden giriş istiyor; bildirim de kesiliyor): Uygulamayı kullandıkça uzayan oturum hazır ama kapalı. Açılsın mı?
+- [ ] 📱 **mobil-22** (Yönetici oturumu kapatınca telefondaki gönderilmemiş formlar da geri dönüşsüz siliniyor): Uzaktan çıkış yaptırılan telefonda gönderilmemiş kayıt varsa ne olsun? Bugün güvenlik için siliniyor.
+- [ ] 📱 **backend-para-11** ("KDV ekle" kapalı caride teklif borcu KDV'siz, bakım borcu KDV'li yazılıyor): "KDV ekle" kapalıyken onaylanan teklifin borcu KDV dahil mi yazılsın? Mali müşavirine sorup karar vermelisin; kod değişmedi.
+- [ ] 📱 **urun-05** (Vadesi geçen borca kendiliğinden hatırlatma gitmiyor): Vadesi geçen borca kendiliğinden hatırlatma hazır ama kapalı. SMS ücretli. Önerim: bir ay sonra açalım.
+- [ ] 📱 **urun-08** (BAYT aktarım dosyası örnek dosyayla doğrulanmadı; e-fatura bağlantısı yok): BAYT bayisinden örnek içe aktarım dosyası gerekiyor.
+- [ ] 📱 **urun-13** (Telefon uygulaması mağazada değil; gerçek telefona bildirim gitmiyor): D-U-N-S numarası, Apple ve Google geliştirici hesapları gerekiyor.
+- [ ] 📱 **urun-07** (Senet takibi yok; yalnız müşteriden alınan çek izleniyor): Müşteriden senet alıyor musun? Alıyorsan çek ekranına ekleyeceğim.
+- [ ] 📱 **urun-16** (Ofis personeli yeni malzeme kartı açamıyor, satın alma siparişi veremiyor): Ofis malzeme kartı açabilsin mi? Bu izin toplu fiyat değiştirmeyi de açar; istersen Roller'den açabilirsin.
+- [ ] 📱 **urun-09** (Portaldan kartla ödeme hazır ama gerçek para çekemiyor (iyzico başvurusu bekliyor)): iyzico üye işyeri başvurusu sende.
+- [ ] 📱 **urun-12** (SMS'in müşteriye ulaşıp ulaşmadığı bilinmiyor): Verimor'dan teslim raporunun nasıl alındığı öğrenilmeli.
+- [ ] 📱 **urun-23** (Karar dokümanı geçmiş bakım ve arızaların taşınacağını söylüyor; programda yok): Liftdesk'teki eski bakım ve arıza kayıtları taşınsın mı? Önerim: hayır.
+- [ ] 📱 **urun-26** (Aynı cari iki kez açılmışsa birleştirilemiyor): Çift açılmış carileri birleştirme yazılsın mı? Geri alınamayan bir işlem olacak.
+- [ ] 📱 **urun-31** (Bina yöneticisinin menüsünde 9 madde var; üçü aynı belgeleri gösteriyor): Aylık özet ve Karne menüden kalkıp Belgelerim içine girsin mi? Henüz yapılmadı.
+- [ ] 📱 **urun-32** (Programda olmayan, istenirse eklenebilecek dört küçük konu): Araç km/yakıt, teknisyen primi, banka ekstresi eşleştirme, tedarikçi borcu: hangilerini istiyorsun?
+- [ ] 📱 **mimari-18** (Telefon uygulaması yalnız Artlift'e bağlanacak şekilde derleniyor): Mağazada tek ortak uygulama mı, her firmaya ayrı uygulama mı? Önerim: tek ortak uygulama.
+- [ ] 📱 **ekran-portal-02** (QR okutan kayıtsız kişi arıza bildiremiyor; kayıt onay beklediği için o an işe yaramıyor): Kayıtsız kişi asansördeki QR'dan arıza bildirebilsin mi? Önerim: SMS koduyla evet.
+- [ ] 📱 **gorsel-15** (Acil uyarı şeridi ilgisiz sayfalarda da büyük hâliyle üstte duruyor): Acil parça uyarısı ilgisiz sayfalarda ince şerit olsun mu? Önerim: evet, kırmızı kalsın.
+- [ ] 📱 **gorsel-19** (Sakin, site yönetiminin hesap bakiyesini görüyor): Sakinler site yönetiminin bakiyesini görsün mü? Önerim: varsayılan kapalı.
+- [ ] 📱 **test-03** (Yeni sürüm canlıya çıkarken testlerin bitmesini beklemiyor olabilir): Testler geçmeden birleştirme yapılamasın kuralı açılsın mı? Önerim: evet.
+- [ ] 📱 **guvenlik-19** (Başkasının numarasıyla 5 yanlış şifre o kişiyi 15 dk kilitliyor (22.12, madde 13)): Hesap kilitlenmesi kaydediliyor ve bildiriliyor. Kilit yerine her hatada uzayan bekleme senin kararını bekliyor.
+- [ ] 📱 **backend-para-15** (Vadesi gelmemiş çek, alındığı gün kasada nakit gibi görünüyor): Kasa ekranı çekleri ve nakdi ayrı gösteriyor. Ayrı bir çek portföyü hesabı açmak senin kararını bekliyor.
+- [ ] 📱 **backend-saha-12** (Resmi tatiller her yıl elle ekleniyor; 1 Ocak girilmezse arıza nöbetçiye gitmez): Bayram hatırlatması hazır ama kapalı. Sabit resmî tatillerin kendiliğinden sayılması senin kararını bekliyor.
+- [ ] 📱 **ekran-telefon-13** (Ana sayfa telefonda 4,5 ekran uzunluğunda; karşılama kartı en değerli yeri tutuyor): Ana sayfa telefonda yaklaşık dörtte bir kısaldı. "Dikkat isteyenler" bölümünü en üste almak senin kararını bekliyor.
+- [ ] 📱 **ekran-telefon-20** (Ana işlem düğmeleri ve geri düğmesi başparmağın ulaşamadığı üst köşede): Dokunma alanı büyüdü, alt sayfalarda geri çekme zaten vardı. "Yeni" düğmelerinin yeri senin kararını bekliyor.
+- [ ] 📱 **urun-01** (Sahada teklifsiz kullanılan parça ve servis müşteriye borç yazılmıyor): Sahada teklifsiz kullanılan parça ofisin "faturalanacak" listesine düşüyor, borcu ofis onaylıyor. Onaysız yazılsın mı? Önerim: hayır.
+- [ ] 📱 **urun-17** (Yönetmeliğin istediği kurtarma eğitimi ve yazılı risk bildirimi için kayıt yok): Kurtarma eğitimi kaydı ve hatırlatması var. Yöneticiye risk bildirimi SMS'i gitsin mi? Önerim: ofis düğmesiyle evet.
+- [ ] 📱 **urun-06** (Kasa ve bankalar yalnız tahsilatı görüyor; gider girilemediği için bakiye gerçek değil): Kasa ekranına "giderler tutulmaz" notu eklendi. Giderleri burada mı BAYT'ta mı tutacaksın? Önerim: BAYT.
+- [ ] 📱 **urun-22** (Excel'le toplu aktarım yalnız birkaç kayıt türünde var; cari için boş şablon yok): Boş cari ve asansör Excel şablonu var. Sözleşme ücretleri de Excel'den yüklensin mi?
+- [ ] 📱 **ekran-portal-16** (Bildirim tercihlerinde yalnız e-posta var; SMS ve uygulama bildirimi yönetilemiyor): Hangi SMS'lerin geldiği yazıyor. Müşteri duyuru SMS'ini kapatabilsin mi? Önerim: yalnız duyuruyu.
+- [ ] 📱 **test-01** (Programda hata çıkınca kimsenin haberi olmuyor): Hatalarda "Hata no" görünüyor. Hatalar programda mı toplansın, dış serviste mi? Önerim: programda.
+- [ ] 📱 **test-04** (Yayından sonra yapılan kontrol yalnız "site açılıyor mu" diye bakıyor): Yayından sonra site dışarıdan deneniyor ve uyarıyor. Hata olursa kendiliğinden geri dönsün mü? Önerim: şimdilik hayır.
+- [ ] 📱 **marka-01** (Uygulama simgesi Artlift logosu değil; mavi karede "LI" harfleri): Logonu bekliyorum. Gelince bütün simgeler tek komutla üretilecek.
+- [ ] 📱 **urun-10** (E-posta servisi kurulmadığı için müşteriye hiçbir e-posta gitmiyor): E-posta kurulu değilken program uyarıyor. E-posta hesabını açmak ve alan adı ayarı sende.
+
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
 Yedeğin işe yaraması için şart olan maddeler en üstteki "Canlıya geçiş için ŞART olanlar" başlığına taşındı; buradakiler onların ardından gelir.
 - [x] 📱 8 soruyu cevapla (18.12.2026: yedek Turhost'ta, diğerleri önerildiği gibi)

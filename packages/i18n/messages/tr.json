@@ -11941,6 +11941,13 @@
     },
     "checks": {
       "server": {
+        "safety": {
+          "title": "Canlı güvenlik ayarları",
+          "OK": "Koruma ayarları yerinde: hız sınırı açık, oturum çerezi güvenli.",
+          "WARN": "Koruma ayarlarında dikkat isteyen bir durum var.",
+          "ERROR": "Canlı sunucuda {count} koruma ayarı yanlış ({list}). Hız sınırı deneme ayarları yok sayılıyor; SMS sağlayıcısı bağlı değilse SMS'ler gitmiyor.",
+          "action": "Teknik destek sunucu ayarlarını düzeltmeli: SMS sağlayıcısı (Verimor) bilgileri girilmeli, deneme ayarları (hız sınırı) kaldırılmalı, oturum çerezi güvenli olmalı."
+        },
         "database": {
           "title": "Veritabanı bağlantısı",
           "OK": "Veritabanı hızlı yanıt veriyor ({ms} ms). Açık bağlantı: {connections}/{max}.",

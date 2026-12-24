@@ -10,7 +10,8 @@ export type DiagnosticSection = (typeof DIAGNOSTIC_SECTIONS)[number];
 
 /** Kontroller (bölüm sırasıyla). Metinler çeviride: diagnostics.checks.<bölüm>.<kontrol>. */
 export const DIAGNOSTIC_CHECKS = {
-  server: ['database', 'migrations', 'disk', 'memory', 'backup', 'jobs', 'sms_provider'],
+  // safety (24.12.2026 denetimi, guvenlik-28): canlıda korumaları kapatan ayarlar (hız sınırı, güvensiz çerez, sahte SMS).
+  server: ['database', 'migrations', 'disk', 'memory', 'backup', 'jobs', 'sms_provider', 'safety'],
   faults: ['archived_assignee', 'archived_elevator', 'run_state', 'workorder_archived'],
   maintenance: ['archived_technician', 'no_technician', 'contract_scan_late', 'contract_ended', 'location_missing'],
   stock: ['balance_mismatch', 'negative'],

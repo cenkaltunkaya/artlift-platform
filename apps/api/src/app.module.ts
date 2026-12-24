@@ -16,6 +16,7 @@ import { AuthService } from './auth/auth.service.js';
 import { PermissionService } from './auth/permission.service.js';
 import { TokenService } from './auth/token.service.js';
 import { ConsoleSmsProvider, SMS_PROVIDER } from './auth/sms/sms.provider.js';
+import { throttleDisabled } from './config/safety.js';
 import { VerimorSmsProvider } from './auth/sms/verimor.provider.js';
 import { ENV, type Env } from './config/env.js';
 import { UsersController } from './users/users.controller.js';
@@ -162,7 +163,8 @@ import { ChainService } from './chain/chain.service.js';
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: limit(120) }],
-      skipIf: () => process.env.THROTTLE_DISABLED === 'true',
+      // guvenlik-28: hız sınırı yalnız canlı dışında (testte) kapatılabilir.
+      skipIf: () => throttleDisabled(),
     })],
   controllers: [
     HealthController,

@@ -11941,6 +11941,13 @@
     },
     "checks": {
       "server": {
+        "safety": {
+          "title": "Live safety settings",
+          "OK": "Protection settings are in place: rate limiting is on and the session cookie is secure.",
+          "WARN": "A protection setting needs attention.",
+          "ERROR": "{count} protection settings are wrong on the live server ({list}). Rate-limit test settings are ignored; if no SMS provider is connected, SMS messages are not sent.",
+          "action": "Technical support must fix the server settings: enter the SMS provider (Verimor) details, remove test settings (rate limit) and make the session cookie secure."
+        },
         "database": {
           "title": "Database connection",
           "OK": "The database answers quickly ({ms} ms). Open connections: {connections}/{max}.",

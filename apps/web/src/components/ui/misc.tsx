@@ -394,7 +394,7 @@ export function StatTile({
           aria-hidden
           data-tile-icon
           className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
+            'flex size-11 max-sm:size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-5',
             tileIcon[tone],
             compact && 'max-sm:hidden',
           )}
@@ -411,7 +411,7 @@ export function StatTile({
           >
             {value}
           </span>
-          <span data-tile-label className="block text-sm leading-snug text-muted">{label}</span>
+          <span data-tile-label className="block text-[0.8125rem] leading-snug text-muted">{label}</span>
         </span>
       </span>
       {children}

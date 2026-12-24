@@ -15,7 +15,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline';
  * `touch`: telefonda `lg` (48 px), geniş ekranda `md` (40 px) yüksekliği; sahada da ofiste de açılan ekranların düğmesi.
  */
 type Size = 'sm' | 'md' | 'lg' | 'touch';
-const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base', touch: 'h-12 px-4 text-sm sm:h-10' };
+const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-[0.8125rem]', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base', touch: 'h-12 px-4 text-sm sm:h-10' };
 
 const variants: Record<Variant, string> = {
   primary: 'btn-primary bg-brand text-on-brand hover:bg-brand-strong shadow-sm',

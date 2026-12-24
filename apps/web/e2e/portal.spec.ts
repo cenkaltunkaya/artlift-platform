@@ -97,7 +97,8 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   // Liste önce süzülmeden gelir (önceki koşuların arızalarıyla); arama uygulanınca tek sonuç kalmalı.
   // toHaveCount yeniden dener; doğrudan getByText çoklu eşleşmede beklemeden düşüyordu.
   await expect(page.getByText('Kapı kapanmıyor')).toHaveCount(1);
-  const portalFault = page.getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) }).filter({ hasText: 'Kapı kapanmıyor' });
+  // Geniş ekranda liste tablodur (ekran-masaustu-saha-17): bağlantı asansör sütununda, açıklama ayrı sütunda.
+  const portalFault = page.locator('main tbody tr', { hasText: 'Kapı kapanmıyor' }).getByRole('link', { name: new RegExp(`E2E Portal Blok ${tag}`) });
   await expect(portalFault).toHaveCount(1);
 
   // Detayda arızanın portaldan geldiği okunur bir metinle yazar (çeviri anahtarı görünmez).

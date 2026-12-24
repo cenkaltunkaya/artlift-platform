@@ -47,7 +47,7 @@ test('masaüstünde sağ tık, ⋯ düğmesi ve klavye aynı menüyü açar; yet
   // 1) Sağ tık: imlecin yanında menü; kayıt açılmaz.
   await page.goto(`/faults?q=${tag}`);
   const row = page.locator('[data-record-menu]', { hasText: `E2E sağ tık ${tag}` });
-  await row.getByText(`E2E sağ tık ${tag}`).click({ button: 'right' });
+  await row.click({ button: 'right' });
   const menu = page.getByRole('menu');
   await expect(menu).toBeVisible();
   await expect(menu.getByTestId('record-menu-title')).toContainText(f.number);
@@ -86,7 +86,7 @@ test('masaüstünde sağ tık, ⋯ düğmesi ve klavye aynı menüyü açar; yet
   const reader = await userWithRole(page, browser, ['fault.read', 'contact.read']);
   await reader.page.goto(`/faults?q=${tag}`);
   const rrow = reader.page.locator('main tr', { hasText: `E2E sağ tık ${tag}` });
-  await rrow.getByText(`E2E sağ tık ${tag}`).click({ button: 'right' });
+  await rrow.click({ button: 'right' });
   // Yapabileceği işlem yoksa menü hiç açılmaz ve ⋯ düğmesi çıkmaz.
   await expect(reader.page.getByRole('menu')).toHaveCount(0);
   await expect(rrow.getByTestId('record-menu-button')).toHaveCount(0);

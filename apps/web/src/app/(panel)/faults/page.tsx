@@ -406,7 +406,7 @@ function FaultsList() {
               {rows.map((f) => (
                 <tr key={f.id} {...menu.bind(f)} className={cn('relative align-top hover:bg-canvas/60', f.trapped && f.status !== 'RESOLVED' && 'bg-danger-soft')}>
                   <td className={cn('px-3 py-3 ps-4', f.urgent && !f.trapped && f.status !== 'RESOLVED' && f.status !== 'CANCELLED' && 'shadow-[inset_4px_0_0_var(--color-warning)]')}>
-                    <Link href={`/faults/${f.id}`} className="font-medium after:absolute after:inset-0">
+                    <Link href={`/faults/${f.id}`} title={f.description} className="font-medium after:absolute after:inset-0">
                       {elevatorLabel(f.elevator)}
                     </Link>
                     <span className="block font-mono text-xs text-muted">{f.number}</span>
@@ -419,9 +419,7 @@ function FaultsList() {
                     </span>
                   </td>
                   <td className="max-w-72 px-3 py-3">
-                    <span className="line-clamp-2" title={f.description}>
-                      {f.description}
-                    </span>
+                    <span className="line-clamp-2">{f.description}</span>
                   </td>
                   <td className={cn('px-3 py-3', !f.assignee && 'text-muted')}>{f.assignee ? fullName(f.assignee) : t('unassigned')}</td>
                   <td className="px-3 py-3 text-muted max-2xl:hidden">{f.elevator.building.region ?? '—'}</td>

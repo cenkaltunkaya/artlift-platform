@@ -2071,6 +2071,7 @@
     "quote_not_parts": "Only a spare parts quote can be delivered.",
     "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock.",
     "purchase_order_closed": "This order is closed.",
+    "purchase_order_over_receipt": "This receipt exceeds the order: more than ordered or an item that is not on the order. It is not saved without confirmation.",
     "purchase_order_received": "The whole order has arrived; no need to close it.",
     "purchase_order_central_only": "Orders can only go to a central depot. Vans are stocked by transfer.",
     "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
@@ -4598,6 +4599,11 @@
       "alreadyAdded": "{name} is already in the list."
     },
     "newMovement": {
+      "overTitle": "Receipt exceeds order {number}",
+      "overIntro": "The lines below do not match the order. If it is a typo, cancel and fix it; if it is correct, save.",
+      "overMore": "{name}: {over} more than ordered (ordered {ordered}, received before {received}, now {quantity})",
+      "overNotOrdered": "{name}: not on this order ({quantity} being received)",
+      "overConfirm": "Save anyway",
       "back": "Stock movements",
       "title": "New stock movement",
       "type": "Movement type",

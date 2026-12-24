@@ -1,3 +1,4 @@
+import pg from 'pg';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, pdfPaper, type Client } from './helpers.js';
@@ -119,6 +120,44 @@ describe('satın alma siparişi', () => {
     expect(late.status).toBe(409);
     expect(late.body.code).toBe('PURCHASE_ORDER_CLOSED');
     expect((await owner.post(`/stock/purchase-orders/${po.id}/close`, { reason: 'Tekrar' })).body.code).toBe('PURCHASE_ORDER_CLOSED');
+  });
+
+  it('backend-para-18: siparişten fazla miktar ve siparişte olmayan malzeme onaysız kaydedilmez; onayla kaydedilir ve işlem geçmişine yazılır', async () => {
+    const depot = await central();
+    const a = await material();
+    const b = await material();
+    const po = (await owner.post('/stock/purchase-orders', { supplier: 'TEST Tedarikçi', depotId: depot, lines: [{ materialId: a.id, quantity: 5 }] })).body as Po;
+    // Bir sıfır fazla (50) + siparişte olmayan malzeme: 409, hiçbir şey yazılmaz.
+    const body = { type: 'IN', targetDepotId: depot, purchaseOrderId: po.id, lines: [{ materialId: a.id, quantity: 50 }, { materialId: b.id, quantity: 7 }] };
+    const no = await owner.post('/stock/movements', body);
+    expect(no.status).toBe(409);
+    expect(no.body.code).toBe('PURCHASE_ORDER_OVER_RECEIPT');
+    expect(no.body.meta.purchaseOrder).toBe(po.number);
+    expect(no.body.meta.items).toEqual([
+      expect.objectContaining({ materialId: a.id, ordered: 5, received: 0, quantity: 50, over: 45 }),
+      expect.objectContaining({ materialId: b.id, ordered: null, quantity: 7, over: 7 }),
+    ]);
+    let got = (await owner.get(`/stock/purchase-orders/${po.id}`)).body as Po;
+    expect(got.status).toBe('OPEN');
+    // Kısmi teslim onay istemez; daha önce gelenle birlikte siparişi aşan ikinci giriş ister.
+    expect((await owner.post('/stock/movements', { ...body, lines: [{ materialId: a.id, quantity: 3 }] })).status).toBe(201);
+    const second = await owner.post('/stock/movements', { ...body, lines: [{ materialId: a.id, quantity: 3 }] });
+    expect(second.status).toBe(409);
+    expect(second.body.meta.items).toEqual([expect.objectContaining({ materialId: a.id, ordered: 5, received: 3, quantity: 3, over: 1 })]);
+    // Tam kalan (2) onaysız geçer.
+    expect((await owner.post('/stock/movements', { ...body, lines: [{ materialId: a.id, quantity: 2 }] })).status).toBe(201);
+    // Açık onayla fazlası da kaydedilir; onay işlem geçmişinde görünür.
+    const ok = await owner.post('/stock/movements', { ...body, confirmOverReceipt: true, lines: [{ materialId: b.id, quantity: 7 }] });
+    expect(ok.status).toBe(201);
+    got = (await owner.get(`/stock/purchase-orders/${po.id}`)).body;
+    expect(got.status).toBe('RECEIVED');
+    const db = new pg.Client({ connectionString: process.env.TEST_OWNER_DATABASE_URL });
+    await db.connect();
+    const log = (await db.query(`SELECT after FROM audit_log WHERE entity_id = $1 AND action = 'stock.in'`, [ok.body.id])).rows[0];
+    await db.end();
+    expect(log.after.overReceiptConfirmed).toEqual([expect.objectContaining({ materialId: b.id, ordered: null, over: 7 })]);
+    // Siparişsiz giriş etkilenmez.
+    expect((await owner.post('/stock/movements', { type: 'IN', targetDepotId: depot, lines: [{ materialId: a.id, quantity: 500 }] })).status).toBe(201);
   });
 
   it('sipariş yalnız merkez depoya; araç deposuna verilemez', async () => {

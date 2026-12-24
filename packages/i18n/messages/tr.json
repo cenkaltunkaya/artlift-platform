@@ -2071,6 +2071,7 @@
     "quote_not_parts": "Yalnızca yedek parça teklifi teslim edilebilir.",
     "quote_deliver_on_quote": "Malzemeli yedek parça teklifi, teklif ekranındaki \"Teslim edildi\" ile kaydedilir; böylece malzeme stoktan da düşer.",
     "purchase_order_closed": "Bu sipariş kapatılmış.",
+    "purchase_order_over_receipt": "Giriş siparişi aşıyor: siparişten fazla miktar ya da siparişte olmayan malzeme var. Onaylamadan kaydedilmez.",
     "purchase_order_received": "Siparişin tamamı gelmiş; kapatmaya gerek yok.",
     "purchase_order_central_only": "Sipariş yalnız merkez depoya verilebilir. Araçlar merkezden transferle beslenir.",
     "view_as_read_only": "Kullanıcı gözüyle bakarken değişiklik yapılamaz. Değişiklik için üstteki bantta \"Kendi hesabıma dön\" deyin.",
@@ -4598,6 +4599,11 @@
       "alreadyAdded": "{name} zaten listede."
     },
     "newMovement": {
+      "overTitle": "{number} siparişini aşan giriş",
+      "overIntro": "Aşağıdaki satırlar siparişle tutmuyor. Yanlış yazdıysanız vazgeçip düzeltin; doğruysa kaydedin.",
+      "overMore": "{name}: siparişten {over} fazla (sipariş {ordered}, daha önce gelen {received}, şimdi {quantity})",
+      "overNotOrdered": "{name}: bu siparişte yok ({quantity} giriliyor)",
+      "overConfirm": "Yine de kaydet",
       "back": "Stok hareketleri",
       "title": "Yeni stok hareketi",
       "type": "Hareket türü",

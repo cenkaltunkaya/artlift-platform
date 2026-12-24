@@ -305,7 +305,7 @@ export function useRevealInvalid(formRef: RefObject<HTMLFormElement | null>) {
 
 // Açık kart kapalılardan belli olsun: marka renkli kenar (Cenk 20.12 "açık mı kapalı mı belli değil").
 const ITEM_CLASS =
-  'empty:hidden scroll-mt-20 [&[data-open]>*]:border-brand/50 [&[data-open]>*]:shadow-sm [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
+  'min-w-0 empty:hidden scroll-mt-20 [&[data-open]>*]:border-brand/50 [&[data-open]>*]:shadow-sm [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
 
 /**
  * Bağımsız açılır-kapanır kart (birden çok bölüm aynı anda açık olabilir; uzun formlar için).

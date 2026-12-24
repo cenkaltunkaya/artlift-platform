@@ -15,3 +15,18 @@ test.describe('marka-02: telefonda üst çubukta firma logosu', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 });
+
+test.describe('marka-12: malzeme kaydı telefonda sağa taşmaz', () => {
+  test('"Depolardaki miktar" kutusu ekrana sığar (dar ızgarada kısalır)', async ({ page }) => {
+    await loginOwner(page);
+    const list = await (await page.request.get('/api/v1/materials?limit=50', { headers: { 'x-requested-with': 'artlift' } })).json();
+    const items: { id: string }[] = list.items ?? [];
+    test.skip(items.length === 0, 'malzeme yok');
+    // Kutunun kendisi ekrandan geniş olamaz: uzun depo adı/kullanıcı adı kısaltılır (ızgara öğesi min-w-0).
+    for (const m of items.slice(0, 5)) {
+      await page.goto(`/stock/materials/${m.id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), m.id).toBe(0);
+    }
+  });
+});

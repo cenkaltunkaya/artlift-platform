@@ -694,6 +694,8 @@ Kararlar: `docs/01-gereksinimler.md` "Ek istekler 1 kararları".
 - Hedef (`backEntry`): bu yola ilk gelinen adımdan önceki, kullanılmış form ve uygulama dışı (giriş vb.) olmayan kayıt. Dönüş `history.go(-n)` ile yapılır (geçmiş büyümez; süzgeç, sekme ve `scroll-restore` kaydırması korunur). Hedef yoksa (doğrudan adres, bildirim, yeni sekme) sayfanın `BackLink` sabit hedefi `router.replace` ile açılır. Yenilemede (`performance` gezinme türü `reload`/`back_forward`) yığın sürer; yeni açılışta sıfırlanır.
 - `BackLink`, telefondaki üst çubuk düğmesi ve soldan çekme (`no-swipe-nav.ts`) aynı `useBackTarget` kancasını kullanır. Soldan çekme, hareket sırasında tarayıcı zaten bir geri adımı attıysa (iOS ana ekran uygulamasının kendi kenar hareketi) ikinci kez geri gitmez; videodaki "Cari → Teklifler" çift geri dönüşünün sebebi buydu.
 
+**Geri tuşu bekçisi (24.12.2026 denetim, ekran-telefon-01/02):** adımlı formda (telefon/tablet) ilk adımdan sonra ve açık menü / Hızlı oluştur / basılı tutma menüsü varken geçmişe aynı adresle bir "bekçi" adımı eklenir (`pushGuard`, yığında `guard` + `done`). Telefonun geri tuşu, kenardan çekme ve üstteki "‹ Geri" bu adımı tüketir: form bir önceki adıma döner (yazılanlar durur), pencere kapanır; sayfa değişmez. Bekçi adımı geri hedefi olmaz ve geri dönüşte üstünden atlanır; yığın tarayıcı geçmişiyle birebir kalır. Form kaydedilince bekçinin altındaki asıl form adımı da "kullanıldı" sayılır.
+
 ## Aşama 13'te eklenenler (17.12.2026) — raporlar ve yönetim paneli
 
 Kararlar: `docs/01-gereksinimler.md` "Aşama 13 kararları".

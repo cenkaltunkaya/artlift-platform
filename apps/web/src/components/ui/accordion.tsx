@@ -1,4 +1,5 @@
 'use client';
+import { onGuard, pushGuard } from '@/lib/nav-stack';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 
 /**
@@ -99,6 +100,28 @@ export function FormSteps({
     validate.current = fn;
   }, []);
   const active = enabled && !wide;
+  // Telefonun geri tuşu / kenardan çekme (denetim 24.12.2026, ekran-telefon-01): ilk adımdan sonra geri, formdan
+  // çıkarmaz; bir önceki adıma döner (yazılanlar durur). İlk adımda geri her zamanki gibi sayfadan çıkar.
+  const guardId = useId();
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const backRef = useRef(back);
+  backRef.current = back;
+  useEffect(() => {
+    if (!active) return;
+    if (index > 0 && !onGuard(guardId)) pushGuard(guardId);
+    // Ekrandaki Geri ile ilk adıma dönüldüyse bekçi adımı da geri alınır (sonraki geri tuşu boşa gitmesin).
+    else if (index === 0 && onGuard(guardId)) window.history.back();
+  }, [active, index, guardId]);
+  useEffect(() => {
+    if (!active) return;
+    const path = location.pathname;
+    const onPop = () => {
+      if (location.pathname === path && indexRef.current > 0 && !onGuard(guardId)) backRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [active, guardId]);
   const value = active ? { current: cur, index, steps: list.map(({ id, title }) => ({ id, title })), register, go, next, back, restart, setValidate, error } : null;
   return (
     <Steps.Provider value={value}>

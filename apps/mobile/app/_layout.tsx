@@ -20,6 +20,10 @@ import '../src/offline/background-task';
 import { appRouteForUrl } from '../src/push/channels';
 import { Button, H1, Loading } from '../src/ui/kit';
 import { T, useColors } from '../src/ui/theme';
+import { applySavedScheme } from '../src/ui/use-scheme';
+
+// mobil-27: saklı tema seçimi ilk çizimden önce uygulanır.
+applySavedScheme();
 
 function Gate() {
   const { session, update } = useApp();

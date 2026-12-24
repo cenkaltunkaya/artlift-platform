@@ -11048,7 +11048,11 @@
         "logoutRiskUnreported": "{count, plural, one {# unprocessed record has} other {# unprocessed records have}} not reached the office yet",
         "logoutRiskDrafts": "{count, plural, one {# unfinished form} other {# unfinished forms}} (checked items, notes, photos, signature)",
         "logoutRiskHint": "Where you have internet, send them from Pending actions and finish the unfinished forms first. Once you sign out they cannot be recovered.",
-        "logoutDelete": "Delete and sign out"
+        "logoutDelete": "Delete and sign out",
+        "theme": "Appearance",
+        "themeSystem": "Same as phone",
+        "themeLight": "Light",
+        "themeDark": "Dark"
       },
       "mobileMaintenance": {
         "torchOn": "Torch: on",

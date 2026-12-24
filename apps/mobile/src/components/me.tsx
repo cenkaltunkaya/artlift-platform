@@ -10,6 +10,7 @@ import { hasLogoutRisk, logoutRisk } from '../field/logout-risk';
 import { LOCALES, useLocale } from '../i18n';
 import { kv, KV } from '../lib/kv';
 import { T } from '../ui/theme';
+import { useSchemeChoice } from '../ui/use-scheme';
 import { Badge, Banner, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
 import { StatusBanners } from './banners';
 import { LegalLinks } from './legal-links';
@@ -29,6 +30,7 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
   const openWeb = useOpenWeb();
   const t = useTranslations('mobile');
   const { locale, setLocale } = useLocale();
+  const [scheme, setScheme] = useSchemeChoice();
   const [bio, setBio] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
   useEffect(() => {
@@ -102,6 +104,23 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
 
       <H2>{t('field.me.language')}</H2>
       <Segmented testID="locale" value={locale} options={LOCALES.map((l) => ({ value: l, label: l === 'tr' ? 'Türkçe' : 'English' }))} onChange={setLocale} />
+
+      {/* mobil-27: tema seçimi (varsayılan: telefonla aynı). Web ön izlemesinde tarayıcının teması geçerlidir. */}
+      {Platform.OS !== 'web' && (
+        <>
+          <H2>{t('field.me.theme')}</H2>
+          <Segmented
+            testID="theme"
+            value={scheme}
+            options={[
+              { value: 'system', label: t('field.me.themeSystem') },
+              { value: 'light', label: t('field.me.themeLight') },
+              { value: 'dark', label: t('field.me.themeDark') },
+            ]}
+            onChange={setScheme}
+          />
+        </>
+      )}
 
       {Platform.OS !== 'web' && (
         <>

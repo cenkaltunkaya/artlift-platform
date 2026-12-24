@@ -11048,7 +11048,11 @@
         "logoutRiskUnreported": "{count} işlenemeyen kayıt ofise henüz iletilmedi",
         "logoutRiskDrafts": "{count} yarım form (işaretlediğiniz maddeler, notlar, fotoğraflar, imza)",
         "logoutRiskHint": "İnternet olan bir yerde önce Bekleyen işlemler ekranından gönderin ve yarım formları tamamlayın. Çıkarsanız bunlar geri getirilemez.",
-        "logoutDelete": "Sil ve çık"
+        "logoutDelete": "Sil ve çık",
+        "theme": "Görünüm",
+        "themeSystem": "Telefonla aynı",
+        "themeLight": "Açık",
+        "themeDark": "Koyu"
       },
       "mobileMaintenance": {
         "torchOn": "Fener: açık",

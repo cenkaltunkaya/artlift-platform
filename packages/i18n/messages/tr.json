@@ -10651,7 +10651,8 @@
     "tabs": {
       "today": "Bugün",
       "scan": "QR",
-      "outbox": "Bekleyen",
+      "outbox": "Bekleyen işlemler",
+      "outboxShort": "Bekleyen",
       "me": "Ben",
       "notifications": "Bildirimler",
       "faults": "Arızalar",
@@ -10675,8 +10676,8 @@
         "rejectedTitle": "Kayıt işlenemedi",
         "rejected": "{label}: sunucu bu kaydı kabul etmedi.\n\nSebep: {reason}",
         "rejectedShort": "{label} işlenemedi. Sebep: {reason}",
-        "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Gönderimler ekranında.",
-        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Gönderimler ekranında.",
+        "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Bekleyen işlemler ekranında.",
+        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Bekleyen işlemler ekranında.",
         "ruleRejected": "Bu kayıt ofise gönderilmedi: düzeltmeyi siz yapabilirsiniz."
       },
       "start": {
@@ -10841,9 +10842,17 @@
         "done": "Denetim kaydı ofisin onayına gönderilecek."
       },
       "outbox": {
-        "title": "Bekleyen gönderimler",
-        "empty": "Gönderilmeyi bekleyen kayıt yok.",
-        "sendNow": "Şimdi gönder",
+        "title": "Bekleyen işlemler",
+        "intro": "İnternet yokken yaptığınız işlemler telefonda saklanır; internet gelince kendiliğinden gönderilir. Gitmeyen olursa \"Yeniden gönder\"e dokunun.",
+        "empty": "Bekleyen işlem yok. Hepsi gönderildi.",
+        "sendNow": "Hepsini şimdi gönder",
+        "resendOne": "Yeniden gönder",
+        "resend": {
+          "SENT": "Gönderildi.",
+          "WAITING": "Sunucuya ulaşılamadı. Kayıt telefonda duruyor; internet gelince kendiliğinden gönderilecek.",
+          "BLOCKED": "Önce sıradaki şu kayıt gitmeli: {label}. O gidince bu da gönderilir.",
+          "TOO_SOON": "Az önce denendi. Birkaç saniye sonra yeniden dokunun."
+        },
         "dismiss": "Listeden kaldır",
         "attempts": "{count} deneme",
         "lastError": "Son hata: {code}",

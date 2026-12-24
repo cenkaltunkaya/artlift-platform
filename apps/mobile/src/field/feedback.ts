@@ -70,3 +70,12 @@ export function latestRejection(items: OutboxItem[] | undefined, refId: string, 
   for (const o of last.values()) if (o.status === 'UNPROCESSED' && (!found || o.seq > found.seq)) found = o;
   return found;
 }
+
+/**
+ * 24.12.2026 — "Yeniden gönder" gereksiz mi: aynı işlem (aynı uç, aynı kayıt) bu kayıttan SONRA yeniden kuyruğa girmiş ve
+ * reddedilmemişse (bekliyor ya da gitti) eski kaydı tekrar göndermenin anlamı yoktur; düğme gösterilmez.
+ */
+export function supersededByLater(items: OutboxItem[] | undefined, item: OutboxItem): boolean {
+  if (!item.refId) return false;
+  return (items ?? []).some((o) => o.seq > item.seq && o.refId === item.refId && o.action === item.action && o.path === item.path && o.status !== 'UNPROCESSED');
+}

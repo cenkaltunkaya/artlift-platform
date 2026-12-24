@@ -19,7 +19,10 @@ export default function FieldTabs() {
       <Tabs.Screen
         name="outbox"
         options={{
+          // Ad her yerde "Bekleyen işlemler" (24.12.2026); beş sekmeli alt çubuğa sığmadığı için sekme etiketi kısadır.
           title: t('outbox'),
+          tabBarLabel: t('outboxShort'),
+          tabBarAccessibilityLabel: t('outbox'),
           tabBarBadge: pending || undefined,
           tabBarIcon: tabIcon('cloud-upload-outline'),
         }}

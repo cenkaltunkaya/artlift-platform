@@ -10651,7 +10651,8 @@
     "tabs": {
       "today": "Today",
       "scan": "QR",
-      "outbox": "Pending",
+      "outbox": "Pending operations",
+      "outboxShort": "Pending",
       "me": "Me",
       "notifications": "Notifications",
       "faults": "Faults",
@@ -10675,8 +10676,8 @@
         "rejectedTitle": "Record could not be processed",
         "rejected": "{label}: the server did not accept this record.\n\nReason: {reason}",
         "rejectedShort": "{label} could not be processed. Reason: {reason}",
-        "forwarded": "The record was sent to the office; they will check it and call you if needed. Details are on the Uploads screen.",
-        "notForwarded": "The record will be sent to the office when there is signal. Details are on the Uploads screen.",
+        "forwarded": "The record was sent to the office; they will check it and call you if needed. Details are on the Pending operations screen.",
+        "notForwarded": "The record will be sent to the office when there is signal. Details are on the Pending operations screen.",
         "ruleRejected": "This record was not sent to the office: you can fix it yourself."
       },
       "start": {
@@ -10841,9 +10842,17 @@
         "done": "The inspection record will be sent for office approval."
       },
       "outbox": {
-        "title": "Pending uploads",
-        "empty": "No records waiting to be sent.",
-        "sendNow": "Send now",
+        "title": "Pending operations",
+        "intro": "What you do without internet is kept on the phone and sent automatically when the connection is back. If something does not go through, tap \"Resend\".",
+        "empty": "No pending operations. Everything has been sent.",
+        "sendNow": "Send all now",
+        "resendOne": "Resend",
+        "resend": {
+          "SENT": "Sent.",
+          "WAITING": "Could not reach the server. The record is kept on the phone and will be sent automatically when the connection is back.",
+          "BLOCKED": "This earlier record must go first: {label}. This one will follow.",
+          "TOO_SOON": "Tried a moment ago. Tap again in a few seconds."
+        },
         "dismiss": "Remove from list",
         "attempts": "{count} attempts",
         "lastError": "Last error: {code}",

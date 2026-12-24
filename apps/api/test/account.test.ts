@@ -826,7 +826,7 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
       .field('data', JSON.stringify({ receiverName: 'Ceren', managerInformed: true, signatureMissingReason: 'Binada kimse yok' }));
     expect(del.status).toBe(201);
     const wo = async () => (await owner.get(`/account/entries?customerId=${s.c.id}&kind=WORK_ORDER`)).body.items as { id: string; netAmount: string; reversedById: string | null; entryDate: string }[];
-    const [first] = await wo();
+    const first = (await wo())[0]!;
     expect(first).toMatchObject({ netAmount: '6000.00' });
     // Geçerli borç varken elle ikinci kez yazılamaz.
     expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_ALREADY_CHARGED');

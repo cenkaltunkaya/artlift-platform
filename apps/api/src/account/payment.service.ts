@@ -353,6 +353,9 @@ export class PaymentService {
       const target = input.targetAccountId ? await tx.cashAccount.findUnique({ where: { id: input.targetAccountId } }) : await this.centralCash(tx);
       if (!target) throw Errors.notFound();
       if (target.archivedAt || target.type === 'STAFF' || target.type === 'ONLINE') throw Errors.conflict('CASH_ACCOUNT_INVALID_TARGET');
+      // Satır kilidi (denetim backend-para-10): aynı tahsilat için eşzamanlı ikinci "teslim aldım" (çift tıklama, iki ofis
+      // çalışanı) ya da aynı ana denk gelen harcama onayı sıraya girer; ikincisi güncel durumu ("zaten teslim alındı") görür.
+      await tx.$queryRaw`SELECT id FROM payment WHERE id = ANY(${[...new Set(input.paymentIds)]}::uuid[]) ORDER BY id FOR UPDATE`;
       const pays = await tx.payment.findMany({ where: { id: { in: input.paymentIds } }, include: paymentInclude });
       if (pays.length !== new Set(input.paymentIds).size) throw Errors.notFound();
       const now = new Date();

@@ -212,6 +212,8 @@ export class ExpenseService {
    */
   private async consumePayments(tx: Tx, cashAccountId: string, amount: Prisma.Decimal, userId: string) {
     let left = amount;
+    // Satır kilidi (backend-para-10): aynı anda gelen "teslim aldım" ile yarışmasın (kimlik sırasıyla; kilitlenme olmasın).
+    await tx.$queryRaw`SELECT id FROM payment WHERE cash_account_id = ${cashAccountId}::uuid AND handed_over_at IS NULL AND reversed_at IS NULL ORDER BY id FOR UPDATE`;
     const pays = await tx.payment.findMany({ where: { cashAccountId, handedOverAt: null, reversedAt: null }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true, amount: true, spentAmount: true } });
     const now = new Date();
     for (const p of pays) {

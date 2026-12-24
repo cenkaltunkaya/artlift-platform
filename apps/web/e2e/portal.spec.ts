@@ -66,7 +66,8 @@ test('sakin QR kodu ile kayıt olur, onaylanınca portaldan arıza bildirir', as
   await r.getByRole('button', { name: 'Kapı kapanmıyor' }).click();
   await expect(r.getByLabel('Ne oldu?')).toHaveValue('Kapı kapanmıyor');
   // "Asansör şu an çalışıyor mu?" cevaplanmadan gönderilemez (saha 19.12, hata 13).
-  await expect(r.getByRole('button', { name: 'Bildirimi gönder' })).toBeDisabled();
+  // ekran-portal-11: düğme hep basılır; eksik soru kırmızı uyarıyla gösterilir.
+  await expect(r.getByRole('button', { name: 'Bildirimi gönder' })).toBeEnabled();
   await r.getByRole('radio', { name: 'Hayır, çalışmıyor' }).click();
   await r.getByRole('button', { name: 'Bildirimi gönder' }).click();
   await expect(r.getByText(/Bildiriminiz alındı \(AR-\d{4}-\d{4}\)/)).toBeVisible();

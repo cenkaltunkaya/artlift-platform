@@ -56,13 +56,14 @@ import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { reachableAlertUsers } from './alert-users.js';
 import { notifyTasksOfCancelledRef } from '../tasks/tasks.service.js';
 import { approvedFaultParts } from './approved-parts.js';
+import { FieldChargeService } from '../account/field-charge.service.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { usersWithoutPush } from '../messaging/app-push.js';
 import { usersWithPermission } from '../contracts/common.js';
 import { SurveyService } from './survey.service.js';
 import { elevatorWarranty } from '../registry/warranty.service.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createFaultSchema>;
 type ArriveInput = z.output<typeof arriveFaultSchema>;
@@ -206,18 +207,21 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     private readonly account: AccountService,
     private readonly messages: MessageService,
     private readonly surveys: SurveyService,
+    private readonly fieldCharges: FieldChargeService,
   ) {}
 
   /** Mahsur kalma tekrar uyarısı her dakika kontrol edilir (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
     registerJob('fault_escalation', 60_000);
+    registerJob('fault_targets', 60_000);
+    registerJob('fault_postponed', 60_000);
     this.timer = setInterval(() => {
       void trackJob('fault_escalation', () => this.escalate()).catch((e) => this.logger.error(e));
       // Ar-Ge tur 8: hedef süre aşıldı uyarısı (her dakika; arıza başına bir kez).
-      void this.targetAlerts().catch((e) => this.logger.error(e));
+      void trackJob('fault_targets', () => this.targetAlerts()).catch((e) => this.logger.error(e));
       // 23.12.2026: ertelenen arızanın günü geldi hatırlatması (09:00'dan sonra, erteleme başına bir kez).
-      void this.postponedDue().catch((e) => this.logger.error(e));
+      void trackJob('fault_postponed', () => this.postponedDue()).catch((e) => this.logger.error(e));
     }, 60_000);
   }
 
@@ -1370,6 +1374,22 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
             version: { increment: 1 },
           },
         });
+        // Denetim 24.12.2026 (urun-01): teklifsiz kullanılan parça ve sözleşme dışı servis ofisin "faturalanacak" kuyruğuna
+        // düşer (kendiliğinden borç yazılmaz). Onaylı teklifin kapsadığı parçalar hariç.
+        const covered = await approvedFaultParts(tx, id);
+        await this.fieldCharges.queueTx(tx, {
+          tenantId: auth.tenantId,
+          refType: 'FAULT',
+          refId: id,
+          refNumber: f.number,
+          elevatorId: f.elevatorId,
+          technicianId: auth.userId,
+          parts,
+          covered,
+          hasQuote: covered.length > 0 || (await tx.quote.count({ where: { faultId: id, status: 'APPROVED', deletedAt: null } })) > 0,
+          at: resolvedAt,
+          locale: await this.account.locale(auth.tenantId),
+        });
         // Asansörün durumu son kapatılan arızadan gelir.
         await tx.elevator.update({ where: { id: f.elevatorId }, data: { runState: input.runState } });
         // Onaylı parça talepleri "Takıldı" (teklif borcu kapanıştan sonra bir kez yazılır).
@@ -1433,7 +1453,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     let sent = 0;
     await this.unclaimedInHours(now);
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.faultSettings(t.id);
       const waiting: Prisma.FaultWhereInput = {
         trapped: true,
@@ -1491,6 +1511,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         });
         sent += done;
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }
@@ -1504,7 +1526,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async targetAlerts(now = new Date()) {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const { targets } = await this.settings.faultSettings(t.id);
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
@@ -1533,6 +1555,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }
@@ -1550,7 +1574,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const earliest = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000);
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const due = await this.prisma.tx(t.id, (tx) =>
         tx.fault.findMany({
           where: {
@@ -1578,6 +1602,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }
@@ -1590,7 +1616,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   async unclaimedInHours(now = new Date()) {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const minutes = (await this.messages.settings(t.id)).trappedSmsInHoursMinutes;
       if (!minutes) continue;
       const due = await this.prisma.tx(t.id, (tx) =>
@@ -1618,6 +1644,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
           return n;
         });
       }
+    } catch (e) {
+      tenantScanFailed('faults', t.id, e);
     }
     return sent;
   }

@@ -5,7 +5,7 @@ import {
   convertCustomerSchema,
   createContactSchema,
   updateContactSchema,
-  createBuildingSchema,
+  createBuildingSchema, createRescueTrainingSchema,
   createCustomerSchema,
   createElevatorSchema,
   assignTechnicianSchema,
@@ -27,6 +27,7 @@ import { CustomersService } from './customers.service.js';
 import { CustomerHistoryService } from './customer-history.service.js';
 import { ContactsService } from './contacts.service.js';
 import { BuildingsService } from './buildings.service.js';
+import { RescueTrainingService } from './rescue-training.service.js';
 import { BuildingLocationService } from '../field/building-location.service.js';
 import { ElevatorsService } from './elevators.service.js';
 
@@ -126,7 +127,32 @@ export class BuildingsController {
   constructor(
     private readonly buildings: BuildingsService,
     private readonly buildingLocation: BuildingLocationService,
+    private readonly rescueTrainings: RescueTrainingService,
   ) {}
+
+  /** 24.12.2026 denetim (urun-17): kurtarma eğitimi kayıtları (okuma: bina kapsamı; yazma: building.update). */
+  @Get(':id/rescue-trainings')
+  @RequirePermission('building.read')
+  rescueTrainingList(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.rescueTrainings.list(auth, id);
+  }
+
+  @Post(':id/rescue-trainings')
+  @RequirePermission('building.update')
+  rescueTrainingCreate(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(createRescueTrainingSchema)) body: z.output<typeof createRescueTrainingSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.rescueTrainings.create(auth, id, body, requestMeta(req).ip);
+  }
+
+  @Post(':id/rescue-trainings/:trainingId/delete')
+  @RequirePermission('building.update')
+  rescueTrainingDelete(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('trainingId', ParseUUIDPipe) trainingId: string, @Req() req: AppRequest) {
+    return this.rescueTrainings.remove(auth, id, trainingId, requestMeta(req).ip);
+  }
 
   @Get()
   @RequirePermission('building.read')
@@ -241,6 +267,13 @@ export class ElevatorsController {
   @RequirePermission('elevator.read')
   get(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.elevators.get(auth, id);
+  }
+
+  /** Denetim 24.12.2026 (urun-19): asansöre takılmış, garantisi süren parçalar. */
+  @Get(':id/part-warranties')
+  @RequirePermission('elevator.read')
+  partWarranties(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.elevators.partWarranties(auth, id);
   }
 
   @Post()

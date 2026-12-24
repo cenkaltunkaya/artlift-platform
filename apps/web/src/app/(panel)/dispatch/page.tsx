@@ -27,6 +27,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
 import { serverNow } from '@/lib/server-clock';
+import { FAULT_STAGE_TONE, MAINTENANCE_STATE_TONE, type StatusTone } from '@/lib/status-tones';
 import { useCan } from '@/lib/session';
 
 type Ref = { id: string; firstName: string; lastName: string };
@@ -86,8 +87,8 @@ const TABS = ['list', 'technicians', 'map'] as const;
 type Tab = (typeof TABS)[number];
 
 const priorityTone: Record<DispatchPriority, 'danger' | 'warning' | 'neutral'> = { TRAPPED: 'danger', URGENT: 'warning', NORMAL: 'neutral' };
-const stageTone: Record<DispatchFaultStage, 'danger' | 'warning' | 'brand' | 'success'> = { POOL: 'danger', ASSIGNED: 'warning', EN_ROUTE: 'brand', ON_SITE: 'success' };
-const mTone: Record<DispatchMaintenanceState, 'neutral' | 'brand' | 'danger' | 'success'> = { PLANNED: 'neutral', IN_PROGRESS: 'brand', OVERDUE: 'danger', DONE: 'success' };
+const stageTone: Record<DispatchFaultStage, StatusTone> = FAULT_STAGE_TONE;
+const mTone: Record<DispatchMaintenanceState, StatusTone> = MAINTENANCE_STATE_TONE;
 const placeLine = (b: Place, e: { name: string }) => `${b.name} · ${e.name}`;
 // Üç sütun (liste, teknisyenler, harita) yalnız 1280 px ve üstünde; tablette iki sütun + açılır harita; telefonda sekmeler.
 const isDesktop = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches;

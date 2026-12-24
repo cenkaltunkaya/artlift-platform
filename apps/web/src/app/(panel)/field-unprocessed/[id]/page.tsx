@@ -231,7 +231,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
             <HeaderIcon tone={open ? 'danger' : 'brand'}>
               <CloudOff />
             </HeaderIcon>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{t(`action.${r.action}`)}</h1>
+            <h1 className="title-record">{t(`action.${r.action}`)}</h1>
             <p className="mt-1 text-sm text-muted">{errorReason(r.errorCode, r.errorStatus, tr, r.errorParams)}</p>
           </div>
           {open && (

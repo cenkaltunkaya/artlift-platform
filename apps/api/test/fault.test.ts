@@ -321,3 +321,19 @@ describe('Arıza iptali: asansör durumu (19.12.2026)', () => {
     expect(await get()).toBe('NOT_WORKING');
   });
 });
+
+/** Denetim 24.12.2026, mimari-10: ana sayfa yalnız ilk 5 arızayı ister; mahsur sayısı sayfadaki satırlardan değil sayımdan gelir. */
+describe('mimari-10: açık arıza sayıları sayfa boyundan bağımsız', () => {
+  it('limit küçük olsa da mahsur ve açık sayıları tümünü sayar', async () => {
+    const { building } = await setup();
+    for (let i = 0; i < 4; i++) {
+      const e = await owner.post('/elevators', { buildingId: building.id, name: `Asansör ${i}` });
+      expect((await owner.post('/faults', { elevatorId: e.body.id, description: `Mahsur ${i}`, trapped: i < 3 })).status).toBe(201);
+    }
+    const page = (await owner.get('/faults?tab=open&limit=2')).body;
+    expect(page.items).toHaveLength(2);
+    expect(page.nextCursor).toBeTruthy();
+    expect(page.counts.TRAPPED).toBe(3);
+    expect(page.counts.OPEN + page.counts.ASSIGNED + page.counts.IN_PROGRESS).toBe(4);
+  });
+});

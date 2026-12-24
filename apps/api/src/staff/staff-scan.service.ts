@@ -10,7 +10,7 @@ import { ExpenseService } from './expense.service.js';
 import { LeaveService } from './leave.service.js';
 import { StaffAccountService } from './staff-account.service.js';
 import { dayText, fullName, remember, toDay, userRef } from './common.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { noteJobError, registerJob, trackJob } from '../common/job-heartbeat.js';
 import { UserPhotoService } from '../users/user-photo.service.js';
 
 export type StaffScanResult = {
@@ -59,7 +59,8 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
     setTimeout(run, 50_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
     // Mesai başlat/bitir hatırlatmaları hedef saatten en geç ~5 dakika sonra gitsin diye ayrı, hafif tarama.
-    this.reminderTimer = setInterval(() => void this.attendanceReminders().catch((e) => this.logger.error(e)), 5 * 60_000);
+    registerJob('attendance_reminders', 5 * 60_000);
+    this.reminderTimer = setInterval(() => void trackJob('attendance_reminders', () => this.attendanceReminders()).catch((e) => this.logger.error(e)), 5 * 60_000);
   }
 
   onModuleDestroy() {
@@ -94,31 +95,38 @@ export class StaffScanService implements OnModuleInit, OnModuleDestroy {
     const daytime = localParts(now).minutes >= 8 * 60;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
     for (const t of tenants) {
-      try {
-        // Ay başında bakım listesi açılır: o anki bakım teknisyeni kayda yazılır (performans "atanan" ölçütü).
-        await this.maintenance.ensurePeriod(t.id, periodOf(now));
-        r.accruals += await this.leave.accrue(t.id, now);
-        r.autoClosed += await this.attendance.autoClose(t.id, now);
-        r.startReminders += await this.attendance.startReminders(t.id, now);
-        r.endReminders += await this.attendance.endReminders(t.id, now);
-        r.forgot += await this.attendance.forgotReminders(t.id, now);
-        // Gece (08.00 öncesi): arşivde 30 günü dolan kişinin ve kullanılmayan eski profil fotoğrafları diskten silinir.
-        if (!daytime) {
-          r.photosPurged += await this.photos.purge(t.id, now);
-          continue;
+      // mimari-03: her adım ayrı korunur; biri hata verirse o firmanın kalan adımları yine çalışır ve iş "başarısız"
+      // olarak işaretlenir (Sorunları tara + iş uyarısı görür).
+      const step = async (name: string, fn: () => Promise<number | void>): Promise<number> => {
+        try {
+          return (await fn()) || 0;
+        } catch (e) {
+          this.logger.error(`Firma ${t.id} / ${name}: ${(e as Error).message}`);
+          noteJobError(e);
+          return 0;
         }
-        r.leaveTomorrow += await this.leaveTomorrow(t.id, now);
-        r.onCallUnresolved += await this.onCallUnresolved(t.id, now);
-        await this.holidayCheck(t.id, now);
-        await this.onCallNextWeekEmpty(t.id, now);
-        r.documents += await this.documents(t.id, now);
-        r.assets += await this.assets.expiryScan(t.id, now);
-        r.lockReminders += await this.attendance.lockReminder(t.id, now);
-        r.deductionReminders += await this.accounts.deductionReminder(t.id, now);
-        r.expenseDigests += await this.expenses.digest(t.id, now);
-      } catch (e) {
-        this.logger.error(`Firma ${t.id}: ${(e as Error).message}`);
+      };
+      // Ay başında bakım listesi açılır: o anki bakım teknisyeni kayda yazılır (performans "atanan" ölçütü).
+      await step('ensurePeriod', async () => void (await this.maintenance.ensurePeriod(t.id, periodOf(now))));
+      r.accruals += await step('accrue', () => this.leave.accrue(t.id, now));
+      r.autoClosed += await step('autoClose', () => this.attendance.autoClose(t.id, now));
+      r.startReminders += await step('startReminders', () => this.attendance.startReminders(t.id, now));
+      r.endReminders += await step('endReminders', () => this.attendance.endReminders(t.id, now));
+      r.forgot += await step('forgotReminders', () => this.attendance.forgotReminders(t.id, now));
+      // Gece (08.00 öncesi): arşivde 30 günü dolan kişinin ve kullanılmayan eski profil fotoğrafları diskten silinir.
+      if (!daytime) {
+        r.photosPurged += await step('photos', () => this.photos.purge(t.id, now));
+        continue;
       }
+      r.leaveTomorrow += await step('leaveTomorrow', () => this.leaveTomorrow(t.id, now));
+      r.onCallUnresolved += await step('onCallUnresolved', () => this.onCallUnresolved(t.id, now));
+      await step('holidayCheck', async () => void (await this.holidayCheck(t.id, now)));
+      await step('onCallNextWeekEmpty', async () => void (await this.onCallNextWeekEmpty(t.id, now)));
+      r.documents += await step('documents', () => this.documents(t.id, now));
+      r.assets += await step('assets', () => this.assets.expiryScan(t.id, now));
+      r.lockReminders += await step('lockReminder', () => this.attendance.lockReminder(t.id, now));
+      r.deductionReminders += await step('deductionReminder', () => this.accounts.deductionReminder(t.id, now));
+      r.expenseDigests += await step('expenseDigest', () => this.expenses.digest(t.id, now));
     }
     return r;
   }

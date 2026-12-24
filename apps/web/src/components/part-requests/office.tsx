@@ -132,6 +132,9 @@ export function PartRequestAlert() {
   if (!enabled || !latest) return null;
   const id = String(latest.data.partRequestId);
   if (pathname === `/part-requests/${id}`) return null;
+  // Ana sayfada aynı talep karşılama kutusunun altındaki kırmızı kartta zaten duruyor (kim, kaç dakikadır bekliyor);
+  // üstteki şerit orada ikinci kez gösterilmez (denetim 24.12.2026, gorsel-08). Diğer sayfalarda görünmeye devam eder.
+  if (pathname === '/') return null;
   const dismiss = (ids: string[]) => {
     const next = [...new Set([...readDismissed(), ...ids])].slice(-50);
     try {
@@ -152,7 +155,7 @@ export function PartRequestAlert() {
     router.push(`/part-requests/${id}`);
   };
   return (
-    <div role="alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-2 ps-2 pe-1.5 sm:mb-5 print:hidden">
+    <div role="alert" data-testid="part-request-alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-2 ps-2 pe-1.5 sm:mb-5 print:hidden">
       <span aria-hidden className="flex size-9 shrink-0 animate-pulse items-center justify-center rounded-lg bg-danger text-white">
         <PackageSearch className="size-[18px]" />
       </span>

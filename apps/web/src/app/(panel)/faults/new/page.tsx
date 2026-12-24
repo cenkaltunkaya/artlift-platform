@@ -1,6 +1,7 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, Check, ChevronRight, Clock, FileText, Search, Siren, TriangleAlert, UserRound, Zap } from 'lucide-react';
+import { Check, ChevronRight, Clock, FileText, Search, Siren, TriangleAlert, UserRound, Zap } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -137,7 +138,7 @@ function NewFault() {
             step === 'fa-elevator' ? (!!elevatorId || t('missing.elevator')) : step === 'fa-fault' ? (description.trim().length >= 3 || t('missing.description')) : true
           }
         >
-        <FormSection id="fa-elevator" icon={<ArrowUpDown />} title={t('sectionElevator')} description={t('sectionElevatorHint')}>
+        <FormSection id="fa-elevator" icon={<ElevatorIcon />} title={t('sectionElevator')} description={t('sectionElevatorHint')}>
         <Field label={t('elevator')} error={fields.elevatorId}>
           {(id) =>
             elevatorId && selected.data ? (

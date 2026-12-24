@@ -1,11 +1,11 @@
 'use client';
-import { CalendarRange, ChevronRight, Gauge, PieChart, IdCard, Inbox, CalendarClock, Plus, ClipboardCheck, Siren, TriangleAlert, Wrench, History, Settings, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { CalendarRange, ChevronRight, Gauge, Plus, TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { Card } from '@/components/ui/misc';
 import { AttendancePrompt } from '@/components/staff/parts';
 import { DashboardOverview } from '@/components/dashboard/overview';
+import { SetupCard } from '@/components/dashboard/setup-card';
+import { HeroStats } from '@/components/dashboard/tile-stats';
 import { UrgentPartsStrip } from '@/components/part-requests/office';
 import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
@@ -15,22 +15,6 @@ import { EndingSitesCard } from '@/components/work-orders/site-cards';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
-
-/** Kısayol: uygulama simgesi gibi küçük kutu (ikon + kısa ad). Açıklama üzerine gelince görünür; menüyü tekrarlayan büyük kartlar yerine. */
-function Shortcut({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
-  return (
-    <Link
-      href={href}
-      title={text}
-      className="group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1 py-3 text-center transition-colors hover:bg-canvas active:bg-canvas"
-    >
-      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand ring-1 ring-brand/15 transition-[background-color,color,transform] group-hover:bg-brand group-hover:text-on-brand group-active:scale-95 [&>svg]:size-[22px]">
-        {icon}
-      </span>
-      <span className="line-clamp-2 text-xs leading-snug font-medium text-ink">{title}</span>
-    </Link>
-  );
-}
 
 /** Yönetim paneline giden bağlantı: telefonda tek satırlık şerit, bilgisayarda açıklamalı kart. */
 function ManagementPanelLink() {
@@ -93,17 +77,18 @@ export default function DashboardPage() {
   return (
     <div>
       {/* Telefonda karşılama tek satır (denetim 24.12.2026, ekran-telefon-13): ilk ekran işe kalsın. */}
-      <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white max-sm:mb-3 max-sm:px-4 max-sm:py-3 sm:mb-8 sm:px-8 sm:py-9">
+      {/* Bilgisayar ve tablette (denetim 24.12.2026, gorsel-09): kutu 170 pikselden ~120 piksele indi ve dört özet sayı içine
+          alındı; "Dikkat isteyenler" ilk ekranda görünür. Kuyu çizgisi motifi sağda korunur. */}
+      <section data-testid="home-hero" className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white max-sm:mb-3 max-sm:px-4 max-sm:py-3 sm:mb-5 sm:px-6 sm:py-4">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-24 hidden w-px bg-white/10 sm:block" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-36 hidden w-px bg-white/5 sm:block" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4 sm:gap-6">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-white/60 max-sm:hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+            <h1 title={t('heroText')} className="truncate text-2xl font-semibold tracking-tight max-sm:text-lg">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
+            <p className="truncate text-sm font-medium text-white/60 max-lg:hidden">
               {me.tenant.name} · {today}
             </p>
-            <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight max-sm:mt-0 max-sm:text-lg sm:text-[30px] sm:leading-tight">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
-            <p className="mt-2 hidden max-w-xl text-[15px] text-white/65 sm:block">{t('heroText')}</p>
           </div>
           {/* Telefonda aynı işler alttaki "+" düğmesinde; ilk ekran sayılara kalsın (Ar-Ge 19.12.2026). */}
           <div className="flex flex-wrap gap-2 max-sm:hidden">
@@ -121,6 +106,7 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
+        {!isCustomer && <HeroStats className="relative mt-3 max-sm:hidden" />}
       </section>
 
       {/* 24.12.2026 (Cenk): "Günü başlat / bitir" ana sayfada yalnız hatırlatma olarak, karşılama bandının hemen altında
@@ -155,28 +141,15 @@ export default function DashboardPage() {
               </div>
             ) : undefined
           } />}
+      {/* Denetim 24.12.2026 (urun-21): ilk kurulum adımları; gizlenene kadar görünür. Sayıları ilk ekrandan itmesin diye altta. */}
+      {!isCustomer && can('settings.manage') && <SetupCard />}
       {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). Telefonda sayı kutularını aşağı itmesin diye onların altında. */}
       {!isCustomer && can('workorder.read') && <EndingSitesCard />}
       {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}
-      <h2 className="mb-3 text-sm font-semibold text-muted">{t('shortcuts')}</h2>
-      <Card className="grid grid-cols-4 gap-1 p-2 sm:grid-cols-6 sm:p-3 xl:grid-cols-7">
-        {can('user.read') && <Shortcut href="/users" icon={<Users />} title={t('users.title')} text={t('users.text')} />}
-        {can('fault.claim') && <Shortcut href="/field/faults" icon={<Siren />} title={t('fieldFaults.title')} text={t('fieldFaults.text')} />}
-        {can('fault.read') && <Shortcut href="/faults" icon={<TriangleAlert />} title={t('faults.title')} text={t('faults.text')} />}
-        {can('maintenance.perform') && <Shortcut href="/field" icon={<Wrench />} title={t('field.title')} text={t('field.text')} />}
-        {!isCustomer && can('report.read') && <Shortcut href="/reports" icon={<PieChart />} title={t('reports.title')} text={t('reports.text')} />}
-        {can('maintenance.read') && <Shortcut href="/maintenance" icon={<ClipboardCheck />} title={t('maintenance.title')} text={t('maintenance.text')} />}
-        {!isCustomer && (can('leave.request') || can('expense.submit')) && <Shortcut href="/me" icon={<UserRound />} title={t('me.title')} text={t('me.text')} />}
-        {(can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage')) && <Shortcut href="/staff/approvals" icon={<Inbox />} title={t('approvals.title')} text={t('approvals.text')} />}
-        {can('staff.read') && <Shortcut href="/staff" icon={<IdCard />} title={t('staffCards.title')} text={t('staffCards.text')} />}
-        {can('oncall.read') && <Shortcut href="/on-call" icon={<CalendarClock />} title={t('onCall.title')} text={t('onCall.text')} />}
-        {can('role.read') && <Shortcut href="/roles" icon={<ShieldCheck />} title={t('roles.title')} text={t('roles.text')} />}
-        {can('settings.read') && <Shortcut href="/settings" icon={<Settings />} title={t('settings.title')} text={t('settings.text')} />}
-        {can('audit.read') && <Shortcut href="/audit" icon={<History />} title={t('audit.title')} text={t('audit.text')} />}
-        <Shortcut href="/profile" icon={<UserRound />} title={t('profile.title')} text={t('profile.text')} />
-      </Card>
+      {/* Denetim 24.12.2026 (urun-28): 14 maddelik "Kısayollar" kutusu kaldırıldı; hepsi menüde, aramada ve kişiye göre
+          düzenlenen Hızlı menüde (+) var. Telefonda sayfayı uzatıp asıl sayıları aşağı itiyordu. */}
       {/* Teknisyende etiket durumu sahada az işe yarar (kullanıcı denemesi): en alta indi. */}
       {fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <div className="mt-6">

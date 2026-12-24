@@ -95,7 +95,7 @@ export default function RoleDetailPage({ params }: { params: Promise<{ id: strin
       <div>
         <BackLink href="/roles">{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="flex flex-1 flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="flex flex-1 flex-wrap items-center gap-2 title-record">
             {r.name}
             <Badge tone="brand">{t(`side.${r.side}`)}</Badge>
             {r.archivedAt && <Badge>{t('archived')}</Badge>}

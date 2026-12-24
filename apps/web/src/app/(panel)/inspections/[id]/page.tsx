@@ -245,7 +245,7 @@ function Detail({ id }: { id: string }) {
         <BackLink href="/inspections">{t('title')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               <span className="font-mono">{r.number}</span>
               <InspectionStatusBadge status={r.status} />
               <KindBadge kind={r.kind} />

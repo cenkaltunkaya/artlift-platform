@@ -27,7 +27,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dayOrNull, dayText, moneyText, notifyUsers, priceAt, toDay, today, usersWithPermission } from './common.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 import { maintenancePriceDay } from '../maintenance/scope.js';
 
 type ListQuery = z.output<typeof contractListSchema>;
@@ -57,6 +57,7 @@ const contractSelect = {
   version: true,
   createdAt: true,
   customer: { select: { id: true, name: true, code: true, status: true } },
+  autoRenewedFrom: true,
   elevators: {
     select: {
       id: true,
@@ -104,12 +105,21 @@ function contractView(c: ContractRow, day = today()) {
     terminatedOn: dayOrNull(c.terminatedOn),
     terminationReason: c.terminationReason,
     daysToEnd: c.status === 'ACTIVE' ? daysBetween(day, endDate) : null,
+    // Denetim 24.12.2026 (urun-02): kendiliğinden uzadı ve bu dönem için fiyat belirlenmedi → "Zam bekliyor".
+    priceReviewPending: priceReviewPending(c),
     elevatorCount: elevators.filter((e) => !e.removedOn).length,
     monthlyTotal: total.toFixed(2),
     version: c.version,
     createdAt: c.createdAt,
     elevators,
   };
+}
+
+/** Kendiliğinden uzamış aktif sözleşme, uzadığı dönemin başından beri hiçbir asansörüne fiyat satırı eklenmemiş. */
+function priceReviewPending(c: Pick<ContractRow, 'status' | 'autoRenewedFrom' | 'elevators'>) {
+  const from = c.autoRenewedFrom;
+  if (c.status !== 'ACTIVE' || !from) return false;
+  return !c.elevators.some((ce) => ce.prices.some((p) => p.validFrom >= from));
 }
 
 function listItem(c: ContractRow) {
@@ -223,6 +233,33 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
         orderBy: { createdAt: 'desc' },
       });
       return { ...contractView(c), quotes: quotes.map((q) => ({ ...q, renewalPeriodStart: dayOrNull(q.renewalPeriodStart) })) };
+    });
+  }
+
+  /** Denetim 24.12.2026 (urun-02): "Zam bekliyor" sözleşmeler (kendiliğinden eski fiyatla uzamış; Onaylar kutusu). */
+  priceReview(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const ids = await tx.$queryRaw<{ id: string }[]>`
+        SELECT c.id FROM contract c
+        WHERE c.status = 'ACTIVE' AND c.auto_renewed_from IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM contract_elevator ce JOIN contract_price p ON p.contract_elevator_id = ce.id
+            WHERE ce.contract_id = c.id AND p.valid_from >= c.auto_renewed_from)
+        ORDER BY c.auto_renewed_from, c.id
+        LIMIT 500`;
+      const rows = ids.length ? await tx.contract.findMany({ where: { id: { in: ids.map((r) => r.id) } }, select: contractSelect, orderBy: [{ autoRenewedFrom: 'asc' }, { id: 'asc' }] }) : [];
+      return { count: rows.length, items: rows.map((c) => ({ ...listItem(c), renewedFrom: dayOrNull(c.autoRenewedFrom) })) };
+    });
+  }
+
+  /** "Bu dönem zam yok": işaret kalkar (sözleşme aynı fiyatla sürer); işlem geçmişine yazılır. */
+  async dismissPriceReview(auth: AuthContext, id: string, note: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const c = await this.load(tx, id);
+      if (!priceReviewPending(c)) throw Errors.conflict('CONTRACT_NO_PRICE_REVIEW');
+      await tx.contract.update({ where: { id }, data: { autoRenewedFrom: null, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'contract.price_review_dismiss', entityType: 'contract', entityId: id, before: { autoRenewedFrom: dayOrNull(c.autoRenewedFrom) }, after: { number: c.number, note }, ip });
+      return { id, priceReviewPending: false };
     });
   }
 
@@ -842,7 +879,11 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
   async dailyScan(now = new Date()) {
     const result = { renewed: 0, expired: 0, warned: 0 };
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) await this.scanTenant(t.id, now, result);
+    for (const t of tenants) try {
+      await this.scanTenant(t.id, now, result);
+    } catch (e) {
+      tenantScanFailed('contracts', t.id, e);
+    }
     return result;
   }
 
@@ -863,6 +904,8 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
           // Dönem başı saklanır: uzamadan sonra açılan yenileme (zam) teklifi bu döneme tarihlenir (bir yıl sonraya değil).
           await tx.contract.update({ where: { id: c.id }, data: { endDate: toDay(end), autoRenewedFrom: toDay(periodStart), version: { increment: 1 } } });
           await this.audit.log(tx, { tenantId: tenantId, action: 'contract.auto_renew', entityType: 'contract', entityId: c.id, before: { endDate: dayText(c.endDate) }, after: { endDate: end } });
+          // Denetim 24.12.2026 (urun-02): sessizce uzamasın; sözleşme yetkililerine "eski fiyatla uzadı, zam bekliyor" bildirimi.
+          await notifyUsers(tx, tenantId, await usersWithPermission(tx, 'contract.manage'), 'contract.auto_renewed', { contractId: c.id, number: c.number, endDate: end });
           result.renewed++;
         } else {
           await tx.contract.update({ where: { id: c.id }, data: { status: 'EXPIRED', version: { increment: 1 } } });

@@ -98,7 +98,7 @@ export function TaskFiles({ task, manage, meId }: { task: Task; manage: boolean;
                   type="button"
                   onClick={() => remove(f.id, f.name)}
                   aria-label={t('removeOne', { name: f.name })}
-                  className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-ink/70 text-white hover:bg-ink"
+                  className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-night/70 text-white hover:bg-night"
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>

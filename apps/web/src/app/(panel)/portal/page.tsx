@@ -18,7 +18,7 @@ import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { useDate } from '@/lib/format';
+import { addressLine, useDate } from '@/lib/format';
 import type { PortalHome } from '@/lib/portal';
 import type { PortalWorkOrder } from '@/lib/work-orders';
 import { useCan, useMe } from '@/lib/session';
@@ -154,7 +154,7 @@ export default function PortalHomePage() {
               </span>
               <div className="min-w-0">
                 <h2 className="font-semibold">{b.name}</h2>
-                <p className="truncate text-[13px] text-muted">{[b.address, b.district, b.city].filter(Boolean).join(', ') || b.customer.name}</p>
+                <p className="truncate text-[13px] text-muted">{addressLine(b.address, b.district, b.city) || b.customer.name}</p>
               </div>
             </div>
             <ul className="grid gap-3 md:grid-cols-2">

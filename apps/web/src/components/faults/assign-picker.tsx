@@ -162,7 +162,7 @@ function TechnicianList({
             </span>
           </span>
           {multiple && (
-            <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-md border', on ? 'border-brand bg-brand text-white' : 'border-line')}>
+            <span aria-hidden className={cn('flex size-6 shrink-0 items-center justify-center rounded-md border', on ? 'border-brand bg-brand text-on-brand' : 'border-line')}>
               {on && <Check className="size-4" />}
             </span>
           )}
@@ -246,7 +246,7 @@ export function AssignPicker({
   return (
     <>
       {!controlled && (
-        <Button size="sm" variant={(primary ?? !current) ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
+        <Button variant={(primary ?? !current) ? 'primary' : 'secondary'} onClick={() => setOpen(true)}>
           <UserRoundCog className="size-4" aria-hidden />
           {current ? tf('reassign') : tf('assignTo')}
         </Button>

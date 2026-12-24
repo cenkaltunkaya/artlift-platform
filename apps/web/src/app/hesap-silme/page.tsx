@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { useBranding } from '@/components/auth-shell';
+import { CompanyFooter } from '@/components/company-footer';
 import { DeleteAccountCard } from '@/components/delete-account';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { LinkButton } from '@/components/ui/button';
@@ -104,7 +105,8 @@ function AccountDeletionInfo() {
               </Card>
             )
           ))}
-        <p className="pb-4 text-[13px] text-muted">{t('legal')}</p>
+        <p className="text-[13px] text-muted">{t('legal')}</p>
+        <CompanyFooter className="border-t border-line pt-4 pb-4" />
       </div>
     </main>
   );

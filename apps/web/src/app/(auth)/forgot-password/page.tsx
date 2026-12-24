@@ -118,6 +118,8 @@ export default function ForgotPasswordPage() {
   }
 
   const e = conf.formState.errors;
+  // ekran-portal-21: yeni şifre alanı kod yazılınca çıkar; kod gelmeden şifre sormak kafa karıştırıyordu.
+  const codeReady = /^\d{6}$/.test((conf.watch('code') ?? '').trim());
   return (
     <AuthShell title={t('enterCodeTitle')} subtitle={t('enterCodeSubtitle')}>
       <form onSubmit={confirm} noValidate className="flex flex-col gap-4">
@@ -127,12 +129,20 @@ export default function ForgotPasswordPage() {
             <Input id={id} aria-describedby={d} aria-invalid={!!e.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" className="tracking-[0.4em]" autoFocus {...conf.register('code')} />
           )}
         </Field>
-        <Field label={t('newPassword')} error={e.newPassword?.message} hint={t('passwordRules')}>
-          {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.newPassword} autoComplete="new-password" {...conf.register('newPassword')} />}
-        </Field>
-        <Button type="submit" loading={conf.formState.isSubmitting} className="h-11">
-          {t('resetPassword')}
-        </Button>
+        {codeReady ? (
+          <>
+            <Field label={t('newPassword')} error={e.newPassword?.message} hint={t('passwordRules')}>
+              {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.newPassword} autoComplete="new-password" {...conf.register('newPassword')} />}
+            </Field>
+            <Button type="submit" loading={conf.formState.isSubmitting} className="h-12">
+              {t('resetPassword')}
+            </Button>
+          </>
+        ) : (
+          <p className="text-sm text-muted" data-testid="code-first">
+            {t('codeFirstHint')}
+          </p>
+        )}
         <button type="button" className="tap-44 text-sm font-medium text-brand hover:underline" onClick={() => setPhone(null)}>
           {t('resendCode')}
         </button>

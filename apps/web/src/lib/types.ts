@@ -93,7 +93,7 @@ export type AuditRow = {
   after: unknown;
 };
 
-export type Branding = { name: string; primaryColor: string; logoUrl: string | null; defaultLocale: Locale };
+export type Branding = { name: string; primaryColor: string; logoUrl: string | null; defaultLocale: Locale; phone?: string | null; address?: string | null };
 
 export type TenantSettingsView = {
   companyName: string;
@@ -109,8 +109,11 @@ export type TenantSettingsView = {
   /** Denetim guvenlik-02: portal kaydında telefona doğrulama kodu (varsayılan kapalı). */
   portalRegisterPhoneCode?: boolean;
   /** Denetim guvenlik-07: kişisel veri saklama süreleri (ay; 0 = süresiz). */
+  /** Denetim urun-27: Liftdesk aktarım araçları görünsün mü (varsayılan kapalı). */
+  showLiftdeskTools?: boolean;
   retentionSessionMonths?: number;
   retentionMessageMonths?: number;
+  retentionNotificationMonths?: number;
   logoFileId: string | null;
 };
 

@@ -21,4 +21,5 @@ export type DeletionRequestRow = {
   handledBy: Person | null;
 };
 
-export const DELETION_TONE = { OPEN: 'warning', DONE: 'success', REJECTED: 'neutral' } as const;
+/** "Reddedildi" teklifte ve izinde olduğu gibi kırmızı (marka-05; durum renkleri: lib/status-tones.ts). */
+export const DELETION_TONE = { OPEN: 'warning', DONE: 'success', REJECTED: 'danger' } as const;

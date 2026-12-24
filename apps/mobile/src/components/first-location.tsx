@@ -87,7 +87,7 @@ export function FirstLocationModal({ visible, buildingName, onSave, onCancel }: 
             <View style={[st.coords, { borderColor: c.line, backgroundColor: c.canvas }]}>
               <Text style={{ color: c.ink, fontSize: T.font.sm, fontVariant: ['tabular-nums'] }}>{t('coords', { lat: fix.latitude.toFixed(6), lng: fix.longitude.toFixed(6) })}</Text>
               <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${fix.latitude},${fix.longitude}`)}>
-                <Text style={{ color: c.brand, fontSize: T.font.sm, fontWeight: '600' }}>{t('openInMaps')}</Text>
+                <Text style={{ color: c.brandText, fontSize: T.font.sm, fontWeight: '600' }}>{t('openInMaps')}</Text>
               </Pressable>
             </View>
           )}

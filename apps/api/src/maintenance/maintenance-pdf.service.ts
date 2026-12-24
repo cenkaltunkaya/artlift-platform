@@ -48,7 +48,7 @@ export class MaintenancePdfService {
     const b = m.elevator.building;
     return {
       locale: s.defaultLocale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: m.number!,
       period: m.period,
       startedAt: m.startedAt!,

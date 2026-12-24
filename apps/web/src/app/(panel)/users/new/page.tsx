@@ -12,12 +12,14 @@ import { Dialog } from '@/components/ui/dialog';
 import { Card, PageHeader } from '@/components/ui/misc';
 import { UserForm } from '@/components/users/user-form';
 import { post } from '@/lib/api';
+import { useCan } from '@/lib/session';
 import type { User } from '@/lib/types';
 
 export default function NewUserPage() {
   const t = useTranslations('users');
   const router = useRouter();
   const qc = useQueryClient();
+  const can = useCan();
   const [created, setCreated] = useState<{ user: User; tempPassword: string } | null>(null);
 
   return (
@@ -42,7 +44,17 @@ export default function NewUserPage() {
         onOpenChange={(o) => !o && created && router.replace(`/users/${created.user.id}`)}
         title={t('createdTitle')}
         description={t('createdText')}
-        footer={<Button onClick={() => created && router.replace(`/users/${created.user.id}`)}>{t('done')}</Button>}
+        footer={
+          <>
+            {/* urun-30: kişi açılınca personel kartı (işe giriş, izin, belgeler) aynı akışta doldurulur. */}
+            {created && can('staff.manage') && created.user.roleAssignments?.some((a) => a.role.side === 'COMPANY') && (
+              <Button variant="secondary" data-testid="user-created-staff-card" onClick={() => router.replace(`/staff/${created.user.id}`)}>
+                {t('fillStaffCard')}
+              </Button>
+            )}
+            <Button onClick={() => created && router.replace(`/users/${created.user.id}`)}>{t('done')}</Button>
+          </>
+        }
       >
         {created && <CopySecret value={created.tempPassword} />}
       </Dialog>

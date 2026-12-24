@@ -1,6 +1,6 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, ClipboardList, History, Package, Percent, Plus, QrCode, ShoppingCart, TriangleAlert, Upload } from 'lucide-react';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -9,6 +9,7 @@ import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/r
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -149,6 +150,12 @@ function MaterialsList() {
               </LinkButton>
             )}
             {can('stock.manage') && (
+              <LinkButton href={`/stock/materials/prices${category ? `?category=${encodeURIComponent(category)}` : ''}`} variant="secondary">
+                <Percent className="size-4" aria-hidden />
+                {t('priceUpdate')}
+              </LinkButton>
+            )}
+            {can('stock.manage') && (
               <LinkButton href="/stock/materials/import" variant="secondary">
                 <Upload className="size-4" aria-hidden />
                 {t('import')}
@@ -230,12 +237,21 @@ function MaterialsList() {
             title={filtered ? t('emptySearch') : t('empty')}
             description={filtered ? undefined : t('emptyHint')}
             action={
-              !filtered &&
-              can('stock.manage') && (
-                <LinkButton href="/stock/materials/new">
-                  <Plus className="size-4" aria-hidden />
-                  {t('new')}
-                </LinkButton>
+              filtered ? (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setCategory('');
+                    setCritical(false);
+                  }}
+                />
+              ) : (
+                can('stock.manage') && (
+                  <LinkButton href="/stock/materials/new">
+                    <Plus className="size-4" aria-hidden />
+                    {t('new')}
+                  </LinkButton>
+                )
               )
             }
           />

@@ -1,14 +1,33 @@
 'use client';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { post } from '@/lib/api';
+import { Alert } from '@/components/ui/misc';
+import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import type { SendResult } from '@/lib/messages';
+
+/**
+ * Denetim 24.12.2026 (urun-10): e-posta servisi kurulu değilken "E-postayla gönder" düğmeleri uyarır (e-posta karşıya
+ * ulaşmaz). Durum bilinmiyorsa (yükleniyor / hata) uyarı gösterilmez.
+ */
+export function useEmailNotConfigured() {
+  const q = useQuery({ queryKey: ['message-channels'], queryFn: () => api<{ email: { configured: boolean } }>('/message-channels'), staleTime: 10 * 60_000 });
+  return q.data ? !q.data.email.configured : false;
+}
+
+export function EmailNotConfiguredAlert() {
+  const t = useTranslations('messages.emailSend');
+  return (
+    <div data-testid="email-not-configured">
+      <Alert tone="warning">{t('notConfigured')}</Alert>
+    </div>
+  );
+}
 
 /**
  * "E-postayla gönder" (ekstre, teklif): onay penceresi → sunucu PDF ekli e-postayı sıraya alır.
@@ -37,6 +56,7 @@ export function EmailSendButton({
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const notConfigured = useEmailNotConfigured();
   const send = async () => {
     setBusy(true);
     try {
@@ -67,13 +87,15 @@ export function EmailSendButton({
             <Button variant="secondary" onClick={() => setOpen(false)} disabled={busy}>
               {t('cancel')}
             </Button>
-            <Button loading={busy} onClick={() => void send()}>
+            <Button loading={busy} disabled={notConfigured} onClick={() => void send()}>
               <Mail className="size-4" aria-hidden />
               {t('send')}
             </Button>
           </>
         }
-      />
+      >
+        {notConfigured && <EmailNotConfiguredAlert />}
+      </Dialog>
     </>
   );
 }

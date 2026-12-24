@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
@@ -51,7 +51,7 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
   const { doc, done, frame } = createPdf('A4', { Title: `${t.s_title} ${d.customer.name}`, Author: d.company.name }, { bufferPages: true });
   const W = frame.width;
   const period = d.from || d.to ? `${d.from ? fmtDay(d.from, loc) : '…'} – ${d.to ? fmtDay(d.to, loc) : '…'}` : t.s_allTime!;
-  let { y } = drawHeader(doc, frame, d.company, t.s_title!, [{ text: `${t.s_period}: ${period}` }, { text: `${t.s_printedOn}: ${fmtDay(d.printedOn, loc)}` }]);
+  let { y } = drawHeader(doc, frame, d.company, t.s_title!, [{ text: `${t.s_period}: ${period}` }, { text: `${t.s_printedOn}: ${fmtDay(d.printedOn, loc)}` }], { locale: loc });
   const bottom = frame.bottom;
 
   doc.font('regular').fontSize(7).fillColor(MUTED).text(pdfUpper(t.s_customer!, loc), 40, y);
@@ -117,7 +117,7 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
     doc.font('regular').fontSize(7).fillColor(MUTED).text(pdfUpper(t.s_bank!, loc), 40, y);
     doc.font('regular').fontSize(9).fillColor(INK).text([d.bank.bankName, d.bank.accountHolder, d.bank.iban].filter(Boolean).join('\n'), 40, y + 10, { width: W });
   }
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${d.customer.name}  ·  ${i}/${n}` : ''));
+  drawFooter(doc, frame, footerLabel(d.company, d.customer.code));
   doc.end();
   return done;
 }
@@ -133,7 +133,7 @@ export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   const { doc, done, frame } = createPdf('A4', { Title: `${t.r_title} ${d.number}`, Author: d.company.name });
   const W = frame.width;
   const L = frame.left;
-  let { y, brand } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }]);
+  let { y, brand } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }], { locale: loc });
   if (d.reversed) {
     doc.roundedRect(L, y, W, 26, 4).fill('#FEF0EB');
     doc.font('bold').fontSize(11).fillColor('#C4320A').text(pdfUpper(t.r_reversed!, loc), L, y + 7.5, { width: W, align: 'center' });
@@ -182,7 +182,7 @@ export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   y += 86 + 18;
 
   doc.font('regular').fontSize(8.5).fillColor(MUTED).text(t.r_footer!, L, y, { width: W });
-  drawFooter(doc, frame, () => d.company.name);
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

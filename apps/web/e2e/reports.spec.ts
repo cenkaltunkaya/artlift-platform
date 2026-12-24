@@ -283,7 +283,7 @@ test('portal yöneticisi aylık bakım özetini ve PDF’ini görür; fiyat yok;
     // Sakin: menüde yok, API 403/404
     const r = resident.page;
     await r.goto(`/portal/reports/monthly?buildingId=${b.id}&month=${month}`);
-    await expect(r.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+    await expect(r.getByText('Bu bölüm size açık değil')).toBeVisible();
     expect([403, 404]).toContain((await r.request.get(`/api/v1/portal/reports/monthly?buildingId=${b.id}&month=${month}`, { headers: H })).status());
   } finally {
     await manager.ctx.close();

@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine  # Docker Hub oran sınırına (429) takılmamak için aynı resmi imajın AWS kopyası
+        image: mirror.gcr.io/library/postgres:17-alpine  # Docker Hub ve AWS kopyası indirme sınırına takılıyor; aynı resmi imajın Google aynası
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift
@@ -68,6 +68,12 @@ jobs:
       - name: Açık taraması (yalnız uyarı)
         continue-on-error: true
         run: pnpm audit --prod --audit-level high || echo "::warning title=Açık taraması::Kullanılan paketlerde yüksek seviyeli açık bildirimi var ya da tarama yapılamadı; 'pnpm audit --prod' çıktısına bakın."
+
+      # Denetim mimari-14: yeni veritabanı değişiklik klasörü sıranın sonunda mı (ana dal alınamazsa yalnız biçim/tekillik denetlenir).
+      - name: Migration sırası
+        run: |
+          git fetch --no-tags --depth=1 origin main || true
+          node infra/ci/migration-sira.mjs --taban origin/main
 
       # Yedek betiği testi migration'ları uygular; migration'lar artlift_app rolüne yetki verir.
       - name: Veritabanı rolleri
@@ -115,7 +121,7 @@ jobs:
         parca: [1, 2, 3, 4]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift
@@ -153,7 +159,7 @@ jobs:
         parca: [1, 2, 3, 4]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift
@@ -243,7 +249,7 @@ jobs:
     continue-on-error: true
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift

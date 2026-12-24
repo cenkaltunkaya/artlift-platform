@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { NoAccess } from '@/components/reports/parts';
-import { pickScorecardPeriod, ScorecardPeriodSelect, ScorecardView, type Scorecard } from '@/components/reports/scorecard';
+import { pickScorecardPeriod, PortalScorecardView, ScorecardPeriodSelect, type PortalScorecard } from '@/components/reports/scorecard';
 import { PdfButton } from '@/components/pdf-actions';
 import { Field, Select } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -38,7 +38,7 @@ function PortalScorecard() {
   const query = new URLSearchParams({ period, ...(customerId ? { customerId } : {}) }).toString();
   const q = useQuery({
     queryKey: ['portal', 'scorecard', customerId, period],
-    queryFn: () => api<Scorecard>(`/portal/reports/scorecard?${query}`),
+    queryFn: () => api<PortalScorecard>(`/portal/reports/scorecard?${query}`),
     enabled: allowed && !!customerId,
     retry: false,
   });
@@ -85,7 +85,7 @@ function PortalScorecard() {
         )
       ) : (
         <Card className="p-4 sm:p-5">
-          <ScorecardView data={q.data} />
+          <PortalScorecardView data={q.data} />
         </Card>
       )}
     </div>

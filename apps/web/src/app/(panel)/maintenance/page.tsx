@@ -1,7 +1,9 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, Search, UserRoundCog, Wrench, X } from 'lucide-react';
+import { MaintenanceIcon } from '@/components/icons';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -24,6 +26,7 @@ import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
 import { elevatorLabel, type MaintenanceRow } from '@/lib/maintenance';
 import type { Page, StaffRef } from '@/lib/types';
+import { MAINTENANCE_STATUS_TONE } from '@/lib/status-tones';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
@@ -182,7 +185,7 @@ function MaintenanceList() {
   return (
     <div className={cn('flex flex-col gap-6', planner && selected.size > 0 && 'pb-24 md:pb-20')}>
       <PageHeader
-        icon={<ClipboardCheck />}
+        icon={<MaintenanceIcon />}
         title={t('title')}
         description={t('description')}
         stats={[
@@ -191,7 +194,7 @@ function MaintenanceList() {
             key: s,
             label: t(`statusPlural.${s}`),
             value: counts ? counts[s] : '–',
-            tone: ({ PLANNED: 'warning', IN_PROGRESS: 'brand', COMPLETED: 'success' } as const)[s],
+            tone: MAINTENANCE_STATUS_TONE[s],
             active: status === s,
             onClick: () => setStatus(status === s ? '' : s),
           })),
@@ -219,6 +222,8 @@ function MaintenanceList() {
           </>
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/maintenance" />
 
       <WorkloadCard period={period} region={region} active={tech} onPick={setTech} />
 

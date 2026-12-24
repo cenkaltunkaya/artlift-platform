@@ -1,5 +1,5 @@
-import PDFDocument from 'pdfkit';
-import { FONT, FONT_BOLD, pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
 /**
@@ -33,48 +33,40 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
   const loc = d.locale === 'tr' ? 'tr' : 'en';
   const t = (k: string, params: Record<string, string | number> = {}) => (all[`c_${k}`] ?? k).replace(/\{(\w+)\}/g, (_, p: string) => String(params[p] ?? ''));
   const money = (v: string) => formatMoney(v, loc, d.currency);
-  const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, info: { Title: `${t('title')} ${d.number}`, Author: d.company.name } });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
-  const chunks: Buffer[] = [];
-  doc.on('data', (c: Buffer) => chunks.push(c));
-  const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
+  const { doc, done, frame } = createPdf('A4', { Title: `${t('title')} ${d.number}`, Author: d.company.name }, { bufferPages: true });
   const W = doc.page.width - 80;
   const bottom = doc.page.height - 60;
-  const brand = /^#[0-9a-fA-F]{6}$/.test(d.company.color) ? d.company.color : '#3E6CBD';
-  const ink = '#231F20';
-  const muted = '#6B7280';
-  const line = '#E5E7EB';
+  const ink = PDF_INK;
+  const muted = PDF_MUTED;
+  const line = PDF_LINE;
   const half = W / 2;
   const newPage = () => {
     doc.addPage();
     return 40;
   };
 
-  // Başlık: logo + firma, sağda belge adı, numara, tarih (ve kapanmış sözleşmede durum).
-  let x = 40;
-  if (d.company.logo) {
-    try {
-      doc.image(d.company.logo, 40, 40, { fit: [120, 44] });
-      x = 172;
-    } catch {
-      /* desteklenmeyen logo biçimi */
-    }
+  // Başlık: ortak antet; sağda belge no, tarih (ve kapanmış sözleşmede durum).
+  const closed =
+    d.status === 'TERMINATED' || d.status === 'EXPIRED'
+      ? d.status === 'TERMINATED' && d.terminatedOn
+        ? t('statusTerminated', { date: fmtDate(d.terminatedOn, loc) })
+        : t(`status_${d.status}`)
+      : '';
+  const head = drawHeader(
+    doc,
+    frame,
+    d.company,
+    t('title'),
+    [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmtDate(d.date, loc)}` }],
+    { locale: loc },
+  );
+  const brand = head.brand;
+  let y = head.y;
+  if (closed) {
+    doc.roundedRect(40, y - 4, W, 20, 4).fill('#FEF0EB');
+    doc.font('bold').fontSize(9).fillColor('#C4320A').text(closed, 40, y + 1.5, { width: W, align: 'center' });
+    y += 26;
   }
-  doc.font('bold').fontSize(13).fillColor(ink).text(d.company.name, x, 40, { width: 250 });
-  const contact = [d.company.phone, d.company.email].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(8).fillColor(muted).text(contact, x, doc.y + 2, { width: 250 });
-  const rightW = W - 290;
-  doc.font('bold').fontSize(14).fillColor(brand).text(t('title'), 330, 40, { width: rightW, align: 'right' });
-  doc.font('regular').fontSize(9).fillColor(ink).text(`${t('number')}: ${d.number}`, 330, doc.y + 2, { width: rightW, align: 'right' });
-  doc.text(`${t('date')}: ${fmtDate(d.date, loc)}`, 330, doc.y + 1, { width: rightW, align: 'right' });
-  if (d.status === 'TERMINATED' || d.status === 'EXPIRED') {
-    const st = d.status === 'TERMINATED' && d.terminatedOn ? t('statusTerminated', { date: fmtDate(d.terminatedOn, loc) }) : t(`status_${d.status}`);
-    doc.font('bold').fillColor('#DC2626').text(st, 330, doc.y + 1, { width: rightW, align: 'right' });
-  }
-  let y = Math.max(doc.y, 100) + 10;
-  doc.moveTo(40, y).lineTo(40 + W, y).strokeColor(brand).lineWidth(1.5).stroke();
-  y += 10;
 
   // Taraflar
   const party = (title: string, name: string, rows: string[], px: number) => {
@@ -105,14 +97,14 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
   y = doc.y + 4;
   const cols = [
     { w: 20, align: 'left' as const },
-    { w: 62, align: 'left' as const },
-    { w: 82, align: 'left' as const },
+    { w: 70, align: 'left' as const },
+    { w: 86, align: 'left' as const },
     { w: 120, align: 'left' as const },
-    { w: W - 20 - 62 - 82 - 120 - 80, align: 'left' as const },
+    { w: W - 20 - 70 - 86 - 120 - 80, align: 'left' as const },
     { w: 80, align: 'right' as const },
   ];
   const header = ['#', t('code'), t('identityNo'), t('elevator'), t('address'), t('monthlyPrice')];
-  const drawHeader = () => {
+  const drawTableHead = () => {
     doc.save().rect(40, y, W, 18).fillOpacity(0.08).fill(brand).restore();
     let cx = 40;
     header.forEach((h, i) => {
@@ -121,14 +113,14 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
     });
     y += 20;
   };
-  drawHeader();
+  drawTableHead();
   d.elevators.forEach((e, i) => {
     const cells = [String(i + 1), e.code, e.identityNo ?? '—', `${e.name}\n${e.building}`, e.address || '—', e.monthlyPrice ? money(e.monthlyPrice) : '—'];
     doc.font('regular').fontSize(8);
     const h = Math.max(...cells.map((c, k) => doc.heightOfString(c, { width: cols[k]!.w - 6 })), 10) + 6;
     if (y + h > bottom) {
       y = newPage();
-      drawHeader();
+      drawTableHead();
     }
     let cx = 40;
     cells.forEach((c, k) => {
@@ -201,10 +193,9 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
       doc.rect(0, 0, doc.page.width, 16).fill('#DC2626');
       doc.font('bold').fontSize(8).fillColor('#FFFFFF').text(t('draftBanner'), 40, 4.5, { width: W, align: 'center', lineBreak: false });
       doc.restore();
-    } else doc.rect(0, 0, doc.page.width, 4).fill(brand);
-    doc.page.margins.bottom = 0;
-    doc.font('regular').fontSize(7).fillColor(muted).text(`${all.footer}  ·  ${d.number}  ·  ${i + 1}/${range.count}`, 40, doc.page.height - 28, { width: W, align: 'center', lineBreak: false });
+    }
   }
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

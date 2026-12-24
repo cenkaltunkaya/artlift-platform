@@ -129,7 +129,7 @@ export default function PurchaseOrderPage({ params }: { params: Promise<{ id: st
       <div>
         <BackLink href="/stock/purchase-orders">{t('back')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="flex flex-wrap items-center gap-2 title-record">
             <span dir="ltr">{o.number}</span>
             <PurchaseOrderStatusBadge status={o.status} />
           </h1>

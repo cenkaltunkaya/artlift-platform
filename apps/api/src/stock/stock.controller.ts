@@ -207,6 +207,13 @@ export class StockController {
     return this.stock.my(auth);
   }
 
+  /** urun-25: bekleyen araç talepleri (istenen kalemler araçta hâlâ eksik olanlar). */
+  @Get('restock-requests')
+  @RequirePermission('stock.move')
+  restockRequests(@CurrentAuth() auth: AuthContext) {
+    return this.stock.restockRequests(auth);
+  }
+
   /** Saha parça seçici. Yetki serviste: maintenance.perform, fault.claim, stock.read veya stock.read_own. */
   /** Teknisyen: aracındaki eksiklerin tamamlanmasını ister. Yetki serviste: stock.read_own veya stock.read. */
   @Post('my/restock-request')

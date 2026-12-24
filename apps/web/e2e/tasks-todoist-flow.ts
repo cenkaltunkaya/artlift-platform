@@ -10,9 +10,10 @@ export async function seedTasks(page: Page, tag: string) {
   await cleanupTasks(page);
   const mk = async (data: Record<string, unknown>) => (await (await page.request.post('/api/v1/tasks', { headers: H, data: { assigneeId: me, ...data } })).json()) as { id: string; version: number };
   const today15 = new Date();
-  // Bugün 15:00 (Türkiye) geçtiyse 1 saat sonrası.
+  // Bugün 15:00 (Türkiye) geçtiyse 1 saat sonrası; 23:00'ten sonra gece yarısını aşmasın diye kalan sürenin yarısı.
   const t15 = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(today15)}T15:00:00+03:00`);
-  const due = t15.getTime() > Date.now() ? t15.toISOString() : inMinutes(60);
+  const toMidnight = (t15.getTime() + 9 * 3_600_000 - Date.now()) / 60_000;
+  const due = t15.getTime() > Date.now() ? t15.toISOString() : inMinutes(Math.min(60, toMidnight / 2));
   const a = await mk({ title: `${tag} Buton siparişi`, note: 'Ametal Asansör · Efe Plaza', dueAt: due, priority: 'VERY_URGENT' });
   const b = await mk({ title: `${tag} Kapı kontağı fiyatı al`, dueAt: due, priority: 'IMPORTANT' });
   const c = await mk({ title: `${tag} Yönetici ile görüş`, note: 'Gökçe Apartmanı', dueAt: inMinutes(-30), priority: 'URGENT' });

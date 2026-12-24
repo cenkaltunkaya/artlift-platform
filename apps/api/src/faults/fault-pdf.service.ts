@@ -52,7 +52,7 @@ export class FaultPdfService {
     const b = f.elevator.building;
     return {
       locale: s.defaultLocale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: f.number,
       openedAt: f.createdAt,
       arrivedAt: f.arrivedAt,

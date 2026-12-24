@@ -69,7 +69,7 @@ import {
   type UserRef,
 } from './views.js';
 import { inStaffReminderWindow } from '../common/reminder-window.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createInspectionSchema>;
 type RecordInput = z.output<typeof recordInspectionSchema>;
@@ -1300,7 +1300,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
     const day = istanbulDate(now);
     const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const s = await this.settings.inspectionSettings(t.id);
       const sms = await this.prisma.tx(t.id, (tx) => this.scanTenant(tx, t.id, s, day, weekday, result), { timeoutMs: 60_000 });
       for (const m of sms) {
@@ -1317,6 +1317,8 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
           }
         });
       }
+    } catch (e) {
+      tenantScanFailed('inspections', t.id, e);
     }
     return result;
   }

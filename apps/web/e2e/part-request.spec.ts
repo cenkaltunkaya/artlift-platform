@@ -127,7 +127,12 @@ test('teknisyen parça ister → ofis fiyatlayıp gönderir → telefonla onay i
     const strip = page.getByRole('region', { name: 'Acil parça talepleri' });
     await expect(strip).toBeVisible();
     await expect(strip.getByText(/acil parça talebi/i).first()).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: 'Talebi aç' })).toBeVisible();
+    // Ana sayfada talep tek kez, kırmızı kartta görünür (gorsel-08); diğer sayfalarda üst uyarı durur.
+    const alert = page.getByRole('alert').filter({ hasText: 'Talebi aç' });
+    await expect(alert).toHaveCount(0);
+    await page.goto('/customers');
+    await expect(alert).toBeVisible();
+    await page.goto('/');
     await strip
       .getByRole('link', { name: new RegExp(building) })
       .first()

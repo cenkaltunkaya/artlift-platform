@@ -1,6 +1,7 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, MessagesSquare, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, MessagesSquare, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { FaultIcon, MaintenanceIcon, MyWorkIcon } from '@/components/icons';
 import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -17,6 +18,7 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { Avatar } from './ui/avatar';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
+import { BrandLogo } from './ui/brand-logo';
 import { GlobalSearch } from './global-search';
 import { useLocaleSync } from './locale-switcher';
 import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
@@ -27,6 +29,7 @@ import { PendingNotice, PendingSync } from './pending-ops';
 import { clearOfflineData } from '@/lib/offline';
 import { flushAllPending, pendingOps, usePendingOps } from '@/lib/pending-ops';
 import { claimDevice } from '@/lib/device-user';
+import { useBranding } from '@/components/auth-shell';
 import { removePushOnLogout, syncPushOnOpen } from '@/lib/push';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
@@ -57,6 +60,16 @@ function tabHref(pathname: string, hrefs: string[]) {
   return href === '/field' && FIELD_OTHER.some((p) => matches(pathname, p)) ? undefined : href;
 }
 
+/**
+ * Seçili sekme. Ana sekme alt adresleri de kapsıyorsa (portal: /portal) yalnız kendi sayfasında ve `also` sayfalarında
+ * yanar: Belgelerim, Karne, Aylık özet gibi alt çubukta olmayan sayfalarda hiçbir sekme işaretlenmez (ekran-portal-17).
+ */
+function currentTab(pathname: string, tabs: { href: string; also?: string[] }[], direct: string | undefined, home: string | undefined) {
+  if (direct && direct !== home) return direct;
+  const also = tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href;
+  return also ?? (direct === home && pathname !== home ? undefined : direct);
+}
+
 const NAV_OPEN_KEY = 'artlift.nav.open';
 
 const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
@@ -64,6 +77,7 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
   // Kullanıcı denemesi: yetkisi olmayan form doldurduktan sonra değil, açarken "yetkiniz yok" görsün.
   '/stock/materials/new': 'stock.manage',
   '/stock/materials/import': 'stock.manage',
+  '/stock/materials/prices': 'stock.manage',
   '/stock/movements/new': 'stock.move',
   '/stock/purchase-orders/new': 'stock.manage',
   '/stock/materials/labels': 'stock.manage',
@@ -141,8 +155,8 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-white.svg" alt="Artlift" className="h-8 w-auto" />
+        {/* Firmanın yüklediği logo; yoksa hazır logo (marka-03). */}
+        <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="dark" size="md" />
       </div>
       <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
         {menu.groups.map((g) => {
@@ -162,7 +176,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                     <Link href={i.href} prefetch={false} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
                       <i.item.icon className="size-4.5 shrink-0" aria-hidden />
                       {t(i.key)}
-                      <CountBadge n={countOf(i)} label={t('openCount', { count: countOf(i) })} />
+                      <CountBadge n={countOf(i)} label={i.item.href === '/portal/messages' ? t('unreadCount', { count: countOf(i) }) : t('openCount', { count: countOf(i) })} />
                     </Link>
                   </li>
                 );
@@ -237,7 +251,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
 }
 
 /** short: dar telefonda (390 px altı) görünen kısa ad; tam ad (label) yine erişilebilir addır. */
-type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number };
+type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number; badgeLabel?: string };
 
 // Ar-Ge tur 8 (22.12): "Benim işlerim" 390 px'ten dar ekranda sekmeye sığmaz; orada kısa ad ("İşlerim") gösterilir.
 const ROOMY_TABS = '(min-width: 390px)';
@@ -263,7 +277,7 @@ export function useMobileTabs(): Tab[] | null {
     const tabs: (Tab | false)[] = [
       { href: '/portal', label: t('tab.home'), icon: LayoutDashboard, also: ['/portal/elevators'] },
       // 22.12.2026: Mesajlar (duyurular + konuşmalar), okunmamış sayısıyla.
-      { href: '/portal/messages', label: t('portalMessages'), icon: MessagesSquare, badge: portalUnread },
+      { href: '/portal/messages', label: t('portalMessages'), icon: MessagesSquare, badge: portalUnread, badgeLabel: t('badgeUnread') },
       can('portal.quote') && { href: '/portal/quotes', label: t('portalQuotes'), icon: FileText },
       can('portal.approve') && { href: '/portal/approvals', label: t('tab.approvals'), icon: UserCheck },
       can('portal.account') && { href: '/portal/account', label: t('portalAccount'), icon: Wallet },
@@ -276,7 +290,7 @@ export function useMobileTabs(): Tab[] | null {
     // Cenk 19.12: Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar alt çubuktan kalktı (menüde duruyor).
     const tabs: (Tab | false)[] = [
       { href: '/', label: t('tab.home'), icon: LayoutDashboard },
-      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), short: t('tab.myWorkShort'), icon: UserRound },
+      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), short: t('tab.myWorkShort'), icon: MyWorkIcon },
       can('quote.read') && { href: '/quotes', label: t('quotes'), icon: FileText, also: ['/contracts'] },
     ];
     return tabs.filter((x): x is Tab => !!x);
@@ -284,14 +298,29 @@ export function useMobileTabs(): Tab[] | null {
   if (!(can('fault.claim') || can('maintenance.perform'))) return null;
   const tabs: (Tab | false)[] = [
     { href: '/', label: t('tab.home'), icon: LayoutDashboard },
-    can('fault.claim') && { href: '/field/faults', label: t('tab.faults'), icon: Siren },
-    can('maintenance.perform') && { href: '/field', label: t('tab.maintenance'), icon: Wrench },
+    can('fault.claim') && { href: '/field/faults', label: t('tab.faults'), icon: FaultIcon },
+    can('maintenance.perform') && { href: '/field', label: t('tab.maintenance'), icon: MaintenanceIcon },
     can('stock.read_own') && { href: '/stock/my', label: t('tab.stock'), icon: Truck },
     can('payment.collect') && !can('payment.read') && { href: '/field/payments', label: t('tab.payments'), icon: HandCoins },
     // Aşama 12: "Ben" (günü başlat/bitir, izin, harcama, zimmet...)
-    (can('attendance.record') || can('expense.submit')) && { href: '/me', label: t('tab.me'), icon: UserRound },
+    (can('attendance.record') || can('expense.submit')) && { href: '/me', label: t('tab.me'), icon: MyWorkIcon },
   ];
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
+}
+
+/** Portal üst şeridinde firma logosu (yoksa firma adı); ana sayfaya götürür. Geniş ekranda yan menüde zaten var. */
+function PortalBrand({ name }: { name: string }) {
+  const { data: brand } = useBranding();
+  return (
+    <Link href="/portal" data-testid="portal-brand" aria-label={name} className="flex h-11 min-w-0 items-center rounded-lg px-1 xl:hidden">
+      {brand?.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={brand.logoUrl} alt={name} className="h-8 w-auto max-w-36 object-contain dark:rounded-md dark:bg-white dark:px-1.5 dark:py-0.5" />
+      ) : (
+        <span className="truncate text-[15px] font-semibold text-ink">{name}</span>
+      )}
+    </Link>
+  );
 }
 
 function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number; menuPending?: number }) {
@@ -299,7 +328,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
   const pathname = usePathname();
   const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
-  const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
+  const current = currentTab(pathname, tabs, direct, home);
   const roomy = useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY_TABS).matches, () => true);
   return (
     <nav
@@ -335,7 +364,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
               {!!x.badge && (
                 <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
-                  <span className="sr-only"> {t('badge')}</span>
+                  <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                 </span>
               )}
             </span>
@@ -368,20 +397,20 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
  * dikey hali. En üstte "Menü" (tam menüyü çekmece olarak açar), altında kişinin kısa yolları. Dokunma alanları 56 px.
  * Telefonda alt çubuk, 1280 px ve üstünde tam yan menü kullanılır.
  */
-function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; menuBadge?: number; menuPending?: number }) {
+function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, name }: { tabs: Tab[]; onMenu: () => void; menuBadge?: number; menuPending?: number; logoUrl?: string | null; name?: string }) {
   const t = useTranslations('nav.tab');
   const tNav = useTranslations('nav');
   const pathname = usePathname();
   const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
-  const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
+  const current = currentTab(pathname, tabs, direct, home);
   const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10.5px] leading-tight transition-colors';
   const badge = menuBadge + menuPending;
   return (
     <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex xl:hidden print:hidden">
       <div className="flex h-16 shrink-0 items-center justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="Artlift" className="size-9 rounded-lg" />
+        {/* Dar şeritte logo küçük ama tam (marka-02): "LI" simgesi yerine firmanın logosu. */}
+        <BrandLogo logoUrl={logoUrl} name={name} surface="dark" size="rail" />
       </div>
       <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
         <button type="button" onClick={onMenu} aria-label={tNav('openMenu')} className={cn(cell, 'font-medium text-white/70 hover:bg-white/5 hover:text-white active:bg-white/10')}>
@@ -407,7 +436,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
                 {!!x.badge && (
                   <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                     {x.badge > 99 ? '99+' : x.badge}
-                    <span className="sr-only"> {t('badge')}</span>
+                    <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                   </span>
                 )}
               </span>
@@ -525,6 +554,14 @@ function Shell({ children }: { children: ReactNode }) {
   const approvalsBlocked = matches(pathname, '/staff/approvals') && !APPROVAL_PERMS.some((p) => can(p));
   // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) cari/asansör listesini açamaz; ayrıntı sayfası (QR) ve arama açık.
   const scopedListBlocked = me.dataScope === 'ASSIGNED' && FLAT_HIDDEN.includes(pathname);
+  // ekran-portal-14: müşteri portalında büyük yazı ölçeği (globals.css html[data-portal]).
+  useEffect(() => {
+    if (!isCustomerUser) return;
+    document.documentElement.dataset.portal = '';
+    return () => {
+      delete document.documentElement.dataset.portal;
+    };
+  }, [isCustomerUser]);
   const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || scopedListBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
   const inbox = useApprovalInbox({ defer: true });
   const pendingCount = usePendingOps().length;
@@ -580,7 +617,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-night xl:block print:hidden">
         <SidebarContent />
       </aside>
-      <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />
+      <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} logoUrl={me.tenant.logoUrl} name={me.tenant.name} />
 
       <D.Root open={open} onOpenChange={(o) => (o ? setOpen(true) : dismissMenu())}>
         <D.Portal>
@@ -612,6 +649,14 @@ function Shell({ children }: { children: ReactNode }) {
           >
             <MenuIcon className="size-5" />
           </button>
+        )}
+        {/* ekran-portal-10: müşteri telefonda/tablette hangi firmanın sayfasında olduğunu üst şeritte görür. */}
+        {isCustomerUser && <PortalBrand name={me.tenant.name} />}
+        {/* Telefonda üst çubukta firma logosu (marka-02): personel hangi firmanın sayfasında olduğunu görür. Geri düğmesi varken yer açmak için gizlenir; tablette logo sol şeritte, bilgisayarda yan menüdedir. */}
+        {!back && !isCustomerUser && (
+          <Link href="/" aria-label={me.tenant.name} data-testid="topbar-logo" className="flex h-11 shrink-0 items-center px-1 md:hidden">
+            <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="light" size="sm" />
+          </Link>
         )}
         {!isCustomerUser && <GlobalSearch />}
         {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={hasTabs} />}
@@ -678,11 +723,12 @@ function Shell({ children }: { children: ReactNode }) {
         {blocked ? (
           <EmptyState
             icon={<Lock />}
-            title={t('common.noAccessTitle')}
-            description={t('common.noAccessText')}
+            // ekran-portal-17: müşteriye "rol / yetki" denmez; kimin görebildiği söylenir.
+            title={isCustomerUser ? t('common.noAccessCustomerTitle') : t('common.noAccessTitle')}
+            description={isCustomerUser ? t(isStaffOnlyPath(pathname) ? 'common.noAccessCustomerStaffText' : 'common.noAccessCustomerText') : t('common.noAccessText')}
             action={
-              <Link href="/" className="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong">
-                {t('nav.dashboard')}
+              <Link href={isCustomerUser ? '/portal' : '/'} className="inline-flex h-11 items-center rounded-lg bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong">
+                {isCustomerUser ? t('nav.tab.home') : t('nav.dashboard')}
               </Link>
             }
           />

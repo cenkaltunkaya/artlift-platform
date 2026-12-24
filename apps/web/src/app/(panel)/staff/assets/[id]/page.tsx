@@ -42,7 +42,7 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
             <HeaderIcon>
               <Package />
             </HeaderIcon>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{a.name}</h1>
+            <h1 className="title-record">{a.name}</h1>
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className="font-mono">{a.code}</span>
               <span>{ta(a.type)}</span>

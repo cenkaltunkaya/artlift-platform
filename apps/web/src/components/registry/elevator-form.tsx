@@ -2,14 +2,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createElevatorSchema, DRIVE_TYPES, ELEVATOR_TYPES, LABEL_COLORS, WARRANTY_STATUSES } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
+import { BadgeCheck, Building2, Check, Cog, Search, StickyNote, UsersRound } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { useUnsavedGuard } from '@/lib/unsaved';
@@ -239,7 +240,7 @@ export function ElevatorForm({
   return (
     <form ref={formRef} onSubmit={submit} noValidate>
       <fieldset disabled={disabled}>
-        <FormSection icon={<ArrowUpDown />} id="el-identity" title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
+        <FormSection icon={<ElevatorIcon />} id="el-identity" title={t('elevators.form.sectionIdentity')} description={t('elevators.form.sectionIdentityHint')}>
         <div className="flex flex-col gap-4">
         {/* Adımlı formda İleri bina seçimini de denetlesin (alan adı DOM'da olmalı). */}
         {pickBuilding && <input type="hidden" {...form.register('buildingId')} />}
@@ -333,9 +334,7 @@ export function ElevatorForm({
           {/* Ar-Ge tur 11: montaj teslim tarihi; garanti bitişi boşsa sunucu teslim + ayardaki ay olarak doldurur */}
           {text('handoverDate', t('elevators.form.handoverDate'), { type: 'date', hint: t('elevators.form.handoverDateHint') })}
           {text('warrantyUntil', t('elevators.form.warrantyUntil'), { type: 'date' })}
-          <div className="flex items-end pb-2.5">
-            <Checkbox label={t('elevators.form.detectionReportDone')} {...form.register('detectionReportDone')} />
-          </div>
+          {/* Denetim 24.12.2026 (urun-20): "Tespit raporu yapıldı" kutusu listede/raporda kullanılmıyor; formdan gizlendi (alan ve değer durur). */}
         </div>
         </FormSection>
       </fieldset>

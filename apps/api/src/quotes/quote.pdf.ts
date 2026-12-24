@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 /** Müşteri teklif PDF'i verisi. İç maliyet ve kâr bu tipte yoktur (ayrı DTO). */
@@ -69,7 +69,6 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   const line = PDF_LINE;
 
   // Başlık: logo + firma bilgileri, sağda belge adı ve numara.
-  const tax = [d.company.taxOffice, d.company.taxNumber].filter(Boolean).join(' / ');
   const head = drawHeader(
     doc,
     frame,
@@ -81,7 +80,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       { text: `${t.q_date}: ${fmtDate(d.date, loc)}` },
       ...(d.validUntil ? [{ text: `${t.q_validUntil}: ${fmtDate(d.validUntil, loc)}`, bold: true }] : []),
     ],
-    { extraLeft: tax ? [`${t.q_tax}: ${tax}`] : [] },
+    { locale: loc },
   );
   const brand = head.brand;
   let y = head.y;
@@ -280,9 +279,9 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       doc.rect(0, 0, doc.page.width, 16).fill('#DC2626');
       doc.font('bold').fontSize(8).fillColor('#FFFFFF').text(t.q_draftBanner!, 40, 4.5, { width: W, align: 'center', lineBreak: false });
       doc.restore();
-    } else doc.rect(0, 0, doc.page.width, 4).fill(brand);
+    }
   }
-  drawFooter(doc, frame, (i, n) => `${t.footer}  ·  ${d.displayNumber}  ·  ${i}/${n}`);
+  drawFooter(doc, frame, footerLabel(d.company, d.displayNumber));
   doc.end();
   return done;
 }

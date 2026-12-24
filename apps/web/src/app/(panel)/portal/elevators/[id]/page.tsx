@@ -4,7 +4,7 @@ import { ChevronDown, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, use, useState } from 'react';
+import { Suspense, use, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/ui/avatar';
 import { AwaitingPartsBadge, RunStateBadge } from '@/components/faults/badges';
@@ -41,6 +41,10 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
   const [sent, setSent] = useState<string | null>(null);
   /** guvenlik-03: açık arıza varken yeni kayıt açılmaz; not mevcut kayda eklenir. */
   const [existing, setExisting] = useState(false);
+  /** ekran-portal-11: düğme hep basılır; eksik varsa ilgili soruya kaydırılıp kırmızı uyarı gösterilir. */
+  const [missing, setMissing] = useState<{ what?: boolean; working?: boolean }>({});
+  const whatRef = useRef<HTMLDivElement>(null);
+  const workingRef = useRef<HTMLDivElement>(null);
 
   if (sent)
     return (
@@ -57,6 +61,14 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
       </Button>
     );
   const submit = async () => {
+    const miss = trapped ? {} : { what: description.trim().length < 3, working: working === null };
+    setMissing(miss);
+    if (miss.what || miss.working) {
+      const el = (miss.what ? whatRef : workingRef).current;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.querySelector<HTMLElement>('textarea, button')?.focus({ preventScroll: true });
+      return;
+    }
     setBusy(true);
     try {
       const r = await post<{ number: string; existing?: boolean; merged?: boolean }>('/portal/faults', { elevatorId, description, trapped, ...(trapped ? {} : { working }) });
@@ -70,12 +82,17 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
     }
   };
   // Hazır seçenek: dokununca kutuya yazılır, yeniden dokununca çıkar (F3). Mahsurda yazı zorunlu değil (F2).
-  const toggleQuick = (text: string) =>
-    setDescription((d) => {
-      const parts = d.split(/,\s*/).map((x) => x.trim()).filter(Boolean);
-      return (parts.includes(text) ? parts.filter((x) => x !== text) : [...parts, text]).join(', ');
-    });
-  const ok = trapped || (description.trim().length >= 3 && working !== null);
+  const toggleQuick = (text: string, key: (typeof QUICK_PROBLEMS)[number]) => {
+    const parts = description.split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+    const adding = !parts.includes(text);
+    setDescription((adding ? [...parts, text] : parts.filter((x) => x !== text)).join(', '));
+    setMissing((m) => ({ ...m, what: false }));
+    // "Hiç çalışmıyor" seçilince "çalışıyor mu?" sorusu kendiliğinden "Hayır" olur (kişi isterse değiştirir).
+    if (adding && key === 'stopped') {
+      setWorking(false);
+      setMissing((m) => ({ ...m, working: false }));
+    }
+  };
   return (
     <Card>
       <CardHeader icon={<Siren />} title={t('title')} description={t('description')} />
@@ -107,7 +124,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
                   key={k}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => toggleQuick(text)}
+                  onClick={() => toggleQuick(text, k)}
                   className={cn('min-h-11 rounded-full border px-4 text-sm font-medium transition-colors', on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-ink hover:border-brand/40')}
                 >
                   {text}
@@ -116,11 +133,31 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
             })}
           </div>
         </div>
-        <Field label={trapped ? t('whatOptional') : t('what')}>
-          {(id) => <Textarea id={id} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('placeholder')} />}
-        </Field>
+        <div ref={whatRef}>
+          <Field label={trapped ? t('whatOptional') : t('what')}>
+            {(id) => (
+              <Textarea
+                id={id}
+                rows={3}
+                value={description}
+                aria-invalid={!trapped && missing.what ? true : undefined}
+                aria-describedby={!trapped && missing.what ? 'what-missing' : undefined}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  setMissing((m) => ({ ...m, what: false }));
+                }}
+                placeholder={t('placeholder')}
+              />
+            )}
+          </Field>
+          {!trapped && missing.what && (
+            <p id="what-missing" role="alert" className="mt-1.5 text-sm font-medium text-danger">
+              {t('missingWhat')}
+            </p>
+          )}
+        </div>
         {!trapped && (
-          <div className="flex flex-col gap-2">
+          <div ref={workingRef} className={cn('flex flex-col gap-2', missing.working && '-m-2 rounded-xl border border-danger p-2')}>
             <span className="text-sm font-medium" id="working-question">
               {t('workingQuestion')}
             </span>
@@ -131,7 +168,10 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
                   type="button"
                   role="radio"
                   aria-checked={working === v}
-                  onClick={() => setWorking(v)}
+                  onClick={() => {
+                    setWorking(v);
+                    setMissing((m) => ({ ...m, working: false }));
+                  }}
                   className={cn(
                     'min-h-12 rounded-xl border px-4 text-[15px] font-medium transition-colors',
                     working === v ? (v ? 'border-brand bg-brand-soft text-brand-strong' : 'border-danger bg-danger-soft text-danger') : 'border-line hover:border-brand/40',
@@ -141,10 +181,15 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
                 </button>
               ))}
             </div>
+            {missing.working && (
+              <p role="alert" className="text-sm font-medium text-danger">
+                {t('missingWorking')}
+              </p>
+            )}
             <span className="text-[13px] text-muted">{t('workingHint')}</span>
           </div>
         )}
-        <Button className="h-12 text-base" loading={busy} disabled={!ok} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
+        <Button className="h-12 text-base" loading={busy} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
           {trapped ? t('submitTrapped') : t('submit')}
         </Button>
       </div>
@@ -202,7 +247,7 @@ function ElevatorPage({ id }: { id: string }) {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/portal">{t('back')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+        <h1 className="title-record">
           {elevatorLabel(e)}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -213,8 +258,14 @@ function ElevatorPage({ id }: { id: string }) {
           <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
         </p>
       </div>
-      {can('portal.report') && <ReportFault elevatorId={e.id} open={params.get('report') === '1'} />}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* ekran-portal-13: bilgisayarda solda form (okunur genişlikte), sağda arıza/bakım geçmişi; telefonda alt alta. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,45rem)_minmax(18rem,1fr)] lg:items-start" data-testid="portal-elevator-cols">
+        {can('portal.report') && (
+          <div className="flex flex-col lg:col-start-1">
+            <ReportFault elevatorId={e.id} open={params.get('report') === '1'} />
+          </div>
+        )}
+      <div className={cn('flex flex-col gap-6 lg:col-start-2 lg:row-start-1', can('portal.report') ? 'lg:row-span-2' : 'lg:col-span-2 lg:col-start-1 lg:grid lg:grid-cols-2')}>
         <Card>
           <CardHeader title={t('faults')} />
           {e.faults.length === 0 ? (
@@ -242,7 +293,6 @@ function ElevatorPage({ id }: { id: string }) {
                     <span className="block text-[13px] text-muted">
                       {m.number}
                       {m.faultCount > 0 ? ` · ${t('faultItems', { count: m.faultCount })}` : ''}
-                      {!m.signed ? ` · ${t('unsigned')}` : ''}
                     </span>
                     {m.technician && <span className="block truncate text-[13px] text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
                   </span>
@@ -255,7 +305,10 @@ function ElevatorPage({ id }: { id: string }) {
         </Card>
       </div>
       {/* Arıza ve bakım müşteri için daha önemli; periyodik kontrol altta (kullanıcı denemesi 18.12). */}
-      <PortalInspectionCard elevator={e} />
+        <div className={cn('min-w-0', can('portal.report') ? 'lg:col-start-1' : 'lg:col-span-2')}>
+          <PortalInspectionCard elevator={e} />
+        </div>
+      </div>
     </div>
   );
 }

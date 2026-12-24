@@ -66,7 +66,7 @@ export default function PortalWorkOrderPage({ params }: { params: Promise<{ id: 
     <div className={w.canAcknowledge ? 'flex flex-col gap-6 pb-24' : 'flex flex-col gap-6'}>
       <div>
         <BackLink href="/portal/work-orders">{t('title')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+        <h1 className="title-record">
           {w.title || tw(`type.${w.type}`)}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">

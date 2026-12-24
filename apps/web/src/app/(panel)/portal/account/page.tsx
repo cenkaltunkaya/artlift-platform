@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 'lucide-react';
+import { Copy, CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -15,6 +15,9 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay } from '@/lib/quotes';
 import { PdfButton } from '@/components/pdf-actions';
+import { CallCompany } from '@/components/portal/call-company';
+import { useMe } from '@/lib/session';
+import { toast } from 'sonner';
 
 /** Online ödeme dönüşü: sonuç sunucudan sorulur (adres satırındaki "başarılı" bilgisine güvenilmez). */
 function PaymentResult({ id }: { id: string }) {
@@ -99,7 +102,77 @@ function PayDialog({ customer, open, onOpenChange }: { customer: { id: string; n
   );
 }
 
-function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers'][number]; onlinePayment: boolean }) {
+/** Hazır dönem: İstanbul gününe göre başlangıç/bitiş (YYYY-AA-GG); "all" ikisini de boşaltır. */
+function presetRange(k: 'all' | 'month' | 'quarter' | 'year'): { from: string; to: string } {
+  if (k === 'all') return { from: '', to: '' };
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+  const [y, m] = today.split('-').map(Number) as [number, number];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (k === 'year') return { from: `${y}-01-01`, to: today };
+  if (k === 'month') return { from: `${y}-${pad(m)}-01`, to: today };
+  const d = new Date(Date.UTC(y, m - 1 - 2, 1));
+  return { from: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-01`, to: today };
+}
+
+/** Tek dokunuşla panoya kopyalar (IBAN, alıcı adı). */
+function CopyRow({ label, value, shown, mono }: { label: string; value: string; shown?: string; mono?: boolean }) {
+  const t = useTranslations('account.portal');
+  return (
+    <div className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
+      <div className="min-w-0 flex-1">
+        <dt className="text-sm text-muted">{label}</dt>
+        <dd className={cn('text-base font-medium wrap-anywhere', mono && 'font-mono')} dir={mono ? 'ltr' : undefined}>
+          {shown ?? value}
+        </dd>
+      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        className="h-11 shrink-0"
+        aria-label={t('copyOf', { label })}
+        onClick={() => void navigator.clipboard?.writeText(value).then(() => toast.success(t('copied', { label })))}
+      >
+        <Copy className="size-4" aria-hidden />
+        {t('copy')}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * "Nasıl öderim?" (ekran-portal-04, 24.12.2026 denetim): borcu görünen yöneticiye her durumda bir ödeme yolu gösterilir:
+ * online ödeme açıksa "Öde" düğmesi (bakiye kutusunda), değilse IBAN + alıcı adı (kopyala düğmesiyle), o da yoksa firma
+ * telefonu. Yalnız ödeme yapana (yönetici) görünür; sakin/görevli ödeme yapmaz (19.12.2026).
+ */
+function HowToPay({ bank, online }: { bank: PortalAccountHome['bank']; online: boolean }) {
+  const t = useTranslations('account.portal');
+  const me = useMe();
+  const hasPhone = !!(me.tenant.callPhone ?? me.tenant.phone);
+  return (
+    <Card data-testid="how-to-pay">
+      <CardHeader icon={<Landmark />} title={t('howTitle')} description={online ? t('howOnline') : bank ? t('bankText') : hasPhone ? t('howCall') : t('howNone')} />
+      {bank && (
+        <dl className="flex flex-col gap-2 px-5 pb-5">
+          <CopyRow label="IBAN" value={bank.iban} shown={bank.iban.replace(/(.{4})/g, '$1 ').trim()} mono />
+          {bank.accountHolder && <CopyRow label={t('accountHolder')} value={bank.accountHolder} />}
+          {bank.bankName && (
+            <div className="px-3">
+              <dt className="text-sm text-muted">{t('bankName')}</dt>
+              <dd className="text-base font-medium">{bank.bankName}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {!bank && !online && hasPhone && (
+        <div className="px-5 pb-5">
+          <CallCompany className="w-full sm:w-auto" />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome['customers'][number]; onlinePayment: boolean; howToPay?: React.ReactNode }) {
   const t = useTranslations('account.portal');
   const ta = useTranslations('account');
   const money = useMoney();
@@ -115,8 +188,10 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
   const statement = useQuery({ queryKey: ['portal', 'statement', c.id, from, to], queryFn: () => api<Statement>(`/portal/account/${c.id}/statement?${range}`), enabled: full && tab === 'movements' });
   const receipts = useQuery({ queryKey: ['portal', 'receipts', c.id], queryFn: () => api<PortalPayment[]>(`/portal/account/${c.id}/payments`), enabled: full && tab === 'receipts' });
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+    // ekran-portal-13: bilgisayarda solda bakiye + ödeme yolu, sağda hareketler; telefonda alt alta.
+    <div className={cn('flex flex-col gap-4', full && 'lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start')} data-testid="portal-account-cols">
+      <div className="flex min-w-0 flex-col gap-4">
+      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center lg:flex-col lg:items-start">
         <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
           <Wallet className="size-6" />
         </span>
@@ -132,6 +207,8 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
           </Button>
         )}
       </Card>
+      {howToPay}
+      </div>
       {full && (
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
@@ -146,9 +223,36 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
           </div>
           {tab === 'movements' ? (
             <>
-              <div className="grid grid-cols-2 gap-2 border-b border-line p-3 sm:flex">
-                <Input type="date" aria-label={ta('statement.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-44" />
-                <Input type="date" aria-label={ta('statement.to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-44" />
+              {/* ekran-portal-20: tarih kutuları başlıklı + hazır dönem düğmeleri (Bu ay / Son 3 ay / Bu yıl / Tümü). */}
+              <div className="flex flex-col gap-3 border-b border-line p-3">
+                <div role="group" aria-label={t('range.label')} className="flex flex-wrap gap-2">
+                  {(['all', 'month', 'quarter', 'year'] as const).map((k) => {
+                    const r = presetRange(k);
+                    const on = r.from === from && r.to === to;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          setFrom(r.from);
+                          setTo(r.to);
+                        }}
+                        className={cn('min-h-11 rounded-full border px-4 text-sm font-medium', on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-ink')}
+                      >
+                        {t(`range.${k}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <Field label={ta('statement.from')} className="sm:w-44">
+                    {(id) => <Input id={id} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />}
+                  </Field>
+                  <Field label={ta('statement.to')} className="sm:w-44">
+                    {(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} />}
+                  </Field>
+                </div>
               </div>
               {statement.isLoading ? (
                 <Skeleton className="m-4 h-32" />
@@ -165,7 +269,11 @@ function CustomerAccount({ c, onlinePayment }: { c: PortalAccountHome['customers
                           {r.invoiceNo ? ` · ${ta('statement.invoiceNo', { no: r.invoiceNo })}` : ''}
                         </span>
                       </span>
-                      <span className={cn('text-end font-semibold tabular-nums', r.credit && 'text-success')}>{r.debit ? money(r.debit) : `−${money(r.credit)}`}</span>
+                      <span className={cn('shrink-0 text-end font-semibold tabular-nums', r.credit && 'text-success')}>
+                        {/* Borç / ödeme yalnız renkle ayrılmasın (ekran-portal-20). */}
+                        <span className="block text-sm font-medium">{r.debit ? t('rowDebit') : t('rowCredit')}</span>
+                        {r.debit ? money(r.debit) : `−${money(r.credit)}`}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -217,31 +325,15 @@ function PortalAccount() {
         <EmptyState icon={<Wallet />} title={t('none')} description={t('noneText')} />
       ) : (
         <>
-          {q.data.customers.map((c) => (
-            <CustomerAccount key={c.id} c={c} onlinePayment={q.data.onlinePayment} />
+          {q.data.customers.map((c, i) => (
+            <CustomerAccount
+              key={c.id}
+              c={c}
+              onlinePayment={q.data.onlinePayment}
+              // Ödeme yolu kutusu borçlu ilk hesabın bakiyesinin hemen altında (hareketlerin üstünde) durur.
+              howToPay={i === q.data.customers.findIndex((x) => x.payer && Number(x.balance) > 0) ? <HowToPay bank={q.data.bank} online={q.data.onlinePayment && c.canPay} /> : null}
+            />
           ))}
-          {/* Havale bilgisi yalnız ödeme yapana (yönetici); sakin/görevli ödeme yapmaz (19.12.2026). */}
-          {q.data.bank && q.data.customers.some((c) => c.payer && Number(c.balance) > 0) && (
-            <Card>
-              <CardHeader icon={<Landmark />} title={t('bankTitle')} description={t('bankText')} />
-              <dl className="grid gap-2 p-5 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-muted">{t('bankName')}</dt>
-                  <dd className="font-medium">{q.data.bank.bankName || '—'}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{t('accountHolder')}</dt>
-                  <dd className="font-medium">{q.data.bank.accountHolder || '—'}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">IBAN</dt>
-                  <dd className="font-mono font-medium" dir="ltr">
-                    {q.data.bank.iban.replace(/(.{4})/g, '$1 ').trim()}
-                  </dd>
-                </div>
-              </dl>
-            </Card>
-          )}
         </>
       )}
     </div>

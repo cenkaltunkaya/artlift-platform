@@ -1,7 +1,9 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { LABEL_COLORS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, ClipboardCheck, Cpu, FilePlus2, History, Plus, QrCode, Siren, UserCog } from 'lucide-react';
+import { Cpu, FilePlus2, History, Plus, QrCode, UserCog } from 'lucide-react';
+import { ElevatorIcon, FaultIcon, MaintenanceIcon } from '@/components/icons';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -15,6 +17,7 @@ import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/r
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Checkbox, Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -101,9 +104,9 @@ function ElevatorsList() {
       subtitle: [e.code, e.building.name].join(' · '),
       icon: <Cpu />,
       actions: [
-        live && can('fault.open') && { key: 'fault', label: t('openFault'), icon: <Siren />, href: `/faults/new?elevator=${e.id}` },
+        live && can('fault.open') && { key: 'fault', label: t('openFault'), icon: <FaultIcon />, href: `/faults/new?elevator=${e.id}` },
         can('fault.read') && { key: 'faults', label: tm('faultHistory'), icon: <History />, href: `/elevators/${e.id}#faults` },
-        can('maintenance.read') && { key: 'maintenance', label: tm('maintenanceHistory'), icon: <ClipboardCheck />, href: `/elevators/${e.id}#maintenance` },
+        can('maintenance.read') && { key: 'maintenance', label: tm('maintenanceHistory'), icon: <MaintenanceIcon />, href: `/elevators/${e.id}#maintenance` },
         live && canPrint && {
           key: 'qr',
           label: t('printLabels'),
@@ -126,7 +129,7 @@ function ElevatorsList() {
   return (
     <div>
       <PageHeader
-        icon={<ArrowUpDown />}
+        icon={<ElevatorIcon />}
         title={t('title')}
         description={t('description')}
         actions={
@@ -138,6 +141,8 @@ function ElevatorsList() {
           )
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/elevators" />
       <Card>
         <ListToolbar
           archived={archived}
@@ -244,7 +249,31 @@ function ElevatorsList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<ArrowUpDown className="size-8" />} title={query || region || label || tech ? t('emptySearch') : t('empty')} />
+          <EmptyState
+            icon={<ElevatorIcon className="size-8" />}
+            title={query || region || label || tech || runState || warranty ? t('emptySearch') : t('empty')}
+            action={
+              (query || region || label || tech || runState || warranty) && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setRegion('');
+                    setLabel('');
+                    setTech('');
+                    setWarranty('');
+                    clearRunState();
+                  }}
+                >
+                  {can('elevator.create') && (
+                    <LinkButton href="/elevators/new">
+                      <Plus className="size-4" aria-hidden />
+                      {t('new')}
+                    </LinkButton>
+                  )}
+                </ClearSearch>
+              )
+            }
+          />
         ) : (
           <>
             <table className="hidden w-full text-sm md:table">

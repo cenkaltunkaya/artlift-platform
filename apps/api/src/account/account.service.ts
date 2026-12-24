@@ -44,7 +44,7 @@ import {
   ZERO,
   type Dec,
 } from './ledger.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { noteJobError, registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ManualInput = z.output<typeof manualEntrySchema>;
 type OpeningInput = z.output<typeof singleOpeningSchema>;
@@ -338,7 +338,9 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         nextCursor: hasMore ? (sortedIds ? `o:${offset + q.limit}` : page[page.length - 1]!.id) : null,
         ...(totals ? { totals } : {}),
       };
-    });
+      // mimari-07: liste tüm hareketleri topladığı için veri büyüdükçe yavaşlar; varsayılan 5 sn sınırı aşılıp ekran
+      // hata vermesin diye süre uzatıldı. Kalıcı çözüm (cari başına saklanan bakiye) docs/02-mimari.md "Bilinen sınırlar".
+    }, { timeoutMs: 20_000 });
   }
 
   private async agingOf(tx: Tx, customerIds: string[]) {
@@ -1268,6 +1270,7 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         });
       } catch (e) {
         this.logger.error(`Cari taraması hata verdi (${t.id}): ${(e as Error).message}`);
+        noteJobError(e);
       }
     }
     return result;

@@ -53,9 +53,10 @@ export class PublicFormsController {
   @Public()
   @Get(':token')
   open(@Param('token') token: string, @Res() res: Response) {
-    if (!TOKEN.test(token)) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
     res.setHeader('X-Robots-Tag', NOINDEX);
-    res.redirect(302, `/belge/${token}`);
+    // ekran-portal-03 (24.12.2026 denetim): eksik kopyalanmış / bozuk bağlantı müşteriye ham hata kodu göstermesin;
+    // o da belge sayfasına gider ve orada "Bu belge açılamıyor" ekranını (logo + firma telefonu) görür.
+    res.redirect(302, TOKEN.test(token) ? `/belge/${token}` : '/belge/gecersiz');
   }
 
   @Public()
@@ -146,7 +147,7 @@ export class PublicFormsController {
     const sample = s.defaultLocale === 'tr';
     return {
       locale: s.defaultLocale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: 'BK-ÖRNEK',
       period: new Intl.DateTimeFormat(sample ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' }).format(done),
       startedAt: started,

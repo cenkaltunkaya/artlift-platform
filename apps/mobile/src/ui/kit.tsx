@@ -257,12 +257,12 @@ export function Badge({ label, tone = 'muted' }: { label: string; tone?: 'muted'
     danger: [c.dangerSoft, c.danger],
     success: [c.successSoft, c.success],
     warning: [c.warningSoft, c.warning],
-    brand: [c.brandSoft, c.brand],
+    brand: [c.brandSoft, c.brandText],
   } as const;
   const [bg, fg] = map[tone];
   return (
     <View style={[s.badge, { backgroundColor: bg }]}>
-      <Text style={{ color: fg, fontSize: T.font.xs, fontWeight: '700' }}>{label}</Text>
+      <Text style={{ color: fg, fontSize: T.font.xs, fontWeight: T.weight.semibold }}>{label}</Text>
     </View>
   );
 }
@@ -270,7 +270,7 @@ export function Badge({ label, tone = 'muted' }: { label: string; tone?: 'muted'
 export function Banner({ text, tone = 'warning', onPress, testID }: { text: string; tone?: 'warning' | 'danger' | 'brand' | 'success'; onPress?: () => void; testID?: string }) {
   const c = useColors();
   const bg = tone === 'danger' ? c.dangerSoft : tone === 'brand' ? c.brandSoft : tone === 'success' ? c.successSoft : c.warningSoft;
-  const fg = tone === 'danger' ? c.danger : tone === 'brand' ? c.brand : tone === 'success' ? c.success : c.warning;
+  const fg = tone === 'danger' ? c.danger : tone === 'brand' ? c.brandText : tone === 'success' ? c.success : c.warning;
   const body = (
     <View style={[s.banner, { backgroundColor: bg, borderColor: fg }]} testID={testID}>
       <Text style={{ color: fg, fontSize: T.font.sm, fontWeight: '600' }}>{text}</Text>
@@ -292,7 +292,7 @@ export function Segmented<V extends string>({ value, options, onChange, testID }
     <Row wrap gap={T.space.sm}>
       {options.map((o) => {
         const active = o.value === value;
-        const tone = o.tone ? c[o.tone] : c.brand;
+        const tone = o.tone ? c[o.tone] : c.brandText;
         return (
           <Pressable
             key={o.value}
@@ -302,7 +302,7 @@ export function Segmented<V extends string>({ value, options, onChange, testID }
             onPress={() => onChange(o.value)}
             style={[s.segment, { borderColor: active ? tone : c.line, backgroundColor: active ? c.brandSoft : c.surface }]}
           >
-            <Text style={{ color: active ? tone : c.ink, fontWeight: active ? '700' : '500', fontSize: T.font.sm }}>{o.label}</Text>
+            <Text style={{ color: active ? tone : c.ink, fontWeight: active ? T.weight.semibold : T.weight.medium, fontSize: T.font.sm }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -349,13 +349,13 @@ const s = StyleSheet.create({
   narrow: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   listEdge: { gap: T.space.md, paddingBottom: T.space.sm },
   card: { borderWidth: 1, borderRadius: T.radius.lg, padding: T.space.lg, gap: T.space.sm },
-  h1: { fontSize: T.font.xl, fontWeight: '700' },
-  h2: { fontSize: T.font.lg, fontWeight: '700' },
+  h1: { fontSize: T.font.xl, fontWeight: T.weight.semibold },
+  h2: { fontSize: T.font.lg, fontWeight: T.weight.semibold },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: T.space.sm, marginTop: T.space.sm },
   button: { minHeight: T.touch, borderRadius: T.radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: T.space.lg },
   // Küçük düğme de en az 44 px (eldiven; saha taraması 19.12).
   buttonSmall: { minHeight: 44, paddingHorizontal: T.space.md },
-  buttonText: { fontSize: T.font.md, fontWeight: '700' },
+  buttonText: { fontSize: T.font.md, fontWeight: T.weight.semibold },
   input: { minHeight: T.touch, borderWidth: 1, borderRadius: T.radius.md, paddingHorizontal: T.space.md, fontSize: T.font.md },
   badge: { borderRadius: T.radius.pill, paddingHorizontal: T.space.sm, paddingVertical: 2, alignSelf: 'flex-start' },
   banner: { borderRadius: T.radius.md, borderWidth: 1, padding: T.space.md },

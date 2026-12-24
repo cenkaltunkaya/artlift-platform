@@ -10,6 +10,7 @@ import { AssetFormDialog } from '@/components/staff/asset';
 import { AssetStatusBadge } from '@/components/staff/parts';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
@@ -125,7 +126,29 @@ export default function AssetsPage() {
         {list.isLoading ? (
           <Skeleton className="m-4 h-40" />
         ) : !list.data?.length ? (
-          <EmptyState icon={<Package />} title={t('empty')} />
+          <EmptyState
+            icon={<Package />}
+            title={type || status || query ? t('emptySearch') : t('empty')}
+            description={type || status || query ? undefined : t('emptyHint')}
+            action={
+              type || status || query ? (
+                <ClearSearch
+                  onClear={() => {
+                    setType('');
+                    setStatus('');
+                    setQ('');
+                  }}
+                />
+              ) : (
+                can('asset.manage') && (
+                  <Button onClick={() => setAdd(true)}>
+                    <Plus className="size-4" aria-hidden />
+                    {t('add')}
+                  </Button>
+                )
+              )
+            }
+          />
         ) : (
           <ul className="divide-y divide-line">
             {list.data.map((a) => {

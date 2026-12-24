@@ -389,3 +389,46 @@ export const TECHNICIAN_PICKER_PERMISSIONS = [
   'elevator.create',
   'elevator.update',
 ] as const;
+
+/**
+ * 24.12.2026 denetim (urun-17): bina görevlisine verilen kurtarma eğitimi kaydı (yönetmelik: yılda en az bir kez).
+ * `remind` açıkken bir yıl dolmadan 14 gün önce kaydı girene "yenilenecek" görevi açılır.
+ */
+export const RESCUE_TRAINING_VALID_DAYS = 365;
+export const RESCUE_TRAINING_REMIND_BEFORE_DAYS = 14;
+export const createRescueTrainingSchema = z.object({
+  trainedOn: z.iso.date(),
+  trainerName: z.string().trim().min(1).max(120),
+  traineeName: z.string().trim().min(1).max(120),
+  traineeRole: z.string().trim().max(80).optional(),
+  note: z.string().trim().max(1000).optional(),
+  remind: z.boolean().default(true),
+});
+/** Eğitimin geçerlilik durumu: yok / geçerli / yakında doluyor (30 gün) / süresi doldu. */
+export function rescueTrainingState(lastTrainedOn: string | null, today: string): 'NONE' | 'VALID' | 'DUE_SOON' | 'EXPIRED' {
+  if (!lastTrainedOn) return 'NONE';
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${lastTrainedOn}T00:00:00Z`)) / 86_400_000);
+  if (days >= RESCUE_TRAINING_VALID_DAYS) return 'EXPIRED';
+  if (days >= RESCUE_TRAINING_VALID_DAYS - 30) return 'DUE_SOON';
+  return 'VALID';
+}
+
+/**
+ * 24.12.2026 denetim (urun-18): firmanın kendi belgeleri (TSE hizmet yeterlilik belgesi, sorumluluk sigortası, yetki
+ * belgeleri). Bitişe 60 ve 30 gün kala kaydı girene hatırlatma görevi açılır (`remind`).
+ */
+export const COMPANY_DOCUMENT_REMIND_DAYS = [60, 30] as const;
+export const companyDocumentSchema = z.object({
+  name: z.string().trim().min(1, 'errors.required').max(120),
+  docNo: z.string().trim().max(60).optional().default(''),
+  validUntil: z.iso.date().nullish(),
+  note: z.string().trim().max(500).optional().default(''),
+  remind: z.boolean().default(true),
+});
+/** Belgenin durumu: bitiş tarihi yok / geçerli / 60 gün içinde bitiyor / süresi doldu. */
+export function companyDocumentState(validUntil: string | null, today: string): 'NO_DATE' | 'VALID' | 'DUE_SOON' | 'EXPIRED' {
+  if (!validUntil) return 'NO_DATE';
+  if (validUntil < today) return 'EXPIRED';
+  const days = Math.round((Date.parse(`${validUntil}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  return days <= COMPANY_DOCUMENT_REMIND_DAYS[0] ? 'DUE_SOON' : 'VALID';
+}

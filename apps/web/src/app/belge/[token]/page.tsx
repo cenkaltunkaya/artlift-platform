@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, Download, FileX2, Minus, Phone, Printer, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use, useEffect, useState, type ReactNode } from 'react';
+import { CompanyFooter } from '@/components/company-footer';
 import { useBranding } from '@/components/auth-shell';
 import { ApiError, api } from '@/lib/api';
 import { useBrandColor } from '@/lib/brand';
@@ -21,7 +22,7 @@ type FormView = {
   title: string;
   number: string;
   subtitle: string;
-  company: { name: string; phone: string; email: string; address: string; color: string; hasLogo: boolean };
+  company: { name: string; phone: string; email: string; address: string; taxOffice?: string; taxNumber?: string; color: string; hasLogo: boolean };
   highlight: { label: string; value: string; tone: Tone } | null;
   banner: string | null;
   facts: { label: string; value: string }[];
@@ -85,6 +86,8 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
               {t('retry')}
             </button>
           )}
+          {/* ekran-portal-19: belge açılmadıysa müşteri firmayı tek dokunuşla arayabilsin. */}
+          <CompanyFooter className="mt-8" />
         </div>
       </Paper>
     );
@@ -125,21 +128,40 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
       <main className="mx-auto max-w-3xl px-4 pt-5 pb-12 sm:pt-8 print:max-w-none print:p-0">
         {v.sample && <p className="mb-4 rounded-xl bg-info-soft px-4 py-3 text-sm text-info print:hidden">{t('sample')}</p>}
         <article className="doc overflow-hidden rounded-2xl border border-line bg-surface shadow-sm print:rounded-none print:border-0 print:shadow-none">
-          {/* Belge başlığı: kâğıtta firma bilgisi solda, belge adı sağda; marka renginde ince çizgi. */}
-          <div className="border-b-2 border-brand px-5 pt-5 pb-4 sm:px-7 sm:pt-6 print:px-0 print:pt-0 print:pb-2.5">
-            <div className="hidden items-start justify-between gap-6 print:flex">
-              <div className="min-w-0">
-                {logo && (
+          {/* Belge başlığı (kâğıtta PDF'le aynı ortak antet, marka-16): solda büyük logo, sağda firma adı ve en çok üç kısa
+              satır; ince marka çizgisi; altında belge adı solda, numara ve dönem sağda. */}
+          <div className="border-b-2 border-brand px-5 pt-5 pb-4 sm:px-7 sm:pt-6 print:border-0 print:px-0 print:pt-0 print:pb-2.5">
+            <div className="hidden print:block">
+              <div className="flex items-center justify-between gap-8 border-b border-brand pb-3">
+                {logo ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logo} alt="" className="mb-2 h-10 w-auto max-w-48 object-contain" />
+                  <img src={logo} alt="" className="h-[20mm] w-auto max-w-[60mm] shrink-0 object-contain" />
+                ) : (
+                  <p className="max-w-[55%] border-s-[3px] border-brand ps-2.5 text-[16pt] leading-tight font-semibold">{v.company.name}</p>
                 )}
-                <p className="text-[13pt] font-semibold">{v.company.name}</p>
-                <p className="text-[8.5pt] text-muted">{[v.company.phone, v.company.email, v.company.address].filter(Boolean).join('  ·  ')}</p>
+                <div className="min-w-0 text-end">
+                  {logo && <p className="text-[11.5pt] font-semibold">{v.company.name}</p>}
+                  {[
+                    v.company.address,
+                    [v.company.phone, v.company.email].filter(Boolean).join('  ·  '),
+                    [v.company.taxOffice && `${t('taxOffice')}: ${v.company.taxOffice}`, v.company.taxNumber && `${t('taxNumber')}: ${v.company.taxNumber}`].filter(Boolean).join('  ·  '),
+                  ]
+                    .filter(Boolean)
+                    .map((line) => (
+                      <p key={line} className="text-[8pt] leading-snug text-muted">
+                        {line}
+                      </p>
+                    ))}
+                </div>
               </div>
-              <div className="shrink-0 text-end">
-                <p className="text-[16pt] font-bold text-brand">{v.title}</p>
-                <p className="text-[9pt] tabular-nums">{v.number}</p>
-                <p className="text-[9pt] text-muted">{v.subtitle}</p>
+              <div className="flex items-end justify-between gap-6 pt-3">
+                <p className="text-[15pt] leading-tight font-semibold uppercase" lang="tr">
+                  {v.title}
+                </p>
+                <div className="shrink-0 text-end">
+                  <p className="text-[9pt] font-semibold tabular-nums">{v.number}</p>
+                  <p className="text-[8.5pt] text-muted">{v.subtitle}</p>
+                </div>
               </div>
             </div>
             <div className="print:hidden">

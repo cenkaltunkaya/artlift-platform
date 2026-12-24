@@ -96,4 +96,27 @@ describe('karne: memnuniyet anketi (Ar-Ge tur 11)', () => {
     expect([total.surveyResponses, total.avgSurveyRating]).toEqual([3, 3.7]);
     expect(input([]).avgSurveyRating).toBeNull();
   });
+  it('ekran-portal-09: sisteme gireli 30 gün olmamış asansörde çalışma oranı yazılmaz; toplam yalnız yeterli veriden', () => {
+    const now = Date.parse('2026-04-15T12:00:00+03:00');
+    const mk = (createdAt: string) =>
+      elevatorScorecard({
+        elevatorCreatedAt: createdAt, runState: 'WORKING', start: base, end: Date.parse('2026-05-01T00:00:00+03:00'), now,
+        targets: { ...DEFAULT_FAULT_TARGETS },
+        // Bugün açılıp 1 saat süren, asansörü durduran arıza.
+        faults: [f({ trapped: true, createdAt: now - 2 * H, arrivedAt: now - 1.5 * H, resolvedAt: now - H })],
+        maintenances: [],
+      });
+    const young = mk('2026-04-15T06:00:00+03:00');
+    expect(young.uptimeInsufficient).toBe(true);
+    expect(young.uptimePercent).toBeNull();
+    expect(young.downtimeMinutes).toBe(60);
+    const old = mk('2025-01-01T00:00:00Z');
+    expect(old.uptimeInsufficient).toBe(false);
+    expect(old.uptimePercent).toBeGreaterThan(99);
+    const total = sumScorecards([young, old]);
+    expect(total.uptimeInsufficient).toBe(false);
+    expect(total.uptimePercent).toBe(old.uptimePercent);
+    expect(sumScorecards([young]).uptimePercent).toBeNull();
+    expect(sumScorecards([young]).uptimeInsufficient).toBe(true);
+  });
 });

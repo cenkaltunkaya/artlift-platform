@@ -1,5 +1,6 @@
 'use client';
 import type { AccountEntryKind, ChequeStatus, InvoiceStatus, OpeningRowStatus, PaymentMethod } from '@artlift/shared';
+import { balanceSide as sharedBalanceSide } from '@artlift/shared';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import { createQueue, type OpMeta } from './offline-queue';
@@ -282,6 +283,9 @@ export type PortalAccountHome = {
   bank: { bankName: string; accountHolder: string; iban: string } | null;
 };
 
+/** GET /payments/summary: tahsilat listesinin üstündeki özet sayılar (geri alınanlar hariç). */
+export type PaymentSummary = { count: number; total: Money; cash: Money; transferCard: Money; cheque: Money; staffHeld: Money; staffHeldCount: number };
+
 export type PortalPayment = { id: string; number: string; paidOn: string; amount: Money; currency: string; method: PaymentMethod; status: 'ACTIVE' | 'REVERSED' };
 
 export type OnlineStatus = { id: string; status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED'; amount: Money; customerId: string; payment: { id: string; number: string } | null };
@@ -298,10 +302,7 @@ export type OnlineSettingsView = {
 export const OPENING_MATCHED: OpeningRowStatus[] = ['MATCHED_CODE', 'MATCHED_TAX', 'MATCHED_NAME', 'MANUAL'];
 
 /** Bakiye işareti: + borçlu (müşteri bize borçlu), − alacaklı. */
-export const balanceSide = (v: Money | null | undefined): 'debit' | 'credit' | 'zero' => {
-  const n = Number(v ?? 0);
-  return n > 0 ? 'debit' : n < 0 ? 'credit' : 'zero';
-};
+export const balanceSide = (v: Money | null | undefined): 'debit' | 'credit' | 'zero' => sharedBalanceSide(v); // kural ortak pakette (mimari-24)
 export const abs = (v: Money) => (v.startsWith('-') ? v.slice(1) : v);
 
 /** Geçen ayın ilk ve son günü (BAYT aktarımında varsayılan dönem). */
@@ -407,3 +408,22 @@ export async function fieldCustomers(q: string): Promise<FieldCustomer[]> {
     return cached.filter((c) => words.every((w) => c.name.toLocaleLowerCase('tr').includes(w)));
   }
 }
+
+/** Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça / sözleşme dışı servis; ofis fiyat girip borç yazar. */
+export type FieldChargeLine = { kind: 'PART' | 'SERVICE'; materialId: string | null; name: string; quantity: number; unit: string | null; code: string | null; suggestedPrice: Money | null; suggestedVatRate: string | null };
+export type FieldChargeRow = {
+  id: string;
+  refType: 'FAULT' | 'MAINTENANCE';
+  refId: string;
+  refNumber: string;
+  status: 'PENDING' | 'CHARGED' | 'WAIVED';
+  createdAt: string;
+  customer: { id: string; name: string };
+  building: { id: string; name: string } | null;
+  elevator: { id: string; code: string; name: string } | null;
+  technician: { id: string; firstName: string; lastName: string } | null;
+  lines: FieldChargeLine[];
+  note: string;
+  entry: { id: string; number: string; total: Money } | null;
+};
+export type FieldChargePage = { count: number; rows: FieldChargeRow[] };

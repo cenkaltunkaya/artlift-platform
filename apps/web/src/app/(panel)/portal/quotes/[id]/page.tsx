@@ -57,10 +57,10 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
     <div className={x.canDecide ? 'flex flex-col gap-6 pb-24' : 'flex flex-col gap-6'}>
       <div>
         <BackLink href="/portal/quotes">{t('title')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{x.title || tt(x.type)}</h1>
+        <h1 className="title-record">{x.title || tt(x.type)}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-mono">{x.displayNumber}</span>
-          <QuoteStatusBadge status={x.status} />
+          <QuoteStatusBadge status={x.status} portal />
           <span>{x.building?.name ?? x.customer.name}</span>
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -80,9 +80,9 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
       {x.status === 'EXPIRED' && <Alert tone="warning">{t('expired')}</Alert>}
 
       <QuoteLinesCard lines={x.lines} currency={x.currency} />
-      <WorkItemsView en81Items={x.en81Items} customerTasks={x.customerTasks} />
+      <WorkItemsView en81Items={x.en81Items} customerTasks={x.customerTasks} portal />
       <Card className="p-5">
-        <QuoteTotals totals={x.totals} currency={x.currency} addVat={x.totals.vatBreakdown.some((b) => Number(b.rate) > 0) || Number(x.totals.vat) > 0} />
+        <QuoteTotals portal totals={x.totals} currency={x.currency} addVat={x.totals.vatBreakdown.some((b) => Number(b.rate) > 0) || Number(x.totals.vat) > 0} />
       </Card>
       {(x.note || x.terms) && (
         <Card>

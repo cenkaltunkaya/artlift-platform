@@ -63,15 +63,92 @@ export function ScorecardPeriodSelect({ value, onChange, id }: { value: Scorecar
   );
 }
 
-/** Karne gövdesi: özet kutuları + asansör tablosu. Panel ve portal aynı görünümü kullanır. */
+/** Müşteri karnesi (portal): sunucu imzalı / fotoğraflı form oranlarını göndermez (ekran-portal-09). */
+type CustomerMetrics = Omit<ScorecardMetrics, 'forms' | 'signedForms' | 'photoForms' | 'signedPercent' | 'photoPercent'>;
+export type PortalScorecard = Omit<Scorecard, 'totals' | 'elevators'> & {
+  totals: CustomerMetrics & { elevators: number; labels: Record<LabelStatus, number> };
+  elevators: (Omit<ScorecardElevator, keyof ScorecardMetrics> & CustomerMetrics)[];
+};
+
+/**
+ * Müşteri karnesi (ekran-portal-09, 24.12.2026 denetim): birkaç sade gösterge ve asansör başına kart (telefonda yana
+ * kayan tablo yok). Yazılar en az 14 px. Sisteme gireli 30 gün olmamış asansörde oran yerine "henüz yeterli veri yok".
+ */
+export function PortalScorecardView({ data }: { data: PortalScorecard }) {
+  const t = useTranslations('reports.scorecard');
+  const day = useDay();
+  const f = useFmt();
+  const T = data.totals;
+  if (!data.elevators.length) return <EmptyState icon={<Gauge />} title={t('empty')} />;
+  const uptime = (m: { uptimePercent: number | null; uptimeInsufficient: boolean }) => (m.uptimeInsufficient ? t('uptimeInsufficient') : f.pct(m.uptimePercent, 2));
+  const tiles = [
+    { key: 'uptime', label: t('uptime'), value: uptime(T), small: T.uptimeInsufficient, hint: T.uptimeInsufficient ? t('uptimeInsufficientHint') : T.downtimeMinutes ? `${t('downtime')}: ${f.dur(T.downtimeMinutes)}` : undefined },
+    { key: 'faults', label: t('faults'), value: String(T.faults), hint: T.trappedFaults ? `${t('trapped')}: ${T.trappedFaults}` : undefined },
+    { key: 'arrival', label: t('avgArrival'), value: f.dur(T.avgArrivalMinutes) },
+    {
+      key: 'maintenance',
+      label: t('maintenanceOnTime'),
+      value: f.pct(T.maintenanceOnTimePercent),
+      hint: [T.maintenanceDue ? f.of(T.maintenanceOnTime, T.maintenanceDue) : '', T.maintenancePending ? t('pendingMaintenance', { count: T.maintenancePending }) : ''].filter(Boolean).join(' · ') || undefined,
+    },
+    ...(T.surveyResponses ? [{ key: 'survey', label: t('survey'), value: `${f.rating(T.avgSurveyRating)} / 5`, hint: t('surveyResponses', { n: T.surveyResponses }) }] : []),
+  ];
+  return (
+    <div className="flex flex-col gap-5" data-testid="scorecard">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((x) => (
+          <div key={x.key} data-testid={`scorecard-${x.key}`} className="rounded-lg border border-line p-3">
+            <dt className="text-sm leading-tight text-muted">{x.label}</dt>
+            <dd className={x.small ? 'mt-1 text-base font-semibold' : 'mt-1 text-xl font-semibold tabular-nums'}>{x.value}</dd>
+            {x.hint && <dd className="mt-0.5 text-sm text-muted tabular-nums">{x.hint}</dd>}
+          </div>
+        ))}
+      </dl>
+      <div>
+        <h2 className="mb-2 text-base font-semibold">{t('byElevator')}</h2>
+        <ul className="grid gap-3 lg:grid-cols-2">
+          {data.elevators.map((e) => (
+            <li key={e.id} data-testid="scorecard-elevator" className="rounded-lg border border-line p-3">
+              <p className="font-medium">{e.name}</p>
+              <p className="text-sm text-muted">{e.building.name}</p>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                {[
+                  [t('elevatorUptime'), uptime(e)],
+                  [t('elevatorFaults'), String(e.faults)],
+                  [t('elevatorArrival'), f.dur(e.avgArrivalMinutes)],
+                  [t('elevatorMaintenance'), f.pct(e.maintenanceOnTimePercent)],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="font-medium tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-2 flex flex-wrap items-center gap-1.5">
+                <LabelBadge color={e.label.color} validUntil={e.label.validUntil} />
+                {e.label.status !== 'NONE' && <LabelStatusBadge status={e.label.status} />}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-sm text-muted">
+        {day(data.period.from)} – {day(data.period.to)} · {t('portalNote')}
+      </p>
+    </div>
+  );
+}
+
+/** Karne gövdesi: özet kutuları + asansör tablosu (ofis). Portal sade görünümü kullanır (PortalScorecardView). */
 export function ScorecardView({ data }: { data: Scorecard }) {
   const t = useTranslations('reports.scorecard');
   const day = useDay();
   const f = useFmt();
   const T = data.totals;
   if (!data.elevators.length) return <EmptyState icon={<Gauge />} title={t('empty')} />;
+  const up = (m: { uptimePercent: number | null; uptimeInsufficient: boolean }) => (m.uptimeInsufficient ? t('uptimeInsufficient') : f.pct(m.uptimePercent, 2));
   const tiles = [
-    { label: t('uptime'), value: f.pct(T.uptimePercent, 2), hint: `${t('downtime')}: ${f.dur(T.downtimeMinutes)}` },
+    { label: t('uptime'), value: up(T), hint: `${t('downtime')}: ${f.dur(T.downtimeMinutes)}` },
     { label: t('faults'), value: String(T.faults), hint: T.userErrorFaults ? `${t('userError')}: ${T.userErrorFaults}` : undefined },
     { label: t('avgArrival'), value: f.dur(T.avgArrivalMinutes) },
     { label: t('targetRate'), value: f.pct(T.targetPercent), hint: f.of(T.targetOnTime, T.targetMeasured) },
@@ -120,7 +197,7 @@ export function ScorecardView({ data }: { data: Scorecard }) {
                   <span className="font-medium">{e.name}</span> <span className="text-muted">({e.code})</span>
                   <span className="block text-[12px] text-muted">{e.building.name}</span>
                 </td>
-                <td className="py-2 pe-3 text-end">{f.pct(e.uptimePercent, 2)}</td>
+                <td className="py-2 pe-3 text-end">{up(e)}</td>
                 <td className="py-2 pe-3 text-end">{e.faults}</td>
                 <td className="py-2 pe-3 text-end">{f.dur(e.avgArrivalMinutes)}</td>
                 <td className="py-2 pe-3 text-end">{f.pct(e.targetPercent)}</td>

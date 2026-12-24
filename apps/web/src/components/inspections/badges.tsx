@@ -18,6 +18,10 @@ export function ColorName({ color, className }: { color: LabelColor | En81Color;
   );
 }
 
+/** Kusur giderme süresine göre rozet tonu: geçti = kırmızı, yaklaşıyor (≤ 30 gün) ya da tarih yok = turuncu, çok var = gri. */
+export const fixTone = (fixDaysLeft: number | null | undefined) =>
+  fixDaysLeft === null || fixDaysLeft === undefined ? 'warning' : fixDaysLeft < 0 ? 'danger' : fixDaysLeft <= 30 ? 'warning' : 'neutral';
+
 /**
  * Etiket durumu (Geçerli / Yaklaşıyor / Süresi geçti / Etiket yok) ve kalan/geçen gün.
  * Renk verilirse sarı/kırmızı etiket "Geçerli" gösterilmez: kırmızı/sarı rozet ve kusur giderme son tarihine kalan
@@ -44,7 +48,10 @@ export function LabelStatusBadge({
           : t('fixLeft', { days: fixDaysLeft });
     return (
       <span className="inline-flex flex-wrap items-center gap-1.5">
-        <Badge tone={color === 'RED' ? 'danger' : 'warning'}>
+        {/* Rozetin rengi etiketin rengine değil KALAN SÜREYE göre (marka-18): süresi geçti kırmızı, 30 gün ve altı
+            (ya da tarih yok) turuncu, daha çok varsa gri. Etiketin rengi yalnız nokta + adıyla gösterilir. */}
+        <Badge tone={fixTone(fixDaysLeft)} className="gap-1.5">
+          <span aria-hidden className={cn('size-2.5 shrink-0 rounded-full ring-1 ring-ink/10', LABEL_DOT[color])} />
           {t(`defectLabel.${color}`)} · {fix}
         </Badge>
         {status === 'EXPIRED' && <LabelStatusBadge status={status} daysLeft={daysLeft} />}

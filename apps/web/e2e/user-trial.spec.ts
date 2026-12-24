@@ -197,12 +197,12 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
     await m.getByRole('button', { name: /^Bildirimler/ }).click();
     await m.getByRole('dialog').getByRole('link').first().click();
     await expect(m).toHaveURL(new RegExp(`/portal/elevators/${e.id}$`));
-    await expect(m.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);
+    await expect(m.getByText('Bu bölüm size açık değil')).toHaveCount(0);
 
     // Personel sayfaları müşteriye kapalı (görünüm), saha ve ayar uçları 403 (asıl kontrol).
     for (const path of ['/me', '/me/leave', '/field/scan', '/field']) {
       await m.goto(path);
-      await expect(m.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+      await expect(m.getByText('Bu bölüm size açık değil')).toBeVisible();
     }
     expect((await m.request.get(`/api/v1/maintenance/scan/${e.code}`, { headers: H })).status()).toBe(403);
     expect((await m.request.get('/api/v1/settings/maintenance', { headers: H })).status()).toBe(403);

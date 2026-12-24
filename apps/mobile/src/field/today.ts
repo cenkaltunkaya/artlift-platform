@@ -2,6 +2,7 @@
  * "Bugün" ekranının saf yardımcıları (web `today-work.tsx` + `PlannedChip` ile aynı kural; iş kuralı sunucudadır,
  * burada yalnız gösterim). Testte React Native olmadan çalışır.
  */
+import { formatPhone as sharedFormatPhone } from '@artlift/shared';
 
 /** Bakım kartındaki gün etiketi: web'deki "Gecikti · 8 Ara" / "Bugün" / "Pzt 22 Ara" / "Gecikti · Kasım bakımı". */
 export type PlanChip =
@@ -29,8 +30,7 @@ export const planRank = (c: PlanChip) => (!c ? 3 : c.kind === 'overdue' || c.kin
 
 /** +905321112233 → +90 532 111 22 33 (web `formatPhone` ile aynı); tanınmayan biçim olduğu gibi kalır. */
 export function formatPhone(phone: string): string {
-  const m = /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(phone.replace(/[\s()-]/g, ''));
-  return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : phone;
+  return sharedFormatPhone(phone); // kural ortak pakette (mimari-24)
 }
 
 /** Arama bağlantısı: yalnız rakam ve "+" kalır. */

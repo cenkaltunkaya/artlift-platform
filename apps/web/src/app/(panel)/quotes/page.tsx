@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
@@ -182,6 +184,8 @@ function QuotesList() {
           </>
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/quotes" />
       <Card>
         <FilterBar
           desktop={
@@ -276,7 +280,21 @@ function QuotesList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<FileText className="size-8" />} title={query || type || status ? t('emptySearch') : t(`empty.${view}`)} />
+          <EmptyState
+            icon={<FileText className="size-8" />}
+            title={query || type || status ? t('emptySearch') : t(`empty.${view}`)}
+            action={
+              (query || type || status) && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setType('');
+                    setStatus('');
+                  }}
+                />
+              )
+            }
+          />
         ) : (
           <>
             {/* Tablet (denetim 24.12.2026, ekran-tablet-05): dikeyde kart satırları; yatayda tablo, az önemli sütunlar (tip, kâr) 1280 altında gizli. */}

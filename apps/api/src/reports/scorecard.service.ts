@@ -30,6 +30,8 @@ import { renderReportPdf, type PdfBlock } from './report.pdf.js';
  * yalnız sayı, oran, asansör kodu/adı, bina adı ve etiket durumudur). Hesap: `@artlift/shared` `elevatorScorecard`.
  */
 export type Scorecard = Awaited<ReturnType<ScorecardService['build']>>;
+/** Müşteriye giden karne (portal): iç kalite ölçüleri yok. */
+export type CustomerScorecard = Awaited<ReturnType<ScorecardService['portalCard']>>;
 type ElevatorCard = ScorecardMetrics & {
   id: string;
   code: string;
@@ -37,6 +39,19 @@ type ElevatorCard = ScorecardMetrics & {
   building: { id: string; name: string };
   label: { color: string; validUntil: string | null; status: LabelStatus };
 };
+
+/** Firmanın iç kalite ölçüleri: müşteriye giden karnede (portal yanıtı ve portal PDF'i) yer almaz (ekran-portal-09). */
+const INTERNAL_KEYS = ['forms', 'signedForms', 'photoForms', 'signedPercent', 'photoPercent'] as const;
+type CustomerMetrics<M> = Omit<M, (typeof INTERNAL_KEYS)[number]>;
+function stripInternal<M extends object>(m: M): CustomerMetrics<M> {
+  const out = { ...m } as Record<string, unknown>;
+  for (const k of INTERNAL_KEYS) delete out[k];
+  return out as CustomerMetrics<M>;
+}
+/** Müşteri karnesi: imzalı / fotoğraflı form oranları çıkarılmış hâli. */
+function forCustomer<S extends { totals: object; elevators: object[] }>(s: S) {
+  return { ...s, totals: stripInternal(s.totals as S['totals']), elevators: (s.elevators as S['elevators'][number][]).map((e) => stripInternal(e)) };
+}
 
 @Injectable()
 export class ScorecardService {
@@ -179,7 +194,7 @@ export class ScorecardService {
       const first = buildings[0];
       if (!first) throw Errors.notFound();
       const ids = buildings.filter((b) => b.customer.id === first.customer.id).map((b) => b.id);
-      return this.build(tx, auth.tenantId, first.customer, period, ids);
+      return forCustomer(await this.build(tx, auth.tenantId, first.customer, period, ids));
     });
   }
 
@@ -197,7 +212,7 @@ export class ScorecardService {
     });
   }
 
-  async pdf(auth: AuthContext, data: Scorecard, ip: string, portal: boolean, opts: { audit?: boolean } = {}) {
+  async pdf(auth: AuthContext, data: Scorecard | CustomerScorecard, ip: string, portal: boolean, opts: { audit?: boolean } = {}) {
     const s = await this.settings.get(auth.tenantId);
     const logo = s.logoFileId ? await this.settings.logoBuffer(auth.tenantId) : null;
     const user = await this.prisma.tx(auth.tenantId, (tx) => tx.user.findUnique({ where: { id: auth.userId }, select: { locale: true } }));
@@ -214,19 +229,28 @@ export class ScorecardService {
     const of = (n: number, d: number) => k('ofCount', { n, d });
     const rating = (v: number | null) => (v === null ? '—' : v.toLocaleString(L === 'tr' ? 'tr-TR' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
     const T = data.totals;
+    // Müşteri karnesinde imzalı / fotoğraflı form oranı yoktur (ekran-portal-09); ofis karnesinde vardır.
+    const full = 'signedPercent' in T ? (data as Scorecard) : null;
+    const FT = full?.totals;
+    // Sisteme gireli 30 gün olmamış asansörde oran yerine "henüz yeterli veri yok".
+    const uptime = (m: { uptimePercent: number | null; uptimeInsufficient: boolean }) => (m.uptimeInsufficient ? k('uptimeInsufficient') : pct(m.uptimePercent, 2));
     const blocks: PdfBlock[] = [
       { heading: k('summary') },
       {
         pairs: [
           [k('elevators'), String(T.elevators)],
-          [k('uptime'), `${pct(T.uptimePercent, 2)} · ${k('downtime')}: ${dur(T.downtimeMinutes)}`],
+          [k('uptime'), `${uptime(T)} · ${k('downtime')}: ${dur(T.downtimeMinutes)}`],
           [k('faults'), `${T.faults}${T.userErrorFaults ? ` · ${k('userError')}: ${T.userErrorFaults}` : ''}`],
           [k('avgArrival'), dur(T.avgArrivalMinutes)],
           [k('targetRate'), `${pct(T.targetPercent)} (${of(T.targetOnTime, T.targetMeasured)})`],
           [k('trapped'), T.trappedFaults ? `${T.trappedFaults} · ${k('avgRescue')}: ${dur(T.avgTrappedArrivalMinutes)}` : '0'],
           [k('maintenanceOnTime'), `${pct(T.maintenanceOnTimePercent)} (${of(T.maintenanceOnTime, T.maintenanceDue)})`],
-          [k('signedForms'), `${pct(T.signedPercent)} (${of(T.signedForms, T.forms)})`],
-          [k('photoForms'), `${pct(T.photoPercent)} (${of(T.photoForms, T.forms)})`],
+          ...(FT
+            ? ([
+                [k('signedForms'), `${pct(FT.signedPercent)} (${of(FT.signedForms, FT.forms)})`],
+                [k('photoForms'), `${pct(FT.photoPercent)} (${of(FT.photoForms, FT.forms)})`],
+              ] as [string, string][])
+            : []),
           [k('survey'), T.surveyResponses ? k('surveyValue', { avg: rating(T.avgSurveyRating), n: T.surveyResponses }) : k('surveyNone')],
           [k('labels'), LABEL_STATUSES.filter((x) => T.labels[x]).map((x) => `${label(L, 'reports.scorecard.labelStatus', x)}: ${T.labels[x]}`).join(' · ') || '—'],
         ],
@@ -241,18 +265,18 @@ export class ScorecardService {
             { label: k('avgArrivalShort'), width: 1.4, align: 'right' },
             { label: k('targetShort'), width: 1.2, align: 'right' },
             { label: k('maintenanceShort'), width: 1.3, align: 'right' },
-            { label: k('signedShort'), width: 1.1, align: 'right' },
+            ...(full ? [{ label: k('signedShort'), width: 1.1, align: 'right' as const }] : []),
             { label: k('surveyShort'), width: 1.1, align: 'right' },
             { label: k('labelShort'), width: 2.2 },
           ],
-          rows: data.elevators.map((e) => [
+          rows: data.elevators.map((e, i) => [
             `${e.name} (${e.code})\n${e.building.name}`,
-            pct(e.uptimePercent, 2),
+            uptime(e),
             String(e.faults),
             dur(e.avgArrivalMinutes),
             pct(e.targetPercent),
             pct(e.maintenanceOnTimePercent),
-            pct(e.signedPercent),
+            ...(full ? [pct(full.elevators[i]!.signedPercent)] : []),
             e.surveyResponses ? `${rating(e.avgSurveyRating)} (${e.surveyResponses})` : '—',
             `${label(L, 'inspections.labelColor', e.label.color)}${e.label.validUntil ? ` · ${fmtDay(e.label.validUntil)}` : ''}`,
           ]),
@@ -261,7 +285,8 @@ export class ScorecardService {
       { note: k('definitions', { trapped: data.targets.trappedMinutes, urgent: data.targets.urgentMinutes, normal: data.targets.normalMinutes }) },
     ];
     const buffer = await renderReportPdf({
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      locale: L,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       title: k('title'),
       lines: [data.customer.name, `${fmtDay(data.period.from)} – ${fmtDay(data.period.to)}`],
       blocks,

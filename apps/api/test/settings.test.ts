@@ -26,6 +26,15 @@ describe('Firma ayarları', () => {
     expect(b.body).toMatchObject({ name: 'Artlift Asansör Ltd.', primaryColor: '#123456', defaultLocale: 'en' });
   });
 
+  it('ekran-portal-19: açık sayfalar firma telefonu ve adresini alır; iç bilgiler (vergi no, gece hattı) gitmez', async () => {
+    const cur = (await owner.get('/settings')).body;
+    const res = await owner.put('/settings', { ...cur, phone: '0224 555 00 11', address: 'Nilüfer / Bursa', taxNumber: '1234567890' });
+    expect(res.status).toBe(200);
+    const b = await client(app).get('/public/branding');
+    expect(b.body).toMatchObject({ phone: '0224 555 00 11', address: 'Nilüfer / Bursa' });
+    expect(Object.keys(b.body).sort()).toEqual(['address', 'defaultLocale', 'logoUrl', 'name', 'phone', 'primaryColor']);
+  });
+
   it('geçersiz renk reddedilir', async () => {
     const res = await owner.put('/settings', { companyName: 'X', primaryColor: 'mavi' });
     expect(res.body.fields.primaryColor).toBe('errors.invalid_color');
@@ -97,13 +106,15 @@ describe('Firma ayarları', () => {
     expect((await office.client.post('/settings/sms-test')).status).toBe(403);
   });
 
-  it('backend-para-22: kullanılmayan "otomatik aylık hatırlatma" ayarı kalktı; eski istemci gönderse de saklanmaz', async () => {
-    expect((await owner.get('/account/settings')).body).not.toHaveProperty('autoReminder');
+  it('backend-para-22 + urun-05: eski "otomatik aylık hatırlatma" bayrağı (true/false) yok sayılır; yeni ayar varsayılan KAPALI ve eski bayrakla açılmaz', async () => {
+    const OFF = { enabled: false, overdueDays: 7, maxPerMonth: 1 };
+    expect((await owner.get('/account/settings')).body.autoReminder).toEqual(OFF);
+    // Eski istemci eski biçimi gönderir: reddedilmez, saklanmaz, hatırlatmayı AÇMAZ.
     const r = await owner.put('/account/settings', { handoverDays: 4, autoReminder: true });
     expect(r.status).toBe(200);
     expect(r.body.handoverDays).toBe(4);
-    expect(r.body).not.toHaveProperty('autoReminder');
-    expect((await owner.get('/account/settings')).body).not.toHaveProperty('autoReminder');
+    expect(r.body.autoReminder).toEqual(OFF);
+    expect((await owner.get('/account/settings')).body.autoReminder).toEqual(OFF);
   });
 
   it('backend-para-16: eksik gelen ayar kaydı diğer alanları sıfırlamaz (cari, teklif, genel); geçersiz değer yine reddedilir', async () => {

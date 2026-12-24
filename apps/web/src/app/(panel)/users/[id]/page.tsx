@@ -2,7 +2,7 @@
 import { BackLink } from '@/components/registry/back-link';
 import { toLocale, type Permission } from '@artlift/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ImageOff, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, ShieldOff, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Archive, IdCard, ImageOff, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, ShieldOff, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { CopySecret } from '@/components/copy-secret';
 import { SessionList } from '@/components/session-list';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { PasswordInput } from '@/components/password-input';
@@ -91,7 +91,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         <div className="flex flex-wrap items-center gap-4">
           <Avatar user={u} size="xl" tone="brand" />
           <div className="min-w-0 flex-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {fullName(u)}
               <UserStatusBadge status={u.status} />
               {u.mustChangePassword && <Badge tone="warning">{t('mustChange')}</Badge>}
@@ -102,6 +102,13 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
               {u.lastLoginAt ? t('lastLogin', { date: d.dateTime(u.lastLoginAt) }) : t('neverLoggedIn')}
             </p>
           </div>
+          {/* Denetim 24.12.2026 (urun-30): aynı kişinin personel kartına tek dokunuş (işe giriş, izin, belgeler). */}
+          {can('staff.read') && u.roleAssignments.some((a) => a.role.side === 'COMPANY') && (
+            <LinkButton href={`/staff/${id}`} variant="secondary" data-testid="user-staff-card">
+              <IdCard className="size-4" aria-hidden />
+              {t('staffCard')}
+            </LinkButton>
+          )}
           <Menu>
             <MenuTrigger asChild>
               <Button variant="secondary" aria-label={t('actions')}>

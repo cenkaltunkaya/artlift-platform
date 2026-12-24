@@ -1,4 +1,5 @@
 'use client';
+import { SwitchRow } from '@/components/ui/switch';
 import { SERVICE_CODE_KEYS, type AccountSettings } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Wallet } from 'lucide-react';
@@ -71,12 +72,39 @@ function AccountForm({ initial, editable }: { initial: AccountSettings; editable
         {num('chequeReminderDays')}
         {num('reminderIntervalDays')}
       </div>
+      {/* Denetim 24.12.2026 (urun-05): kendiliğinden ödeme hatırlatması; varsayılan kapalı (her SMS ücretli). */}
+      <div data-testid="auto-reminder">
+        <p className="mb-2 text-sm font-semibold">{t('autoReminderTitle')}</p>
+        <SwitchRow
+          label={t('autoReminderEnabled')}
+          description={t('autoReminderHint')}
+          checked={v.autoReminder?.enabled ?? false}
+          disabled={!editable}
+          onChange={(next) => setV({ ...v, autoReminder: { ...(v.autoReminder ?? { overdueDays: 7, maxPerMonth: 1 }), enabled: next } })}
+        />
+        {v.autoReminder?.enabled && (
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <Field label={t('autoReminderDays')} error={errors['autoReminder.overdueDays']}>
+              {(id) => <Input id={id} type="number" inputMode="numeric" min={1} max={180} value={v.autoReminder.overdueDays} onChange={(e) => setV({ ...v, autoReminder: { ...v.autoReminder, overdueDays: Number(e.target.value) } })} />}
+            </Field>
+            <Field label={t('autoReminderMax')} error={errors['autoReminder.maxPerMonth']}>
+              {(id) => <Input id={id} type="number" inputMode="numeric" min={1} max={4} value={v.autoReminder.maxPerMonth} onChange={(e) => setV({ ...v, autoReminder: { ...v.autoReminder, maxPerMonth: Number(e.target.value) } })} />}
+            </Field>
+          </div>
+        )}
+      </div>
       <Field label={t('startDate')} hint={t('startDateHint')} error={errors.startDate} className="sm:max-w-xs">
         {(id, d) => <Input id={id} aria-describedby={d} type="date" value={v.startDate ?? ''} onChange={(e) => setV({ ...v, startDate: e.target.value || null })} />}
       </Field>
       <div>
         <p className="mb-2 text-sm font-semibold">{t('bankTitle')}</p>
         <p className="mb-3 text-[13px] text-muted">{t('bankHint')}</p>
+        {/* ekran-portal-04: IBAN boşken (online ödeme de kapalıysa) borçlu müşteri portalda ödeme yolu göremez. */}
+        {!initial.iban.trim() && (
+          <p data-testid="bank-missing" className="mb-3 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2 text-[13px] text-warning">
+            {t('bankMissing')}
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label={t('bankName')} error={errors.bankName}>
             {(id) => <Input id={id} value={v.bankName} onChange={(e) => setV({ ...v, bankName: e.target.value })} />}

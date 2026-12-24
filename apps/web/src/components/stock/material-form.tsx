@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import { Banknote, Check, Package, StickyNote, Warehouse } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createMaterialSchema, CURRENCIES, formatDecimalInput, MATERIAL_RECEIPT_NAME_MAX, STOCK_UNITS } from '@artlift/shared';
+import { createMaterialSchema, CURRENCIES, formatDecimalInput, STOCK_UNITS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -134,7 +134,6 @@ export function MaterialForm({
   const val = (k: K) => String(form.watch(k) ?? '').trim();
   const summary = (parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
   const suppliers = useQuery({ queryKey: ['material-suppliers'], queryFn: () => api<string[]>('/materials/suppliers'), staleTime: 60_000, enabled: !disabled });
-  const receiptLeft = MATERIAL_RECEIPT_NAME_MAX - String(form.watch('receiptName') ?? '').length;
   const text = (
     k: Exclude<K, 'showInField'>,
     opts: { hint?: string; ltr?: boolean; decimal?: boolean; numeric?: boolean; className?: string; list?: string; maxLength?: number } = {},
@@ -253,8 +252,8 @@ export function MaterialForm({
             {text('model')}
             {text('barcode', { ltr: true })}
             {text('warrantyYears', { numeric: true })}
-            {text('accountingCode', { ltr: true, hint: t('accountingCodeHint') })}
-            {text('receiptName', { maxLength: MATERIAL_RECEIPT_NAME_MAX, hint: t('receiptNameHint', { left: Math.max(0, receiptLeft) }) })}
+            {/* Denetim 24.12.2026 (urun-20): "muhasebe kodu" ve "fişte görünecek kısa ad" hiçbir aktarımda/fişte kullanılmıyor;
+                formdan gizlendi. Alanlar ve kayıtlı değerler duruyor (form değeri korunur); BAYT biçimi kesinleşince bağlanır. */}
             <Field label={t('note')} error={e.note?.message} className="sm:col-span-2">
               {(id, d) => <Textarea id={id} aria-describedby={d} rows={2} {...form.register('note')} />}
             </Field>

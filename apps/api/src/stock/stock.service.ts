@@ -106,7 +106,7 @@ export class StockService {
     }
     const buffer = await renderMovementPdf({
       locale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: m.number,
       type: m.type,
       createdAt: m.createdAt,
@@ -425,8 +425,46 @@ export class StockService {
     if (!hasAny(auth, ['stock.read_own', 'stock.read'])) throw Errors.forbidden();
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const depot = await vehicleDepotOf(tx, auth.userId);
-      return { depot, items: depot ? await depotItems(tx, depot.id, false) : [] };
+      const items = depot ? await depotItems(tx, depot.id, false) : [];
+      // urun-25: teknisyen son isteğinin akıbetini görür (açık / tamamlandı).
+      const restockRequest = depot ? ((await this.restockRows(tx, { depotId: depot.id, includeClosed: true }))[0] ?? null) : null;
+      return { depot, items, restockRequest: restockRequest && { requestedAt: restockRequest.requestedAt, open: restockRequest.open, remaining: restockRequest.items.filter((i) => i.stillMissing > 0).length, count: restockRequest.items.length } };
     });
+  }
+
+  /**
+   * Denetim 24.12.2026 (urun-25): araç talepleri izlenebilir. Ayrı tablo yok: talep = işlem geçmişindeki
+   * `stock.restock_request` kaydı (son 30 gün, araç başına en yenisi). İstenen kalemlerden biri araçta hâlâ eksikse talep
+   * AÇIKTIR; depocu transfer yapıp eksikler kapanınca kendiliğinden kapanır. Fiyat/maliyet dönmez.
+   */
+  private async restockRows(tx: Tx, opts: { depotId?: string; includeClosed?: boolean } = {}) {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const logs = await tx.auditLog.findMany({
+      where: { action: 'stock.restock_request', entityType: 'depot', createdAt: { gte: since }, ...(opts.depotId ? { entityId: opts.depotId } : {}) },
+      select: { id: true, entityId: true, userId: true, createdAt: true, after: true },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+    const latest = new Map<string, (typeof logs)[number]>();
+    for (const l of logs) if (l.entityId && !latest.has(l.entityId)) latest.set(l.entityId, l);
+    if (!latest.size) return [];
+    const depots = await tx.depot.findMany({ where: { id: { in: [...latest.keys()] }, archivedAt: null }, select: { id: true, name: true, plate: true, user: { select: { id: true, firstName: true, lastName: true } } } });
+    const out = [];
+    for (const d of depots) {
+      const log = latest.get(d.id)!;
+      const after = (log.after ?? {}) as { items?: { materialId: string; code: string; name: string; unit: string; missing: number }[]; note?: string | null };
+      const now = new Map((await depotItems(tx, d.id, false)).map((i) => [i.material.id, i.missing ?? 0]));
+      const items = (after.items ?? []).map((i) => ({ materialId: i.materialId, code: i.code, name: i.name, unit: i.unit, requested: i.missing, stillMissing: Math.min(i.missing, now.get(i.materialId) ?? 0) }));
+      const open = items.some((i) => i.stillMissing > 0);
+      if (!open && !opts.includeClosed) continue;
+      out.push({ id: log.id, depot: { id: d.id, name: d.name, plate: d.plate }, technician: d.user, requestedAt: log.createdAt, note: after.note ?? null, open, items });
+    }
+    return out.sort((a, b) => a.requestedAt.getTime() - b.requestedAt.getTime());
+  }
+
+  /** Bekleyen araç talepleri (stok hareketi yapabilen: depocu, ofis, yetkili). */
+  restockRequests(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => ({ items: await this.restockRows(tx) }));
   }
 
   /**

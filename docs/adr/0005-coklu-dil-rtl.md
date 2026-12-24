@@ -1,6 +1,8 @@
 # ADR-0005: Çoklu dil ve sağdan sola yazım
 
-- Tarih: 06.12.2026 · Durum: Kabul
+- Tarih: 06.12.2026 · Durum: **Kısmen yerine geçti (16.12.2026)** — Arapça ve sağdan sola düzen kaldırıldı.
+
+> **16.12.2026 güncellemesi (proje sahibinin kararı):** diller yalnız Türkçe ve İngilizce'dir; `ar.json` silindi, `<html dir="rtl">` ve RTL testleri kaldırıldı, daha önce `ar` seçmiş kullanıcılar `tr`'ye döner. Aşağıdaki kararların **geri kalanı geçerlidir**: metinler çeviri dosyasından gelir, API hata anahtarı döner, `pnpm i18n:check` CI'da zorunludur ve CSS yön bağımsız (`ms-/me-/ps-/pe-`) yazılmaya devam eder (Arapça ileride yeniden açılırsa düzen hazır olsun diye). Aşağıdaki metin 06.12.2026 hâliyle tarihsel kayıt olarak durur.
 
 ## Karar
 - Diller: Türkçe (varsayılan), İngilizce, Arapça. Metinler `packages/i18n/messages/{tr,en,ar}.json`.

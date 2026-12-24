@@ -118,7 +118,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <HeaderIcon>
               <BuildingIcon />
             </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {c.name}
               <ProspectBadge status={c.status} />
               {archived && <Badge>{tc('archived')}</Badge>}

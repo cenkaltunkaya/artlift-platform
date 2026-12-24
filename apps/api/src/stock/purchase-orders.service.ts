@@ -271,7 +271,7 @@ export class PurchaseOrdersService {
     const df = (d: string) => new Intl.DateTimeFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
     const buffer = await renderPurchaseOrderPdf({
       locale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: o.number,
       createdAt: o.createdAt,
       createdBy: `${o.createdBy.firstName} ${o.createdBy.lastName}`.trim(),

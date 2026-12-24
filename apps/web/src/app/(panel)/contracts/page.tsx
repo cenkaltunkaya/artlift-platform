@@ -1,6 +1,6 @@
 'use client';
 import { CONTRACT_SOURCES, CONTRACT_STATUSES, type ContractSource, type ContractStatus } from '@artlift/shared';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarClock, CalendarX, ChevronRight, CircleCheckBig, FilePen, FileSignature, Plus, RefreshCw, Search, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -8,11 +8,13 @@ import { useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense, useDeferredValue, useState } from 'react';
 import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
-import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
+import type { TenantSettingsView } from '@/lib/types';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useDay, useQuoteFormat, type ContractPage, type RenewalResult } from '@/lib/quotes';
@@ -38,10 +40,14 @@ function ContractsList() {
   const t = useTranslations('contracts.list');
   const ts = useTranslations('contracts.status');
   const tsrc = useTranslations('contracts.source');
+  const tk = useTranslations('contracts');
   const tr = useTranslations('contracts.renewal');
   const tc = useTranslations('common');
   const can = useCan();
   const qc = useQueryClient();
+  // Denetim 24.12.2026 (urun-27): "Liftdesk'ten oluştur" yalnız Ayarlar'da açılmışsa görünür (varsayılan gizli).
+  const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<TenantSettingsView>('/settings'), enabled: can('settings.read') && can('contract.import'), staleTime: 60_000 });
+  const liftdeskTools = settings.data?.showLiftdeskTools === true;
   const f = useQuoteFormat();
   const day = useDay();
   const errorText = useErrorText();
@@ -138,7 +144,7 @@ function ContractsList() {
         actions={
           <>
             <ExportButton reportKey="contracts" query={exportQuery} />
-            {can('contract.manage') && can('contract.import') && (
+            {can('contract.manage') && can('contract.import') && liftdeskTools && (
               <LinkButton href="/contracts/liftdesk" variant="secondary">
                 <Upload className="size-4" aria-hidden />
                 {t('liftdesk')}
@@ -260,7 +266,23 @@ function ContractsList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<FileSignature className="size-8" />} title={query || status || source || expiring ? t('emptySearch') : t('empty')} description={query || status || source || expiring ? undefined : t('emptyHint')} />
+          <EmptyState
+            icon={<FileSignature className="size-8" />}
+            title={query || status || source || expiring ? t('emptySearch') : t('empty')}
+            description={query || status || source || expiring ? undefined : t('emptyHint')}
+            action={
+              (query || status || source || expiring) && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setExpiring('');
+                    setStatus('');
+                    setSource('');
+                  }}
+                />
+              )
+            }
+          />
         ) : (
           <>
             <ul className="divide-y divide-line">
@@ -282,6 +304,7 @@ function ContractsList() {
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                         <ContractStatusBadge status={r.status} />
+                        {r.priceReviewPending && <Badge tone="warning">{tk('priceReviewBadge')}</Badge>}
                         <span className={cn(r.daysToEnd !== null && r.daysToEnd <= 30 && 'font-medium text-warning')}>
                           {day(r.startDate)} – {ends(r)}
                         </span>

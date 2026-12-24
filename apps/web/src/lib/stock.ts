@@ -195,7 +195,12 @@ export type PartOption = {
   myQuantity: number | null;
 };
 
-export type MyStock = { depot: { id: string; name: string; plate: string | null } | null; items: DepotItem[] };
+export type MyStock = {
+  depot: { id: string; name: string; plate: string | null } | null;
+  items: DepotItem[];
+  /** urun-25: son eksik isteğinin akıbeti (son 30 gün) */
+  restockRequest?: { requestedAt: string; open: boolean; remaining: number; count: number } | null;
+};
 
 /** Miktar (en fazla 3 ondalık) ve para; rakamlar her dilde Latin (formlarla aynı). */
 export function useStockFormat() {

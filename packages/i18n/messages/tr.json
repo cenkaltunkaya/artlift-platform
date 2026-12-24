@@ -1,5 +1,7 @@
 {
   "common": {
+    "shareDescription": "Asansör bakım ve arıza takibi",
+    "shareImageAlt": "Artlift: asansör bakım ve arıza takibi",
     "close": "Kapat",
     "cancel": "Vazgeç",
     "copy": "Kopyala",
@@ -100,7 +102,11 @@
     },
     "requiredMark": "zorunlu",
     "allColumns": "Tüm sütunlar",
-    "fewerColumns": "Az sütun"
+    "fewerColumns": "Az sütun",
+    "noAccessCustomerTitle": "Bu bölüm size açık değil",
+    "noAccessCustomerStaffText": "Bu sayfa firma personeli içindir. Bilgi için firmamızla görüşebilirsiniz.",
+    "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz.",
+    "clearSearch": "Aramayı ve süzgeçleri temizle"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -112,6 +118,13 @@
     "switchTo": "Dili değiştir: {locale}"
   },
   "nav": {
+    "monthOverviewTab": "Ay özeti",
+    "problemElevators": "Sorunlu asansörler",
+    "topFaultsTab": "En çok arıza yapanlar",
+    "repeatFaultsTab": "Tekrar eden arızalar",
+    "revenueTabs": "Gelir",
+    "revenueTab": "Ciro",
+    "maintenanceRevenueTab": "Bakım geliri (asansör başına)",
     "main": "Ana menü",
     "openMenu": "Menüyü aç",
     "group": {
@@ -148,6 +161,7 @@
     "fieldUnprocessed": "İşlenemeyen saha kayıtları",
     "accountDeletionRequests": "Hesap silme talepleri",
     "openCount": "{count, plural, one {# açık kayıt} other {# açık kayıt}}",
+    "unreadCount": "{count} okunmamış",
     "myStock": "Aracımdaki stok",
     "materials": "Malzemeler",
     "depots": "Depolar",
@@ -172,6 +186,7 @@
       "approvals": "Onaylar",
       "profile": "Profilim",
       "badge": "bekleyen",
+      "badgeUnread": "okunmamış",
       "myWork": "Benim işlerim",
       "myWorkShort": "İşlerim",
       "menuBadge": "{count} bekleyen onay",
@@ -265,6 +280,7 @@
     "sendCode": "Kod gönder",
     "enterCodeTitle": "SMS kodunu girin",
     "enterCodeSubtitle": "Telefonunuza gelen kodu ve yeni şifrenizi yazın.",
+    "codeFirstHint": "6 haneli kodu yazınca yeni şifrenizi belirleyeceksiniz.",
     "codeSentInfo": "Numara kayıtlıysa birkaç dakika içinde 6 haneli bir kod gelecek. Kod 5 dakika geçerlidir.",
     "smsCode": "SMS kodu",
     "newPassword": "Yeni şifre",
@@ -301,6 +317,33 @@
     "requestNewLink": "Yeni bağlantı iste"
   },
   "dashboard": {
+    "setup": {
+      "title": "Kurulum adımları",
+      "description": "Verileri bu sırayla girin; sıra karışırsa örneğin sözleşmesi girilmemiş asansörün bakımı borç yazmaz.",
+      "progress": "{done} / {total} adım tamam",
+      "done": "Tamam",
+      "todo": "Bekliyor",
+      "optional": "isteğe bağlı",
+      "count": "{count} kayıt",
+      "ofTotal": "{count} / {total}",
+      "hide": "Bu kartı gizle",
+      "hidden": "Kart gizlendi. Ayarlar sayfasından yeniden açabilirsiniz.",
+      "reopen": "Kurulum adımlarını ana sayfada göster",
+      "reopened": "Kurulum adımları ana sayfada yeniden görünüyor.",
+      "allDone": "Zorunlu adımların hepsi tamam. Kartı gizleyebilirsiniz.",
+      "step": {
+        "company": "Firma bilgileri (telefon, adres, vergi no)",
+        "workHours": "Mesai saatleri ve tatiller",
+        "staff": "Personel",
+        "vehicles": "Araç depoları",
+        "customers": "Cariler",
+        "buildings": "Binalar",
+        "elevators": "Asansörler",
+        "contracts": "Sözleşmeler (sözleşmesi olan asansör)",
+        "materials": "Malzemeler ve sayım",
+        "openingBalances": "Açılış bakiyeleri (borcu devreden cariler)"
+      }
+    },
     "greeting": {
       "morning": "Günaydın, {name}",
       "afternoon": "İyi günler, {name}",
@@ -452,6 +495,8 @@
     }
   },
   "users": {
+    "staffCard": "Personel kartı",
+    "fillStaffCard": "Personel kartını doldur",
     "reset2fa": {
       "action": "İki adımlı doğrulamayı sıfırla",
       "title": "{name} için iki adımlı doğrulama sıfırlansın mı?",
@@ -748,6 +793,7 @@
       "import": "Liftdesk aktarımından toplu sözleşme üretme"
     },
     "workorder": {
+      "dispatch": "Depodan iş emrine malzeme sevki ve iadesi (iş emrini görme izniyle birlikte)",
       "_title": "Revizyon ve montaj iş emirleri",
       "read": "İş emirlerini görme",
       "manage": "İş emri açma, planlama, iptal ve malzeme sevki",
@@ -853,8 +899,42 @@
     }
   },
   "settings": {
+    "showLiftdeskTools": "Liftdesk aktarım araçlarını göster",
+    "showLiftdeskToolsText": "Kapalıyken Sözleşmeler sayfasındaki \"Liftdesk'ten oluştur\" düğmesi görünmez. Verileri elle giriyorsanız kapalı bırakın; düğme yanlışlıkla toplu sözleşme açmasın.",
+    "companyDocs": {
+      "title": "Firma belgeleri",
+      "description": "Hizmet yeterlilik belgesi, sorumluluk sigortası, yetki belgeleri. Bitişe 60 ve 30 gün kala size görev olarak hatırlatılır.",
+      "summary": "{count} belge",
+      "empty": "Henüz belge eklenmedi.",
+      "add": "Belge ekle",
+      "addTitle": "Firma belgesi",
+      "editTitle": "Belgeyi düzenle",
+      "name": "Belge adı",
+      "namePlaceholder": "Örn. TSE Hizmet Yeterlilik Belgesi",
+      "docNo": "Belge numarası",
+      "validUntil": "Bitiş tarihi",
+      "validUntilHint": "Süresiz belgede boş bırakın.",
+      "note": "Not",
+      "remind": "Bitişe 60 ve 30 gün kala bana görev olarak hatırlat",
+      "saved": "Belge kaydedildi.",
+      "until": "Bitiş: {date}",
+      "no": "No: {no}",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "deleteTitle": "Belge silinsin mi?",
+      "deleteText": "Belge listeden kalkar, işlem geçmişinde kalır. Açık hatırlatma görevleri iptal edilir.",
+      "deleted": "Belge silindi.",
+      "state": {
+        "NO_DATE": "Süresiz",
+        "VALID": "Geçerli",
+        "DUE_SOON": "Yakında bitiyor",
+        "EXPIRED": "Süresi doldu"
+      }
+    },
     "retentionMessageHint": "Gönderilmiş SMS ve e-postaların metni ve alıcı numarası/adresi bu kadar ay sonra gizlenir; tarih, tür ve sayılar kalır. 0 = süresiz.",
     "retentionMessageMonths": "Mesaj metinleri (ay)",
+    "retentionNotificationMonths": "Okunmuş bildirimler (ay)",
+    "retentionNotificationHint": "Zildeki okunmuş bildirimler bu kadar ay sonra silinir; asıl kayıtlar ve işlem geçmişi durur, okunmamış bildirime dokunulmaz. 0 = süresiz.",
     "retentionSessionHint": "Bitmiş oturumların cihaz bilgisi ve internet adresi bu kadar ay sonra boşaltılır. 0 = süresiz.",
     "retentionSessionMonths": "Oturum kayıtları (ay)",
     "retentionText": "KVKK gereği kişisel veriler gerektiği kadar saklanır. Buraya yazılan süre dolunca kayıt silinmez; içindeki kişisel bilgi kalıcı olarak gizlenir ve geri getirilemez. 0 yazılıysa süresiz saklanır. Süreleri avukatınızla belirleyin.",
@@ -896,6 +976,8 @@
       "colorHint": "Düğmeler, seçili menü ve vurgular bu renkte görünür. Açık renklerde yazı kendiliğinden koyu olur.",
       "colorHardToRead": "Bu renk ne beyaz ne koyu yazıyla rahat okunuyor. Biraz daha koyu ya da açık bir ton seçin.",
       "colorPreview": "Örnek düğme",
+      "colorTextAdjusted": "Bu renk açık olduğu için bağlantı ve renkli yazılarda kendiliğinden koyu tonu kullanılır; düğmeler seçtiğiniz renkte kalır.",
+      "colorLinkPreview": "Örnek bağlantı",
       "nightPhone": "Gece / nöbet hattı",
       "nightPhoneHint": "Mesai saatleri dışında müşteri portalındaki \"Firmayı ara\" bu numarayı arar. Boşsa firma telefonu aranır."
     },
@@ -924,6 +1006,9 @@
     "lastName": "Soyad",
     "phone": "Cep telefonu",
     "phoneHint": "Numaranızı değiştirmek için yetkilinize başvurun.",
+    "phoneHintCustomer": "Numaranızı değiştirmek için firmayı arayın.",
+    "advancedTitle": "Gelişmiş güvenlik",
+    "advancedText": "İki adımlı doğrulama ve giriş yapılmış cihazlar.",
     "email": "E-posta",
     "emailPasswordHint": "E-postanızı değiştirmek için mevcut şifrenizi yazın.",
     "locale": "Dil",
@@ -1053,7 +1138,8 @@
       "decided": "Teklif portaldan yanıtlandı: {number} ({customer})"
     },
     "contract": {
-      "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}"
+      "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}",
+      "auto_renewed": "Sözleşme eski fiyatla bir yıl uzadı: {number}. Zam yapılacaksa yenileme teklifi hazırlayın."
     },
     "workorder": {
       "assigned": "İş emrine atandınız: {number} ({building}), başlangıç {plannedStart}",
@@ -1128,7 +1214,8 @@
       "conversation_reply": "Müşteri mesajına yanıt geldi ({number})",
       "conversation_assigned": "Size müşteri mesajı atandı ({number})",
       "staff_handover_unowned": "Ayrılan personelden sahipsiz kalan işler var: {faults} arıza, {workOrders} iş emri, {onCallWeeks} nöbet haftası",
-      "staff_handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri"
+      "staff_handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri",
+      "contract_auto_renewed": "Sözleşme eski fiyatla uzadı: {number}"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1194,6 +1281,8 @@
     },
     "system": {
       "backup_test_failed": "Aylık geri yükleme denemesi başarısız oldu",
+      "backup_copy_failed": "Yedeğin sunucu dışındaki kopyası gönderilemedi",
+      "job_failed": "Arka planda çalışan bir iş hata veriyor ya da gecikti. Ayarlar > Sorunları tara ile bakın",
       "backup_restored": "Sistem seçilen yedeğe geri döndürüldü",
       "backup_restore_failed": "Yedeğe dönüş başarısız oldu; sistem eski hâlinde",
       "backup_restore_rejected": "Bir yedeğe dönüş isteği reddedildi",
@@ -1286,6 +1375,11 @@
         "archive": "Rol arşivlendi"
       },
       "settings": {
+        "company_document_create": "Firma belgesi eklendi",
+        "company_document_update": "Firma belgesi güncellendi",
+        "company_document_delete": "Firma belgesi silindi",
+        "setup_dismiss": "Kurulum adımları kartı kapatıldı",
+        "setup_reopen": "Kurulum adımları kartı yeniden açıldı",
         "update": "Firma ayarları güncellendi",
         "logo": "Logo değiştirildi",
         "work_hours": "Mesai saatleri değiştirildi",
@@ -1312,6 +1406,8 @@
         "reactivate": "Cari yeniden aktif edildi"
       },
       "building": {
+        "rescue_training": "Kurtarma eğitimi kaydedildi",
+        "rescue_training_delete": "Kurtarma eğitimi kaydı silindi",
         "create": "Bina eklendi",
         "update": "Bina güncellendi",
         "archive": "Bina arşivlendi",
@@ -1398,7 +1494,9 @@
         "create": "Malzeme eklendi",
         "import": "Malzemeler toplu aktarıldı",
         "restore": "Malzeme arşivden çıkarıldı",
-        "update": "Malzeme güncellendi"
+        "update": "Malzeme güncellendi",
+        "bulk_price": "Malzeme fiyatları topluca güncellendi",
+        "price_import": "Malzeme fiyatları Excel'den güncellendi"
       },
       "message": {
         "resend": "Mesaj yeniden gönderildi",
@@ -1418,7 +1516,10 @@
       },
       "system": {
         "retention_cleanup": "Saklama süresi dolan kişisel veriler gizlendi",
+        "orphan_files": "Kaydı olmayan (sahipsiz) dosyalar karantinaya alındı",
         "backup_test_failed": "Aylık geri yükleme denemesi başarısız: uyarı gönderildi",
+        "backup_copy_failed": "Yedeğin dış kopyası gönderilemedi: uyarı gönderildi",
+        "job_alert": "Arka plan işi hata veriyor: uyarı gönderildi",
         "backup_restore_requested": "Yedeğe dönüş istendi",
         "backup_restored": "Sistem yedeğe geri döndürüldü",
         "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
@@ -1445,7 +1546,9 @@
         "statement_email": "Hesap ekstresi e-postayla gönderildi",
         "work_order_partial": "İş emri için kısmi borç (avans) yazıldı",
         "delete": "Cari hareketi silindi",
-        "restore": "Cari hareketi geri getirildi"
+        "restore": "Cari hareketi geri getirildi",
+        "field_charge": "Sahada kullanılan parça/servis cariye borç yazıldı",
+        "field_charge_waive": "Sahada kullanılan parça/servis ücretsiz sayıldı"
       },
       "advance": {
         "unpay": "Avans ödemesi geri alındı",
@@ -1497,7 +1600,8 @@
         "remove_elevator": "Sözleşmeden asansör çıkarıldı",
         "renew": "Sözleşme yenilendi",
         "terminate": "Sözleşme feshedildi",
-        "update": "Sözleşme güncellendi"
+        "update": "Sözleşme güncellendi",
+        "price_review_dismiss": "Uzayan sözleşmede \"bu dönem zam yok\" kararı verildi"
       },
       "depot": {
         "archive": "Depo arşivlendi",
@@ -1800,6 +1904,9 @@
     }
   },
   "errors": {
+    "saved_view_name_taken": "Bu adla kayıtlı bir görünümünüz var. Başka bir ad verin.",
+    "saved_view_limit": "Bu liste için en çok {max} görünüm kaydedebilirsiniz. Önce birini silin.",
+    "rescue_training_future": "Eğitim tarihi bugünden ileri olamaz.",
     "advance_has_movements": "Bu avansa kesinti, nakit iade ya da mahsup işlenmiş. Önce onları geri alın.",
     "expense_cash_handed_over": "Harcamanın düşüldüğü tahsilat ofise teslim edilmiş; onay kendiliğinden geri alınamaz. Personel hesabına elle düzeltme yazın.",
     "expense_already_reimbursed": "Bu harcamanın tutarı personele ödenmiş ya da avanstan mahsup edilmiş. Önce o ödemeyi (personel hesabından) geri alın.",
@@ -2219,7 +2326,10 @@
     "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz.",
     "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın.",
     "elevator_has_open_fault": "Bu asansörde açık arıza var ({number}).",
-    "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır."
+    "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır.",
+    "field_charge_decided": "Bu kayıt için karar daha önce verilmiş.",
+    "field_charge_price_count": "Her kalem için bir fiyat girin.",
+    "contract_no_price_review": "Bu sözleşme zam beklemiyor."
   },
   "customers": {
     "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",
@@ -2230,7 +2340,7 @@
     "search": "Ad, cari kodu, yetkili, telefon…",
     "empty": "Henüz cari yok",
     "emptyHint": "Tek tek ekleyebilir ya da Liftdesk/Excel listenizi aktarabilirsiniz.",
-    "emptySearch": "Aramanıza uyan cari bulunamadı",
+    "emptySearch": "Aramaya uyan cari bulunamadı",
     "notFound": "Cari bulunamadı",
     "col": {
       "name": "Cari",
@@ -2346,7 +2456,7 @@
     "kindsLabel": "Kişi türü",
     "empty": "Rehberde henüz kimse yok",
     "emptyHint": "Kişi ekleyin ya da bir cariye yetkili yazın; yetkili kendiliğinden rehbere girer.",
-    "emptySearch": "Aramaya uyan kişi yok",
+    "emptySearch": "Aramaya uyan kişi bulunamadı",
     "emptyArchived": "Arşivde kişi yok",
     "view": {
       "active": "Rehber",
@@ -2512,6 +2622,33 @@
     "archived": "Not arşivlendi."
   },
   "buildings": {
+    "rescueTraining": {
+      "title": "Kurtarma eğitimi",
+      "description": "Bakım yönetmeliği, bina görevlisine yılda en az bir kez kurtarma eğitimi verilmesini ister. Verilen eğitimleri buraya kaydedin.",
+      "state": {
+        "NONE": "Kayıt yok",
+        "VALID": "Geçerli",
+        "DUE_SOON": "Yenileme yaklaşıyor",
+        "EXPIRED": "Süresi doldu"
+      },
+      "summary": "Son eğitim {date} · yenileme {due}",
+      "empty": "Bu bina için kurtarma eğitimi kaydı yok.",
+      "add": "Eğitim kaydet",
+      "addTitle": "Kurtarma eğitimi kaydı",
+      "trainedOn": "Eğitim tarihi",
+      "trainerName": "Eğitimi veren",
+      "traineeName": "Eğitimi alan",
+      "traineeRole": "Görevi",
+      "traineeRoleHint": "Örn. bina görevlisi, yönetici, güvenlik",
+      "note": "Not",
+      "remind": "Yenileme zamanı yaklaşınca bana görev olarak hatırlat",
+      "saved": "Eğitim kaydedildi.",
+      "row": "{trainee} · veren: {trainer}",
+      "delete": "Kaydı sil",
+      "deleteTitle": "Eğitim kaydı silinsin mi?",
+      "deleteText": "Kayıt listeden kalkar, işlem geçmişinde kalır. Açık hatırlatma görevi de iptal edilir.",
+      "deleted": "Kayıt silindi."
+    },
     "title": "Bina",
     "new": "Yeni bina",
     "create": "Binayı kaydet",
@@ -2566,13 +2703,19 @@
     "clear": "Konumu temizle"
   },
   "elevators": {
+    "partWarranty": {
+      "title": "Garantisi süren parçalar",
+      "description": "Bu asansöre arıza ya da bakımda takılan ve malzeme kartındaki garanti süresi dolmamış parçalar.",
+      "summary": "{count} parça",
+      "row": "Takıldı: {usedOn} · garanti bitişi: {until}"
+    },
     "title": "Asansörler",
     "description": "Tüm asansörleriniz. Bölgeye, etikete ve teknisyene göre süzebilir, QR etiketlerini toplu yazdırabilirsiniz.",
     "new": "Yeni asansör",
     "create": "Asansörü kaydet",
     "search": "Asansör, bina, cari, kod, kimlik no…",
     "empty": "Henüz asansör yok",
-    "emptySearch": "Aramanıza uyan asansör bulunamadı",
+    "emptySearch": "Aramaya uyan asansör bulunamadı",
     "notFound": "Asansör bulunamadı",
     "info": "Asansör bilgileri",
     "code": "Sistem kodu",
@@ -2723,9 +2866,14 @@
     "notFound": "Bu kod bulunamadı",
     "register": "Bu binada oturuyor veya çalışıyor musunuz?",
     "registerText": "Kayıt olun; asansörün durumunu görün ve arıza bildirin.",
-    "login": "Giriş yap"
+    "login": "Giriş yap",
+    "trapped112": "İçeride mahsur kalan varsa 112'yi arayın",
+    "loginReport": "Kayıtlıysanız giriş yapıp arıza bildirin"
   },
   "importer": {
+    "templates": "Dosyayı elle hazırlayacaksanız boş şablon:",
+    "templateCustomers": "Cari şablonu",
+    "templateElevators": "Bina ve asansör şablonu",
     "title": "Veri aktarımı",
     "description": "Liftdesk'ten aldığınız müşteri ve asansör listelerini (ya da aynı başlıklarla hazırlanmış Excel dosyalarını) sisteme aktarın.",
     "step1": "1. Dosyaları seçin",
@@ -3029,7 +3177,7 @@
       "title": "Tahsilat Makbuzu",
       "number": "Makbuz no",
       "date": "Tarih",
-      "customer": "Cari",
+      "customer": "Müşteri",
       "payer": "Ödeyen",
       "amount": "Tutar",
       "method": "Ödeme türü",
@@ -3095,7 +3243,10 @@
       "reversal": "Ters kayıt: {number} – {text}",
       "bounced": "Karşılıksız çek {chequeNo}",
       "chainCancel": "Bağlı kayıtlarla birlikte iptal: {number}",
-      "testCleanup": "Test verisi temizliği"
+      "testCleanup": "Test verisi temizliği",
+      "fieldService": "Sözleşme dışı arıza servisi",
+      "fieldChargeFault": "Arıza {number} – sahada kullanılan: {items}",
+      "fieldChargeMaintenance": "Bakım {number} – sahada kullanılan: {items}"
     },
     "asset": {
       "title": "Zimmet Tutanağı",
@@ -3163,6 +3314,10 @@
       "lineCount": "Toplam {count} kalem",
       "request": "Yukarıdaki malzemelerin belirtilen yere teslimini rica ederiz. Lütfen irsaliye ve faturada sipariş numarasını belirtin.",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
+    },
+    "header": {
+      "taxOffice": "Vergi dairesi",
+      "taxNumber": "Vergi no"
     },
     "contract": {
       "title": "ASANSÖR BAKIM SÖZLEŞMESİ",
@@ -4250,7 +4405,7 @@
     "phoneCodeText": "Numaranın size ait olduğunu doğrulamak için telefonunuza SMS ile bir kod göndereceğiz.",
     "donePlace": "Kayıt yapılan yer: {name}",
     "codeValid": "Kod geçerli. Hangi bina olduğu kaydınızı gönderince gösterilir.",
-    "title": "Müşteri portalına kayıt",
+    "title": "Artlift müşteri sayfasına kayıt",
     "subtitle": "Asansörünüzün bakım ve arıza durumunu görün, arıza bildirin.",
     "code": "Kayıt kodu",
     "codeHint": "Asansördeki QR etiketinde yazan kod (ör. AL-00012) veya size verilen davet kodu.",
@@ -4332,7 +4487,9 @@
       "workingYes": "Evet, çalışıyor",
       "workingNo": "Hayır, çalışmıyor",
       "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür.",
-      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi."
+      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi.",
+      "missingWhat": "Lütfen ne olduğunu yazın ya da yukarıdaki hazır seçeneklerden birine dokunun.",
+      "missingWorking": "Lütfen bu soruyu yanıtlayın: asansör şu an çalışıyor mu?"
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",
@@ -4375,7 +4532,9 @@
     "call": {
       "button": "Firmayı ara",
       "urgent": "Firmayı şimdi ara",
-      "nightLine": "Nöbet hattı"
+      "nightLine": "Nöbet hattı",
+      "emergency": "112'yi ara",
+      "emergencyHint": "Firmanın telefonu kayıtlı değil; acil durumda 112'yi arayın."
     }
   },
   "portalDocuments": {
@@ -4414,7 +4573,15 @@
     "statementTitle": "{year} hesap ekstresi",
     "reversed": "Ters kaydedildi",
     "monthlyTitle": "{month} aylık bakım özeti",
-    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir."
+    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir.",
+    "docTitle": {
+      "contract": "{number} sözleşmesi",
+      "maintenance": "{number} bakım formu",
+      "fault": "{number} servis formu",
+      "receipt": "{number} makbuzu"
+    },
+    "overdue": "gecikti, henüz yapılmadı (planlanan gün: {date})",
+    "overdueMonth": "{month} bakımı gecikti, henüz yapılmadı"
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",
@@ -4425,6 +4592,11 @@
       "INACTIVE": "Pasif"
     },
     "search": "Ad, soyad veya telefon ara",
+    "emptyPENDING": "Onay bekleyen kayıt yok",
+    "emptyACTIVE": "Aktif portal kullanıcısı yok",
+    "emptyINACTIVE": "Pasif portal kullanıcısı yok",
+    "emptyHint": "Bina yöneticisi ya da sakin davet koduyla kaydolduğunda burada görünür; onay bekleyenler ilk sekmede listelenir.",
+    "emptySearch": "Aramaya uyan portal kullanıcısı bulunamadı",
     "empty": "Kayıt yok.",
     "status": {
       "PENDING": "Onay bekliyor",
@@ -4549,7 +4721,7 @@
       "belowCriticalFilter": "Kritik altında",
       "empty": "Henüz malzeme yok",
       "emptyHint": "Tek tek ekleyin veya Excel şablonuyla toplu yükleyin.",
-      "emptySearch": "Aramaya uygun malzeme bulunamadı",
+      "emptySearch": "Aramaya uyan malzeme bulunamadı",
       "col": {
         "code": "Kod",
         "name": "Malzeme",
@@ -4606,7 +4778,8 @@
       "labels": "QR etiketleri",
       "label": "QR etiketi",
       "scan": "Okut",
-      "balancesSummary": "{count, plural, =0 {Hiçbir depoda yok} other {# depoda}}"
+      "balancesSummary": "{count, plural, =0 {Hiçbir depoda yok} other {# depoda}}",
+      "priceUpdate": "Fiyat güncelle"
     },
     "movements": {
       "title": "Stok hareketleri",
@@ -4662,6 +4835,20 @@
       "reset": "Başka dosya yükle"
     },
     "depots": {
+      "restock": {
+        "title": "Bekleyen araç talepleri",
+        "description": "Teknisyenlerin aracı için istediği eksik parçalar. Araca transfer yapınca talep kendiliğinden kapanır.",
+        "note": "Not: {note}",
+        "requestedAt": "İstek: {date}"
+      },
+      "toPrepare": {
+        "title": "Hazırlanacak parçalar",
+        "description": "Müşterinin onayladığı, teknisyenin takmayı beklediği acil parça talepleri. Parçayı hazırlayıp teknisyenin aracına transfer edin.",
+        "fault": "Arıza {number}",
+        "for": "{technician} için",
+        "approvedAt": "Onay: {date}",
+        "unregistered": "kayıtsız parça"
+      },
       "title": "Depolar",
       "description": "Merkez depolar ve teknisyenlerin araç depoları.",
       "new": "Yeni depo",
@@ -4882,6 +5069,8 @@
       "draftClear": "Baştan başla"
     },
     "my": {
+      "requestOpen": "Eksik isteğiniz depoda bekliyor ({date}); {remaining} kalem hâlâ eksik.",
+      "requestDone": "Son eksik isteğiniz ({date}) tamamlandı.",
       "title": "Aracımdaki stok",
       "noDepot": "Size bağlı araç deposu yok",
       "noDepotHint": "Ofisten araç deposu açılmasını isteyin.",
@@ -5124,6 +5313,37 @@
       "filter": "Süzgeç: {filter}",
       "none": "Etiket basılacak malzeme yok.",
       "shelf": "Raf {shelf}"
+    },
+    "prices": {
+      "back": "Malzemeler",
+      "title": "Fiyat güncelle",
+      "description": "Tedarikçi zam yaptığında fiyatları tek tek düzeltmek yerine topluca güncelleyin. Önce önizleme gösterilir, siz onaylamadan hiçbir fiyat değişmez.",
+      "percentTitle": "Yüzdeyle zam ya da indirim",
+      "percentHint": "Bir kategorideki (ya da bütün) kartların fiyatı seçtiğiniz oranda değişir. Fiyatı boş olan kartlar atlanır.",
+      "category": "Kategori",
+      "allMaterials": "Bütün malzemeler",
+      "target": "Hangi fiyat",
+      "targetSale": "Satış fiyatı",
+      "targetPurchase": "Alış fiyatı",
+      "targetBoth": "Alış ve satış fiyatı",
+      "percent": "Oran (%)",
+      "percentFieldHint": "Zam için 10, indirim için -5 gibi yazın.",
+      "preview": "Önizle",
+      "previewText": "{count} kartın fiyatı değişecek. Fiyatı boş olduğu için atlanan: {noPrice}.",
+      "more": "ve {count} kart daha",
+      "apply": "{count} kartı güncelle",
+      "updated": "{count} kartın fiyatı güncellendi",
+      "colMaterial": "Malzeme",
+      "colSale": "Satış (eski → yeni)",
+      "colPurchase": "Alış (eski → yeni)",
+      "excelTitle": "Excel'den kod + yeni fiyat",
+      "excelHint": "Şablonu indirin, malzeme kodunun karşısına yeni alış ve/veya satış fiyatını yazıp yükleyin. Boş bıraktığınız fiyat değişmez.",
+      "template": "Şablonu indir",
+      "choose": "Dosya seç",
+      "importText": "{count} kartın fiyatı değişecek. Aynı kalan: {unchanged}. Kodu bulunamayan: {notFound}.",
+      "purchaseIgnored": "Alış fiyatını görme izniniz olmadığı için dosyadaki alış fiyatları işlenmeyecek.",
+      "notFoundCodes": "Bulunamayan kodlar: {codes}",
+      "rowError": "Satır {row}, {column}: {message}"
     }
   },
   "smsTest": {
@@ -5199,6 +5419,8 @@
       "subtotal": "Ara toplam",
       "generalDiscount": "Genel indirim",
       "net": "KDV matrahı",
+      "netPortal": "Ara toplam",
+      "netPortalAfterDiscount": "İndirimli tutar",
       "vatRate": "KDV %{rate}",
       "noVat": "Carinin ayarı gereği KDV eklenmez",
       "withholding": "KDV tevkifatı ({tenths}/10)",
@@ -5366,7 +5588,7 @@
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
       "search": "Teklif no, cari, bina, konu…",
-      "emptySearch": "Aramanıza uyan teklif yok",
+      "emptySearch": "Aramaya uyan teklif bulunamadı",
       "empty": {
         "all": "Henüz teklif yok",
         "awaiting": "Cevap bekleyen teklif yok",
@@ -5535,6 +5757,7 @@
     },
     "workItems": {
       "en81Title": "EN 81-20 tespitleri",
+      "en81TitlePortal": "Güvenlik standardına göre eksikler",
       "en81Hint": "Asansörde görülen eksikler. Renk teklifte değiştirilebilir; istenirse maddeye fiyat kalemi bağlanır.",
       "en81Empty": "Henüz madde seçilmedi.",
       "forElevator": "Maddeler hangi asansör için",
@@ -5758,7 +5981,7 @@
       "source": "Kaynak",
       "allSources": "Tüm kaynaklar",
       "search": "Sözleşme no veya cari…",
-      "emptySearch": "Aramanıza uyan sözleşme yok",
+      "emptySearch": "Aramaya uyan sözleşme bulunamadı",
       "empty": "Henüz sözleşme yok",
       "emptyHint": "Onaylanan bakım tekliflerinden veya Liftdesk aktarımından oluşturabilirsiniz.",
       "select": "{number} sözleşmesini seç",
@@ -5943,6 +6166,8 @@
       "monthly": "{total} / ay"
     },
     "uncovered": {
+      "groupCount": "{count} asansör",
+      "openContract": "Bu asansörlerle sözleşme aç",
       "back": "Sözleşmeler",
       "title": "Sözleşmesiz asansörler",
       "description": "Aktif sözleşmesi olmayan asansörler. Bakımları açılmaya devam eder.",
@@ -5968,9 +6193,16 @@
       "until": "Bitiş: {date}",
       "none": "Aktif sözleşmesi yok",
       "quote": "Bakım teklifi hazırla"
-    }
+    },
+    "priceReviewBadge": "Zam bekliyor",
+    "priceReviewText": "Bu sözleşme kendiliğinden bir yıl uzadı ve ücret değişmedi. Zam yapılacaksa \"Yenile\" ile yenileme teklifi hazırlayın; yapılmayacaksa \"Bu dönem zam yok\" deyin.",
+    "priceReviewDismiss": "Bu dönem zam yok",
+    "priceReviewDismissed": "Kaydedildi: sözleşme aynı ücretle sürüyor"
   },
   "portalQuotes": {
+    "status": {
+      "CONVERTED": "Onaylandı, sözleşme hazırlandı"
+    },
     "title": "Teklifler",
     "description": "Binanız için gönderilen teklifler. İnceleyip onaylayabilir veya reddedebilirsiniz.",
     "empty": "Teklif yok",
@@ -6102,7 +6334,7 @@
       "allHoldReasons": "Tüm sebepler",
       "search": "Şantiye no, cari, bina…",
       "empty": "Bu görünümde şantiye yok",
-      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye bulunamadı",
       "noTeam": "Ekip atanmadı",
       "notPlanned": "Planlanmadı",
       "planned": "{start} – {end}",
@@ -6523,7 +6755,7 @@
       },
       "showAll": "Tümünü göster ({count})",
       "empty": "Aktif şantiye yok",
-      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye bulunamadı",
       "emptyHint": "Onaylanan revizyon ve montaj teklifleri burada \"Planlanacak\" olarak görünür."
     },
     "repairParts": {
@@ -7265,7 +7497,14 @@
       "willCollect": "{amount} tahsil edilecek",
       "newAnother": "Yeni tahsilat",
       "enterHint": "Enter ile kaydedilir",
-      "atStaffToday": "Personelde (bugün alındı)"
+      "atStaffToday": "Personelde (bugün alındı)",
+      "sum": {
+        "total": "toplam tahsilat",
+        "period": "dönem toplamı",
+        "cash": "nakit",
+        "transferCard": "havale / kart",
+        "staffHeld": "personelde bekleyen"
+      }
     },
     "cheque": {
       "title": "Çek",
@@ -7280,6 +7519,8 @@
       "due": "Vade",
       "dueAll": "Tüm vadeler",
       "dueWithin": "{days} gün içinde vadesi gelen",
+      "emptyHint": "Tahsilat girerken ödeme türü olarak Çek seçtiğinizde çek burada görünür.",
+      "emptyFiltered": "Bu süzgece uyan çek bulunamadı",
       "empty": "Çek yok",
       "line": "No {no} · {bank} · vade {due}",
       "dueIn": "Vadeye {days} gün",
@@ -7294,6 +7535,7 @@
       "dueToday": "Vadesi bugün gelen veya geçmiş"
     },
     "cash": {
+      "scopeNote": "Buradaki bakiyeler yalnız bu programa girilen tahsilat, virman, avans ve personel harcamalarını gösterir. Tedarikçi ödemesi, kira, yakıt, vergi gibi giderler burada tutulmaz; gerçek kasa ve banka bakiyesi için muhasebe programınıza (BAYT) bakın.",
       "chequeSplit": "Nakit {cash} · tahsil edilmemiş çek {cheque}",
       "title": "Kasa ve bankalar",
       "description": "Açıklama",
@@ -7357,7 +7599,8 @@
         "maintenance": "Ücreti eksik bakımlar",
         "redLabel": "Kırmızı etiket – onay bekleyen",
         "repair": "Tamirat teklifleri",
-        "workOrders": "İş emirleri"
+        "workOrders": "İş emirleri",
+        "fieldCharges": "Sahada kullanılan"
       },
       "noMissing": "Ücreti eksik bakım yok",
       "price": "Ücret",
@@ -7410,7 +7653,27 @@
       "partialDescriptionHint": "Ör. %40 avans",
       "partialSave": "Borç yaz",
       "partialDone": "Kısmi borç yazıldı",
-      "deliver": "Teslim et"
+      "deliver": "Teslim et",
+      "fcIntro": "Teknisyenin formda yazdığı, teklifi olmayan parçalar ve sözleşmesi olmayan asansörde kapatılan arızalar. Borç kendiliğinden yazılmaz: fiyatı girip \"Borç yaz\" deyin ya da \"Ücretsiz\" olarak kapatın.",
+      "fcNone": "Faturalanmayı bekleyen saha kaydı yok",
+      "fcFault": "Arıza",
+      "fcMaintenance": "Bakım",
+      "fcService": "Servis",
+      "fcBy": "Teknisyen: {name}",
+      "fcCharge": "Borç yaz",
+      "fcWaive": "Ücretsiz",
+      "fcChargeTitle": "{number}: borç yaz",
+      "fcChargeText": "Her kalemin birim fiyatını KDV hariç girin. Ücret almayacağınız kaleme 0 yazın. Tek borç satırı yazılır ve faturalanacaklara düşer.",
+      "fcUnitPrice": "{name} birim fiyatı",
+      "fcQty": "{quantity} adet",
+      "fcVat": "KDV oranı (%)",
+      "fcNet": "KDV hariç toplam: {amount}",
+      "fcNote": "Not (isteğe bağlı)",
+      "fcWaiveTitle": "{number}: ücretsiz kapat",
+      "fcWaiveText": "Bu kayıt için borç yazılmaz. Gerekçeyi yazın (ör. garanti, sözleşme kapsamında).",
+      "fcReason": "Gerekçe",
+      "fcCharged": "Borç yazıldı",
+      "fcWaived": "Ücretsiz olarak kapatıldı"
     },
     "invoicing": {
       "title": "Faturalanacaklar ve BAYT aktarımı",
@@ -7599,7 +7862,13 @@
       "accountHolder": "Hesap sahibi",
       "iban": "IBAN",
       "save": "Kaydet",
-      "saved": "Cari ayarları kaydedildi"
+      "saved": "Cari ayarları kaydedildi",
+      "bankMissing": "IBAN girilmemiş. Online ödeme de kapalıysa borçlu müşteri portalda yalnız \"firmayı arayın\" yazısını görür; nasıl ödeyeceğini bilemez.",
+      "autoReminderTitle": "Kendiliğinden ödeme hatırlatması",
+      "autoReminderEnabled": "Vadesi geçen borca kendiliğinden hatırlat",
+      "autoReminderHint": "Kapalıyken hatırlatma yalnız siz Cari bakiyeleri listesinden gönderince gider. Açarsanız program her gün (10:00–18:00) vadesi geçmiş borcu olan carilere SMS ve uygulama bildirimi gönderir. Her SMS ücretlidir.",
+      "autoReminderDays": "Vadesi kaç gün geçince",
+      "autoReminderMax": "Cari başına ayda en çok"
     },
     "online": {
       "title": "Online ödeme",
@@ -7696,9 +7965,25 @@
       "payPending": "Ödemeniz kontrol ediliyor…",
       "payFailed": "Ödeme tamamlanmadı; bakiyeniz değişmedi. Tekrar deneyebilirsiniz.",
       "bankTitle": "Havale / EFT ile ödeme",
-      "bankText": "Açıklamaya cari adınızı yazmayı unutmayın.",
+      "bankText": "Havale / EFT ile ödeyebilirsiniz. Açıklamaya site ya da bina adınızı yazmayı unutmayın.",
       "bankName": "Banka",
-      "accountHolder": "Hesap sahibi"
+      "accountHolder": "Hesap sahibi",
+      "howTitle": "Nasıl öderim?",
+      "howOnline": "Yukarıdaki \"Öde\" düğmesiyle kartla güvenli ödeme yapabilirsiniz.",
+      "howCall": "Ödeme için firmamızı arayın; banka bilgisini ya da tahsilat için gelecek kişiyi bildirelim.",
+      "howNone": "Ödeme için lütfen firmamızla görüşün.",
+      "copy": "Kopyala",
+      "copyOf": "{label} kopyala",
+      "copied": "{label} kopyalandı",
+      "range": {
+        "label": "Dönem",
+        "all": "Tümü",
+        "month": "Bu ay",
+        "quarter": "Son 3 ay",
+        "year": "Bu yıl"
+      },
+      "rowDebit": "Borç",
+      "rowCredit": "Ödeme / indirim"
     },
     "carryover": {
       "option": "Geçmiş dönemden devir (ciroya girmez)",
@@ -8146,7 +8431,8 @@
       "send": "Gönder",
       "cancel": "Vazgeç",
       "queued": "E-posta gönderilmek üzere sıraya alındı: {to}",
-      "skipped": "E-posta gönderilmedi: {reason}"
+      "skipped": "E-posta gönderilmedi: {reason}",
+      "notConfigured": "E-posta servisi henüz kurulu değil: gönderilen e-posta karşıya ulaşmaz. Kurulum için firma yetkilisine haber verin (Yönetim > Sorunları tara'da da görünür)."
     }
   },
   "notificationCategories": {
@@ -8369,6 +8655,7 @@
         "REJECTED": "Reddedildi",
         "ALL": "Tümü"
       },
+      "emptyHint": "Bir müşteri ya da personel uygulamadan hesabının silinmesini istediğinde talep burada görünür.",
       "empty": "Talep yok",
       "status": {
         "OPEN": "Bekliyor",
@@ -8472,7 +8759,7 @@
   "notificationPrefs": {
     "title": "Bildirim tercihlerim",
     "description": "Telefonunuza hangi bildirimlerin geleceğini seçin. Acil arıza bildirimleri kapatılamaz.",
-    "descriptionCustomer": "Size gelen bilgilendirme e-postalarını yönetin.",
+    "descriptionCustomer": "Size SMS, uygulama bildirimi ve e-postayla neleri haber verdiğimizi görün; e-postaları buradan açıp kapatın.",
     "back": "Profilim",
     "categoriesTitle": "Anlık bildirim türleri",
     "categoriesText": "Kapattığınız bildirimler telefonunuza gelmez ama zilde görünmeye devam eder.",
@@ -8481,7 +8768,20 @@
     "locked": "Kapatılamaz",
     "saved": "Tercih kaydedildi",
     "bellNote": "Zil bildirimleri her zaman görünür; bu ayarlar yalnızca telefona gelen anlık bildirimleri etkiler.",
-    "customerNote": "Firmanız cari için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez."
+    "customerNote": "Firma hesabınız için e-postayı kapattıysa bu ayar açık olsa da e-posta gitmez.",
+    "sms": {
+      "title": "SMS ile haber verdiklerimiz",
+      "text": "Kayıtlı cep telefonunuza yalnız gerekli durumlarda kısa mesaj gönderiyoruz.",
+      "items": {
+        "onTheWay": "Asansörde mahsur kalan olduğunda: ekip yola çıktı bilgisi",
+        "unsigned": "Bakım ya da arıza tamamlandı ama imza alınamadıysa: formun bağlantısı",
+        "quote": "Size teklif hazırlandığında: teklifin bağlantısı",
+        "receipt": "Ödeme alındığında: makbuzun bağlantısı",
+        "announcement": "Firmanın önemli duyuruları (ör. bakım günü değişikliği)"
+      },
+      "stopNote": "SMS almak istemiyorsanız firmayı arayın; hesabınız için SMS gönderimi kapatılabilir. Mahsur kalma gibi acil bilgiler güvenlik için gönderilmeye devam edebilir.",
+      "appNote": "Telefon uygulamasındaki bildirimleri telefonunuzun Ayarlar > Bildirimler bölümünden açıp kapatabilirsiniz."
+    }
   },
   "push": {
     "deviceTitle": "Bu cihazda anlık bildirim",
@@ -9029,6 +9329,8 @@
       "allTypes": "Tüm türler",
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
+      "emptyHint": "Araç, telefon, takım çantası gibi firmaya ait eşyaları ekleyin; kimde olduğu buradan izlenir.",
+      "emptySearch": "Aramaya uyan demirbaş bulunamadı",
       "empty": "Demirbaş yok.",
       "expiring": "Süresi yaklaşıyor",
       "currentHolder": "Şu an kimde",
@@ -9170,7 +9472,10 @@
       "person": "Kişi",
       "showIdle": "Bu dönemde saha işi olmayanları da göster ({count})",
       "scrollHint": "Diğer sütunlar için sağa kaydırın",
-      "allIdle": "Bu dönemde saha işi olan kimse yok."
+      "allIdle": "Bu dönemde saha işi olan kimse yok.",
+      "minutesOnly": "{m} dk",
+      "cardsLabel": "Bu dönemde sahada çalışanlar",
+      "cardElevators": "{count} asansör"
     },
     "metric": {
       "maintCompleted": "Tamamlanan bakım",
@@ -9279,6 +9584,10 @@
       "search": "Ad veya telefon ara",
       "archived": "Pasif",
       "active": "Aktif",
+      "emptyHint": "Kullanıcılar sayfasından personel eklediğinizde kartı burada görünür.",
+      "emptySearch": "Aramaya uyan personel bulunamadı",
+      "emptyArchived": "Arşivde personel yok",
+      "toUsers": "Kullanıcılar",
       "empty": "Personel bulunamadı.",
       "noProfile": "Kart eksik",
       "onLeaveBadge": "İzinde",
@@ -9340,7 +9649,9 @@
         "unprocessed": "İşlenemeyen saha kaydı",
         "deletion": "Hesap silme talebi",
         "quotes": "İşe dönüşmeyen onaylı teklifler",
-        "qr": "QR izni"
+        "qr": "QR izni",
+        "fieldCharges": "Sahadan faturalanacak",
+        "contractPrice": "Zam bekleyen sözleşme"
       },
       "summary": "Türlere göre bekleyenler",
       "seeAllCount": "Tümü ({count})",
@@ -9388,7 +9699,9 @@
       },
       "allLists": "Tüm kayıtlar",
       "leaveOnCall": "Bu tarihlerde nöbetçi",
-      "leaveOthers": "Aynı günlerde izinli: {names}"
+      "leaveOthers": "Aynı günlerde izinli: {names}",
+      "fieldChargeRow": "{count, plural, =1 {1 kalem} other {# kalem}} · {ref}",
+      "contractPriceRow": "{number} · {date} tarihinde eski fiyatla uzadı · aylık {amount}"
     },
     "settings": {
       "title": "Personel ayarları",
@@ -9533,6 +9846,7 @@
       "faultCard": "Acil parça talepleri"
     },
     "detail": {
+      "partWarrantyRow": "{name}: {usedOn} tarihinde takıldı, garanti bitişi {until}",
       "back": "Acil parça talepleri",
       "notFound": "Talep bulunamadı.",
       "subtitle": "Acil parça talebi",
@@ -9555,6 +9869,7 @@
         "claimed": "Bakan"
       },
       "warning": {
+        "PART_IN_WARRANTY": "İstenen parça bu asansörde garanti içinde. Tedarikçiden garanti kapsamında istenebilir; müşteriye ikinci kez ücret çıkarmadan önce kontrol edin.",
         "NO_SMS_PHONE": "SMS gidemeyecek — müşteriyi telefonla arayın.",
         "LATE_REQUEST": "Geç gelen talep: arıza kapandıktan sonra ulaştı (teknisyen çekimsiz yerdeydi).",
         "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin.",
@@ -10309,7 +10624,14 @@
       "surveyValue": "{avg} / 5 ({n} yanıt)",
       "surveyResponses": "{n} yanıt",
       "surveyNone": "Yanıt yok",
-      "surveyShort": "Memnuniyet"
+      "surveyShort": "Memnuniyet",
+      "uptimeInsufficient": "henüz yeterli veri yok",
+      "uptimeInsufficientHint": "Asansör sisteme gireli 30 gün olmadı; oran 30 günden sonra yazılır.",
+      "portalNote": "Çalışma oranı arıza kayıtlarından yaklaşık hesaplanır. Bakım, kendi ayı içinde yapıldıysa zamanında sayılır.",
+      "elevatorUptime": "Çalışma oranı",
+      "elevatorFaults": "Arıza",
+      "elevatorArrival": "Ortalama varış",
+      "elevatorMaintenance": "Bakım zamanında"
     }
   },
   "reportPages": {
@@ -10738,7 +11060,10 @@
       "privacy": "Özette fiyat, borç, maliyet, iç not ve teknisyen telefonu yer almaz.",
       "portalDescription": "Binanızdaki asansörlerin o ayki bakım, arıza ve etiket durumu.",
       "noBuildings": "Yöneticisi olduğunuz bina yok.",
-      "notAvailable": "Bu binanın özetini görme yetkiniz yok."
+      "notAvailable": "Bu binanın özetini görme yetkiniz yok.",
+      "thisMonth": "Bu ay",
+      "noService": "{month} için hizmet kaydı yok",
+      "noServiceText": "Bu ayda binanız için planlanmış bakım ya da bildirilmiş arıza bulunmuyor."
     },
     "settings": {
       "saved": "Rapor ayarları kaydedildi",
@@ -11654,6 +11979,14 @@
       "restoreTestFailed": "Başarısız",
       "restoreTestOk": "Başarılı",
       "restoreTest": "Son aylık geri yükleme denemesi",
+      "offsite": "Sunucu dışındaki kopya",
+      "offsiteNone": "Yok",
+      "offsiteOn": "Var",
+      "offsiteFailed": "Gönderilemedi",
+      "offsiteNever": "Henüz kopyalanmadı",
+      "offsiteLast": "Son kopya: {when}",
+      "offsiteNoneText": "Yedekler yalnız programın çalıştığı sunucuda duruyor. Sunucu bozulur ya da silinirse yedekler de kaybolur. İkinci bir yere kopyalama için teknik destekle görüşün.",
+      "offsiteFailedText": "Yedek alındı ama sunucu dışındaki kopyası gönderilemedi ya da iki günden uzun süredir yenilenmedi. Teknik destekle görüşün.",
       "title": "Yedek durumu",
       "lastSuccess": "Son başarılı gece yedeği",
       "never": "Henüz yok",
@@ -12268,6 +12601,14 @@
     },
     "jobs": {
       "retention": "Saklama süresi temizliği",
+      "warranty": "Garanti bitiş hatırlatmaları",
+      "task_due": "Görev saati bildirimleri",
+      "attendance_reminders": "Mesai başlat/bitir hatırlatmaları",
+      "fault_targets": "Arıza hedef süre uyarısı",
+      "fault_postponed": "Ertelenen arıza hatırlatması",
+      "announcements": "Yarıda kalan duyuru gönderimleri",
+      "conversations": "Cevaplanmayan görüşme hatırlatmaları",
+      "job_alerts": "Arka plan işi uyarıları",
       "messages": "Mesaj gönderimi (SMS, e-posta, bildirim)",
       "fault_escalation": "Mahsur kalma tekrar uyarısı",
       "part_requests": "Parça talebi hatırlatmaları",
@@ -12515,6 +12856,8 @@
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
   },
   "formLink": {
+    "taxOffice": "Vergi dairesi",
+    "taxNumber": "Vergi no",
     "expiredText": "Belge bağlantıları 12 ay açık kalır. Belgenin bir kopyası için lütfen firmayı arayın; müşteri portalına giriş yaparak tüm belgelerinizi de görebilirsiniz.",
     "expiredTitle": "Bu bağlantının süresi doldu",
     "loading": "Belge yükleniyor",
@@ -12865,5 +13208,15 @@
     "faultWaiting": "Gönderilmeyi bekliyor (numara internet gelince verilecek)",
     "withdrawWaiting": "Geri çekme gönderilmeyi bekliyor",
     "leaveNoPreview": "İnternet yok: gün sayısı ve kalan izin şimdi hesaplanamıyor. Talebi yine de gönderebilirsiniz; internet gelince ofise ulaşır."
+  },
+  "savedViews": {
+    "save": "Bu görünümü kaydet",
+    "saveTitle": "Görünümü kaydet",
+    "saveText": "Şu anki süzgeç adıyla kaydedilir; bu listenin üstünde tek dokunuşla açılır. Yalnız siz görürsünüz.",
+    "name": "Görünüm adı",
+    "namePlaceholder": "Örn. Bu ay geciken bakımlar",
+    "saved": "Görünüm kaydedildi.",
+    "deleted": "Görünüm silindi.",
+    "delete": "{name} görünümünü sil"
   }
 }

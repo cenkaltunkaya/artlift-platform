@@ -1,4 +1,5 @@
 'use client';
+import { ReportsTabs } from '@/components/section-tabs';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarRange, CheckCircle2, CircleAlert, ClipboardCopy, Clock, FileDown, FileSignature, Inbox, Siren, Timer, TrendingUp, Wallet, Wrench, Receipt, HandCoins, Package } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -6,7 +7,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PdfButton } from '@/components/pdf-actions';
-import { Delta, NoAccess, ReportsBack } from '@/components/reports/parts';
+import { Delta, NoAccess } from '@/components/reports/parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
@@ -123,7 +124,7 @@ export default function MonthOverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ReportsBack />
+      <ReportsTabs />
       <PageHeader
         icon={<CalendarRange />}
         title={t('title')}

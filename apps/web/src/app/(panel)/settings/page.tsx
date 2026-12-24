@@ -1,6 +1,6 @@
 'use client';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { brandColorHardToRead, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
+import { brandColorHardToRead, brandTextAdjusted, brandTextColor, LOCALES, onBrandColor, tenantSettingsSchema } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, DatabaseBackup, Eraser, Image as ImageIcon, ImageUp, Palette, ScrollText, Settings, ShieldCheck, Stethoscope, Upload, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -25,6 +25,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
+import { SetupReopen } from '@/components/dashboard/setup-card';
+import { CompanyDocumentsCard } from '@/components/settings/company-documents-card';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { useUnsavedGuard } from '@/lib/unsaved';
 import { trimImageMargins } from '@/lib/trim-image';
@@ -91,6 +93,16 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
               {(id, d) => <Textarea id={id} aria-describedby={d} {...form.register('address')} />}
             </Field>
           </fieldset>
+          {/* Denetim 24.12.2026 (urun-27): veriler elle giriliyor; Liftdesk aktarım düğmeleri varsayılan gizli. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-1.5 border-t border-line p-5">
+            <Checkbox
+              data-testid="show-liftdesk-tools"
+              label={t('showLiftdeskTools')}
+              checked={form.watch('showLiftdeskTools') ?? false}
+              onChange={(ev) => form.setValue('showLiftdeskTools', ev.target.checked, { shouldDirty: true })}
+            />
+            <p className="text-sm text-muted">{t('showLiftdeskToolsText')}</p>
+          </fieldset>
         </Card>
       </AccordionItem>
 
@@ -98,7 +110,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
         <Card>
           <CardHeader icon={<Palette />} title={t('appearanceTitle')} description={t('appearanceText')} />
           <fieldset disabled={!editable} className="grid gap-4 p-5 sm:grid-cols-2">
-            <Field label={t('form.primaryColor')} error={e.primaryColor?.message} hint={validColor && brandColorHardToRead(color) ? t('form.colorHardToRead') : t('form.colorHint')}>
+            <Field label={t('form.primaryColor')} error={e.primaryColor?.message} hint={validColor && brandColorHardToRead(color) ? t('form.colorHardToRead') : validColor && brandTextAdjusted(color) ? t('form.colorTextAdjusted') : t('form.colorHint')}>
               {(id, d) => (
                 <div className="flex items-center gap-2">
                   <input
@@ -113,6 +125,12 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
                     // Kaydetmeden önce ana düğmenin bu renkte nasıl okunacağı (açık renkte yazı koyu olur).
                     <span aria-hidden data-testid="brand-preview" style={{ backgroundColor: color, color: onBrandColor(color) }} className="inline-flex h-10 shrink-0 items-center rounded-lg px-3 text-sm font-medium">
                       {t('form.colorPreview')}
+                    </span>
+                  )}
+                  {validColor && (
+                    // Bağlantı ve renkli yazıların bu renkte nasıl okunacağı (açık renkte koyu tonu kullanılır; marka-13).
+                    <span aria-hidden data-testid="brand-text-preview" style={{ color: brandTextColor(color) }} className="hidden shrink-0 rounded bg-white px-1.5 text-sm font-medium underline sm:inline">
+                      {t('form.colorLinkPreview')}
                     </span>
                   )}
                 </div>
@@ -176,6 +194,9 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
               </Field>
               <Field label={t('retentionMessageMonths')} hint={t('retentionMessageHint')} error={e.retentionMessageMonths?.message}>
                 {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-message-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionMessageMonths', { valueAsNumber: true })} />}
+              </Field>
+              <Field label={t('retentionNotificationMonths')} hint={t('retentionNotificationHint')} error={e.retentionNotificationMonths?.message}>
+                {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-notification-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionNotificationMonths', { valueAsNumber: true })} />}
               </Field>
             </div>
           </fieldset>
@@ -298,13 +319,14 @@ export default function SettingsPage() {
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
   return (
     <div className="pb-20">
-      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} />
+      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} actions={can('settings.manage') ? <SetupReopen /> : undefined} />
       <AdminLinks />
       {settings.data && roles.data ? (
         <AccordionGroup>
           <div className="flex flex-col gap-3">
             <SettingsForm initial={settings.data} roles={roles.data} />
             <AccordionItem id="logo"><LogoCard logoFileId={settings.data.logoFileId} /></AccordionItem>
+            <AccordionItem id="company-documents"><CompanyDocumentsCard /></AccordionItem>
             <AccordionItem id="work-hours"><WorkHoursCard /></AccordionItem>
             <AccordionItem id="maintenance"><MaintenanceSettingsCard /></AccordionItem>
             <AccordionItem id="faults"><FaultSettingsCard /></AccordionItem>

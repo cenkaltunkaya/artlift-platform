@@ -1,6 +1,7 @@
 'use client';
 import { QUICK_PAGE_KEYS, quickPageItemKey, type Permission, type QuickPageKey } from '@artlift/shared';
-import { ArrowUpDown, BadgeCheck, FileSignature, Megaphone, Package, ShoppingCart, UserPlus, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, FileSignature, Megaphone, Package, ShoppingCart, UserPlus, type LucideIcon } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -30,7 +31,7 @@ type Can = (p: Permission) => boolean;
 /** "Yeni kayıt" eylemleri: sayfanın kendi düğmesindeki izinle (liste izni + oluşturma izni). */
 const ACTIONS: { key: QuickPageKey; href: string; icon: LucideIcon; group: string; need: Permission[] }[] = [
   { key: 'newUser', href: '/users/new', icon: UserPlus, group: 'staff', need: ['user.read', 'user.create'] },
-  { key: 'newElevator', href: '/elevators/new', icon: ArrowUpDown, group: 'customers', need: ['elevator.read', 'elevator.create'] },
+  { key: 'newElevator', href: '/elevators/new', icon: ElevatorIcon, group: 'customers', need: ['elevator.read', 'elevator.create'] },
   { key: 'newAnnouncement', href: '/announcements/new', icon: Megaphone, group: 'customers', need: ['announcement.manage'] },
   { key: 'newInspection', href: '/inspections/new', icon: BadgeCheck, group: 'field', need: ['inspection.read', 'inspection.manage'] },
   { key: 'newContract', href: '/contracts/new', icon: FileSignature, group: 'admin', need: ['contract.read', 'contract.manage'] },

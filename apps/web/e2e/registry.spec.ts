@@ -59,7 +59,7 @@ test('cari, bina ve asansör eklenir; QR etiketi hazırlanır; arşivlenen cari 
   await expect(page.getByText('Bu kayıt arşivde')).toBeVisible();
   await page.goto('/elevators');
   await page.getByRole('searchbox').fill(`e2e sitesi ${tag}`);
-  await expect(page.getByText('Aramanıza uyan asansör bulunamadı')).toBeVisible();
+  await expect(page.getByText('Aramaya uyan asansör bulunamadı')).toBeVisible();
 });
 
 /** Kullanıcının yolu: ön doldurulan bina adı değiştirilmeden kaydedilir; Asansörler > Yeni'de bina cari adıyla bulunur. */

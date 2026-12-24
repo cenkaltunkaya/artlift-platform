@@ -1,13 +1,14 @@
 'use client';
 import { CHEQUE_STATUSES, CHEQUE_TRANSITIONS, type ChequeStatus } from '@artlift/shared';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote } from 'lucide-react';
+import { Banknote, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ChequeStatusBadge, useMoney } from '@/components/account/parts';
-import { Button } from '@/components/ui/button';
+import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -98,7 +99,29 @@ export default function ChequesPage() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<Banknote />} title={t('cheque.empty')} />
+          // Boş liste kaydın nereden geleceğini söyler (gorsel-11); süzgeç açıksa onu temizleme düğmesi çıkar.
+          <EmptyState
+            icon={<Banknote />}
+            title={status || due ? t('cheque.emptyFiltered') : t('cheque.empty')}
+            description={status || due ? undefined : t('cheque.emptyHint')}
+            action={
+              status || due ? (
+                <ClearSearch
+                  onClear={() => {
+                    setStatus('');
+                    setDue('');
+                  }}
+                />
+              ) : (
+                can('payment.collect') && (
+                  <LinkButton href="/account/payments/new">
+                    <Plus className="size-4" aria-hidden />
+                    {t('payments.new')}
+                  </LinkButton>
+                )
+              )
+            }
+          />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((c) => {

@@ -613,6 +613,8 @@ export const contractListSchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
+/** Denetim 24.12.2026 (urun-02): "bu dönem zam yok" kararı. */
+export const priceReviewDismissSchema = z.object({ note: z.string().trim().max(300, 'errors.too_long').default('') });
 export const uncoveredElevatorsSchema = z.object({
   q: z.string().trim().max(100).optional(),
   customerId: z.uuid().optional(),

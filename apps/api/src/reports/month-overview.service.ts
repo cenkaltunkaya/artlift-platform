@@ -431,7 +431,8 @@ export class MonthOverviewService {
     }
     blocks.push({ note: t(L, 'reports.monthOverview.vatNote') });
     const buffer = await renderReportPdf({
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      locale: L,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       title: t(L, 'reports.monthOverview.title'),
       lines: [d.month, `${t(L, 'reports.pdf.printedOn')}: ${istanbulDate()}`],
       blocks,

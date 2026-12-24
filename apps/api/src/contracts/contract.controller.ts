@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, R
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
+  priceReviewDismissSchema,
   addContractElevatorSchema,
   contractBulkPriceSchema,
   contractListSchema,
@@ -33,6 +34,19 @@ export class ContractController {
   @RequirePermission('contract.read')
   list(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(contractListSchema)) q: z.output<typeof contractListSchema>) {
     return this.contracts.list(auth, q);
+  }
+
+  /** Denetim 24.12.2026 (urun-02): kendiliğinden eski fiyatla uzamış, zam bekleyen sözleşmeler. */
+  @Get('price-review')
+  @RequirePermission('contract.read')
+  priceReview(@CurrentAuth() auth: AuthContext) {
+    return this.contracts.priceReview(auth);
+  }
+
+  @Post(':id/price-review/dismiss')
+  @RequirePermission('contract.manage')
+  dismissPriceReview(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(priceReviewDismissSchema)) body: z.output<typeof priceReviewDismissSchema>, @Req() req: AppRequest) {
+    return this.contracts.dismissPriceReview(auth, id, body.note, requestMeta(req).ip);
   }
 
   /** Sözleşmesiz / sözleşmesi bitmiş aktif asansörler. */

@@ -27,11 +27,12 @@ import { usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { vehicleDepotOf } from '../stock/depots.service.js';
 import { elevatorWarranty } from '../registry/warranty.service.js';
+import { partsUnderWarranty } from '../registry/part-warranty.js';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { reachableAlertUsers } from './alert-users.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createPartRequestSchema>;
 type ListQuery = z.output<typeof partRequestListSchema>;
@@ -445,6 +446,38 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Depo görevlisinin "Hazırlanacak parçalar" listesi (stock.move; urun-15): onaylanmış, henüz takılmamış talepler.
+   * Fiyatsız DTO: teklif, tutar, cari bilgisi yok; yalnız ne, kaç adet, kime (teknisyen) ve hangi asansör için.
+   */
+  toPrepare(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.faultPartRequest.findMany({
+        where: { status: 'APPROVED', deletedAt: null, fault: { deletedAt: null } },
+        select: {
+          id: true,
+          decidedAt: true,
+          requestedBy: userRef,
+          lines: { select: { id: true, materialId: true, name: true, quantity: true, unit: true, material: { select: { code: true } } }, orderBy: { position: 'asc' } },
+          fault: { select: { number: true, elevator: { select: { code: true, name: true, building: { select: { name: true } } } } } },
+        },
+        orderBy: [{ decidedAt: 'asc' }, { id: 'asc' }],
+        take: 100,
+      });
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          approvedAt: r.decidedAt,
+          faultNumber: r.fault.number,
+          elevator: { code: r.fault.elevator.code, name: r.fault.elevator.name },
+          buildingName: r.fault.elevator.building.name,
+          technician: r.requestedBy,
+          lines: r.lines.map((l) => ({ id: l.id, materialId: l.materialId, code: l.material?.code ?? null, name: l.name, quantity: qtyNum(l.quantity), unit: l.unit })),
+        })),
+      };
+    });
+  }
+
+  /**
    * Talep ekranı (tek ekran): solda talep (parçalar + teknisyenin aracındaki adet, not, fotoğraflar, asansör/arıza,
    * asansörün son arızaları); sağda teklif — teklif yoksa öneri (satış fiyatı ve KDV malzeme kartından); SMS bilgisi.
    */
@@ -503,6 +536,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
     });
     const quote = r.quoteId ? await this.quotes.getInTx(tx, auth, r.quoteId) : null;
     const warranty = elevatorWarranty(e);
+    const partWarranties = await partsUnderWarranty(tx, e.id, { materialIds: r.lines.flatMap((l) => (l.materialId ? [l.materialId] : [])), excludeRefId: r.faultId });
     const phone = sendSmsPhone({
       customer: e.building.customer,
       building: { managerPhone: e.building.managerPhone },
@@ -564,7 +598,10 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       quote,
       /** "SMS şu numaraya gidecek: 0532 *** ** 12"; numara yoksa "SMS gidemeyecek — müşteriyi telefonla arayın". */
       sms: { sms: Boolean(phone), phone: phone ? maskPhone(phone) : null },
+      /** urun-19: istenen parçalardan bu asansörde garantisi sürenler (tedarikçiden ücretsiz istenebilir; müşteriye ikinci kez ücret çıkmasın). */
+      partWarranties,
       warnings: [
+        ...(partWarranties.length ? ['PART_IN_WARRANTY'] : []),
         // Ar-Ge tur 11: garantideki asansör — "Garanti kapsamında, ücret yazma" (yalnız uyarı; teklif/borç engellenmez).
         ...(warranty.active ? ['IN_WARRANTY'] : []),
         ...(phone ? [] : ['NO_SMS_PHONE']),
@@ -892,7 +929,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       where: { status: 'ACTIVE' },
       select: { id: true },
     });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.faultSettings(t.id);
       const working = isWorkingTime(now, await this.settings.workHours(t.id));
       await this.prisma.tx(t.id, async (tx) => {
@@ -990,6 +1027,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
           result.silent++;
         }
       });
+    } catch (e) {
+      tenantScanFailed('part_requests', t.id, e);
     }
     return result;
   }

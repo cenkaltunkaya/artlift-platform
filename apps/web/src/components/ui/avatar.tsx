@@ -1,4 +1,5 @@
 'use client';
+import { initialsOfName } from '@artlift/shared';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { initials } from '@/lib/format';
@@ -11,10 +12,7 @@ export type AvatarUser = { id: string; firstName: string; lastName: string; phot
 export type AvatarPerson = { name: string; photoUrl?: string | null };
 
 /** "Emre K." → "EK"; tek kelimede ilk harf. */
-const nameInitials = (name: string) => {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return `${w[0]?.charAt(0) ?? ''}${w.length > 1 ? w[w.length - 1]!.charAt(0) : ''}`.toLocaleUpperCase('tr');
-};
+const nameInitials = initialsOfName; // kural ortak pakette (mimari-24)
 
 /** Profil fotoğrafının adresi; `v` dosya kimliğidir (fotoğraf değişince tarayıcı önbelleği kendiliğinden yenilenir). */
 export const userPhotoSrc = (u: { id: string; photoFileId?: string | null }) => (u.photoFileId ? `/api/v1/users/${u.id}/photo?v=${u.photoFileId}` : null);

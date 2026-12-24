@@ -21,7 +21,7 @@ export class AccountPdfService {
   private async company(tenantId: string) {
     const s = await this.settings.get(tenantId);
     const logo = s.logoFileId ? await this.settings.logoBuffer(tenantId) : null;
-    return { locale: s.defaultLocale, company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor } };
+    return { locale: s.defaultLocale, company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor } };
   }
 
   async statementData(tenantId: string, customerId: string, from?: string, to?: string): Promise<StatementPdfData> {

@@ -59,6 +59,7 @@ export class BackupMonitorService implements OnModuleInit, OnModuleDestroy {
       void trackJob('backup_alerts', async () => {
         await this.checkAlerts();
         await this.checkRestoreTest();
+        await this.checkOffsite();
       }).catch((e) => this.logger.error(e));
     setTimeout(results, 15_000).unref();
     setTimeout(alerts, 90_000).unref();
@@ -207,6 +208,28 @@ export class BackupMonitorService implements OnModuleInit, OnModuleDestroy {
       await notifyUsers(tx, tenantId, to, 'system.backup_test_failed', { url: '/system/backups', backupId: test.backupId });
       const link = `${await this.notify.origin(tenantId, tx)}/system/backups`;
       await this.notify.toStaff(tx, tenantId, to, 'BACKUP_TEST_FAILED', { link }, { dedupe: `BACKUP_TEST_FAILED:${test.at}`, urgent: false });
+      return true;
+    });
+  }
+
+  /**
+   * mimari-01 (24.12.2026 denetimi): sunucu dışı kopya tanımlı ama gönderilemiyorsa yedek yöneticilerine günde bir kez
+   * zil bildirimi (08:00–22:00). Hedef tanımlı değilse uyarı gitmez (Yedekler sayfası "yok" diye gösterir).
+   */
+  async checkOffsite(now = new Date()): Promise<boolean> {
+    if (!this.backups.installed()) return false;
+    const o = this.backups.offsite(now);
+    if (!o?.configured || !o.stale) return false;
+    const minutes = localParts(now).minutes;
+    if (minutes < 8 * 60 || minutes >= 22 * 60) return false;
+    const tenantId = await this.tenantId();
+    if (!tenantId) return false;
+    const key = `offsite:${istanbulDate(now)}`;
+    return this.prisma.tx(tenantId, async (tx) => {
+      const exists = await tx.auditLog.findFirst({ where: { action: 'system.backup_copy_failed', entityType: 'backup', entityId: key }, select: { id: true } });
+      if (exists) return false;
+      await this.audit.log(tx, { tenantId, action: 'system.backup_copy_failed', entityType: 'backup', entityId: key, after: { lastCopyAt: o.lastCopyAt } });
+      await notifyUsers(tx, tenantId, await this.recipients(tx), 'system.backup_copy_failed', { url: '/system/backups' });
       return true;
     });
   }

@@ -3,6 +3,7 @@
 #  - Son başarılı gece yedeği 26 saatten eskiyse dış nabız servisine "hata" bildirir (API ayrıca sahibe SMS atar).
 #  - Disk %DISK_ESIK'i geçtiyse temizlik yapar (Docker artıkları, eski yedekler; son 7 gece yedeği kalır).
 #  - Disk doluluğunu durum dosyalarına yazar (panel ve API uyarısı için).
+#  - İkinci (sunucu dışı) kopya hedefinin tanımlı olup olmadığını durum dosyasına işler (mimari-01).
 #
 #   izle.sh [--dry-run]
 set -Eeuo pipefail
@@ -29,4 +30,5 @@ if [ -f "$durum" ]; then
     jq --argjson d "$(disk_yuzde)" --arg z "$(simdi)" '. + {disk: $d, diskKontrol: $z}' "$durum" | json_yaz "$durum"
   fi
 fi
+[ -z "$KURU" ] && { dis_kopya_durum_guncelle || true; }
 liste_yaz

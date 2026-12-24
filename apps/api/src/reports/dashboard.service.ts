@@ -64,8 +64,10 @@ function compared<T extends string | number | null>(
   };
 }
 
-// Panel kutucuğu ile ayrıntı listesinin toplamı her an aynı olmalı (kabul 2 ve 17): önbellek kısa tutulur.
-const CACHE_MS = 10_000;
+// mimari-06 (24.12.2026 denetimi): panel 25+ sorgu çalıştırır; sonuç 60 sn hatırlanır (önce 10 sn idi). Kutucuk ile
+// ayrıntı listesi en çok bir dakika farklı görünebilir (kabul 2 ve 17 "kısa önbellek"); birkaç dakikaya çıkarmak
+// "tahsilatı yazdım, panelde yok" şaşkınlığı yaratacağı için bilerek yapılmadı.
+const CACHE_MS = 60_000;
 const OPEN_WO = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'] as const;
 const SENT_SMS = ['SENT', 'DELIVERED', 'UNDELIVERED'] as const;
 
@@ -281,13 +283,25 @@ export class DashboardService {
 
   /** Açık bakiye: bugünkü açık (eşleşmemiş) borçlar, vadesine göre yaşlandırma; en çok borçlu 5 cari. */
   async openBalance(tx: Tx, tenantId: string, today: string) {
-    const rows = await tx.$queryRaw<{ customer_id: string; due_date: Date; open: string }[]>`
-      SELECT e.customer_id, e.due_date, (e.total_amount - COALESCE(SUM(a.amount), 0))::text AS open
-        FROM account_entry e
-        LEFT JOIN account_allocation a ON a.released_at IS NULL AND a.debit_entry_id = e.id
-       WHERE e.tenant_id = ${tenantId}::uuid AND e.direction = 'DEBIT'
-       GROUP BY e.id
-      HAVING e.total_amount - COALESCE(SUM(a.amount), 0) > 0`;
+    // mimari-06: borç satırları tek tek çekilmez; yaşlandırma veritabanında, cari başına tek satır olarak toplanır.
+    // Yaş = bugün − vade (gün; vadesi gelmemiş 0), dilimler packages/shared agingBucket ile aynı (≤30, ≤60, ≤90, üstü).
+    const rows = await tx.$queryRaw<{ customer_id: string; d0_30: string; d31_60: string; d61_90: string; d90_plus: string }[]>`
+      WITH o AS (
+        SELECT e.customer_id, GREATEST(0, ${today}::date - e.due_date) AS age,
+               e.total_amount - COALESCE(SUM(a.amount), 0) AS open
+          FROM account_entry e
+          LEFT JOIN account_allocation a ON a.released_at IS NULL AND a.debit_entry_id = e.id
+         WHERE e.tenant_id = ${tenantId}::uuid AND e.direction = 'DEBIT'
+         GROUP BY e.id
+        HAVING e.total_amount - COALESCE(SUM(a.amount), 0) > 0
+      )
+      SELECT customer_id::text AS customer_id,
+             COALESCE(SUM(open) FILTER (WHERE age <= 30), 0)::text AS d0_30,
+             COALESCE(SUM(open) FILTER (WHERE age > 30 AND age <= 60), 0)::text AS d31_60,
+             COALESCE(SUM(open) FILTER (WHERE age > 60 AND age <= 90), 0)::text AS d61_90,
+             COALESCE(SUM(open) FILTER (WHERE age > 90), 0)::text AS d90_plus
+        FROM o
+       GROUP BY customer_id`;
     const aging = Object.fromEntries(AGING_BUCKETS.map((b) => [b, ZERO])) as Record<
       (typeof AGING_BUCKETS)[number],
       Prisma.Decimal
@@ -295,14 +309,13 @@ export class DashboardService {
     const perCustomer = new Map<string, Prisma.Decimal>();
     let total = ZERO;
     for (const row of rows) {
-      const age = Math.max(
-        0,
-        Math.round((Date.parse(`${today}T00:00:00Z`) - row.due_date.getTime()) / 86_400_000),
-      );
-      const b = agingBucket(age);
-      aging[b] = aging[b].plus(D(row.open));
-      total = total.plus(D(row.open));
-      perCustomer.set(row.customer_id, (perCustomer.get(row.customer_id) ?? ZERO).plus(D(row.open)));
+      let sum = ZERO;
+      for (const b of AGING_BUCKETS) {
+        aging[b] = aging[b].plus(D(row[b]));
+        sum = sum.plus(D(row[b]));
+      }
+      total = total.plus(sum);
+      perCustomer.set(row.customer_id, sum);
     }
     const top = [...perCustomer.entries()].sort((a, b) => b[1].comparedTo(a[1])).slice(0, 5);
     const names = new Map(
@@ -346,16 +359,25 @@ export class DashboardService {
           await this.payments(tx, tenantId, py),
         ]
       : null;
-    const staffCash = await tx.payment.findMany({
-      where: { reversedAt: null, handedOverAt: null, cashAccount: { type: 'STAFF' } },
-      select: { amount: true, spentAmount: true, createdAt: true },
-    });
-    const oldest = staffCash.reduce<Date | null>((m, x) => (!m || x.createdAt < m ? x.createdAt : m), null);
-    const toInvoice = await tx.accountEntry.findMany({
+    // mimari-06: toplamlar veritabanında alınır (satırlar belleğe çekilmez).
+    const staffWhere = { reversedAt: null, handedOverAt: null, cashAccount: { type: 'STAFF' } } as const;
+    const staffCash = await tx.payment.aggregate({ where: staffWhere, _sum: { amount: true, spentAmount: true }, _min: { createdAt: true }, _count: { _all: true } });
+    const oldest = staffCash._min.createdAt;
+    const toInvoiceRows = await tx.accountEntry.groupBy({
+      by: ['direction'],
       where: { invoiceStatus: 'TO_INVOICE', reversedById: null },
-      select: { direction: true, netAmount: true, vatAmount: true },
+      _sum: { netAmount: true, vatAmount: true },
+      _count: { _all: true },
     });
     const sign = (d: string) => (d === 'DEBIT' ? 1 : -1);
+    const toInvoice = toInvoiceRows.reduce(
+      (acc, g) => {
+        const net = (g._sum.netAmount ?? ZERO).times(sign(g.direction));
+        const vat = (g._sum.vatAmount ?? ZERO).times(sign(g.direction));
+        return { net: acc.net.plus(net), gross: acc.gross.plus(net).plus(vat), count: acc.count + g._count._all };
+      },
+      { net: ZERO, gross: ZERO, count: 0 },
+    );
     return {
       revenue: {
         ...compared(cur.net.toFixed(2), val(prev), val(prevYear)),
@@ -387,8 +409,8 @@ export class DashboardService {
         drill: { path: '/account', query: { filter: 'debt' } },
       },
       staffCash: {
-        total: staffCash.reduce((s, x) => s.plus(x.amount.minus(x.spentAmount)), ZERO).toFixed(2),
-        count: staffCash.length,
+        total: (staffCash._sum.amount ?? ZERO).minus(staffCash._sum.spentAmount ?? ZERO).toFixed(2),
+        count: staffCash._count._all,
         oldestDays: oldest
           ? Math.max(
               0,
@@ -401,11 +423,9 @@ export class DashboardService {
         drill: { path: '/account/payments', query: { undelivered: 'true' } },
       },
       toInvoice: {
-        net: toInvoice.reduce((s, e) => s.plus(e.netAmount.times(sign(e.direction))), ZERO).toFixed(2),
-        gross: toInvoice
-          .reduce((s, e) => s.plus(e.netAmount.plus(e.vatAmount).times(sign(e.direction))), ZERO)
-          .toFixed(2),
-        count: toInvoice.length,
+        net: toInvoice.net.toFixed(2),
+        gross: toInvoice.gross.toFixed(2),
+        count: toInvoice.count,
         drill: { path: '/account/invoicing', query: {} },
       },
     };

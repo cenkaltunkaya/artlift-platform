@@ -269,6 +269,33 @@ describe('Yönetim paneli', () => {
     expect(mar.body.comparison.previousYear).toEqual({ from: '2025-03-01', to: '2025-03-31' });
   });
 
+  /** Denetim 24.12.2026, mimari-06: açık bakiye ve faturalanacak toplamları veritabanında toplanır; sonuç değişmez. */
+  it('mimari-06: açık bakiye yaşlandırması (kısmi eşleşme düşülür, vadesi gelmemiş 0-30 dilimine girer), en borçlular ve faturalanacak toplamı', async () => {
+    const { c } = await setup();
+    const { c: c2 } = await setup('Lale Apt.');
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const d10 = await entry(c.id, { kind: 'MAINTENANCE', net: 1000, date: ago(10) });
+    await entry(c.id, { kind: 'MAINTENANCE', net: 2000, date: ago(45) });
+    await entry(c.id, { kind: 'MAINTENANCE', net: 3000, date: ago(75) });
+    await entry(c.id, { kind: 'MAINTENANCE', net: 4000, date: ago(120) });
+    await entry(c.id, { kind: 'MAINTENANCE', net: 500, date: ago(-5) });
+    await entry(c2.id, { kind: 'MAINTENANCE', net: 100, date: ago(10) });
+    const pay = await entry(c.id, { kind: 'PAYMENT', direction: 'CREDIT', net: 500, date: ago(1) });
+    await sql(`INSERT INTO account_allocation (id, tenant_id, credit_entry_id, debit_entry_id, amount) VALUES (gen_random_uuid(), $1, $2, $3, 600)`, [tenantId, pay, d10]);
+    // Serbest bırakılmış eşleşme sayılmaz.
+    await sql(`INSERT INTO account_allocation (id, tenant_id, credit_entry_id, debit_entry_id, amount, released_at) VALUES (gen_random_uuid(), $1, $2, $3, 50, now())`, [tenantId, pay, d10]);
+
+    const d = (await owner.get(`/reports/dashboard${JAN}`)).body;
+    expect(d.money.openBalance.total).toBe('12120.00');
+    expect(d.money.openBalance.aging).toEqual({ d0_30: '1320.00', d31_60: '2400.00', d61_90: '3600.00', d90_plus: '4800.00' });
+    expect(d.money.openBalance.topDebtors).toEqual([
+      { customer: { id: c.id, name: 'Gül Apt. Yönetimi' }, amount: '12000.00' },
+      { customer: { id: c2.id, name: 'Lale Apt. Yönetimi' }, amount: '120.00' },
+    ]);
+    expect(d.money.toInvoice).toMatchObject({ net: '10100.00', gross: '12120.00', count: 7 });
+    expect(d.money.staffCash).toMatchObject({ total: '0.00', count: 0, oldestDays: null });
+  });
+
   it('K4: 31 Ocak 23:30 (Türkiye) tamamlanan bakım ocak ayının bakım ve ciro sayısına girer, şubata girmez', async () => {
     const { e } = await setup();
     const id = await maintenanceRow(e.id, {
@@ -541,6 +568,33 @@ describe('Excel dışa aktarma', () => {
       [r.body.id],
     );
     expect(job).toEqual({ status: 'EXPIRED', file_key: null });
+  });
+
+  /** Denetim 24.12.2026, mimari-05: yarıda kalan Excel işi "hazırlanıyor"da kalmaz. */
+  it('mimari-05: yarıda kalan Excel işi bir kez yeniden sıraya alınır ve tamamlanır; ikinci kez kalırsa başarısız olur', async () => {
+    const svc = app.get(ReportExportService);
+    svc.syncLimit = 3;
+    const { b } = await setup();
+    for (let i = 0; i < 7; i++) await owner.post('/elevators', { buildingId: b.id, name: `Asansör ${i}` });
+    const r = await owner.get('/reports/exports/labels');
+    expect(r.status).toBe(202);
+    const state = async () => (await sql<{ status: string; error: string }>(`SELECT status, error FROM report_export WHERE id = $1`, [r.body.id]))[0];
+    // Sunucu iş sürerken yeniden başladı: kayıt RUNNING'de kaldı.
+    await sql(`UPDATE report_export SET status = 'RUNNING', started_at = now() - interval '5 minutes' WHERE id = $1`, [r.body.id]);
+    // Henüz süresi dolmadı (çalışıyor olabilir): dokunulmaz.
+    expect(await svc.recoverStuck()).toEqual({ requeued: 0, failed: 0 });
+    expect(await svc.runJobs()).toBe(0);
+    await sql(`UPDATE report_export SET started_at = now() - interval '20 minutes' WHERE id = $1`, [r.body.id]);
+    expect(await svc.recoverStuck()).toEqual({ requeued: 1, failed: 0 });
+    expect(await state()).toEqual({ status: 'QUEUED', error: 'RETRY' });
+    expect(await svc.runJobs()).toBe(1);
+    expect((await state())!.status).toBe('READY');
+    expect((await bin(owner, `/reports/exports/jobs/${r.body.id}/file`)).status).toBe(200);
+    // İkinci kez yarıda kalan iş sonsuza kadar denenmez.
+    await sql(`UPDATE report_export SET status = 'RUNNING', error = 'RETRY', started_at = now() - interval '20 minutes' WHERE id = $1`, [r.body.id]);
+    expect(await svc.recoverStuck()).toEqual({ requeued: 0, failed: 1 });
+    expect(await state()).toEqual({ status: 'FAILED', error: 'INTERRUPTED' });
+    expect((await owner.get('/reports/exports')).body.items[0]).toMatchObject({ id: r.body.id, status: 'FAILED' });
   });
 
   it("K16: 1 saatte 20'den fazla dışa aktarma → yetkiliye bir kez uyarı; dışa aktarma engellenmez", async () => {

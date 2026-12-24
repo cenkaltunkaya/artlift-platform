@@ -55,7 +55,7 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
             <HeaderIcon>
               <ScrollText />
             </HeaderIcon>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{s.customer.name}</h1>
+            <h1 className="title-record">{s.customer.name}</h1>
             <p className="mt-1 text-sm text-muted">
               {[s.customer.code, t('statement.title')].filter(Boolean).join(' · ')}{' '}
               <Link href={`/customers/${id}`} className="text-brand hover:underline">

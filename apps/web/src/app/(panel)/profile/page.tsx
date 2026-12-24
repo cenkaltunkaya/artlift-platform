@@ -26,7 +26,7 @@ import { useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError, del, patch, post } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
-import { meQueryKey, useMe } from '@/lib/session';
+import { meQueryKey, useIsCustomer, useMe } from '@/lib/session';
 import type { SessionRow } from '@/lib/types';
 
 type ProfileValues = z.input<typeof updateProfileSchema>;
@@ -36,6 +36,7 @@ function ProfileCard() {
   const t = useTranslations('profile');
   const ta = useTranslations('auth');
   const me = useMe();
+  const customer = useIsCustomer();
   const qc = useQueryClient();
   const form = useForm<ProfileValues, unknown, ProfileOutput>({
     resolver: zodResolver(updateProfileSchema),
@@ -67,7 +68,7 @@ function ProfileCard() {
         <Field label={t('lastName')} error={e.lastName?.message}>
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!e.lastName} {...form.register('lastName')} />}
         </Field>
-        <Field label={t('phone')} hint={t('phoneHint')}>
+        <Field label={t('phone')} hint={customer ? t('phoneHintCustomer') : t('phoneHint')}>
           {(id, d) => <Input id={id} aria-describedby={d} value={formatPhone(me.user.phone)} disabled dir="ltr" className="text-start rtl:text-end" />}
         </Field>
         <Field label={t('email')} error={e.email?.message}>
@@ -230,7 +231,7 @@ function TwoFactorCard() {
       >
         {recovery.codes ? (
           <div className="flex flex-col gap-3">
-            <ul dir="ltr" data-testid="recovery-codes" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas p-3 font-mono text-sm text-ink select-all">
+            <ul dir="ltr" data-testid="recovery-codes" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas p-3 font-code text-sm text-ink select-all">
               {recovery.codes.map((c) => (
                 <li key={c} className="text-center tracking-wider">
                   {c.slice(0, 5)}-{c.slice(5)}
@@ -338,7 +339,7 @@ function TwoFactorCard() {
   );
 }
 
-function SessionsCard() {
+function SessionsCard({ hideIp = false }: { hideIp?: boolean }) {
   const t = useTranslations('profile');
   const errorText = useErrorText();
   const sessions = useQuery({ queryKey: ['my-sessions'], queryFn: () => api<SessionRow[]>('/me/sessions') });
@@ -349,6 +350,7 @@ function SessionsCard() {
         {sessions.data ? (
           <SessionList
             sessions={sessions.data}
+            hideIp={hideIp}
             action={(s) =>
               !s.current && (
                 <Button
@@ -380,6 +382,7 @@ function SessionsCard() {
 function IdentityCard() {
   const t = useTranslations('profile');
   const me = useMe();
+  const customer = useIsCustomer();
   const u = me.user;
   const roles = me.roles.map((r) => r.name);
   return (
@@ -396,7 +399,8 @@ function IdentityCard() {
             {formatPhone(u.phone)}
           </span>
         </p>
-        <p className="mt-2 flex flex-wrap gap-2">
+        {/* ekran-portal-15: müşteride iki adımlı doğrulama rozeti yalnız açıksa görünür ("kapalı" uyarısı kafa karıştırır). */}
+        <p className={customer && !u.totpEnabled ? 'hidden' : 'mt-2 flex flex-wrap gap-2'}>
           {u.totpEnabled ? (
             <Badge tone="success">
               <ShieldCheck className="size-3.5" aria-hidden />
@@ -427,6 +431,7 @@ export default function ProfilePage() {
   const tn = useTranslations('nav');
   const quick = useQuickCreate();
   const me = useMe();
+  const customer = useIsCustomer();
   return (
     <div className="flex flex-col gap-6">
       {/* Cenk 22.12.2026: avatardan açılınca geri dönüş yolu; geri gelinen sayfaya (lib/nav-stack), doğrudan açılınca Ana sayfa. */}
@@ -439,8 +444,28 @@ export default function ProfilePage() {
       <LanguageCard />
       {quick && <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('quickMenuText')} />}
       <PasswordCard />
-      <TwoFactorCard />
-      <SessionsCard />
+      {customer ? (
+        // ekran-portal-15 (24.12.2026 denetim): müşteri profilinde teknik bölümler kapalı gelir; IP adresi gösterilmez.
+        <details data-testid="profile-advanced" className="group rounded-2xl border border-line bg-surface">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-5 text-[15px] font-semibold text-ink focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            <Shield className="size-5 shrink-0 text-muted" aria-hidden />
+            <span className="min-w-0 flex-1">
+              {t('advancedTitle')}
+              <span className="block text-sm font-normal text-muted">{t('advancedText')}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted transition-transform group-open:rotate-90 rtl:rotate-180" aria-hidden />
+          </summary>
+          <div className="flex flex-col gap-6 border-t border-line p-4">
+            <TwoFactorCard />
+            <SessionsCard hideIp />
+          </div>
+        </details>
+      ) : (
+        <>
+          <TwoFactorCard />
+          <SessionsCard />
+        </>
+      )}
       {/* Aşama 14: Apple/Google şartı — hesabımı sil (müşteri: anonimleştirme, personel: talep) */}
       <DeleteAccountCard totpEnabled={me.user.totpEnabled} />
     </div>

@@ -12,17 +12,19 @@ import { Alert, EmptyState } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { exportXlsx, type Compared } from '@/lib/reports';
-import { useCan } from '@/lib/session';
+import { useCan, useIsCustomer } from '@/lib/session';
 
 /** Yetkisi olmayan rapor sayfası: açık uyarı (asıl kontrol sunucuda; yanıt zaten 403). */
 export function NoAccess() {
   const t = useTranslations();
+  // Müşteri tarafı kişiye "rol / yetki" denmez (ekran-portal-17).
+  const customer = useIsCustomer();
   return (
     <EmptyState
       icon={<Lock />}
-      title={t('common.noAccessTitle')}
-      description={t('common.noAccessText')}
-      action={<LinkButton href="/">{t('nav.dashboard')}</LinkButton>}
+      title={customer ? t('common.noAccessCustomerTitle') : t('common.noAccessTitle')}
+      description={customer ? t('common.noAccessCustomerText') : t('common.noAccessText')}
+      action={<LinkButton href={customer ? '/portal' : '/'}>{customer ? t('nav.tab.home') : t('nav.dashboard')}</LinkButton>}
     />
   );
 }

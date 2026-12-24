@@ -40,6 +40,8 @@ type Ctx = { tenantId: string; userId: string; ip: string };
 const PORTAL_FAULTS_PER_HOUR = 5;
 /** Açık arızaya eklenen müşteri notlarıyla açıklamanın en fazla uzunluğu. */
 const PORTAL_FAULT_NOTE_MAX = 3000;
+/** Portal asansör sayfasında gösterilen geçmiş kayıt üst sınırı (pratikte "tümü"). */
+const PORTAL_HISTORY_MAX = 600;
 
 /** Müşteri tarafı kişinin portal kapsamı. */
 export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[]; staffBuildingIds: string[] };
@@ -614,13 +616,15 @@ export class PortalService {
           maintenances: {
             where: { status: 'COMPLETED' },
             orderBy: { completedAt: 'desc' },
-            take: 24,
+            // guvenlik-21 (Cenk 24.12.2026): portala giren kişi çalışmaya başlanan günden beri TÜM formlarını görür
+            // (eskiden son 24 bakım / 30 arıza). Sınır yalnız güvenlik amaçlıdır (ayda bir bakımla 50 yıl).
+            take: PORTAL_HISTORY_MAX,
             select: { id: true, number: true, period: true, completedAt: true, faultCount: true, signatureFileId: true, performedBy: { select: { id: true, firstName: true, lastName: true, photoFileId: true } } },
           },
           faults: {
             where: { status: { not: 'CANCELLED' }, deletedAt: null },
             orderBy: { createdAt: 'desc' },
-            take: 30,
+            take: PORTAL_HISTORY_MAX,
             select: {
               id: true,
               number: true,

@@ -9,6 +9,8 @@
 		X-Frame-Options "SAMEORIGIN"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()"
+		# guvenlik-21: panel, portal, belge bağlantıları ve PDF'ler arama motorlarında çıkmasın.
+		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
 

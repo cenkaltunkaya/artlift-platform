@@ -13,6 +13,8 @@ import './globals.css';
 export const metadata: Metadata = {
   title: { default: 'Artlift', template: '%s · Artlift' },
   icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+  // guvenlik-21: panel, portal ve belge sayfaları arama motorlarına kapalıdır (kişisel veri ve müşteri bilgisi içerir).
+  robots: { index: false, follow: false, nocache: true },
   // iPhone'da "Ana Ekrana Ekle" ile tam ekran açılsın (anlık bildirim için gerekli).
   appleWebApp: { capable: true, title: 'Artlift', statusBarStyle: 'default' },
 };

@@ -1727,6 +1727,7 @@
     }
   },
   "errors": {
+    "form_link_expired": "This link has expired. Please call the company for the document.",
     "file_missing": "File not found. If the problem continues, tell your administrator.",
     "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
     "required": "This field is required.",
@@ -12153,6 +12154,8 @@
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
   },
   "formLink": {
+    "expiredText": "Document links stay open for 12 months. Please call the company for a copy; you can also sign in to the customer portal to see all your documents.",
+    "expiredTitle": "This link has expired",
     "loading": "Loading document",
     "print": "Print",
     "pdf": "PDF",

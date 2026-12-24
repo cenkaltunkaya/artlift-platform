@@ -1727,6 +1727,7 @@
     }
   },
   "errors": {
+    "form_link_expired": "Bu bağlantının süresi doldu. Belge için lütfen firmayı arayın.",
     "file_missing": "Dosya bulunamadı. Sorun sürerse yöneticinize haber verin.",
     "portal_fault_limit": "Son bir saatte çok sayıda arıza bildirdiniz. Acil durumda lütfen firmayı arayın.",
     "required": "Bu alan zorunlu.",
@@ -12153,6 +12154,8 @@
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
   },
   "formLink": {
+    "expiredText": "Belge bağlantıları 12 ay açık kalır. Belgenin bir kopyası için lütfen firmayı arayın; müşteri portalına giriş yaparak tüm belgelerinizi de görebilirsiniz.",
+    "expiredTitle": "Bu bağlantının süresi doldu",
     "loading": "Belge yükleniyor",
     "print": "Yazdır",
     "pdf": "PDF",

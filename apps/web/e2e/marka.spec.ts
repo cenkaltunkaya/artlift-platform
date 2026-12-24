@@ -90,3 +90,35 @@ test.describe('marka-13: açık marka renginde renkli yazı ve bağlantılar oku
     await expect(page.getByTestId('brand-text-preview')).toHaveCSS('color', 'rgb(145, 109, 0)');
   });
 });
+
+test.describe('marka-14: koyu temada dolu zeminler ve marka yazısı okunur', () => {
+  test.use({ colorScheme: 'dark' });
+  test('kırmızı/yeşil/turuncu dolu zeminde beyaz yazı ve marka bağlantı rengi en az 4,5:1', async ({ page }) => {
+    await loginOwner(page);
+    await page.goto('/faults');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const colors = await page.evaluate(() => {
+      const read = (cls: string, prop: 'backgroundColor' | 'color') => {
+        const el = document.createElement('span');
+        el.className = cls;
+        document.body.append(el);
+        const c = document.createElement('canvas').getContext('2d')!;
+        c.fillStyle = getComputedStyle(el)[prop];
+        c.fillRect(0, 0, 1, 1);
+        el.remove();
+        return Array.from(c.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      };
+      return { danger: read('bg-danger', 'backgroundColor'), success: read('bg-success', 'backgroundColor'), warning: read('bg-warning', 'backgroundColor'), brandText: read('text-brand', 'color'), surface: read('bg-surface', 'backgroundColor') };
+    });
+    const lum = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: number[], b: number[]) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+    for (const fill of [colors.danger, colors.success, colors.warning]) expect(ratio(fill, [255, 255, 255])).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(colors.brandText, colors.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+});

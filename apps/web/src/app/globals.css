@@ -33,6 +33,11 @@
   --color-success-soft: #e9f7ef;
   --color-warning: #a15c07;
   --color-warning-soft: #fdf4e3;
+  /* DOLU zemin tonları (marka-14): `bg-danger/success/warning` üstüne beyaz yazı gelir (rozet, şerit, onay kutusu).
+     Açık temada yazı tonuyla aynıdır; koyu temada yazı tonu açıldığı için zemin ayrıca koyu tutulur (beyaz yazı ≥ 4,5:1). */
+  --background-color-danger: var(--color-danger);
+  --background-color-success: var(--color-success);
+  --background-color-warning: var(--color-warning);
   /* Görev önceliği (24.12.2026, Cenk): Çok acil koyu kırmızı, Acil turuncu, Önemli mavi. Firma renginden bağımsız. */
   --color-prio-critical: #9f1239;
   --color-prio-urgent: #d9480f;
@@ -71,6 +76,9 @@ html[data-theme='dark'] {
   --color-success-soft: #15291f;
   --color-warning: #e3a84a;
   --color-warning-soft: #332811;
+  --background-color-danger: #c4320a;
+  --background-color-success: #127a4b;
+  --background-color-warning: #a15c07;
   --color-info: #9db8dc;
   --color-info-soft: #1d2633;
   --color-prio-critical: #fb7185;

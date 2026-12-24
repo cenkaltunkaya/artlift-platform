@@ -210,7 +210,7 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
       </Card>
       <p className="text-[13px] text-muted">
         {t('statement.paymentHint')}{' '}
-        <Link href={`/account/payments?customer=${id}`} className="text-brand hover:underline">
+        <Link href={`/account/payments?customer=${id}`} className="text-brand underline underline-offset-2">
           {t('statement.paymentsLink')}
         </Link>
       </p>

@@ -64,8 +64,9 @@ function Dot({ kind }: { kind: CalendarKind }) {
 function Chip({ kind, children, warn }: { kind: CalendarKind; children: React.ReactNode; warn?: boolean }) {
   return (
     <span
-      className="flex min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-[11px] leading-4 font-medium"
-      style={{ backgroundColor: `${CALENDAR_COLORS[kind]}1a`, color: CALENDAR_COLORS[kind] }}
+      className="flex min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-xs leading-4 font-medium"
+      // Yazı, zemin renginin koyusu (koyu temada açığı): küçük etiket güneşte de okunur (hiz-erisilebilirlik-10).
+      style={{ backgroundColor: `${CALENDAR_COLORS[kind]}1a`, color: `light-dark(color-mix(in oklab, ${CALENDAR_COLORS[kind]} 72%, black), color-mix(in oklab, ${CALENDAR_COLORS[kind]} 55%, white))` }}
     >
       {warn && <TriangleAlert className="size-3 shrink-0 text-danger" aria-hidden />}
       <span className="truncate">{children}</span>

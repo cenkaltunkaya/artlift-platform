@@ -312,7 +312,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             <p className="text-muted">
               {t('reporter')}: {f.reporterName || '—'}
               {f.reporterPhone && (
-                <a href={`tel:${f.reporterPhone}`} className="ms-2 inline-flex items-center gap-1 text-brand" dir="ltr">
+                <a href={`tel:${f.reporterPhone}`} className="ms-2 inline-flex items-center gap-1 text-brand underline underline-offset-2" dir="ltr">
                   <Phone className="size-3.5" aria-hidden />
                   {formatPhone(f.reporterPhone)}
                 </a>
@@ -324,7 +324,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
             {b.managerPhone && (
               <p className="text-muted">
                 {t('manager')}: {b.managerName ?? ''}{' '}
-                <a href={`tel:${b.managerPhone}`} className="text-brand" dir="ltr">
+                <a href={`tel:${b.managerPhone}`} className="text-brand underline underline-offset-2" dir="ltr">
                   {formatPhone(b.managerPhone)}
                 </a>
               </p>

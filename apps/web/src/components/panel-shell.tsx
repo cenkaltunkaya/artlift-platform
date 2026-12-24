@@ -162,7 +162,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
           if (!collapsible)
             return (
               <div key={g.key} className="mb-2">
-                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">{t(`group.${g.key}`)}</p>
+                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-white/60 uppercase">{t(`group.${g.key}`)}</p>
                 {list}
               </div>
             );

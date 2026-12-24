@@ -427,3 +427,57 @@ test('hiz-erisilebilirlik-13: yavaş çekimde "Gördüm"e iki kez basılınca su
   await expect(page.getByText(/Görüldü|gördünüz/i).first()).toBeVisible({ timeout: 30_000 });
   expect(calls).toBe(1);
 });
+
+/** Öğenin yazı rengi ile (verilen zemin üstüne bindirilmiş) kendi zemin rengi arasındaki karşıtlık oranı. */
+async function contrastOf(el: import('@playwright/test').Locator, base: string): Promise<number> {
+  return el.evaluate((node, baseColor) => {
+    const cs = getComputedStyle(node);
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const px = (...layers: string[]) => {
+      ctx.clearRect(0, 0, 1, 1);
+      for (const c of layers) {
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * lin(r!) + 0.7152 * lin(g!) + 0.0722 * lin(b!);
+    };
+    const bg = px(baseColor, cs.backgroundColor);
+    const fg = px(baseColor, cs.backgroundColor, cs.color);
+    return (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);
+  }, base);
+}
+
+test('hiz-erisilebilirlik-10: yan menü başlıkları, soluk yazı ve takvim etiketleri okunabilirlik sınırının (4,5) üstünde', async ({ page }) => {
+  test.setTimeout(120_000);
+  await loginOwner(page);
+  await page.goto('/calendar');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  // Yan menü bölüm başlığı (koyu zemin).
+  const group = page.locator('aside p.uppercase, nav p.uppercase').first();
+  await expect(group).toBeVisible();
+  expect(await contrastOf(group, '#231f20')).toBeGreaterThanOrEqual(4.5);
+  // Soluk yazı rengi, pembe (acil) ve açık mavi zeminde.
+  const muted = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-muted').trim());
+  const ratio = (fg: string, bg: string) =>
+    page.evaluate(
+      ([f, b]) => {
+        const lum = (hex: string) => {
+          const n = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * n[0]! + 0.7152 * n[1]! + 0.0722 * n[2]!;
+        };
+        const [a, c] = [lum(f!), lum(b!)];
+        return (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05);
+      },
+      [fg, bg],
+    );
+  expect(await ratio(muted, '#fef0eb')).toBeGreaterThanOrEqual(4.5);
+  expect(await ratio(muted, '#ebf0f9')).toBeGreaterThanOrEqual(4.5);
+  // Takvimdeki renkli etiket (varsa): en az 12 piksel ve yeterli karşıtlık.
+  const chip = page.locator('span.truncate.rounded.font-medium[style*="background-color"]').first();
+  if (await chip.count()) {
+    expect(parseFloat(await chip.evaluate((n) => getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(12);
+    expect(await contrastOf(chip, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+  }
+});

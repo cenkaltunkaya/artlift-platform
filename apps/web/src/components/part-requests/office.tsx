@@ -51,7 +51,7 @@ export function UrgentPartsStrip() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{single ? t('one') : t('many', { count: data.count })}</span>
-          {single && <span className="block text-sm text-white/85">{line(single)}</span>}
+          {single && <span className="block text-sm text-white">{line(single)}</span>}
         </span>
         <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
       </Link>

@@ -146,7 +146,9 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                 const active = isActive(i);
                 return (
                   <li key={i.item.href}>
-                    <Link href={i.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
+                    {/* Ön yükleme kapalı (hiz-erisilebilirlik-06): sayfalar dinamik olduğundan kazandırmıyor, her açılışta menü
+                        bağlantısı başına bir istek daha gidiyordu (ofiste 30-50 istek). */}
+                    <Link href={i.href} prefetch={false} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
                       <i.item.icon className="size-4.5 shrink-0" aria-hidden />
                       {t(i.key)}
                       <CountBadge n={countOf(i)} label={t('openCount', { count: countOf(i) })} />
@@ -303,6 +305,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
           {onCreate && i === Math.ceil(tabs.length / 2) && <QuickCreateTab open={createOpen} onToggle={onCreate} />}
           <Link
             href={x.href}
+            prefetch={false}
             aria-current={active ? 'page' : undefined}
             aria-label={short ? x.label : undefined}
             className={cn(

@@ -11257,7 +11257,20 @@
         "invoice": "Fatura {no}",
         "openStatement": "Ekstrenin tamamı ve PDF (web)"
       },
-      "accountLink": "Hesabım: bakiye ve ekstre"
+      "accountLink": "Hesabım: bakiye ve ekstre",
+      "quotes": {
+        "link": "Tekliflerim",
+        "awaitingBanner": "Cevabınızı bekleyen {count} teklif var. İncelemek için dokunun.",
+        "lines": "Kalemler",
+        "qty": "{quantity} × {price}",
+        "subtotal": "Ara toplam",
+        "discount": "İndirim",
+        "vat": "KDV",
+        "total": "Genel toplam",
+        "openPdf": "PDF ve ayrıntılar (web)",
+        "approvedAlert": "Teklif onaylandı. Teşekkürler!",
+        "rejectedAlert": "Cevabınız firmaya iletildi."
+      }
     },
     "account": {
       "deleteTitle": "Hesabımı sil",

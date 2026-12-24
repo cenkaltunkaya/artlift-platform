@@ -11257,7 +11257,20 @@
         "invoice": "Invoice {no}",
         "openStatement": "Full statement and PDF (web)"
       },
-      "accountLink": "My account: balance and statement"
+      "accountLink": "My account: balance and statement",
+      "quotes": {
+        "link": "My quotes",
+        "awaitingBanner": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer. Tap to review.",
+        "lines": "Items",
+        "qty": "{quantity} × {price}",
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "vat": "VAT",
+        "total": "Total",
+        "openPdf": "PDF and details (web)",
+        "approvedAlert": "Quote approved. Thank you!",
+        "rejectedAlert": "Your answer was sent to the company."
+      }
     },
     "account": {
       "deleteTitle": "Delete my account",

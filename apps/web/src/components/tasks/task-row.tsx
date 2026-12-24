@@ -376,7 +376,7 @@ function TimeBlock({ task }: { task: Task }) {
 }
 
 /**
- * Görev satırı (Todoist düzeni, 24.12.2026): çentik | büyük saat + BUGÜN | öncelik renginde dikey çizgi | başlık, alt
+ * Görev satırı (Todoist düzeni, 24.12.2026): çentik (öncelik renginde) | büyük saat + BUGÜN (telefonda yok) | başlık, alt
  * satır, kime, alt görev sayısı | üç nokta menüsü (Tamamla, Ertele, Düzenle, Sil). Satıra dokununca ayrıntı penceresi.
  * Basılı tutup (fareyle tutup) başka görevin üstüne bırakınca alt görevi olur (görevler sayfasında). `hideRef`: kayıt
  * kartında kayıt tekrar yazılmaz. `compact`: not gösterilmez.
@@ -415,6 +415,7 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
       data-testid="task-row"
       data-task-id={task.id}
       data-task-drop={task.id}
+      data-priority={task.priority}
       {...(mouse ?? {})}
       draggable={mouse?.draggable}
     >
@@ -457,7 +458,6 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
         }}
       >
         <TimeBlock task={task} />
-        <span aria-hidden className={cn('w-1 shrink-0 rounded-full', closed ? 'bg-line' : PRIORITY_BAR[task.priority])} data-testid="task-priority-bar" data-priority={task.priority} />
         <span className="min-w-0 flex-1 self-center">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* Telefonda başlık tek satır (Cenk 24.12): tamamı ayrıntı penceresinde. */}

@@ -21,7 +21,8 @@ test('görevler: büyük saat, öncelik sırası, çentik + geri al, ertele, alt
   const iA = titles.findIndex((x) => x.includes(`${tag} Buton siparişi`));
   const iB = titles.findIndex((x) => x.includes(`${tag} Kapı kontağı`));
   expect(iA).toBeLessThan(iB);
-  await expect(row(`${tag} Buton siparişi`).getByTestId('task-priority-bar')).toHaveAttribute('data-priority', 'VERY_URGENT');
+  await expect(row(`${tag} Buton siparişi`)).toHaveAttribute('data-priority', 'VERY_URGENT');
+  await expect(row(`${tag} Buton siparişi`)).toContainText('Çok acil');
   await expect(row(`${tag} Buton siparişi`).getByTestId('task-time')).toContainText(/\d\d:\d\d/);
   await expect(row(`${tag} Buton siparişi`).getByTestId('task-subtask-count')).toHaveText('0/1');
   await expect(row(`${tag} Halat ölçüsü sor`).getByTestId('task-time')).toContainText('Tarihsiz');

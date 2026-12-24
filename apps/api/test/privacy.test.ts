@@ -245,11 +245,13 @@ describe('(3) Ofisin iç notu müşteri tarafına gitmez', () => {
     // Portaldan bildirimde iç not alanı yoktur (gönderilse de yazılmaz).
     const own = await resident.post('/portal/faults', { elevatorId: s.e.id, description: 'Asansör sarsılıyor', internalNote: 'sızma denemesi' });
     expect(own.status).toBe(201);
-    // 24.12.2026 denetim (backend-saha-09): asansörde açık arıza olduğundan bildirim o arızaya eklenir; iç not değişmez.
-    expect(own.body.id).toBe(f.body.id);
-    const afterReport = (await owner.get(`/faults/${f.body.id}`)).body;
-    expect(afterReport.internalNote).toBe(`${SECRET}. Fatura sordu.`);
-    expect(JSON.stringify(afterReport)).not.toContain('sızma denemesi');
+    // guvenlik-03 (24.12.2026): asansörde açık arıza varken portal bildirimi yeni kayıt açmaz, o kayda not olarak eklenir.
+    // Sakinin gönderdiği "iç not" yazılmaz, ofisin iç notu değişmez ve sakine dönen yanıtta ofisin notu yoktur.
+    expect(own.body).toMatchObject({ id: f.body.id, merged: true });
+    expect(JSON.stringify(own.body)).not.toContain(SECRET);
+    const afterPortal = (await owner.get(`/faults/${own.body.id}`)).body;
+    expect(afterPortal.internalNote).toBe(`${SECRET}. Fatura sordu.`);
+    expect(JSON.stringify(afterPortal)).not.toContain('sızma denemesi');
 
     for (const c of [manager, caretaker, resident]) {
       const home = await c.get('/portal/home');
@@ -261,6 +263,7 @@ describe('(3) Ofisin iç notu müşteri tarafına gitmez', () => {
     }
     // Müşterinin kendi yazdığı açıklama görünmeye devam eder; yönetici ve sakin ofisin açıklamasını (iç not değil) görür.
     const residentFaults = (await resident.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; description: string }[];
+    // (Sakinin bildirimi açık kayda not olarak eklendi; ayrı kayıt yok, ofisin açıklaması değişmedi.)
     expect(residentFaults.find((x) => x.id === f.body.id)!.description).toBe('Kapı kapanmıyor');
     const mgr = (await manager.get(`/portal/elevators/${s.e.id}`)).body.faults.find((x: { id: string }) => x.id === f.body.id);
     expect(mgr.description).toBe('Kapı kapanmıyor');

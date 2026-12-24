@@ -166,7 +166,9 @@ function CustomersList() {
           <EmptyState icon={<Building className="size-8" />} title={query ? t('emptySearch') : t('empty')} description={query ? undefined : t('emptyHint')} />
         ) : (
           <>
-            <table className="hidden w-full text-sm md:table">
+            {/* test-06: dikey tablette (768-1023 px) tablo karta sığmayınca sayfayı yana taşırmasın; kart içinde kayar (relative: gizli başlık yazısı da kutunun içinde kalsın). */}
+            <div className="relative hidden overflow-x-auto md:block">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   <SortTh k="name" sort={sort || 'name'} onSort={setSort}>{t('col.name')}</SortTh>
@@ -209,6 +211,7 @@ function CustomersList() {
                 ))}
               </tbody>
             </table>
+            </div>
             <ul className="divide-y divide-line md:hidden">
               {rows.map((c) => (
                 <li key={c.id} {...menu.bind(c)} className="flex items-center pe-2 active:bg-canvas">

@@ -389,7 +389,8 @@ export const cashAccountCreateSchema = z.object({
 });
 export const cashAccountUpdateSchema = z.object({
   name: z.string().trim().min(2, 'errors.required').max(120, 'errors.too_long').optional(),
-  iban: cashAccountCreateSchema.shape.iban.optional(),
+  // Denetim test-15: varsayılan ('') düzeltmede uygulanmaz; IBAN gönderilmezse kayıttaki IBAN silinmez.
+  iban: cashAccountCreateSchema.shape.iban.unwrap().optional(),
   accountingCode: z.string().trim().max(40, 'errors.too_long').optional(),
   archived: z.boolean().optional(),
   version: z.number().int(),

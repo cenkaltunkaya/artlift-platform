@@ -1833,6 +1833,7 @@
     "role_required": "Select your role in the building.",
     "network": "Can't reach the server. Check your internet connection.",
     "internal": "Something went wrong. Please try again.",
+    "internal_ref": "Something went wrong. Please try again. Error no: {id}",
     "unauthorized": "Your session has expired. Please sign in again.",
     "forbidden": "You don't have permission to do this.",
     "not_found": "Record not found.",

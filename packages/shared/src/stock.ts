@@ -339,7 +339,8 @@ const contactFields = {
   email: supplierFields.email,
 };
 export const supplierContactSchema = z.object(contactFields);
-export const updateSupplierContactSchema = z.object(contactFields).partial().extend({ version: z.number().int() });
+// Denetim test-15: düzeltmede bölüm varsayılanı ('OTHER') uygulanmaz; gönderilmezse kayıttaki bölüm değişmez.
+export const updateSupplierContactSchema = z.object(contactFields).partial().extend({ department: z.enum(SUPPLIER_DEPARTMENTS).optional(), version: z.number().int() });
 /** Görevden hızlı ekleme: yalnız ad (kart sonra doldurulur). */
 export const quickPartnerSchema = z.object({ name: supplierFields.name });
 export const partnerLookupSchema = z.object({ q: z.string().trim().max(100).optional() });

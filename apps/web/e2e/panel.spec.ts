@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { loginOwner, randomPhone, resetOwnerLocale, withOpenHours } from './helpers';
 
 test('giriş yapmamış kullanıcı giriş ekranına yönlenir', async ({ page }) => {
   await page.goto('/users');
@@ -89,27 +89,32 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   await expect(tech).toHaveURL(/\/login/);
 });
 
-test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context }) => {
+test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', async ({ page, context, browser }) => {
   await loginOwner(page);
-  // Cenk 22.12.2026: dil seçimi üst çubukta da kişi menüsünde de yok; Ayarlar > Kişisel > Dil ve Profilim > Dil'de.
-  await expect(page.getByRole('button', { name: 'Dil seçin' })).toHaveCount(0);
-  await page.getByTestId('user-menu').click();
-  await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await page.goto('/settings');
-  // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
-  await page.getByRole('button', { name: 'Dil', exact: true }).click();
-  const group = page.getByRole('radiogroup', { name: 'Dil' });
-  await expect(group.getByRole('radio', { name: 'Türkçe' })).toBeChecked();
-  await group.locator('label', { hasText: 'English' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-  await page.goto('/profile');
-  await page.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
-  await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
-  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  // test-23: test yarıda düşse de ortak hesap İngilizce kalmasın.
+  try {
+    // Cenk 22.12.2026: dil seçimi üst çubukta da kişi menüsünde de yok; Ayarlar > Kişisel > Dil ve Profilim > Dil'de.
+    await expect(page.getByRole('button', { name: 'Dil seçin' })).toHaveCount(0);
+    await page.getByTestId('user-menu').click();
+    await expect(page.getByRole('menuitemradio', { name: /Türkçe|English/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.goto('/settings');
+    // Dil en altta, kapalı bölüm (Cenk 23.12.2026).
+    await page.getByRole('button', { name: 'Dil', exact: true }).click();
+    const group = page.getByRole('radiogroup', { name: 'Dil' });
+    await expect(group.getByRole('radio', { name: 'Türkçe' })).toBeChecked();
+    await group.locator('label', { hasText: 'English' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await page.goto('/profile');
+    await page.getByRole('radiogroup', { name: 'Language' }).locator('label', { hasText: 'Türkçe' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Profilim' })).toBeVisible();
+    await context.addCookies([{ name: 'locale', value: 'ar', url: page.url() }]);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'tr');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  } finally {
+    await resetOwnerLocale(browser);
+  }
 });
 
 /**
@@ -218,8 +223,11 @@ test('dikkat isteyenler süzgeçli açılır: mahsur satırı arıza listesini y
   const c = await mk('/api/v1/customers', { name: `E2E Dikkat Sitesi ${tag}` });
   const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Dikkat Blok ${tag}` });
   const e = await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu' });
-  await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E mahsur ${tag}`, trapped: true });
-  await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E sıradan ${tag}` });
+  // Mesai dışında arıza havuza değil nöbetçiye gider; taze veritabanında (CI parçaları) havuz satırı hiç çıkmazdı.
+  await withOpenHours(page, async () => {
+    await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E mahsur ${tag}`, trapped: true });
+    await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E sıradan ${tag}` });
+  });
 
   await page.goto('/');
   await expect(page.getByRole('link', { name: /\d+\s*Geciken bakım$/ })).toHaveAttribute('href', '/maintenance?when=OVERDUE');

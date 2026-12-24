@@ -688,7 +688,11 @@ export const staffDocumentSchema = z.object({
   issuedOn: isoDate.nullish(),
   validUntil: isoDate.nullish(),
 });
-export const staffDocumentUpdateSchema = staffDocumentSchema.partial().extend({ archived: z.boolean().optional(), version: z.number().int() });
+// Denetim test-15: `.partial()` varsayılanı olan alanları (title, docNo → '') gönderilmese de dolduruyordu; yalnız tarihi
+// düzelten istek belge numarasını siliyordu. Düzeltmede varsayılan yok: gönderilmeyen alan değişmez.
+export const staffDocumentUpdateSchema = staffDocumentSchema
+  .partial()
+  .extend({ title: staffDocumentSchema.shape.title.unwrap().optional(), docNo: staffDocumentSchema.shape.docNo.unwrap().optional(), archived: z.boolean().optional(), version: z.number().int() });
 
 export const performanceQuerySchema = z.object({ period: z.enum(PERFORMANCE_PERIODS).default('MONTH'), month: monthText });
 export const performanceRecordsSchema = performanceQuerySchema.extend({ metric: z.string().trim().min(1).max(60) });

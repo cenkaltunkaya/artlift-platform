@@ -137,6 +137,7 @@ describe('ay özeti', () => {
       planned: { value: 2, previous: 1, change: 100 },
       completed: { value: 1, previous: 1, change: 0 },
       overdue: { value: 1, previous: 1, change: 0 },
+      skipped: { value: 0, previous: 0, change: null },
     });
     expect(d.work.faults).toMatchObject({
       opened: { value: 2, previous: 1 },

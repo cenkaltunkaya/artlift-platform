@@ -21,7 +21,7 @@ type MonthOverview = {
   previousMonth: string;
   current: boolean;
   work: {
-    maintenance: { planned: Vs<number>; completed: Vs<number>; overdue: Vs<number> } | null;
+    maintenance: { planned: Vs<number>; completed: Vs<number>; overdue: Vs<number>; skipped: Vs<number> } | null;
     faults: {
       opened: Vs<number>;
       closed: Vs<number>;
@@ -168,7 +168,7 @@ export default function MonthOverviewPage() {
                 {w.maintenance && (
                   <>
                     <StatTile compact icon={<Wrench />} tone="success" label={t('maintenanceCompleted')} value={n(w.maintenance.completed.value)} href={d.current ? '/maintenance' : `/maintenance?period=${d.month}`}>
-                      <span className="mt-1 block text-[12px] text-muted">{t('maintenanceCompletedOf', { planned: w.maintenance.planned.value })}</span>
+                      <span className="mt-1 block text-[12px] text-muted">{t('maintenanceCompletedOf', { planned: w.maintenance.planned.value })}{w.maintenance.skipped.value > 0 && ` · ${t('maintenanceSkipped', { count: w.maintenance.skipped.value })}`}</span>
                       {vsLine(w.maintenance.completed, n)}
                     </StatTile>
                     <StatTile compact icon={<Clock />} tone="warning" alert={w.maintenance.overdue.value > 0} label={t('maintenanceOverdue')} value={n(w.maintenance.overdue.value)} href={d.current ? '/maintenance?when=OVERDUE' : undefined}>

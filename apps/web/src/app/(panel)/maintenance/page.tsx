@@ -421,7 +421,7 @@ function MaintenanceList() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1">
-                          <MaintenanceStatusBadge status={m.status} />
+                          <MaintenanceStatusBadge status={m.status} skipped={!!m.skippedAt} />
                           <MaintenanceFlags m={m} />
                         </div>
                       </td>
@@ -442,7 +442,7 @@ function MaintenanceList() {
                       {m.responsible ? fullName(m.responsible) : <span className="text-warning">{t('unassigned')}</span>}
                     </span>
                     <span className="flex flex-wrap items-center gap-2 text-sm">
-                      <MaintenanceStatusBadge status={m.status} />
+                      <MaintenanceStatusBadge status={m.status} skipped={!!m.skippedAt} />
                       {m.status !== 'COMPLETED' && <PlannedDay m={m} inline />}
                       <MaintenanceFlags m={m} />
                     </span>

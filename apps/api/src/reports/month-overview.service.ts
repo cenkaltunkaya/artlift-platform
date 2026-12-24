@@ -93,6 +93,7 @@ export class MonthOverviewService {
               return {
                 planned: vs(c.total, pc.total),
                 completed: vs(c.completed, pc.completed),
+                skipped: vs(c.skipped, pc.skipped),
                 overdue: vs(await this.overdueMaintenance(tx, month, r, current, today), await this.overdueMaintenance(tx, prevMonth, p, false, today)),
               };
             })()

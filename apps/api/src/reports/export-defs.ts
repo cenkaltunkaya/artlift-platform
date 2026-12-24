@@ -241,7 +241,7 @@ const maintenance = def<Item<MaintenanceService['list']>, z.output<typeof mainte
   columns: [
     { key: 'number', value: (r) => s(r.number) },
     { key: 'period', value: (r) => s(r.period) },
-    { key: 'status', value: (r, c) => lbl('maintenance.status')(c, r.status) },
+    { key: 'status', value: (r, c) => lbl('maintenance.status')(c, r.skippedAt ? 'SKIPPED' : r.status) },
     { key: 'elevatorCode', value: (r) => s(r.elevator.code) },
     { key: 'elevator', value: (r) => s(r.elevator.name) },
     { key: 'building', value: (r) => s(r.elevator.building.name), width: 24 },

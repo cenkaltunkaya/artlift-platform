@@ -3367,7 +3367,8 @@
     "status": {
       "PLANNED": "Pending",
       "IN_PROGRESS": "In progress",
-      "COMPLETED": "Completed"
+      "COMPLETED": "Completed",
+      "SKIPPED": "Not done"
     },
     "statusPlural": {
       "PLANNED": "Pending",
@@ -3380,7 +3381,8 @@
       "FAR": "Away / no location",
       "FAULTS": "Has items not OK",
       "faultCount": "{count} not OK",
-      "MISSING": "No location"
+      "MISSING": "No location",
+      "SKIPPED": "Not done (closed by office)"
     },
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
@@ -10571,7 +10573,8 @@
       "realProfit": "Real profit",
       "profitNote": "Real profit = revenue − material cost − approved staff expenses. Labour and salaries are not included. Advances are deducted from salary, so they are not counted as an expense.",
       "costMissing": "Some items have no purchase price; cost may be incomplete.",
-      "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers."
+      "vatNote": "Revenue and profit exclude VAT; collections and the collection rate are measured against revenue including VAT. Internal document, not sent to customers.",
+      "maintenanceSkipped": "{count} not done"
     },
     "scorecard": {
       "title": "Performance scorecard",

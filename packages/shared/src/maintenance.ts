@@ -119,7 +119,7 @@ export const completeMaintenanceSchema = z
   });
 export type CompleteMaintenanceInput = z.output<typeof completeMaintenanceSchema>;
 
-export const MAINTENANCE_FLAGS = ['UNSIGNED', 'QR_SKIPPED', 'FAR', 'FAULTS'] as const;
+export const MAINTENANCE_FLAGS = ['UNSIGNED', 'QR_SKIPPED', 'FAR', 'FAULTS', 'SKIPPED'] as const;
 
 /**
  * Bakım planlama süzgeci (İstanbul gününe göre). OVERDUE: planlanan günü geçmiş ve bitmemiş; TODAY: bugüne planlı;

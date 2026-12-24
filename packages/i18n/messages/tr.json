@@ -3367,7 +3367,8 @@
     "status": {
       "PLANNED": "Bekliyor",
       "IN_PROGRESS": "Devam ediyor",
-      "COMPLETED": "Tamamlandı"
+      "COMPLETED": "Tamamlandı",
+      "SKIPPED": "Yapılmadı"
     },
     "statusPlural": {
       "PLANNED": "Bekleyen",
@@ -3380,7 +3381,8 @@
       "FAR": "Binadan uzak / konumsuz",
       "FAULTS": "Uygun olmayan madde var",
       "faultCount": "{count} uygun değil",
-      "MISSING": "Konumsuz"
+      "MISSING": "Konumsuz",
+      "SKIPPED": "Yapılmadı (ofis kapattı)"
     },
     "prevMonth": "Önceki ay",
     "nextMonth": "Sonraki ay",
@@ -10571,7 +10573,8 @@
       "realProfit": "Gerçek kâr",
       "profitNote": "Gerçek kâr = ciro − malzeme maliyeti − onaylı personel harcaması. İşçilik ve maaş dahil değildir. Avans maaştan düştüğü için gidere sayılmaz.",
       "costMissing": "Bazı kalemlerin alış fiyatı yok; maliyet eksik olabilir.",
-      "vatNote": "Ciro ve kâr KDV hariçtir; tahsilat ve tahsilat oranı KDV dahil ciroya göredir. Bu belge iç kullanım içindir, müşteriye gönderilmez."
+      "vatNote": "Ciro ve kâr KDV hariçtir; tahsilat ve tahsilat oranı KDV dahil ciroya göredir. Bu belge iç kullanım içindir, müşteriye gönderilmez.",
+      "maintenanceSkipped": "{count} yapılmadı"
     },
     "scorecard": {
       "title": "Performans karnesi",

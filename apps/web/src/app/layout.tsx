@@ -3,8 +3,7 @@ import { headers } from 'next/headers';
 import { getLocale, getNow } from 'next-intl/server';
 import { toLocale } from '@artlift/shared';
 import type { ReactNode } from 'react';
-import { IntlProviderEn } from '@/i18n/provider-en';
-import { IntlProviderTr } from '@/i18n/provider-tr';
+import { IntlProvider } from '@/i18n/provider';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { Providers } from './providers';
 
@@ -27,7 +26,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   // Göreli zaman ("2 saat önce") sunucu ve istemcide aynı andan hesaplansın.
   const now = await getNow();
-  const Intl = locale === 'en' ? IntlProviderEn : IntlProviderTr;
   return (
     <html lang={locale} dir="ltr" suppressHydrationWarning>
       <head>
@@ -42,9 +40,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body className="min-h-dvh">
         {/* Metinler HTML'e gömülmez; dilin kendi (tarayıcıda saklanan) kod parçasından gelir (hiz-erisilebilirlik-04). */}
-        <Intl now={now}>
+        <IntlProvider locale={locale} now={now}>
           <Providers>{children}</Providers>
-        </Intl>
+        </IntlProvider>
       </body>
     </html>
   );

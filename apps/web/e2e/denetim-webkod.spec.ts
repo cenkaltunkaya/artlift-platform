@@ -302,3 +302,16 @@ test('web-kod-16: portal kaydı onaylanınca menüdeki Onaylar sayısı hemen ta
   await row.getByRole('button', { name: 'Onayla' }).click();
   await expect.poll(() => hits, { timeout: 8000 }).toBeGreaterThanOrEqual(2);
 });
+
+test('hiz-erisilebilirlik-04: sayfa HTML\'i çeviri verisini taşımaz, metinler yine doğru dilde gelir', async ({ page, request }) => {
+  const html = await (await request.get('/login', { headers: { 'accept-language': 'tr' } })).text();
+  // Eskiden ~509 KB idi (bütün metinler her sayfaya gömülüydü). Geliştirme kipinde HTML biraz daha büyüktür.
+  expect(html.length).toBeLessThan(120_000);
+  expect(html).toContain('Giriş yap'); // sunucuda çizilen sayfa çevrilmiş gelir
+  expect(html).not.toContain('Kaldığım yerden devam et'); // başka ekranın metni HTML'de yok
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Giriş yap' })).toBeVisible();
+  // Dil değişince öbür dilin metinleri yüklenir.
+  await page.getByRole('button', { name: 'English' }).or(page.getByRole('link', { name: 'English' })).first().click();
+  await expect(page.getByRole('button', { name: /Sign in|Log in/ })).toBeVisible({ timeout: 20_000 });
+});

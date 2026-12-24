@@ -10,7 +10,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { PermissionService } from '../auth/permission.service.js';
 import { hashPassword } from '../auth/password.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { offboardingChecklist } from '../staff/offboarding.js';
+import { handOverWork, offboardingChecklist } from '../staff/offboarding.js';
 
 type CreateInput = z.output<typeof createUserSchema>;
 type UpdateInput = z.output<typeof updateUserSchema>;
@@ -182,7 +182,7 @@ export class UsersService {
    * Aşama 12: işten ayrılış kontrol listesinde açık madde (zimmet, avans borcu, kasa...) varsa gerekçe zorunludur
    * (409 OFFBOARDING_REASON_REQUIRED, meta.items); liste ve gerekçe audit'e yazılır. Engel değil, bilinçli onay.
    */
-  archive(auth: AuthContext, id: string, ip: string, reason = '') {
+  archive(auth: AuthContext, id: string, ip: string, reason = '', successorId: string | null = null) {
     if (id === auth.userId) throw Errors.badRequest('CANNOT_ARCHIVE_SELF');
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const user = await tx.user.findUnique({ where: { id }, select: userSelect });
@@ -198,7 +198,9 @@ export class UsersService {
       });
       await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'USER_ARCHIVED' } });
       await this.ensureOwnerRemains(tx);
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.archive', entityType: 'user', entityId: id, before: user, after: { ...after, reason: reason.trim(), checklist }, ip });
+      // Denetim 24.12.2026: açık arıza / iş emri / asansör sorumluluğu / nöbet devralana geçer ya da boşalır.
+      const handover = await handOverWork(tx, this.audit, { tenantId: auth.tenantId, actorId: auth.userId, ip }, id, successorId);
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.archive', entityType: 'user', entityId: id, before: user, after: { ...after, reason: reason.trim(), checklist, handover }, ip });
       return after;
     });
   }

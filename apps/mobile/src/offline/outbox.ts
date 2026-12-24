@@ -6,7 +6,7 @@ import {
   type OutboxOutcome,
   type OutboxResponse,
 } from '@artlift/shared';
-import type { FileStore, LocalDb, NewOutboxItem, OutboxItem } from './types';
+import type { FileStore, LocalDb, NewOutboxItem, OutboxItem, OutboxResult } from './types';
 
 /**
  * Gönderim kuyruğu (mimari M.3, M.4). Kurallar `packages/shared/src/outbox-rules.ts`'teki saf sınıflandırmadan gelir:
@@ -20,7 +20,16 @@ import type { FileStore, LocalDb, NewOutboxItem, OutboxItem } from './types';
  */
 
 /** Gönderim yanıtı: sınıflandırma için durum + kod; ekranda sebep göstermek için hata metni anahtarı ve parametreleri. */
-export type TransportResponse = OutboxResponse & { messageKey?: string | null; meta?: Record<string, unknown> | null };
+export type TransportResponse = OutboxResponse & { messageKey?: string | null; meta?: Record<string, unknown> | null; data?: unknown };
+
+/** Başarı yanıtından yalnız kimlik / numara / durum saklanır (ekranda "AR-… açıldı" demek ve çift satırı önlemek için). */
+export function resultOf(data: unknown): OutboxResult | null {
+  if (!data || typeof data !== 'object') return null;
+  const d = data as Record<string, unknown>;
+  const out: OutboxResult = {};
+  for (const k of ['id', 'number', 'status'] as const) if (typeof d[k] === 'string') out[k] = d[k];
+  return Object.keys(out).length ? out : null;
+}
 
 export interface OutboxTransport {
   /** Kaydı asıl ucuna gönderir. Ağ hatasında `status` boş döner (fırlatmaz). */
@@ -219,6 +228,7 @@ export class Outbox {
           lastErrorMessageKey: null,
           lastErrorMeta: null,
           files: [],
+          result: resultOf(res.data),
         });
         await this.d.files.remove(item.clientId);
         result.sent++;
@@ -232,7 +242,7 @@ export class Outbox {
         return result;
       }
       if (outcome === 'UNPROCESSED') {
-        const ruleRejected = isRuleRejection(item.action, res.code);
+        const ruleRejected = !item.alwaysReport && isRuleRejection(item.action, res.code);
         await this.d.db.outboxUpdate(item.clientId, {
           status: 'UNPROCESSED',
           attempts,

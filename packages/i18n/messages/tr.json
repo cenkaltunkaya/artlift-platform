@@ -10700,7 +10700,10 @@
       "error": "Bir sorun oluştu.",
       "minutesAgo": "{count} dk önce",
       "search": "Ara",
-      "required": "Zorunlu"
+      "required": "Zorunlu",
+      "webNeedsInternet": "Bu işlem web sayfasında açılır ve internet ister. İnternet gelince yeniden deneyin. Bakım, arıza, tahsilat ve günü başlat/bitir internetsiz de çalışır.",
+      "staleHours": "Telefondaki liste {count} saat önceki. İnternet gelince kendiliğinden güncellenecek.",
+      "staleDays": "Telefondaki liste {count} gün önceki. İnternet olan bir yerde uygulamayı açıp \"Yenile\"ye dokunun."
     },
     "auth": {
       "title": "Giriş yap",
@@ -10964,7 +10967,13 @@
         },
         "dismiss": "Listeden kaldır",
         "attempts": "{count} deneme",
-        "lastError": "Son hata: {code}",
+        "waiting": {
+          "NETWORK": "İnternet yok, bekliyor. İnternet gelince kendiliğinden gönderilecek.",
+          "SERVER": "Sunucu yanıt vermedi, yeniden denenecek.",
+          "BUSY": "Sunucu şu an yoğun, birazdan yeniden denenecek.",
+          "SESSION": "Oturum yenilenemedi. Yeniden giriş yapınca gönderilecek; kayıt silinmez.",
+          "UPDATE": "Uygulamanın güncellenmesi gerekiyor. Güncelleyince gönderilecek; kayıt silinmez."
+        },
         "reason": "Sebep: {reason}",
         "unprocessedHint": "Sunucu bu kaydı kabul etmedi. Kayıt fotoğraflarıyla ofise iletildi; ofis doğru kayda bağlayacak.",
         "notReported": "Ofise iletilmeyi bekliyor (çekim gerekli).",
@@ -11028,7 +11037,23 @@
           "no": "Hayır, çalışmıyor",
           "selfAssign": "Ben bakıyorum",
           "selfAssignHint": "İşaretliyse arıza size atanır; kaldırırsanız havuza düşer.",
-          "openWarning": "{count, plural, one {Bu asansörde size atanmış açık bir arıza var: {number}} other {Bu asansörde size atanmış # açık arıza var}}. Aynı sorunsa yeni kayıt açmayın."
+          "openWarning": "{count, plural, one {Bu asansörde size atanmış açık bir arıza var: {number}} other {Bu asansörde size atanmış # açık arıza var}}. Aynı sorunsa yeni kayıt açmayın.",
+          "offlineInfo": "İnternet yok. Arızayı yine de açabilirsiniz: telefona kaydedilir, internet gelince kendiliğinden gönderilir. Arıza numarası o zaman verilir.",
+          "offlineTrapped": "İnternet yok: bu arıza ofise ve nöbetçiye HENÜZ ULAŞMADI. Mahsur varsa hemen ofisi arayın.",
+          "notSentYetTrapped": "Bu arıza ofise ve nöbetçiye HENÜZ ULAŞMADI. Mahsur varsa hemen ofisi arayın.",
+          "callOffice": "Ofisi ara · {phone}",
+          "callOfficeNoPhone": "Ofis telefonu bu telefonda kayıtlı değil. Bildiğiniz numaradan hemen arayın.",
+          "saveOffline": "Arızayı telefona kaydet",
+          "queuedTitle": "Arıza telefona kaydedildi",
+          "queuedText": "Gönderilmeyi bekliyor · numara internet gelince verilecek",
+          "queuedNext": "Varış ve form gibi devam işlemleri, arıza gönderilip numarası verildikten sonra açılır.",
+          "queuedWarning": "Bu asansör için telefonda gönderilmeyi bekleyen bir arıza kaydı var. Aynı sorunsa yeni kayıt açmayın.",
+          "newRow": "Yeni arıza",
+          "rejectedRow": "Sunucu bu arızayı kabul etmedi. Sebebi Bekleyen işlemler ekranında.",
+          "sentRow": "Gönderildi, numarası verildi. Liste yenilenince arıza açılabilir.",
+          "label": "Yeni arıza · {code}",
+          "backToday": "Bugün'e dön",
+          "seeOutbox": "Bekleyen işlemleri aç"
         },
         "payment": {
           "offlineCustomers": "Çekim yok: telefondaki cariler gösteriliyor (bakiye {time} itibarıyla).",

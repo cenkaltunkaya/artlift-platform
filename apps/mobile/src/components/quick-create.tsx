@@ -8,7 +8,7 @@ import { useApp } from '../app-state';
 import { useLocale } from '../i18n';
 import { mobileQuickMenu, quickSectionKey, type MobileQuickItem, type QuickSide } from '../lib/quick-menu';
 import { T, useColors } from '../ui/theme';
-import { openWeb } from './web-link';
+import { useOpenWeb } from './use-open-web';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -48,6 +48,7 @@ export function QuickCreateButton({ side }: { side: QuickSide }) {
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
   const sections = useQuickMenu(side);
+  const openWeb = useOpenWeb();
   if (!sections.length) return null;
 
   const label = (i: MobileQuickItem) => (i.key.startsWith('quote-') ? tq(i.key.slice(6) as 'REPAIR') : t(i.key as 'fault'));
@@ -55,7 +56,7 @@ export function QuickCreateButton({ side }: { side: QuickSide }) {
   const go = (i: MobileQuickItem) => {
     setOpen(false);
     if (i.target.kind === 'app') router.push(i.target.path);
-    else void openWeb(i.target.path);
+    else openWeb(i.target.path);
   };
 
   return (

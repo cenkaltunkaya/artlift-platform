@@ -3,6 +3,7 @@ import { newClientId } from '../lib/ids';
 import type { Outbox } from '../offline/outbox';
 import type { OutboxFile } from '../offline/types';
 import type { Draft, DraftPart } from './drafts';
+import { NEW_FAULT_PATH, queuedFaultBody } from './new-fault';
 
 /**
  * Saha işlemleri kuyruğa girer (çekim varsa hemen gider). Uçlar ve gövdeler web saha ekranlarıyla AYNIDIR
@@ -72,6 +73,29 @@ export function completeMaintenance(o: Outbox, id: string, label: string, d: Dra
     label,
     refType: 'MAINTENANCE',
     refId: id,
+  });
+}
+
+/**
+ * 24.12.2026 — çekimsiz arıza açma (docs/01 B.4): web `/faults/new` ile aynı uç ve gövde + `clientId` (aynı kimlikle
+ * ikinci istek yeni arıza açmaz) + `occurredAt` (telefonda açıldığı an). Arıza numarası sunucuda üretilir. Sunucu
+ * reddederse kayıt her durumda ofise iletilir (`alwaysReport`): bildirilen arıza telefonda sessizce kalmaz.
+ */
+export function openFault(o: Outbox, a: { clientId: string; body: { elevatorId: string } & Record<string, unknown>; label: string; occurredAt: string }) {
+  return o.enqueue({
+    clientId: a.clientId,
+    action: 'OTHER',
+    method: 'POST',
+    path: NEW_FAULT_PATH,
+    body: queuedFaultBody(a.body, a.clientId, a.occurredAt),
+    multipart: false,
+    files: [],
+    label: a.label,
+    // Bağlı kayıt yok: aynı asansöre açılan iki ayrı arıza birbirinin "yenisi" sayılmasın (supersededByLater).
+    refType: null,
+    refId: null,
+    alwaysReport: true,
+    createdAt: a.occurredAt,
   });
 }
 

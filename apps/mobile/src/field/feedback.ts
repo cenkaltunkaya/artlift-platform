@@ -79,3 +79,20 @@ export function supersededByLater(items: OutboxItem[] | undefined, item: OutboxI
   if (!item.refId) return false;
   return (items ?? []).some((o) => o.seq > item.seq && o.refId === item.refId && o.action === item.action && o.path === item.path && o.status !== 'UNPROCESSED');
 }
+
+/**
+ * 24.12.2026 — bekleyen kaydın neden gitmediği, teknik kod yerine okunur metinle ("Son hata: NETWORK" yazmaz).
+ * `mobile.field.outbox.waiting.<TÜR>`; hiç denenmemiş ve çekim varken bekleyen kayıtta metin yoktur.
+ */
+export type WaitingReason = 'NETWORK' | 'SERVER' | 'BUSY' | 'SESSION' | 'UPDATE';
+export function waitingReason(item: Pick<OutboxItem, 'status' | 'attempts' | 'lastErrorStatus' | 'lastErrorCode'>, online: boolean): WaitingReason | null {
+  if (item.status !== 'PENDING' && item.status !== 'SENDING') return null;
+  if (!online) return 'NETWORK';
+  if (item.attempts === 0) return null;
+  const s = item.lastErrorStatus ?? 0;
+  if (!s) return 'NETWORK';
+  if (s === 401) return 'SESSION';
+  if (s === 426) return 'UPDATE';
+  if (s === 429) return 'BUSY';
+  return 'SERVER';
+}

@@ -87,7 +87,7 @@ export function QrPermissionBlock({ kind, code, faultId, onUse, testID = 'qr-per
           <Field label={t('note')} value={note} onChangeText={setNote} testID={`${testID}-note`} />
           {!online && <Banner tone="warning" text={tc('needsConnection')} />}
           {error && <Banner tone="danger" text={error} />}
-          <Button title={t('send')} loading={busy} disabled={!online || !reason} disabledReason={tc('needsConnection')} onPress={() => void send()} testID={`${testID}-send`} />
+          <Button title={t('send')} loading={busy} disabled={!online || !reason} disabledReason={online ? undefined : tc('needsConnection')} onPress={() => void send()} testID={`${testID}-send`} />
           <Button variant="ghost" small title={tc('cancel')} onPress={() => setOpen(false)} />
         </>
       ) : (

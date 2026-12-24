@@ -10700,7 +10700,10 @@
       "error": "Something went wrong.",
       "minutesAgo": "{count} min ago",
       "search": "Search",
-      "required": "Required"
+      "required": "Required",
+      "webNeedsInternet": "This opens on the website and needs internet. Try again when you are back online. Maintenance, faults, collections and start/end day work without internet.",
+      "staleHours": "The list on this phone is {count, plural, one {# hour} other {# hours}} old. It will refresh by itself when internet is back.",
+      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\"."
     },
     "auth": {
       "title": "Sign in",
@@ -10964,7 +10967,13 @@
         },
         "dismiss": "Remove from list",
         "attempts": "{count} attempts",
-        "lastError": "Last error: {code}",
+        "waiting": {
+          "NETWORK": "No internet, waiting. It will be sent by itself when internet is back.",
+          "SERVER": "The server did not respond; it will be retried.",
+          "BUSY": "The server is busy right now; it will be retried shortly.",
+          "SESSION": "The session could not be renewed. It will be sent after you sign in again; the record is kept.",
+          "UPDATE": "The app needs an update. It will be sent after you update; the record is kept."
+        },
         "reason": "Reason: {reason}",
         "unprocessedHint": "The server did not accept this record. It was sent to the office with its photos; the office will link it to the right record.",
         "notReported": "Waiting to be sent to the office (needs signal).",
@@ -11028,7 +11037,23 @@
           "no": "No, it does not",
           "selfAssign": "I'm handling it",
           "selfAssignHint": "When checked, the fault is assigned to you; uncheck to leave it in the pool.",
-          "openWarning": "{count, plural, one {You already have an open fault on this elevator: {number}} other {You already have # open faults on this elevator}}. Do not open a new one for the same problem."
+          "openWarning": "{count, plural, one {You already have an open fault on this elevator: {number}} other {You already have # open faults on this elevator}}. Do not open a new one for the same problem.",
+          "offlineInfo": "No internet. You can still open the fault: it is saved on the phone and sent by itself when internet is back. The fault number is given then.",
+          "offlineTrapped": "No internet: this fault has NOT REACHED the office or the on-call technician YET. If someone is trapped, call the office now.",
+          "notSentYetTrapped": "This fault has NOT REACHED the office or the on-call technician YET. If someone is trapped, call the office now.",
+          "callOffice": "Call the office · {phone}",
+          "callOfficeNoPhone": "The office phone is not saved on this phone. Call the number you know right away.",
+          "saveOffline": "Save fault on the phone",
+          "queuedTitle": "Fault saved on the phone",
+          "queuedText": "Waiting to be sent · the number will be given when internet is back",
+          "queuedNext": "Next steps such as arrival and the form open after the fault is sent and gets its number.",
+          "queuedWarning": "There is a fault for this elevator waiting to be sent on this phone. If it is the same problem, do not open a new one.",
+          "newRow": "New fault",
+          "rejectedRow": "The server did not accept this fault. See Pending actions for the reason.",
+          "sentRow": "Sent, number assigned. The fault can be opened once the list refreshes.",
+          "label": "New fault · {code}",
+          "backToday": "Back to Today",
+          "seeOutbox": "Open pending actions"
         },
         "payment": {
           "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",

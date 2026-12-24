@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
 import { useOutbox } from '../../../src/field/data';
-import { supersededByLater } from '../../../src/field/feedback';
+import { supersededByLater, waitingReason } from '../../../src/field/feedback';
 import { useLocale, useRejectionText, useRuleHint } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import { canResend, type ResendResult } from '../../../src/offline/outbox';
@@ -62,6 +62,7 @@ export default function OutboxScreen() {
           const res = results[o.clientId];
           // Sonuç yalnız kayıt hâlâ o durumdaysa gösterilir (sonradan kendiliğinden gittiyse eski uyarı kalmaz).
           const noteKind = res && o.status === 'PENDING' && (res.kind === 'WAITING' || res.kind === 'BLOCKED' || res.kind === 'TOO_SOON') ? res.kind : null;
+          const wait = waitingReason(o, online);
           return (
           <Card key={o.clientId} testID={`outbox-item-${o.status}`} tone={o.status === 'UNPROCESSED' ? (o.ruleRejected ? 'warning' : 'danger') : undefined}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -87,8 +88,9 @@ export default function OutboxScreen() {
                   <P small>{o.reported ? t('unprocessedHint') : t('notReported')}</P>
                 )}
               </>
-            ) : o.lastErrorCode && o.status !== 'SENT' ? (
-              <P small muted>{t('lastError', { code: o.lastErrorCode })}</P>
+            ) : wait ? (
+              // 24.12.2026: teknik kod ("NETWORK") yerine okunur sebep.
+              <P small muted>{t(`waiting.${wait}`)}</P>
             ) : null}
             {noteKind && (
               <P small tone="warning">

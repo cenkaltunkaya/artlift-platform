@@ -101,12 +101,26 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
 
   // Çekim durumu.
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web') {
+      // Web ön izlemesi: tarayıcının bağlantı durumu (çekimsiz ekranlar burada da denenebilsin).
+      const w = globalThis as unknown as { navigator?: { onLine?: boolean }; addEventListener?: (e: string, f: () => void) => void; removeEventListener?: (e: string, f: () => void) => void };
+      if (!w.addEventListener) return;
+      const update = () => setOnline(w.navigator?.onLine !== false);
+      update();
+      w.addEventListener('online', update);
+      w.addEventListener('offline', update);
+      return () => {
+        w.removeEventListener?.('online', update);
+        w.removeEventListener?.('offline', update);
+      };
+    }
     return NetInfo.addEventListener((st) => setOnline(st.isConnected !== false && st.isInternetReachable !== false));
   }, []);
 
   const signedIn = session.status === 'signedIn';
   const side = session.status === 'signedIn' ? session.side : null;
+  /** Oturum son bilinen kişiyle (sunucuya ulaşılamadan) açıldı: çekim gelince kişi bilgisi tazelenir. */
+  const offlineSession = session.status === 'signedIn' && session.offline;
 
   const beat = useCallback(async () => {
     if (!svc || !pushRef.current) return;
@@ -185,6 +199,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const tick = useCallback(
     async (force = false) => {
       if (!svc || !signedIn) return;
+      if (offlineSession) await svc.session.revalidate();
       await svc.outbox.flush({ force }).catch(() => undefined);
       if (side === 'field') {
         await svc.sync.refresh().catch(() => undefined);
@@ -192,7 +207,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       }
       await beat();
     },
-    [svc, signedIn, side, beat],
+    [svc, signedIn, side, beat, offlineSession],
   );
 
   useEffect(() => {

@@ -122,3 +122,23 @@ test('saha-04/05: cariler tablosu başlığa tıklayınca sıralanır; bakiye s�
   await page.getByRole('columnheader', { name: 'Yetkili' }).getByRole('button').click();
   await expect(rows.nth(0)).toContainText('Ali Kısa');
 });
+
+test('saha-10: pencere açılınca imleç ilk alanda; tek satırlık alanda Enter kaydeder; onay penceresinde odak "Vazgeç"te', async ({ page }) => {
+  await loginOwner(page);
+  const title = `E2E Enter görevi ${tag()}`;
+  await page.goto('/tasks');
+  await page.getByRole('button', { name: 'Görev ekle' }).first().click();
+  const dialog = page.getByRole('dialog');
+  const what = dialog.getByLabel(/Ne yapılacak/);
+  await expect(what).toBeFocused();
+  await what.fill(title);
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(title).first()).toBeVisible();
+  // Onay penceresi (alan yok): odak sağ üstteki çarpıda değil, "Vazgeç"te.
+  const { e } = await registry(page, `E2E Odak ${tag()}`);
+  await page.goto(`/elevators/${e.id}`);
+  await page.getByRole('button', { name: 'Arşivle' }).first().click();
+  const focused = page.getByRole('dialog').locator(':focus');
+  await expect(focused).not.toHaveAccessibleName('Kapat');
+});

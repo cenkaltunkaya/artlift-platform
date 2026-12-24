@@ -122,6 +122,10 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* 24.12.2026 (Cenk): "Günü başlat / bitir" ana sayfada yalnız hatırlatma olarak, karşılama bandının hemen altında
+          (aşağıda kaybolmasın): mesai başlangıcına/bitişine 15 dk kala çıkar, basılınca kalkar; kart Benim işlerim'de
+          hep durur. Cenk'in 8. kararı (19.12.2026): yalnız puantajı tutulanlara, firma sahibine değil. */}
+      {!isCustomer && can('attendance.record') && !me.isOwner && <AttendancePrompt />}
       {/* Uyarılar üst bandın altında (Cenk 17.12). */}
       {!isCustomer && can('quote.create') && <UrgentPartsStrip />}
       {!isCustomer && can('fault.claim') && <EnablePushBanner />}
@@ -141,10 +145,6 @@ export default function DashboardPage() {
       {fieldUser && <TodayWork />}
       {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
       {!isCustomer && can('task.read') && <TodayTasks />}
-      {/* 24.12.2026 (Cenk): "Günü başlat / bitir" ana sayfada yalnız hatırlatma olarak, bugünkü işlerin hemen altında:
-          mesai başlangıcına/bitişine 15 dk kala çıkar, basılınca kalkar; kart Benim işlerim'de hep durur.
-          Cenk'in 8. kararı (19.12.2026): yalnız puantajı tutulanlara, firma sahibine değil. */}
-      {!isCustomer && can('attendance.record') && !me.isOwner && <AttendancePrompt />}
       {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
       {!isCustomer && <DashboardOverview afterTiles={
             can('report.dashboard') ? (

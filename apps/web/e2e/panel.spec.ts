@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginOwner, randomPhone, resetOwnerLocale } from './helpers';
+import { loginOwner, randomPhone, resetOwnerLocale, withOpenHours } from './helpers';
 
 test('giriş yapmamış kullanıcı giriş ekranına yönlenir', async ({ page }) => {
   await page.goto('/users');
@@ -223,8 +223,11 @@ test('dikkat isteyenler süzgeçli açılır: mahsur satırı arıza listesini y
   const c = await mk('/api/v1/customers', { name: `E2E Dikkat Sitesi ${tag}` });
   const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Dikkat Blok ${tag}` });
   const e = await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu' });
-  await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E mahsur ${tag}`, trapped: true });
-  await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E sıradan ${tag}` });
+  // Mesai dışında arıza havuza değil nöbetçiye gider; taze veritabanında (CI parçaları) havuz satırı hiç çıkmazdı.
+  await withOpenHours(page, async () => {
+    await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E mahsur ${tag}`, trapped: true });
+    await mk('/api/v1/faults', { elevatorId: e.id, description: `E2E sıradan ${tag}` });
+  });
 
   await page.goto('/');
   await expect(page.getByRole('link', { name: /\d+\s*Geciken bakım$/ })).toHaveAttribute('href', '/maintenance?when=OVERDUE');

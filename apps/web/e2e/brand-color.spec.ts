@@ -11,7 +11,8 @@ test('firma rengi panele uygulanır; açık renkte düğme yazısı koyu', async
   await loginOwner(page);
   const original = await (await page.request.get('/api/v1/settings', { headers: H })).json();
   const put = (primaryColor: string) => page.request.put('/api/v1/settings', { headers: H, data: { ...original, primaryColor } });
-  const primary = () => page.getByRole('link', { name: 'Yeni malzeme' });
+  // Liste boşken aynı bağlantı boş durum kartında da çıkar (taze veritabanı): başlıktaki düğme ölçülür.
+  const primary = () => page.getByTestId('page-header-row').getByRole('link', { name: 'Yeni malzeme' });
   try {
     expect((await put('#C62828')).status()).toBe(200);
     await page.goto('/stock/materials');

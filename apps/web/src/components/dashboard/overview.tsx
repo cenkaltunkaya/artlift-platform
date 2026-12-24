@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { FoldItem, useTabletScreen } from '@/components/ui/accordion';
 import { FaultStatusBadge } from '@/components/faults/badges';
 import { TopFaultsCard } from './top-faults';
 import { WaitingPartsCard } from './waiting-parts';
@@ -222,7 +223,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
 
       {!(fieldOnly && attention.length === 0) && (
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2" data-testid="attention-card">
           <CardHeader icon={<CircleAlert />} title={t('attention.title')} description={t('attention.description')} />
           {attentionLoading ? (
             <div className="flex flex-col gap-2 p-5">
@@ -345,8 +346,13 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
             </Card>
           )}
           {seeFaults && <WaitingPartsCard />}
-          {seeFaults && <TopFaultsCard />}
+          {seeFaults && (
+            <PhoneFold>
+              <TopFaultsCard />
+            </PhoneFold>
+          )}
           {showUpcoming && (
+            <PhoneFold>
             <Card className="min-w-0">
               <CardHeader icon={<CalendarClock />} title={t('upcoming.title')} description={t('upcoming.description')} />
               {(seeQuotes && !expiringQuotes.data) || (seeContracts && !contracts.data) ? (
@@ -381,9 +387,22 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                 </ul>
               )}
             </Card>
+            </PhoneFold>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/** Telefonda kapalı başlayan kart (ekran-telefon-13: ana sayfa 4,5 ekrandı); başlığa dokununca açılır. Tablet ve bilgisayarda hep açık. */
+function PhoneFold({ children }: { children: ReactNode }) {
+  const tablet = useTabletScreen();
+  const [open, setOpen] = useState(false);
+  if (tablet) return <>{children}</>;
+  return (
+    <FoldItem open={open} onToggle={() => setOpen((o) => !o)}>
+      {children}
+    </FoldItem>
   );
 }

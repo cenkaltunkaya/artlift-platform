@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { useBackClose } from '@/lib/back-nav';
 import { resolveQuickMenu } from '@artlift/shared';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
 import { isFieldPerson } from './nav';
@@ -151,7 +152,8 @@ export function QuickCreatePanel({ data, onPick }: { data: QuickCreate; onPick: 
   );
 }
 
-const DESKTOP = '(min-width: 1024px)';
+// Tablet ve üstü (768 px): düğmenin altında açılır kutu; telefonda alttan açılan sayfa.
+const DESKTOP = '(min-width: 768px)';
 
 /**
  * Üst çubuktaki "+ Oluştur" düğmesi. Geniş ekranda düğmenin altında açılır kutu,
@@ -162,6 +164,8 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
   const t = useTranslations('quickCreate');
   const [pop, setPop] = useState(false);
   const pathname = usePathname();
+  // Telefonun geri tuşu alttan açılan sayfayı kapatır, sayfadan çıkarmaz (ekran-telefon-02).
+  const dismissSheet = useBackClose(sheetOpen, () => setSheetOpen(false), { clean: true });
   useEffect(() => {
     setPop(false);
     setSheetOpen(false);
@@ -194,7 +198,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
             title={t('open')}
             className={cn(
               'h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-brand text-sm font-medium text-on-brand shadow-sm shadow-brand/30 transition-colors hover:bg-brand-strong active:scale-95',
-              compact ? 'hidden lg:inline-flex lg:px-3.5' : 'inline-flex w-9 sm:w-auto sm:px-3.5',
+              compact ? 'hidden md:inline-flex md:px-3.5' : 'inline-flex w-9 sm:w-auto sm:px-3.5',
             )}
           >
             <Plus className="size-4.5" strokeWidth={2.25} aria-hidden />
@@ -216,13 +220,13 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
           </P.Content>
         </P.Portal>
       </P.Root>
-      <D.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+      <D.Root open={sheetOpen} onOpenChange={(o) => (o ? setSheetOpen(true) : dismissSheet())}>
         <D.Portal>
           {/*
            * Alt sekme çubuğu varken (Cenk 19.12): sayfa alt çubuğun hemen üstünden, "+" düğmesinin arkasından
            * çıkar; alt çubuk ve "+" üstte ve görünür kalır, sayfanın altı ile çubuğun üstü tek çizgidir.
            */}
-          <D.Overlay className={cn('dialog-overlay fixed inset-x-0 top-0 z-50 bg-night/55 backdrop-blur-sm lg:hidden', compact ? TAB_BOTTOM : 'bottom-0')} />
+          <D.Overlay className={cn('dialog-overlay fixed inset-x-0 top-0 z-50 bg-night/55 backdrop-blur-sm md:hidden', compact ? TAB_BOTTOM : 'bottom-0')} />
           <D.Content
             data-testid="quick-sheet"
             onPointerDownOutside={(e) => {
@@ -230,7 +234,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
               if ((e.target as Element | null)?.closest?.('[data-quick-tab]')) e.preventDefault();
             }}
             className={cn(
-              'fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 lg:hidden',
+              'fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-surface shadow-2xl ring-1 ring-black/5 md:hidden',
               compact ? cn('quick-sheet max-h-[calc(100dvh-4rem-env(safe-area-inset-bottom)-3rem)]', TAB_BOTTOM) : 'dialog-content bottom-0 max-h-[88dvh]',
             )}
           >

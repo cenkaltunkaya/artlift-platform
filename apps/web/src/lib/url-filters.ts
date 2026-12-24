@@ -46,3 +46,19 @@ export function useSearchInUrl(param: string | null = 'q'): [string, (v: string)
   }, [param, trimmed]);
   return [value, setValue];
 }
+
+/**
+ * Tek bir seçimi (ör. sekme) adrese yazar (24.12.2026 denetim, ekran-telefon-03): kayda girip geri dönünce aynı sekme
+ * açılır. Adresteki diğer parametrelere dokunmaz, geçmiş kaydı eklemez; varsayılan değer adrese yazılmaz.
+ */
+export function useParamInUrl(param: string, value: string, fallback: string) {
+  useEffect(() => {
+    const cur = new URLSearchParams(window.location.search);
+    const want = value === fallback ? '' : value;
+    if ((cur.get(param) ?? '') === want) return;
+    if (want) cur.set(param, want);
+    else cur.delete(param);
+    const s = cur.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${s ? `?${s}` : ''}${window.location.hash}`);
+  }, [param, value, fallback]);
+}

@@ -167,13 +167,16 @@ function MaintenanceList() {
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(plannable.map((m) => m.id)));
   const selectBox = (m: MaintenanceRow, className?: string) =>
     planner && m.status === 'PLANNED' ? (
-      <input
-        type="checkbox"
-        className={cn('relative z-10 size-4.5 cursor-pointer accent-brand', className)}
-        checked={selected.has(m.id)}
-        onChange={() => toggle(m.id)}
-        aria-label={t('plan.select', { name: elevatorLabel(m.elevator) })}
-      />
+      // Dokunmatikte dokunma alanı 42 px (ekran-telefon-14); görünüm aynı.
+      <label className={cn('relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center pointer-coarse:-m-3 pointer-coarse:p-3', className)}>
+        <input
+          type="checkbox"
+          className="size-4.5 cursor-pointer accent-brand"
+          checked={selected.has(m.id)}
+          onChange={() => toggle(m.id)}
+          aria-label={t('plan.select', { name: elevatorLabel(m.elevator) })}
+        />
+      </label>
     ) : null;
 
   return (

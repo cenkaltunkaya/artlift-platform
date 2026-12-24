@@ -279,16 +279,17 @@ function QuotesList() {
           <EmptyState icon={<FileText className="size-8" />} title={query || type || status ? t('emptySearch') : t(`empty.${view}`)} />
         ) : (
           <>
-            <table className="hidden w-full text-sm md:table">
+            {/* Tablet (denetim 24.12.2026, ekran-tablet-05): dikeyde kart satırları; yatayda tablo, az önemli sütunlar (tip, kâr) 1280 altında gizli. */}
+            <table className="hidden w-full text-sm lg:table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.number')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.customer')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.type')}</th>
+                  <th className="px-4 py-2.5 text-start font-medium max-xl:hidden">{t('col.type')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{view === 'awaiting' ? t('col.waiting') : t('col.date')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.total')}</th>
-                  {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.profit')}</th>}
+                  {withCost && <th className="px-4 py-2.5 text-end font-medium max-xl:hidden">{t('col.profit')}</th>}
                   <ActionsTh className="w-8" />
                 </tr>
               </thead>
@@ -299,13 +300,14 @@ function QuotesList() {
                       <Link href={`/quotes/${r.id}`} className="font-mono text-[13px] font-medium after:absolute after:inset-0">
                         {r.displayNumber}
                       </Link>
+                      <span className="block text-[13px] text-muted xl:hidden">{tt(r.type)}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="font-medium">{r.customer.name}</span>
                       <ProspectBadge status={r.customer.status} className="ms-2" />
                       <span className="block text-[13px] text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
                     </td>
-                    <td className="px-4 py-3 text-muted">{tt(r.type)}</td>
+                    <td className="px-4 py-3 text-muted max-xl:hidden">{tt(r.type)}</td>
                     <td className="px-4 py-3">
                       <QuoteStatusBadge status={r.status} />
                       {r.status === 'APPROVED' && r.orderedAt && <Badge className="ms-1.5">{tn('orderedBadge')}</Badge>}
@@ -315,13 +317,13 @@ function QuotesList() {
                       {view === 'expiring' && r.validUntil && <span className="block text-xs">{day(r.validUntil)}</span>}
                     </td>
                     <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(r.grandTotal, r.currency)}</td>
-                    {withCost && <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted">{r.profit ? f.money(r.profit, r.currency) : '—'}</td>}
+                    {withCost && <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted max-xl:hidden">{r.profit ? f.money(r.profit, r.currency) : '—'}</td>}
                     <td className="pe-2 text-muted">{menu.button(r)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <ul className="divide-y divide-line md:hidden">
+            <ul className="divide-y divide-line lg:hidden">
               {rows.map((r) => (
                 <li key={r.id} {...menu.bind(r)} className="flex items-center pe-2 active:bg-canvas">
                   <Link href={`/quotes/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">

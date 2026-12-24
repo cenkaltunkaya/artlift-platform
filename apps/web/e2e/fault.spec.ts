@@ -51,6 +51,27 @@ test('arıza ofiste açılır, havuzdan üstlenilir, sahada kapatılır', async 
     await expect(locate).toBeVisible({ timeout: 20_000 });
     await locate.getByRole('button', { name: 'Konumu kaydet' }).click();
     await expect(page).toHaveURL(new RegExp(`/field/faults/${faultId}$`), { timeout: 30_000 });
+    // Denetim 24.12.2026, ekran-telefon-06: telefonda form kısa: bölümler iki sütun kutucuk, durum/sebep yan yana,
+    // parça ve fotoğraf kapalı başlar. ekran-tablet-10: tablette bilgi solda, form sağda.
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = async (role: 'button' | 'radio', name: string) => (await page.getByRole(role, { name, exact: true }).boundingBox())!;
+    const [i1, i2] = [await box('button', 'Kat kapısı ve kilitleri'), await box('button', 'Raylar ve patenler')];
+    expect(Math.abs(i1.y - i2.y)).toBeLessThan(2);
+    expect(i1.height).toBeGreaterThanOrEqual(44);
+    const [r1, r3] = [await box('radio', 'Çalışıyor'), await box('radio', 'Çalışmıyor')];
+    expect(Math.abs(r1.y - r3.y)).toBeLessThan(2);
+    await expect(page.getByPlaceholder('Parça ara (ad, kod)')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Kullanılan parçalar' }).click();
+    await expect(page.getByPlaceholder('Parça ara (ad, kod)')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const info = (await page.getByText('Kapı kapanmıyor').boundingBox())!;
+    const list = await box('button', 'Kat kapısı ve kilitleri');
+    expect(list.x).toBeGreaterThan(info.x + 200);
+    expect(Math.abs(list.y - info.y)).toBeLessThan(300);
+    await page.setViewportSize(desktop);
     await page.getByRole('button', { name: 'Kat kapısı ve kilitleri' }).click();
     await page.getByRole('radio', { name: 'Çalışıyor' }).click();
     await page.getByRole('radio', { name: 'Olağan', exact: true }).click();

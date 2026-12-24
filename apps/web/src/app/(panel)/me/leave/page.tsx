@@ -4,7 +4,7 @@ import { CalendarDays, CalendarPlus, Hourglass } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { BackLink } from '@/components/registry/back-link';
-import { LeaveStatusBadge } from '@/components/staff/parts';
+import { LeaveStatusBadge, useLeaveDays } from '@/components/staff/parts';
 import { LinkButton } from '@/components/ui/button';
 import { Card, CardHeader, EmptyState, PageHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -15,6 +15,7 @@ import type { MyLeave } from '@/lib/staff';
 
 export default function MyLeavePage() {
   const t = useTranslations('hr.leave');
+  const ld = useLeaveDays();
   const tm = useTranslations('hr.me');
   const tt = useTranslations('staff.leaveType');
   const day = useDay();
@@ -29,14 +30,14 @@ export default function MyLeavePage() {
         <StatTile
           icon={<CalendarDays />}
           label={t('balance')}
-          value={q.data ? <span data-testid="leave-balance">{q.data.balance}</span> : '–'}
+          value={q.data ? <span data-testid="leave-balance">{ld(q.data.balance)}</span> : '–'}
           tone={q.data?.balance.startsWith('-') ? 'danger' : 'brand'}
           alert
         />
         <StatTile
           icon={<Hourglass />}
           label={t('pendingDays')}
-          value={q.data?.pendingDays ?? '–'}
+          value={q.data ? ld(q.data.pendingDays) : '–'}
           tone="warning"
         />
       </div>
@@ -61,7 +62,7 @@ export default function MyLeavePage() {
                       {day(l.startDate)} – {day(l.endDate)}
                     </span>
                     <span className="block text-[13px] text-muted">
-                      {tt(l.type)} · {t('daysCount', { days: l.days })} ·{' '}
+                      {tt(l.type)} · {t('daysCount', { days: ld(l.days) })} ·{' '}
                       <span className="font-mono">{l.number}</span>
                     </span>
                   </span>

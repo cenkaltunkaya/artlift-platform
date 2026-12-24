@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { useParamInUrl } from '@/lib/url-filters';
 import { toast } from 'sonner';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { directionsUrl } from '@/components/registry/location-picker';
@@ -62,6 +63,8 @@ export default function FieldFaultsPage() {
   const errorText = useErrorText();
   const initialTab = useSearchParams().get('tab');
   const [tab, setTab] = useState<Tab>(initialTab === 'pool' || initialTab === 'done' ? initialTab : 'mine');
+  // Seçili sekme adreste tutulur: havuzdaki arızaya bakıp geri dönünce yine Havuz açılır (ekran-telefon-03).
+  useParamInUrl('tab', tab, 'mine');
   const [busy, setBusy] = useState<string | null>(null);
   const offline = useOffline();
   const q = useQuery({ queryKey: ['faults', 'mine'], queryFn: () => api<Mine>('/faults/mine'), refetchInterval: 30_000 });
@@ -148,7 +151,7 @@ export default function FieldFaultsPage() {
           </ul>
         )}
       </Card>
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div>
           <LinkButton href="/field/scan?mode=fault" className="h-12 w-full text-base">
             <QrCode className="size-5" aria-hidden />

@@ -98,7 +98,9 @@
       "failed": "Dosya açılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun."
     },
-    "requiredMark": "zorunlu"
+    "requiredMark": "zorunlu",
+    "allColumns": "Tüm sütunlar",
+    "fewerColumns": "Az sütun"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -4152,7 +4154,9 @@
         "NORMAL": "Normal arıza",
         "MAINTENANCE": "Bakım",
         "TECH": "Teknisyen"
-      }
+      },
+      "show": "Haritayı göster",
+      "hide": "Haritayı gizle"
     },
     "assign": {
       "toTechnician": "Teknisyene ata",
@@ -4166,7 +4170,8 @@
       "notSaved": "{job} atanamadı.",
       "onLeaveToday": "{name} bugün izinde",
       "onLeaveDay": "{name} bu gün izinde"
-    }
+    },
+    "descriptionTouch": "Açık arızalar, günün bakımları ve teknisyenler tek ekranda. İşi vermek için karttaki “Ata” düğmesine basın."
   },
   "calendar": {
     "title": "Takvim",
@@ -6239,7 +6244,8 @@
       "undo": "Geri al",
       "addPhoto": "{title} için fotoğraf ekle",
       "notNeededTitle": "Bu adım gerekmiyor mu?",
-      "notNeededReason": "Kısa gerekçe"
+      "notNeededReason": "Kısa gerekçe",
+      "photoShort": "Fotoğraf"
     },
     "tasks": {
       "title": "Müşteriye ait işler",
@@ -7657,7 +7663,8 @@
       "receipt": "Makbuzu aç",
       "toMine": "Tahsilatlarım",
       "back": "Geri dön",
-      "contextFailed": "Cari bilgisi alınamadı; listeden seçin."
+      "contextFailed": "Cari bilgisi alınamadı; listeden seçin.",
+      "payerManager": "Yönetici: {name}"
     },
     "portal": {
       "title": "Hesabım",
@@ -9093,7 +9100,9 @@
       "time": "Saat",
       "reason": "Sebep",
       "requestHint": "Hatalı veya eksik kaydı açıklayın; ofis düzeltir.",
-      "requestNote": "Ne düzeltilmeli?"
+      "requestNote": "Ne düzeltilmeli?",
+      "noRecordMonth": "Bu ay kayıt yok.",
+      "showEmptyDays": "Kayıtsız {count} iş gününü göster"
     },
     "timesheets": {
       "title": "Puantaj özeti",
@@ -9431,7 +9440,8 @@
       "end": "Mesai bitişi",
       "hint": "Ana sayfadaki \"Günü başlat\" hatırlatması bu saatten 15 dk önce çıkar. Çalışılan günler ve tatiller firma ayarından gelir.",
       "useFirm": "Firmanın saatine dön"
-    }
+    },
+    "durationHours": "{h} sa"
   },
   "notFound": {
     "title": "Bu sayfa bulunamadı",

@@ -1,4 +1,5 @@
 'use client';
+import { TECHNICIAN_PICKER_PERMISSIONS } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Check, ChevronDown, HardHat, Search, Star, UserRoundCog, Wrench } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -35,9 +36,14 @@ export function useTechnicianOptions({ enabled = true, from, to }: { enabled?: b
   const ok = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
   const f = ok(from) ? from! : '';
   const t = ok(to) && (!f || to! >= f) ? to! : '';
+  // İş yükünü yalnız atama/planlama izni olan görür; izni olmayan (ör. teknisyen) için istek hiç yapılmaz, yalnız adlar
+  // istenir (denetim 24.12.2026, ekran-tablet-18: her açılışta boşuna 403 kaydı düşüyordu).
+  const can = useCan();
+  const workload = TECHNICIAN_PICKER_PERMISSIONS.some((p) => can(p));
   return useQuery({
     queryKey: ['staff-options', 'workload', f, t],
     queryFn: async () => {
+      if (!workload) return api<TechnicianOption[]>('/elevators/staff-options');
       const p = new URLSearchParams({ workload: 'true' });
       if (f) p.set('from', f);
       if (t) p.set('to', t);

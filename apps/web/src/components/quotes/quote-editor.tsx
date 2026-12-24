@@ -1,4 +1,5 @@
 'use client';
+import { useHideTabBar } from '@/lib/immersive';
 import { calculateQuoteTotals, formatDecimalInput, moneyInputError, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, Calculator, ChevronDown, Clock, Copy, FileText, ListOrdered, Lock, PenLine, Percent, ReceiptText, Send, Trash2 } from 'lucide-react';
@@ -106,6 +107,8 @@ type QuoteDraft = {
 
 /** Teklif taslağı: yeni (initial yok) veya kayıtlı taslağın düzenlenmesi. Toplamlar sunucuyla aynı fonksiyonla anında hesaplanır. */
 export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset?: { customer?: PickedCustomer | null; type?: QuoteType; elevatorId?: string; buildingId?: string } }) {
+  // Teklif yazılırken telefonun alt menü çubuğu gizlenir: toplam + Kaydet çubuğu en altta kalır (ekran-telefon-05).
+  useHideTabBar();
   const t = useTranslations('quotes.editor');
   const tt = useTranslations('quotes.type');
   const tw = useTranslations('quotes.withholding');
@@ -1026,7 +1029,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       {freeMaintenance && prospect && <Alert tone="brand">{t('prospectFreeLines')}</Alert>}
       {error && <Alert>{error}</Alert>}
 
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex items-center gap-3">
           <div className="me-auto min-w-0">
             <p className="text-xs text-muted">{t('grandTotal')}</p>

@@ -197,6 +197,23 @@ export function periodOf(at: Date, timeZone = 'Europe/Istanbul'): string {
   return `${p.year}-${p.month}`;
 }
 
+/**
+ * Asansörün tahrik tipine uymayan standart bölümler (24.12.2026 denetim, ekran-telefon-18): makine daireli halatlı
+ * asansörde "Makine dairesiz ise" ve "Hidrolik kontrolü" bölümleri yoktur. Bakım formu açılırken bu bölümlerin maddeleri
+ * "bu asansörde yok" (NA) olarak hazır gelir; "Kalan maddeler uygun" bunlara dokunmaz, teknisyen isterse değiştirir.
+ * Yalnız başlangıç listesinin bölüm kimlikleriyle (mr / mrl / hyd) çalışır; tahrik tipi bilinmiyorsa hiçbir şey doldurmaz.
+ * Hidrolik asansörde "Makine daireli ise" bölümüne dokunulmaz (makine dairesi olabilir).
+ */
+const GROUPS_ABSENT_FOR: Record<string, string[]> = {
+  TRACTION_MR: ['mrl', 'hyd'],
+  TRACTION_MRL: ['mr', 'hyd'],
+  HYDRAULIC: ['mrl'],
+};
+export function checklistNaDefaults(checklist: Checklist, driveType: string | null | undefined): Record<string, 'NA'> {
+  const absent = driveType ? (GROUPS_ABSENT_FOR[driveType] ?? []) : [];
+  return Object.fromEntries(checklist.filter((g) => absent.includes(g.id)).flatMap((g) => g.items.map((i) => [i.id, 'NA' as const])));
+}
+
 /** Kontrol listesinde cevaplanmamış madde var mı? */
 export function unansweredItems(checklist: Checklist, answers: Record<string, string>): string[] {
   return checklist.flatMap((g) => g.items.map((i) => i.id)).filter((id) => !answers[id]);

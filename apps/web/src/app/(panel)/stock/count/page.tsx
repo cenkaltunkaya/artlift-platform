@@ -297,7 +297,7 @@ function CountForm() {
       </Card>
       {invalid && <Alert>{t('invalid')}</Alert>}
 
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex items-center justify-end gap-3">
           <p className="me-auto text-[13px] text-muted">{t('summary', { entered: entered.length, differences: diffs.length })}</p>
           <Button

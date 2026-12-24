@@ -1,6 +1,7 @@
 'use client';
+import { useHideTabBar } from '@/lib/immersive';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Camera, CheckCircle2, Minus, PencilLine, Phone, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowDown, Camera, CheckCircle2, Minus, PencilLine, Phone, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -15,7 +16,9 @@ import { formatPhone } from '@/lib/format';
 import { compressImage, type Draft } from '@/lib/maintenance';
 import { toNumber, useStockFormat, type PartOption } from '@/lib/stock';
 
-const PHOTO_MAX = 3;
+export const PHOTO_MAX = 3;
+/** "Yönetici bilgilendirme" kartının id'si: Tamamla çubuğundaki açıklama buraya indirir. */
+export const MANAGER_CARD_ID = 'field-manager';
 type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
 
 /**
@@ -329,7 +332,7 @@ export function NoteCard({ draft, update }: Props) {
 export function ManagerCard({ draft, update, manager }: Props & { manager: { name: string | null; phone: string | null } }) {
   const t = useTranslations('field.form');
   return (
-    <Card>
+    <Card id={MANAGER_CARD_ID} className="scroll-mt-20">
       <CardHeader title={t('manager')} description={t('managerHint')} />
       <div className="flex flex-col gap-4 p-4">
         {manager.phone ? (
@@ -372,12 +375,43 @@ export function ManagerCard({ draft, update, manager }: Props & { manager: { nam
 export const managerReady = (d: Draft) => d.managerInformed && (!d.signature || d.signerName.trim().length >= 2);
 
 /** Ekranın altına sabit "Tamamla" çubuğu. */
-export function CompleteBar({ ready, busy, hint, onComplete, label }: { ready: boolean; busy: boolean; hint: string; onComplete: () => void; label?: string }) {
+export function CompleteBar({
+  ready,
+  busy,
+  hint,
+  onComplete,
+  label,
+  hintTarget,
+}: {
+  ready: boolean;
+  busy: boolean;
+  hint: string;
+  onComplete: () => void;
+  label?: string;
+  /** Eksik olan bölümün id'si: açıklamaya dokununca ekran oraya iner (ekran-telefon-07: uzun formda aramak gerekmesin). */
+  hintTarget?: string;
+}) {
   const t = useTranslations('field.form');
+  // Form doldurulurken telefonun alt menü çubuğu gizlenir; açıklama tek satır (ekran-telefon-05).
+  useHideTabBar();
   return (
-    <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+    <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
       <div className="flex flex-col gap-1.5">
-        {!ready && <p className="text-center text-[13px] text-muted">{hint}</p>}
+        {!ready &&
+          (hintTarget ? (
+            <button
+              type="button"
+              data-compact
+              title={hint}
+              onClick={() => document.getElementById(hintTarget)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="flex min-w-0 items-center justify-center gap-1 text-[13px] font-medium text-brand"
+            >
+              <span className="truncate">{hint}</span>
+              <ArrowDown className="size-3.5 shrink-0" aria-hidden />
+            </button>
+          ) : (
+            <p className="truncate text-center text-[13px] text-muted" title={hint}>{hint}</p>
+          ))}
         <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />
           {label ?? t('complete')}

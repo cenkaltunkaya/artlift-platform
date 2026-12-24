@@ -206,5 +206,5 @@ export function DispatchMap({
         <Alert tone="brand">{failed ? failedText : noKeyText}</Alert>
       </div>
     );
-  return <div ref={el} data-testid="dispatch-map" className="h-[65dvh] w-full overflow-hidden rounded-xl bg-canvas lg:h-[calc(100dvh-15rem)]" />;
+  return <div ref={el} data-testid="dispatch-map" className="h-[65dvh] w-full overflow-hidden rounded-xl bg-canvas md:max-xl:h-80 xl:h-[calc(100dvh-15rem)]" />;
 }

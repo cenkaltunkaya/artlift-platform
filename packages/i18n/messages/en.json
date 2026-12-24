@@ -98,7 +98,9 @@
       "failed": "The file could not be opened. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it."
     },
-    "requiredMark": "required"
+    "requiredMark": "required",
+    "allColumns": "All columns",
+    "fewerColumns": "Fewer columns"
   },
   "locale": {
     "choose": "Choose language",
@@ -4152,7 +4154,9 @@
         "NORMAL": "Normal fault",
         "MAINTENANCE": "Maintenance",
         "TECH": "Technician"
-      }
+      },
+      "show": "Show map",
+      "hide": "Hide map"
     },
     "assign": {
       "toTechnician": "Assign to technician",
@@ -4166,7 +4170,8 @@
       "notSaved": "Could not assign {job}.",
       "onLeaveToday": "{name} is on leave today",
       "onLeaveDay": "{name} is on leave that day"
-    }
+    },
+    "descriptionTouch": "Open faults, today’s maintenance and technicians on one screen. To assign a job, tap “Assign” on its card."
   },
   "calendar": {
     "title": "Calendar",
@@ -6239,7 +6244,8 @@
       "undo": "Undo",
       "addPhoto": "Add photo for {title}",
       "notNeededTitle": "Is this step not needed?",
-      "notNeededReason": "Short reason"
+      "notNeededReason": "Short reason",
+      "photoShort": "Photo"
     },
     "tasks": {
       "title": "Customer's tasks",
@@ -7657,7 +7663,8 @@
       "receipt": "Open receipt",
       "toMine": "My collections",
       "back": "Go back",
-      "contextFailed": "Customer details could not be loaded; pick from the list."
+      "contextFailed": "Customer details could not be loaded; pick from the list.",
+      "payerManager": "Manager: {name}"
     },
     "portal": {
       "title": "My account",
@@ -9093,7 +9100,9 @@
       "time": "Time",
       "reason": "Reason",
       "requestHint": "Describe the wrong or missing record; the office will fix it.",
-      "requestNote": "What should be corrected?"
+      "requestNote": "What should be corrected?",
+      "noRecordMonth": "No records this month.",
+      "showEmptyDays": "Show {count} workdays without records"
     },
     "timesheets": {
       "title": "Timesheet summary",
@@ -9431,7 +9440,8 @@
       "end": "Shift end",
       "hint": "The \"Start day\" reminder on the home page appears 15 minutes before this time. Working days and holidays come from company settings.",
       "useFirm": "Use company hours"
-    }
+    },
+    "durationHours": "{h} h"
   },
   "notFound": {
     "title": "Page not found",

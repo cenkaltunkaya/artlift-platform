@@ -48,12 +48,23 @@ export function TimesheetView({
   const dur = useDuration();
   const f = useFormatter();
   const [open, setOpen] = useState<TimesheetDay | null>(null);
+  const [showEmpty, setShowEmpty] = useState(false);
+  const th = useTranslations('hr');
   if (!ts) return <Skeleton className="h-64" />;
   const s = ts.summary;
   const weekday = (d: string) =>
     f.dateTime(new Date(`${d}T12:00:00Z`), { weekday: 'short', timeZone: 'UTC' });
-  const days = ts.days.filter(
+  const all = ts.days.filter(
     (d) => d.checkIn || d.checkOut || d.leave || d.calloutMinutes || d.dayType === 'WORKDAY',
+  );
+  // Kendi puantajında kaydı olmayan iş günleri baştan dizilmez (denetim 24.12.2026, ekran-telefon-16: boş ay 3 ekran
+  // "Kayıt yok" satırıydı); düzeltme istemek için alttaki düğmeyle açılır. Ofis görünümünde boş günler hep görünür.
+  const filled = all.filter((d) => d.checkIn || d.checkOut || d.leave || d.calloutMinutes);
+  const hiddenCount = self && !showEmpty ? all.length - filled.length : 0;
+  const days = hiddenCount ? filled : all;
+  // Özet kutusu dar: tam saat "0 sa", dakikalı süre "7 sa 30 dk" (iki satıra kırılmasın).
+  const tile = (minutes: number) => (
+    <span className="whitespace-nowrap max-sm:text-xl">{Math.round(minutes) % 60 === 0 ? th('durationHours', { h: Math.round(minutes) / 60 }) : dur(minutes)}</span>
   );
   return (
     <div className="flex flex-col gap-4">
@@ -83,18 +94,19 @@ export function TimesheetView({
         <StatTile
           icon={<Clock />}
           label={t('worked')}
-          value={<span data-testid="ts-worked">{dur(s.workedMinutes)}</span>}
+          value={<span data-testid="ts-worked">{tile(s.workedMinutes)}</span>}
         />
         <StatTile
           icon={<AlarmClockOff />}
           label={t('overtime')}
-          value={dur(s.overtimeMinutes)}
+          value={tile(s.overtimeMinutes)}
           tone="warning"
         />
-        <StatTile icon={<CalendarOff />} label={t('holiday')} value={dur(s.holidayMinutes)} tone="neutral" />
-        <StatTile icon={<Siren />} label={t('callout')} value={dur(s.calloutMinutes)} tone="danger" />
+        <StatTile icon={<CalendarOff />} label={t('holiday')} value={tile(s.holidayMinutes)} tone="neutral" />
+        <StatTile icon={<Siren />} label={t('callout')} value={tile(s.calloutMinutes)} tone="danger" />
       </div>
       <Card>
+        {days.length === 0 && <p className="px-4 py-5 text-sm text-muted">{t('noRecordMonth')}</p>}
         <ul className="divide-y divide-line">
           {days.map((d) => (
             <li key={d.date}>
@@ -149,6 +161,13 @@ export function TimesheetView({
             </li>
           ))}
         </ul>
+        {hiddenCount > 0 && (
+          <div className="border-t border-line p-2">
+            <Button variant="ghost" className="h-11 w-full" onClick={() => setShowEmpty(true)}>
+              {t('showEmptyDays', { count: hiddenCount })}
+            </Button>
+          </div>
+        )}
       </Card>
       <p className="text-xs text-muted">{t('legalNote')}</p>
       {open && (

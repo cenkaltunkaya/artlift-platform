@@ -35,6 +35,7 @@ export type MaintenanceRow = {
     code: string;
     name: string;
     type: string;
+    driveType?: string | null;
     identityNo: string | null;
     archivedAt: string | null;
     maintenanceTechnician: { id: string; firstName: string; lastName: string } | null;

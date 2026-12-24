@@ -18,7 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { AttendanceCard } from '@/components/staff/parts';
+import { AttendanceCard, useLeaveDays } from '@/components/staff/parts';
 import { FIELD_SHORTCUT_PERMS, isFieldPerson } from '@/components/nav';
 import { LinkTile } from '@/components/ui/link-tile';
 import { Badge, PageHeader } from '@/components/ui/misc';
@@ -30,6 +30,7 @@ import { useTaskList } from '@/lib/tasks';
 /** Teknisyenin "Ben" ekranı: günü başlat/bitir ve kişisel işler; her biri tek ekran, büyük dokunma alanı. */
 export default function MePage() {
   const t = useTranslations('hr.me');
+  const ld = useLeaveDays();
   const tt = useTranslations('tasks');
   const tn = useTranslations('nav');
   const can = useCan();
@@ -83,7 +84,7 @@ export default function MePage() {
             href="/me/leave"
             icon={<CalendarDays />}
             title={t('leave')}
-            text={leave.data ? t('leaveBalance', { days: leave.data.balance }) : undefined}
+            text={leave.data ? t('leaveBalance', { days: ld(leave.data.balance) }) : undefined}
           />
         )}
         {can('expense.submit') && (

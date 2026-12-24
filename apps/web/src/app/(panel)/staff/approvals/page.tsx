@@ -3,7 +3,7 @@ import { BadgeCheck, CalendarDays, FileText, ChevronRight, Clock, CloudOff, Hand
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { useCategoryText } from '@/components/staff/parts';
+import { useCategoryText, useLeaveDays } from '@/components/staff/parts';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
@@ -33,22 +33,24 @@ function Row({
 }) {
   return (
     <li>
-      <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-canvas">
+      {/* Telefonda durum etiketi adın altına iner, ad en çok iki satır (denetim 24.12.2026, ekran-telefon-09: uzun cari adı
+          etiketin yanında dar sütunda kelime kelime kırılıyordu). Geniş ekranda etiket eskisi gibi satır sonunda. */}
+      <Link href={href} className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-canvas sm:flex">
         <span
           aria-hidden
           className={cn(
-            'flex size-10 shrink-0 items-center justify-center rounded-lg [&>svg]:size-5',
+            'flex size-10 shrink-0 items-center justify-center rounded-lg max-sm:row-span-2 [&>svg]:size-5',
             tone === 'danger' ? 'bg-danger-soft text-danger' : tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-brand-soft text-brand',
           )}
         >
           {icon}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{title}</span>
+          <span className="block font-medium max-sm:line-clamp-2">{title}</span>
           <span className="block truncate text-[13px] text-muted">{text}</span>
         </span>
-        {end}
-        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+        {end && <span className="flex shrink-0 items-center gap-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-start">{end}</span>}
+        <ChevronRight className="size-4 shrink-0 text-muted max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1 rtl:rotate-180" aria-hidden />
       </Link>
     </li>
   );
@@ -80,7 +82,7 @@ function Section({ kind, count, shown, children, actions }: { kind: Kind; count:
         </h2>
         {actions}
         {kind !== 'staff' && kind !== 'qr' && (
-          <Link href={MORE[kind]} className="tap-44 text-sm font-medium text-brand hover:underline">
+          <Link href={MORE[kind]} className="tap-44 shrink-0 text-sm font-medium whitespace-nowrap text-brand hover:underline">
             {count > shown ? t('seeAllCount', { count }) : t('open')}
           </Link>
         )}
@@ -99,6 +101,7 @@ export default function ApprovalsPage() {
   const tt = useTranslations('staff.leaveType');
   const tp = useTranslations('staff.paymentSource');
   const cat = useCategoryText();
+  const ld = useLeaveDays();
   const day = useDay();
   const f = useQuoteFormat();
   const fmt = useFormatter();
@@ -220,7 +223,7 @@ export default function ApprovalsPage() {
                       {(l.othersOnLeave?.length ?? 0) > 0 && <Badge tone="warning">{t('leaveOthers', { names: l.othersOnLeave!.join(', ') })}</Badge>}
                     </span>
                   }
-                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: fmt.number(Number(l.days), { maximumFractionDigits: 1 }) })} · ${l.number}`}
+                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: ld(l.days) })} · ${l.number}`}
                   end={<Badge>{t('kind.leave')}</Badge>}
                 />
               ))}

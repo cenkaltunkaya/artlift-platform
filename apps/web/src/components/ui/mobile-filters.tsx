@@ -1,21 +1,25 @@
 'use client';
 import { Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { useWideScreen } from './accordion';
+import { useDesktopScreen, useWideScreen } from './accordion';
 import { Button } from './button';
 import { Dialog } from './dialog';
 import { Input } from './field';
 
 /**
  * Telefonda liste üstü (Cenk 19.12: "süzgeçler ve sekmeler sayfayı kaplıyor, asıl liste aşağıda kalıyor").
- * Geniş ekranda (lg+) sayfanın kendi sekme/süzgeç satırı aynen kalır; telefonda/tablette:
+ * Bilgisayarda (xl+, 1280 px) sayfanın kendi sekme/süzgeç satırı aynen kalır; telefonda ve tablette (denetim 24.12.2026,
+ * ekran-tablet-03: yatay tablette süzgeçler 3-4 satır tutup listeyi ekranın dışına itiyordu):
  * - yana kayan sekme satırı yerine tek düğme ("Açık · 3 ▾"), dokununca alttan açılan listede tüm sekmeler ve sayıları;
  * - süzgeç kutuları yerine tek satır: arama + "Süzgeç" düğmesi (açık süzgeç sayısı rozetle), süzgeçler alttan açılan sayfada;
  * - açık süzgeçler satırın altında küçük, tek dokunuşla kaldırılabilen etiketler.
  * Süzgeç durumu sayfada (ve adres çubuğunda) kalır; bu bileşenler yalnız görünümü değiştirir.
  */
+
+/** Süzgeç satırının içindeki sekme düğmesi satırla aynı genişlikte (xl) kaybolur; tek başına kullanılan lg'de. */
+const InFilterBar = createContext(false);
 
 export type TabOption<K extends string = string> = {
   key: K;
@@ -42,7 +46,10 @@ export function MobileTabSelect<K extends string>({
   className?: string;
 }) {
   const t = useTranslations('common.mobileFilters');
-  const wide = useWideScreen();
+  const inBar = useContext(InFilterBar);
+  const lg = useWideScreen();
+  const xl = useDesktopScreen();
+  const wide = inBar ? xl : lg;
   const [open, setOpen] = useState(false);
   if (wide) return null;
   const cur = tabs.find((x) => x.key === value) ?? tabs[0];
@@ -58,7 +65,8 @@ export function MobileTabSelect<K extends string>({
         data-testid="mobile-tab-select"
         onClick={() => setOpen(true)}
         className={cn(
-          'inline-flex h-11 max-w-[50%] shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface ps-3 pe-2 text-[15px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:hidden',
+          'inline-flex h-11 max-w-[50%] shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface ps-3 pe-2 text-[15px] font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          inBar ? 'xl:hidden' : 'lg:hidden',
           className,
         )}
       >
@@ -153,12 +161,13 @@ export function FilterBar({
   className?: string;
 }) {
   const t = useTranslations('common.mobileFilters');
-  const wide = useWideScreen();
+  const wide = useDesktopScreen();
   const [open, setOpen] = useState(false);
   if (wide) return <>{desktop}</>;
   const count = chips.length;
   return (
-    <div className={cn('flex flex-col gap-2 lg:hidden', className)} data-testid="mobile-filter-bar">
+    <InFilterBar.Provider value>
+    <div className={cn('flex flex-col gap-2 xl:hidden', className)} data-testid="mobile-filter-bar">
       <div className="flex items-center gap-2">
         {leading}
         {search && (
@@ -248,5 +257,6 @@ export function FilterBar({
         </Dialog>
       )}
     </div>
+    </InFilterBar.Provider>
   );
 }

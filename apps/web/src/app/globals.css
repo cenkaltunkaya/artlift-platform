@@ -75,6 +75,8 @@ html[data-theme='dark'] {
   :root {
     /* Telefonda alt sekme çubuğu varken sabit alt çubuklar onun üstüne oturur (bkz. panel-shell). */
     --tabbar-h: 0px;
+    /* Kenar menüsünün genişliği: telefonda 0, tablette dar şerit, bilgisayarda tam menü (bkz. panel-shell). */
+    --side-w: 0px;
   }
   html {
     -webkit-text-size-adjust: 100%;
@@ -233,6 +235,42 @@ html[data-theme='dark'] {
   }
 }
 
+/*
+ * Tablet (dokunmatik, 768 px ve üstü; denetim 24.12.2026 ekran-tablet-11): yatay tablette düğmeler fare ölçüsünde
+ * (32-36 px) kalıyordu. Parmakla kullanılan geniş ekranda düğme, sekme, açılır kutu ve menü satırı en az 44 px;
+ * onay kutuları 24 px (etiketiyle birlikte dokunulur). Telefon düzeni (ayrı ayarlı) ve fareli bilgisayar değişmez.
+ * `base` katmanında ve :where ile: sayfanın kendi `min-h-*` sınıfı her zaman kazanır. Anahtar (switch) hariç.
+ */
+@layer base {
+  @media (pointer: coarse) and (min-width: 48rem) {
+    :where(button, select, summary, [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='option']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-compact])) {
+      min-height: 2.75rem;
+    }
+    :where(button):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-compact])) {
+      min-width: 2.75rem;
+    }
+    /* Düğme görünümlü bağlantılar (sabit yükseklik sınıfı taşıyanlar). */
+    :where(a[class~='h-8'], a[class~='h-9'], a[class~='h-10']) {
+      min-height: 2.75rem;
+    }
+    :where(input[type='checkbox'], input[type='radio']) {
+      min-width: 1.5rem;
+      min-height: 1.5rem;
+    }
+    /* Satır içi yazı bağlantısı/düğmesi: görünüm aynı kalır, dokunma alanı dikeyde büyür. */
+    .tap-inline {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+    }
+    .tap-inline::before {
+      content: '';
+      position: absolute;
+      inset: -0.875rem -0.5rem;
+    }
+  }
+}
+
 /* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). */
 html {
   touch-action: manipulation;
@@ -311,5 +349,76 @@ html {
   html.print-pdf-pages [data-pdf-print] canvas {
     box-shadow: none;
     break-after: page;
+  }
+}
+
+/*
+ * Alçak ekran (yatay tablette ekran klavyesi açıkken; denetim 24.12.2026, ekran-tablet-14): üst bant sayfayla birlikte
+ * kayar (yerinde durup yer tutmaz), koyu başlık tek satıra iner, alttaki Kaydet şeridi incelir. Odaklanan alan
+ * alttaki şeridin arkasında kalmasın diye kaydırma payı bırakılır. Telefon (dikey) ve bilgisayar değişmez.
+ */
+@media (max-height: 31.25rem) and (min-width: 48rem) {
+  html {
+    scroll-padding-block: 0.75rem 4.5rem;
+  }
+  [data-shell-header] {
+    position: static;
+  }
+  [data-page-header] {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+  [data-page-header] h1 {
+    font-size: 1.0625rem;
+  }
+  [data-page-header] h1 + p {
+    display: none;
+  }
+  [data-page-header] [data-testid='page-header-row'] > div:first-child > span:first-child {
+    width: 2rem;
+    height: 2rem;
+  }
+  [data-testid='back-link'] {
+    margin-bottom: 0.5rem;
+  }
+  [class*='bottom-(--tabbar-h)'] {
+    padding-block: 0.375rem;
+  }
+}
+
+/*
+ * Telefon (dokunmatik, 768 px altı; denetim 24.12.2026 ekran-telefon-14): 32-36 px düğme, süzgeç kutucuğu ve sayaçların
+ * görünümü aynı kalır (satırlar uzamasın, düğmeler alt satıra kaymasın); dokunma alanı görünmez bir payla dikeyde
+ * 44 px'e tamamlanır. Kare simge düğmelerinde pay yanlara da verilir. Konumu kendisi ayarlı (absolute/fixed/sticky)
+ * olanlara ve `data-compact` taşıyanlara dokunulmaz. `base` katmanında: sayfanın kendi sınıfları her zaman kazanır.
+ */
+@layer base {
+  @media (pointer: coarse) and (max-width: 47.9375rem) {
+    :where(button, a, [role='tab']):where([class~='h-8'], [class~='h-9'], [class~='size-8'], [class~='size-9']):where(:not([class*='absolute'], [class*='fixed'], [class*='sticky'], [data-compact])) {
+      position: relative;
+    }
+    :where(button, a, [role='tab']):where([class~='h-8'], [class~='h-9'], [class~='size-8'], [class~='size-9']):where(:not([class*='absolute'], [class*='fixed'], [class*='sticky'], [data-compact]))::before {
+      content: '';
+      position: absolute;
+      inset: -0.25rem 0;
+    }
+    :where(button, a, [role='tab']):where([class~='h-8']):where(:not([class*='absolute'], [class*='fixed'], [class*='sticky'], [data-compact]))::before {
+      inset: -0.375rem 0;
+    }
+    :where(button, a):where([class~='size-9']):where(:not([class*='absolute'], [class*='fixed'], [class*='sticky'], [data-compact]))::before {
+      inset: -0.25rem;
+    }
+    :where(button, a):where([class~='size-8'], [class~='h-8'][class~='w-8'], [class~='h-8'][class~='max-sm:w-8']):where(:not([class*='absolute'], [class*='fixed'], [class*='sticky'], [data-compact]))::before {
+      inset: -0.375rem;
+    }
+    /* Sayfa başlığındaki ana düğme telefonda 36 px çizilir (PageHeader). */
+    [data-page-header] :where(a, button):where(.btn-primary, [data-header-keep]):where(:not([class*='absolute'])) {
+      position: relative;
+    }
+    [data-page-header] :where(a, button):where(.btn-primary, [data-header-keep]):where(:not([class*='absolute']))::before {
+      content: '';
+      position: absolute;
+      inset: -0.25rem 0;
+    }
   }
 }

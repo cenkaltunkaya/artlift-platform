@@ -92,16 +92,17 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white sm:mb-8 sm:px-8 sm:py-9">
+      {/* Telefonda karşılama tek satır (denetim 24.12.2026, ekran-telefon-13): ilk ekran işe kalsın. */}
+      <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white max-sm:mb-3 max-sm:px-4 max-sm:py-3 sm:mb-8 sm:px-8 sm:py-9">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-24 hidden w-px bg-white/10 sm:block" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-36 hidden w-px bg-white/5 sm:block" />
         <div className="relative flex flex-wrap items-end justify-between gap-4 sm:gap-6">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white/60">
+            <p className="text-sm font-medium text-white/60 max-sm:hidden">
               {me.tenant.name} · {today}
             </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-[30px] sm:leading-tight">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
+            <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight max-sm:mt-0 max-sm:text-lg sm:text-[30px] sm:leading-tight">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
             <p className="mt-2 hidden max-w-xl text-[15px] text-white/65 sm:block">{t('heroText')}</p>
           </div>
           {/* Telefonda aynı işler alttaki "+" düğmesinde; ilk ekran sayılara kalsın (Ar-Ge 19.12.2026). */}

@@ -75,13 +75,13 @@ test('teknisyen izin ister, yetkili onaylar, kalan izin düşer', async ({ page,
 
   const t = tech.page;
   await t.goto('/me/leave');
-  await expect(t.getByTestId('leave-balance')).toHaveText('10.0');
+  await expect(t.getByTestId('leave-balance')).toHaveText('10');
   await t.getByRole('link', { name: 'İzin iste' }).first().click();
   await expect(t.getByRole('heading', { level: 1, name: 'İzin iste' })).toBeVisible();
   // Gelecek yılın sıradan bir salı-çarşamba (resmî tatil değil)
   await t.getByLabel('Başlangıç').fill('2027-03-09');
   await t.getByLabel('Bitiş').fill('2027-03-10');
-  await expect(t.getByTestId('leave-days')).toHaveText('2.0');
+  await expect(t.getByTestId('leave-days')).toHaveText('2');
   await t.getByRole('button', { name: 'İzni iste' }).click();
   await expect(t.getByText(/İzin talebi gönderildi: IZN-/)).toBeVisible();
   await t.waitForURL(/\/me\/leave$/);
@@ -99,7 +99,7 @@ test('teknisyen izin ister, yetkili onaylar, kalan izin düşer', async ({ page,
   await expect(page.getByText('İzin onaylandı').first()).toBeVisible();
 
   await t.goto('/me/leave');
-  await expect(t.getByTestId('leave-balance')).toHaveText('8.0');
+  await expect(t.getByTestId('leave-balance')).toHaveText('8');
   await tech.ctx.close();
 });
 

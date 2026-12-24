@@ -22,6 +22,8 @@ export type NavEntry = {
   label?: string;
   /** Kaydedilmiş form: geri dönüşte atlanır. */
   done?: boolean;
+  /** Geri tuşu bekçisi (adımlı form adımı, açık menü/alt pencere): aynı sayfanın ek geçmiş adımı; geri hedefi olmaz. */
+  guard?: string;
 };
 type State = { entries: NavEntry[]; pos: number };
 
@@ -43,6 +45,7 @@ let version = 0;
 let installed = false;
 let popCount = 0;
 let lastAnchor: { path: string; at: number } | null = null;
+let rawPush: History['pushState'] | null = null;
 const listeners = new Set<() => void>();
 
 function save() {
@@ -84,7 +87,11 @@ function push(url: string) {
   // Formdan tıklama dışı (kaydet sonrası) çıkış: form "kullanıldı", geri dönüşte atlanır.
   if (cur && isForm(cur.url) && pathOf(cur.url) !== pathOf(url)) {
     const byLink = lastAnchor && lastAnchor.path === pathOf(url) && Date.now() - lastAnchor.at < 15_000;
-    if (!byLink) cur.done = true;
+    if (!byLink) {
+      cur.done = true;
+      // Adımlı formun bekçi adımının altındaki asıl form adımı da kullanılmış sayılır.
+      for (let i = state.pos - 1; i >= 0 && pathOf(state.entries[i]!.url) === pathOf(cur.url); i--) state.entries[i]!.done = true;
+    }
   }
   state.entries = state.entries.slice(0, state.pos + 1);
   state.entries.push({ url });
@@ -97,7 +104,11 @@ function replace(url: string) {
   if (state.pos < 0) return push(url);
   const cur = state.entries[state.pos]!;
   if (pathOf(cur.url) === pathOf(url)) cur.url = url; // süzgeç/sekme değişti: aynı sayfa
-  else state.entries[state.pos] = { url };
+  else {
+    // Adımlı formun bekçi adımı değiştiriliyorsa (kaydet → ayrıntı) altındaki asıl form adımı kullanılmış sayılır.
+    if (cur.guard) for (let i = state.pos - 1; i >= 0 && pathOf(state.entries[i]!.url) === pathOf(cur.url); i--) state.entries[i]!.done = true;
+    state.entries[state.pos] = { url };
+  }
   emit();
 }
 function reset(url: string) {
@@ -164,6 +175,7 @@ export function installNavStack() {
 
   const h = window.history;
   const origPush = h.pushState;
+  rawPush = origPush;
   const origReplace = h.replaceState;
   h.pushState = function (data: unknown, unused: string, u?: string | URL | null) {
     const before = here();
@@ -197,6 +209,32 @@ export function installNavStack() {
     timer = window.setTimeout(captureLabel, 250);
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
+
+const GUARD_FLAG = '__artliftGuard';
+
+/**
+ * Geri tuşu bekçisi (denetim 24.12.2026, ekran-telefon-01/02): aynı adrese ek bir geçmiş adımı ekler. Telefonun geri
+ * tuşu (ya da kenardan çekme) bu adımı tüketir; sayfa değişmez, dinleyen bileşen (adımlı form, açık menü) kendi işini
+ * yapar. Yığında `guard` + `done` olarak durur: geri hedefi olmaz, üstünden atlanır; sayım birebir kalır.
+ */
+export function pushGuard(id: string) {
+  if (typeof window === 'undefined') return;
+  const h = window.history;
+  (rawPush ?? h.pushState).call(h, { ...(h.state as object | null), [GUARD_FLAG]: true }, '');
+  if (state.pos < 0) return;
+  state.entries = state.entries.slice(0, state.pos + 1);
+  state.entries.push({ url: here(), done: true, guard: id });
+  state.pos = state.entries.length - 1;
+  emit();
+}
+/** Şu an bir bekçi adımının (id verilirse o bileşenin bekçisinin) üstünde miyiz? */
+export function onGuard(id?: string) {
+  const cur = state.entries[state.pos];
+  return !!cur?.guard && (id === undefined || cur.guard === id) && pathOf(cur.url) === location.pathname;
+}
+
+/** Az önce (1 sn) uygulama içi bir bağlantıya tıklandı mı (sayfa geçişi yolda)? */
+export const recentLinkClick = () => !!lastAnchor && Date.now() - lastAnchor.at < 1000;
 
 export function subscribeNav(l: () => void) {
   listeners.add(l);

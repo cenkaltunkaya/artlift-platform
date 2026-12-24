@@ -254,7 +254,7 @@ function AccountBalances() {
       </Card>
 
       {canRemind && picked.length > 0 && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
           <div className="flex items-center justify-end gap-2">
             <p className="me-auto text-sm text-muted">{t('balances.selected', { count: picked.length })}</p>
             <Button variant="ghost" onClick={() => setPicked([])}>

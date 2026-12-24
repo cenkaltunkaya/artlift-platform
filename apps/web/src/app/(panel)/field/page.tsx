@@ -4,6 +4,7 @@ import { Navigation, Play, QrCode, Search, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
+import { useParamInUrl } from '@/lib/url-filters';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
@@ -32,7 +33,12 @@ export default function FieldPage() {
   const d = useDate();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const [tab, setTab] = useState<Tab>('todo');
+  // Seçili sekme adreste tutulur: bakıma girip geri dönünce aynı sekme açılır (ekran-telefon-03).
+  const [tab, setTab] = useState<Tab>(() => {
+    const v = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+    return v === 'done' || v === 'all' ? v : 'todo';
+  });
+  useParamInUrl('tab', tab, 'todo');
   const [region, setRegion] = useState('');
   const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
@@ -201,7 +207,7 @@ export default function FieldPage() {
         )}
       </Card>
 
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div>
           <LinkButton href="/field/scan" className="h-12 w-full text-base">
             <QrCode className="size-5" aria-hidden />

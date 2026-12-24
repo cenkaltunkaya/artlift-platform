@@ -279,7 +279,16 @@ function NewFault() {
         )}
         </div>
         </FormSection>
-        <FormActions>
+        <FormActions
+          earlyFrom="fa-fault"
+          early={
+            // Telefonda 3. adım (bildiren kişi, teknisyen) isteğe bağlı: 2. adımdan doğrudan kaydedilebilir.
+            <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>
+              <Check className="size-4" aria-hidden />
+              {t('submit')}
+            </Button>
+          }
+        >
           {missing && <p className="me-auto text-[13px] text-muted">{missing}</p>}
           <Link href={backHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
             {tc('cancel')}

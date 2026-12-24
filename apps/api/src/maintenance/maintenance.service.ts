@@ -89,6 +89,8 @@ const elevatorRef = {
     code: true,
     name: true,
     type: true,
+    // Kontrol listesinde asansöre uymayan bölümler "yok" olarak hazır gelsin diye (ekran-telefon-18).
+    driveType: true,
     identityNo: true,
     archivedAt: true,
     maintenanceTechnicianId: true,

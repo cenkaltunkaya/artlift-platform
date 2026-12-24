@@ -1,3 +1,4 @@
+import { useHideTabBar } from '@/lib/immersive';
 import Link from 'next/link';
 import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -202,6 +203,8 @@ const KEEP = '.btn-primary, [data-header-keep]';
  * Masaüstü (24.12.2026 denetim, ekran-masaustu-saha-03: "bant ekranın üçte birini alıyor"): bant inceldi; sayaç varken
  * açıklama cümlesi gösterilmez (başlığın üzerine gelince ipucu olarak okunur), sayaç çipleri küçüldü. Liste ekranın üst
  * kısmında başlar.
+ * Tablette (768-1279, denetim 24.12.2026 ekran-tablet-03) bant alçalır: açıklama sayaç varsa gizlenir, sayaçlar tek
+ * satırda kayar; böylece yatay tablette listenin ilk kayıtları ilk ekranda görünür. Masaüstü (1280+) görünümü değişmez.
  */
 export function PageHeader({
   title,
@@ -235,7 +238,7 @@ export function PageHeader({
     if (n > 0 !== hasMore) setHasMore(n > 0);
   });
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:mb-4 sm:px-6 sm:py-4 dark:ring-1 [.gap-6>&]:mb-0">
+    <section data-page-header className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:mb-4 sm:px-6 sm:py-4 md:max-xl:px-5 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
       <div data-testid="page-header-row" className="relative flex flex-wrap items-center justify-between gap-x-1.5 max-sm:justify-start gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
         <div className="flex min-w-0 items-center gap-2.5 max-sm:min-w-min max-sm:flex-1 max-sm:basis-0 sm:gap-4">
@@ -248,7 +251,9 @@ export function PageHeader({
             <h1 title={hasStats && typeof description === 'string' ? description : undefined} className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[22px]">
               {title}
             </h1>
-            {description && <p className={cn('mt-0.5 line-clamp-2 max-w-2xl text-sm text-white/60', (hasStats || actions) && 'max-sm:hidden', hasStats && 'sm:hidden')}>{description}</p>}
+            {/* Telefonda açıklama tek satır ve küçük (denetim 24.12.2026, ekran-telefon-19): başlık kartı alçalır, form ilk
+                ekrandan başlar. Tamamen kaldırılmadı: bazı sayfalarda yönlendirme cümlesi taşıyor ("Önce cariyi seçin"). */}
+            {description && <p className={cn('mt-0.5 line-clamp-2 max-w-2xl text-sm text-white/60 max-sm:line-clamp-1 max-sm:text-xs', (hasStats || actions) && 'max-sm:hidden', hasStats && 'sm:hidden')}>{description}</p>}
           </div>
         </div>
         {actions && hasMore && (
@@ -285,7 +290,7 @@ export function PageHeader({
       </div>
       {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 h-9 sm:mt-3 sm:h-11" />}
       {hasStats && !reserve && (
-        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-3 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
+        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-3 sm:px-0 max-md:sm:flex-wrap max-md:sm:overflow-visible max-md:sm:[mask-image:none] xl:flex-wrap xl:overflow-visible xl:[mask-image:none]">
           {stats!.map((s) => (
             <BandStatChip key={s.key} s={s} />
           ))}
@@ -562,9 +567,24 @@ export function FormSection({
 }
 
 /** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
-export function FormActions({ children }: { children: ReactNode }) {
+export function FormActions({
+  children,
+  early,
+  earlyFrom,
+}: {
+  children: ReactNode;
+  /**
+   * Adımlı formda (telefon) son adımdan önce de kaydedilebilsin diye gösterilen düğme: kalan adımlar isteğe bağlıysa
+   * (ör. arıza açarken "bildiren ve teknisyen") kullanıcı İleri'ye basmadan kaydeder (denetim 24.12.2026, ekran-telefon-07).
+   */
+  early?: ReactNode;
+  /** `early` düğmesinin göründüğü adımın (FormSection) id'si. */
+  earlyFrom?: string;
+}) {
   const steps = useFormSteps();
   const tc = useTranslations('common');
+  // Telefonda adım adım formda alt menü çubuğu gizlenir: forma yer kalır (ekran-telefon-05).
+  useHideTabBar(!!steps && steps.steps.length > 1);
   if (steps && steps.steps.length > 1) {
     const last = steps.index >= steps.steps.length - 1;
     const upNext = steps.steps[steps.index + 1];
@@ -590,10 +610,13 @@ export function FormActions({ children }: { children: ReactNode }) {
           // Son adım: formun kendi düğmeleri alt alta, asıl düğme üstte (Vazgeç bağlantısı burada gereksiz, gizlenir).
           <div className="flex min-w-0 flex-1 flex-col-reverse gap-2 [&>.btn-ghost]:hidden [&>a:not([class*=btn])]:hidden [&>button]:w-full">{children}</div>
         ) : (
-          <button type="button" onClick={() => void steps.next()} className={buttonClass({ className: 'min-w-0 flex-1' })}>
+          <>
+          {early && steps.current === earlyFrom && <div className="shrink-0">{early}</div>}
+          <button type="button" onClick={() => void steps.next()} className={buttonClass({ variant: early && steps.current === earlyFrom ? 'secondary' : 'primary', className: 'min-w-0 flex-1' })}>
             <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>
             <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
           </button>
+          </>
         )}
       </div>
     );

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Car,
   CheckCircle2,
+  ChevronDown,
   Eye,
   Hand,
   HandCoins,
@@ -15,16 +16,17 @@ import {
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
-import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { CompleteBar, MANAGER_CARD_ID, ManagerCard, managerReady, NoteCard, PartsCard, PHOTO_MAX, PhotosCard } from '@/components/field/form-parts';
 import { FaultQuotesCard } from '@/components/faults/parts-progress';
 import { ApprovedPartsNote, FieldPartRequestsCard, PartRequestComposer } from '@/components/part-requests/field';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton } from '@/components/ui/button';
+import { useTabletScreen } from '@/components/ui/accordion';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -45,7 +47,8 @@ function Choice<T extends string>({ label, options, value, onChange, text }: { l
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-semibold">{label}</legend>
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
+      {/* Telefonda da yan yana üçlü seçim (ekran-telefon-06): alt alta üç büyük düğme formu uzatıyordu. */}
+      <div className="grid grid-cols-3 gap-2" role="radiogroup">
         {options.map((o) => (
           <button
             key={o}
@@ -53,13 +56,29 @@ function Choice<T extends string>({ label, options, value, onChange, text }: { l
             role="radio"
             aria-checked={value === o}
             onClick={() => onChange(o)}
-            className={cn('h-12 rounded-lg border px-3 text-sm font-medium', value === o ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line bg-surface')}
+            className={cn('min-h-12 rounded-lg border px-1.5 py-1 text-[13px] font-medium leading-tight sm:px-3 sm:text-sm', value === o ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line bg-surface')}
           >
             {text(o)}
           </button>
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * Telefonda kapalı başlayan bölüm (ekran-telefon-06): çoğu arızada parça ve fotoğraf girilmez; başlığa dokununca
+ * açılır. İçi doluysa (ör. onaylı parçalar hazır geldiyse) açık gelir. Tablet ve bilgisayarda hep açıktır.
+ */
+function PhoneFold({ title, filled, children }: { title: string; filled: boolean; children: ReactNode }) {
+  const tablet = useTabletScreen();
+  const [open, setOpen] = useState(false);
+  if (tablet || open || filled) return <>{children}</>;
+  return (
+    <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-5 text-start text-[15px] font-semibold">
+      <span className="min-w-0 flex-1">{title}</span>
+      <ChevronDown className="size-5 shrink-0 text-muted" aria-hidden />
+    </button>
   );
 }
 
@@ -125,16 +144,23 @@ function Form({ f }: { f: FaultDetail }) {
       {dialog}
       <Card>
         <CardHeader title={t('checklist')} description={t('checklistHint')} />
-        <ul className="divide-y divide-line">
+        {/* İki sütunlu kutucuklar (ekran-telefon-06): 15 satırlık tek sütun liste telefonda bir ekrandan uzundu. */}
+        <ul className="grid grid-cols-2 gap-2 p-3">
           {items.map((it) => {
             const on = draft.faultyItems.includes(it.id);
             return (
-              <li key={it.id}>
-                <button type="button" aria-pressed={on} onClick={() => toggle(it.id)} className={cn('flex w-full items-center gap-3 px-4 py-3 text-start text-sm', on && 'bg-danger-soft font-medium')}>
-                  <span className="flex-1">{it.title}</span>
-                  <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg border', on ? 'border-danger bg-danger text-white' : 'border-line text-muted')}>
-                    <TriangleAlert className="size-4.5" aria-hidden />
-                  </span>
+              <li key={it.id} className="flex">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(it.id)}
+                  className={cn(
+                    'flex min-h-12 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start text-[13px] leading-tight',
+                    on ? 'border-danger bg-danger-soft font-semibold text-danger' : 'border-line',
+                  )}
+                >
+                  <span className="min-w-0 flex-1 break-words">{it.title}</span>
+                  {on && <TriangleAlert className="size-4 shrink-0" aria-hidden />}
                 </button>
               </li>
             );
@@ -147,8 +173,12 @@ function Form({ f }: { f: FaultDetail }) {
       </Card>
       <ApprovedPartsNote count={prefilled} />
       {rejected && <Alert tone="warning">{tp('rejectedNote')}</Alert>}
-      <PartsCard draft={draft} update={update} />
-      <PhotosCard draft={draft} update={update} storageFull={storageFull} />
+      <PhoneFold title={tform('parts')} filled={draft.parts.length > 0}>
+        <PartsCard draft={draft} update={update} />
+      </PhoneFold>
+      <PhoneFold title={tform('photos', { max: PHOTO_MAX })} filled={draft.photos.length > 0}>
+        <PhotosCard draft={draft} update={update} storageFull={storageFull} />
+      </PhoneFold>
       <NoteCard draft={draft} update={update} />
       <ManagerCard draft={draft} update={update} manager={{ name: f.elevator.building.managerName, phone: f.elevator.building.managerPhone }} />
       <CompleteBar
@@ -156,6 +186,7 @@ function Form({ f }: { f: FaultDetail }) {
         busy={busy}
         label={t('complete')}
         hint={!draft.runState || !draft.cause ? t('needChoices') : noteMissing ? tp('rejectedNote') : tform('needManager')}
+        hintTarget={draft.runState && draft.cause && !noteMissing ? MANAGER_CARD_ID : undefined}
         onComplete={() =>
           pending
             ? confirm({ title: tp('pendingCloseTitle'), description: tp('pendingCloseText'), confirmLabel: tp('closeAnyway'), danger: true, run: () => finish(true) })
@@ -243,6 +274,10 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           <FaultFlags f={f} />
         </p>
       </div>
+      {/* Tablet ve bilgisayarda iki sütun (denetim 24.12.2026, ekran-tablet-10): solda arıza bilgisi, teklif ve parça
+          talepleri; sağda yapılacak işlem ve kapatma formu. Telefonda sıra eskisi gibi (order ile) tek sütun. */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start md:gap-5">
+      <div className="flex flex-col gap-4 max-md:contents md:sticky md:top-20">
       <Card className="flex flex-col gap-3 p-4">
         <p className="font-medium">{f.description || t('noDescription')}</p>
         <p className="text-[13px] text-muted">
@@ -279,6 +314,15 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       {mine && canMarkRescued(f) && <RescueButton faultId={f.id} big label={f.number} />}
       {f.trapped && f.rescuedAt && <RescuedNote at={f.rescuedAt} />}
       {f.locationStatus === 'FAR' && <Alert tone="warning">{t('far', { distance: f.distanceM ?? 0 })}</Alert>}
+      <div className="flex flex-col gap-4 empty:hidden max-md:order-2">
+        {!composing && <FaultQuotesCard f={f} linkQuotes={false} />}
+        {!composing && (
+          <FieldPartRequestsCard f={f} canAdd={f.status === 'IN_PROGRESS' && mine && can('fault.request_parts')} onAdd={() => setComposing(true)} />
+        )}
+      </div>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 max-md:contents">
+      <div className="flex flex-col gap-4 empty:hidden max-md:order-1 md:max-w-[22.5rem]">
       {can('payment.collect') && mine && (f.status === 'IN_PROGRESS' || f.status === 'RESOLVED') && (
         <LinkButton href={`/field/payments/new?faultId=${f.id}`} variant="secondary" className="h-12 w-full">
           <HandCoins className="size-5" aria-hidden />
@@ -343,10 +387,8 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         </LinkButton>
       )}
       {f.status === 'ASSIGNED' && mine && f.leftSiteAt && <Alert tone="brand">{tp('leftHint')}</Alert>}
-      {!composing && <FaultQuotesCard f={f} linkQuotes={false} />}
-      {!composing && (
-        <FieldPartRequestsCard f={f} canAdd={f.status === 'IN_PROGRESS' && mine && can('fault.request_parts')} onAdd={() => setComposing(true)} />
-      )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 empty:hidden max-md:order-3">
       {f.status === 'IN_PROGRESS' && mine && (composing ? <PartRequestComposer f={f} onClose={() => setComposing(false)} /> : <Form f={f} />)}
       {f.status === 'RESOLVED' && (
         <Card className="flex flex-col items-center gap-3 p-6 text-center">
@@ -357,6 +399,9 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         </Card>
       )}
       {f.status === 'ASSIGNED' && !mine && <Alert tone="warning">{t('notYours', { name: f.assignee ? `${f.assignee.firstName} ${f.assignee.lastName}` : '' })}</Alert>}
+      </div>
+      </div>
+      </div>
     </div>
   );
 }

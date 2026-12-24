@@ -11,7 +11,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
-import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -38,6 +38,7 @@ function ContractsList() {
   const t = useTranslations('contracts.list');
   const ts = useTranslations('contracts.status');
   const tsrc = useTranslations('contracts.source');
+  const tk = useTranslations('contracts');
   const tr = useTranslations('contracts.renewal');
   const tc = useTranslations('common');
   const can = useCan();
@@ -282,6 +283,7 @@ function ContractsList() {
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                         <ContractStatusBadge status={r.status} />
+                        {r.priceReviewPending && <Badge tone="warning">{tk('priceReviewBadge')}</Badge>}
                         <span className={cn(r.daysToEnd !== null && r.daysToEnd <= 30 && 'font-medium text-warning')}>
                           {day(r.startDate)} – {ends(r)}
                         </span>

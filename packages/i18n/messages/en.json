@@ -1053,7 +1053,8 @@
       "decided": "Quote answered in the portal: {number} ({customer})"
     },
     "contract": {
-      "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}"
+      "expiring": "Contract ending soon: {number} ({customer}), ends {endDate}",
+      "auto_renewed": "Contract renewed for a year at the old price: {number}. Prepare a renewal quote if the price should change."
     },
     "workorder": {
       "assigned": "You were assigned to work order {number} ({building}), starts {plannedStart}",
@@ -1128,7 +1129,8 @@
       "conversation_reply": "Customer replied ({number})",
       "conversation_assigned": "Customer message assigned to you ({number})",
       "staff_handover_unowned": "A departing staff member left unassigned work: {faults} faults, {workOrders} work orders, {onCallWeeks} on-call weeks",
-      "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders"
+      "staff_handover_received": "Work of a departing staff member was handed over to you: {faults} faults, {workOrders} work orders",
+      "contract_auto_renewed": "Contract renewed at the old price: {number}"
     },
     "leave": {
       "requested": "Leave request: {name}, {startDate} – {endDate} ({days} days) — {number}",
@@ -1499,7 +1501,8 @@
         "remove_elevator": "Elevator removed from contract",
         "renew": "Contract renewed",
         "terminate": "Contract terminated",
-        "update": "Contract updated"
+        "update": "Contract updated",
+        "price_review_dismiss": "\"No price change this term\" decided for a renewed contract"
       },
       "depot": {
         "archive": "Depot archived",
@@ -2222,7 +2225,8 @@
     "elevator_has_open_fault": "This elevator already has an open fault ({number}).",
     "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month.",
     "field_charge_decided": "A decision has already been made for this record.",
-    "field_charge_price_count": "Enter a price for every line."
+    "field_charge_price_count": "Enter a price for every line.",
+    "contract_no_price_review": "This contract is not awaiting a price review."
   },
   "customers": {
     "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
@@ -5974,7 +5978,11 @@
       "until": "Ends: {date}",
       "none": "No active contract",
       "quote": "Prepare maintenance quote"
-    }
+    },
+    "priceReviewBadge": "Price review due",
+    "priceReviewText": "This contract renewed automatically for a year with no price change. Use \"Renew\" to prepare a renewal quote, or choose \"No change this term\".",
+    "priceReviewDismiss": "No change this term",
+    "priceReviewDismissed": "Saved: the contract continues at the same price"
   },
   "portalQuotes": {
     "title": "Quotes",
@@ -9368,7 +9376,8 @@
         "deletion": "Account deletion requests",
         "quotes": "Approved quotes not started",
         "qr": "QR permission",
-        "fieldCharges": "To charge from site"
+        "fieldCharges": "To charge from site",
+        "contractPrice": "Contracts awaiting price review"
       },
       "summary": "Waiting by type",
       "seeAllCount": "All ({count})",
@@ -9417,7 +9426,8 @@
       "allLists": "All records",
       "leaveOnCall": "On call on these dates",
       "leaveOthers": "Also on leave: {names}",
-      "fieldChargeRow": "{count, plural, =1 {1 line} other {# lines}} · {ref}"
+      "fieldChargeRow": "{count, plural, =1 {1 line} other {# lines}} · {ref}",
+      "contractPriceRow": "{number} · renewed at the old price on {date} · {amount} monthly"
     },
     "settings": {
       "title": "Staff settings",

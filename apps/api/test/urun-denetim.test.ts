@@ -151,3 +151,46 @@ describe('urun-01: sahada teklifsiz kullanılan parça ve servis ofis onayına d
     expect((await other.post(`/account/field-charges/${row.id}/waive`, { note: 'garanti' })).status).toBe(404);
   });
 });
+
+describe('urun-02: kendiliğinden uzayan sözleşme "zam bekliyor" olarak işaretlenir', () => {
+  async function contract(customerId: string, elevatorId: string) {
+    const r = await owner.post('/contracts', { customerId, startDate: '2026-01-01', endDate: '2026-12-31', elevators: [{ elevatorId, monthlyPrice: '1000' }] });
+    expect(r.status).toBe(201);
+    const a = await owner.post(`/contracts/${r.body.id}/activate`);
+    expect(a.status).toBe(201);
+    return a.body as { id: string; number: string };
+  }
+  it('uzayınca yetkililere bildirim gider, liste ve sözleşme "zam bekliyor" der; fiyat girilince ya da "zam yok" denince kalkar', async () => {
+    const s = await base();
+    const e2 = (await owner.post('/elevators', { buildingId: s.b.id, name: 'B asansörü' })).body;
+    const k1 = await contract(s.c.id, s.e.id);
+    const k2 = await contract(s.c.id, e2.id);
+    const { ContractService } = await import('../src/contracts/contract.service.js');
+    expect((await owner.get('/contracts/price-review')).body.count).toBe(0);
+    await app.get(ContractService).dailyScan(new Date('2027-01-02T09:00:00Z'));
+    const notes = (await owner.get('/notifications')).body.items.filter((n: { type: string }) => n.type === 'contract.auto_renewed');
+    expect(notes).toHaveLength(2);
+    const list = (await owner.get('/contracts/price-review')).body;
+    expect(list.count).toBe(2);
+    expect(list.items[0]).toMatchObject({ renewedFrom: '2027-01-01', monthlyTotal: '1000.00', priceReviewPending: true });
+    expect((await owner.get(`/contracts/${k1.id}`)).body.priceReviewPending).toBe(true);
+    // Fiyat girilince işaret kalkar
+    const ce = (await owner.get(`/contracts/${k1.id}`)).body.elevators[0];
+    const pr = await owner.post(`/contracts/${k1.id}/prices`, { validFrom: '2027-01-01', prices: [{ contractElevatorId: ce.id, monthlyPrice: '1300' }] });
+    expect(pr.status, JSON.stringify(pr.body)).toBe(201);
+    expect((await owner.get(`/contracts/${k1.id}`)).body.priceReviewPending).toBe(false);
+    // "Bu dönem zam yok": işaret kalkar, fiyat aynı kalır, işlem geçmişine yazılır
+    expect((await owner.post(`/contracts/${k2.id}/price-review/dismiss`, { note: 'Müşteriyle anlaşıldı' })).status).toBe(201);
+    expect((await owner.get('/contracts/price-review')).body.count).toBe(0);
+    expect((await owner.post(`/contracts/${k2.id}/price-review/dismiss`, {})).body.code).toBe('CONTRACT_NO_PRICE_REVIEW');
+    const audit = await owner.get(`/audit-logs?entityType=contract&entityId=${k2.id}`);
+    expect(audit.body.items.map((i: { action: string }) => i.action)).toContain('contract.price_review_dismiss');
+  });
+
+  it('yetki: teknisyen listeyi göremez, "zam yok" diyemez', async () => {
+    const s = await base();
+    const k = await contract(s.c.id, s.e.id);
+    expect((await s.tech.client.get('/contracts/price-review')).status).toBe(403);
+    expect((await s.tech.client.post(`/contracts/${k.id}/price-review/dismiss`, {})).status).toBe(403);
+  });
+});

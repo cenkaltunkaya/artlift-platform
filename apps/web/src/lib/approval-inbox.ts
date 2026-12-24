@@ -10,7 +10,7 @@ import type { PartRequestPage } from '@/lib/part-requests';
 import type { CustomerUser } from '@/lib/portal';
 import { useCan } from '@/lib/session';
 import type { Approvals } from '@/lib/staff';
-import type { NotStartedQuotes } from '@/lib/quotes';
+import type { ContractPriceReview, NotStartedQuotes } from '@/lib/quotes';
 import type { QrPermissionPage } from '@/lib/qr-permissions';
 
 const STALE = 30_000;
@@ -84,6 +84,9 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
   // Denetim 24.12.2026 (urun-01): sahada teklifsiz kullanılan parça/servis; ofis fiyat girip borç yazar.
   const seeFieldCharges = can('account.manage');
   const fieldCharges = useQuery({ queryKey: ['account', 'field-charges', 'PENDING'], queryFn: () => api<FieldChargePage>('/account/field-charges'), enabled: seeFieldCharges, staleTime: STALE, refetchInterval: EVERY });
+  // Denetim 24.12.2026 (urun-02): kendiliğinden eski fiyatla uzamış, zam bekleyen sözleşmeler.
+  const seeContractPrice = can('contract.manage');
+  const contractPrice = useQuery({ queryKey: ['contracts', 'price-review'], queryFn: () => api<ContractPriceReview>('/contracts/price-review'), enabled: seeContractPrice, staleTime: STALE, refetchInterval: EVERY });
 
   const s = staff.data;
   const counts = {
@@ -96,6 +99,7 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     deletion: deletion.data?.length ?? 0,
     qr: qr.data?.count ?? 0,
     fieldCharges: fieldCharges.data?.count ?? 0,
+    contractPrice: contractPrice.data?.count ?? 0,
   };
   // Görünürlük gerçek yetkiye göredir (gecikme yalnız sorguyu bekletir; menü öğesi baştan görünür).
   const visible = {
@@ -108,6 +112,7 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     deletion: can0('user.archive'),
     qr: can0('maintenance.manage'),
     fieldCharges: can0('account.manage'),
+    contractPrice: can0('contract.manage'),
   };
   const loading =
     !started ||
@@ -119,7 +124,8 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     (seeUnprocessed && unprocessed.isLoading) ||
     (seeDeletion && deletion.isLoading) ||
     (seeQr && qr.isLoading) ||
-    (seeFieldCharges && fieldCharges.isLoading);
+    (seeFieldCharges && fieldCharges.isLoading) ||
+    (seeContractPrice && contractPrice.isLoading);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return {
     any: Object.values(visible).some(Boolean),
@@ -127,7 +133,7 @@ export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorgu
     counts,
     total,
     loading,
-    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data, fieldCharges: fieldCharges.data },
+    data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data, fieldCharges: fieldCharges.data, contractPrice: contractPrice.data },
     refetchStaff: staff.refetch,
   };
 }

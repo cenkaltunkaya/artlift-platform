@@ -31,6 +31,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const t = useTranslations('contracts.detail');
   const tsrc = useTranslations('contracts.source');
+  const tk = useTranslations('contracts');
   const tq = useTranslations('quotes.type');
   const tc = useTranslations('common');
   const can = useCan();
@@ -61,6 +62,19 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
     try {
       set(await post<ContractDetail>(`/contracts/${id}/activate`));
       toast.success(t('activated'));
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const dismissReview = async () => {
+    setBusy(true);
+    try {
+      await post(`/contracts/${id}/price-review/dismiss`, {});
+      toast.success(tk('priceReviewDismissed'));
+      await qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ['contracts'] });
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -141,6 +155,20 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
       {x.status === 'TERMINATED' && <Alert tone="warning">{t('terminated', { date: day(x.terminatedOn), reason: x.terminationReason ?? '' })}</Alert>}
       {x.status === 'EXPIRED' && <Alert tone="warning">{t('expired')}</Alert>}
       {x.status === 'DRAFT' && <Alert tone="brand">{t('draftInfo')}</Alert>}
+      {x.priceReviewPending && (
+        <Alert tone="warning">
+          <span className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" data-testid="price-review">
+            <span>
+              <strong className="font-semibold">{tk('priceReviewBadge')}:</strong> {tk('priceReviewText')}
+            </span>
+            {manage && (
+              <Button size="sm" variant="secondary" className="shrink-0" loading={busy} onClick={dismissReview}>
+                {tk('priceReviewDismiss')}
+              </Button>
+            )}
+          </span>
+        </Alert>
+      )}
       {missingIdentity > 0 && <Alert tone="warning">{t('identityMissing', { count: missingIdentity })}</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">

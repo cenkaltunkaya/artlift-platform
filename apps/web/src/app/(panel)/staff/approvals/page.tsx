@@ -56,9 +56,9 @@ function Row({
   );
 }
 
-type Kind = 'qr' | 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion' | 'fieldCharges';
+type Kind = 'qr' | 'staff' | 'parts' | 'quotes' | 'portal' | 'inspections' | 'unprocessed' | 'deletion' | 'fieldCharges' | 'contractPrice';
 // QR izni en üstte: teknisyen sahada bekliyor (Ar-Ge tur 6 kalanları).
-const KINDS: Kind[] = ['qr', 'parts', 'fieldCharges', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
+const KINDS: Kind[] = ['qr', 'parts', 'fieldCharges', 'contractPrice', 'quotes', 'staff', 'portal', 'inspections', 'unprocessed', 'deletion'];
 const MORE: Record<Kind, string> = {
   qr: '/staff/approvals',
   staff: '/staff/approvals',
@@ -69,6 +69,7 @@ const MORE: Record<Kind, string> = {
   unprocessed: '/field-unprocessed',
   deletion: '/account-deletion-requests',
   fieldCharges: '/account/pending?tab=fieldCharges',
+  contractPrice: '/contracts',
 };
 
 /** Tür başlığı: ad, sayı ve (listede gösterilenden fazlası varsa) tümünü açan bağlantı. */
@@ -188,6 +189,20 @@ export default function ApprovalsPage() {
                   tone="warning"
                   title={`${r.customer.name}${r.building ? ` – ${r.building.name}` : ''}`}
                   text={t('fieldChargeRow', { count: r.lines.length, ref: r.refNumber })}
+                />
+              ))}
+            </Section>
+          )}
+          {counts.contractPrice > 0 && inbox.data.contractPrice && (
+            <Section kind="contractPrice" count={counts.contractPrice} shown={Math.min(5, inbox.data.contractPrice.items.length)}>
+              {inbox.data.contractPrice.items.slice(0, 5).map((k) => (
+                <Row
+                  key={k.id}
+                  href={`/contracts/${k.id}`}
+                  icon={<FileText />}
+                  tone="warning"
+                  title={k.customer.name}
+                  text={t('contractPriceRow', { number: k.number, date: k.renewedFrom ? day(k.renewedFrom) : '', amount: f.money(k.monthlyTotal) })}
                 />
               ))}
             </Section>

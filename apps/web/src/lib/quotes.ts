@@ -183,9 +183,13 @@ export type ContractListItem = {
   daysToEnd: number | null;
   elevatorCount: number;
   monthlyTotal: Money;
+  /** Denetim 24.12.2026 (urun-02): kendiliğinden eski fiyatla uzadı, bu dönem için fiyat belirlenmedi. */
+  priceReviewPending?: boolean;
   version: number;
   createdAt: string;
 };
+
+export type ContractPriceReview = { count: number; items: (ContractListItem & { renewedFrom: string | null })[] };
 
 export type ContractPrice = { id: string; validFrom: string; monthlyPrice: Money; currency: string; reason: string; quoteId: string | null; createdAt: string };
 

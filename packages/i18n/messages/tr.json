@@ -1053,7 +1053,8 @@
       "decided": "Teklif portaldan yanıtlandı: {number} ({customer})"
     },
     "contract": {
-      "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}"
+      "expiring": "Sözleşme bitişi yaklaşıyor: {number} ({customer}), bitiş {endDate}",
+      "auto_renewed": "Sözleşme eski fiyatla bir yıl uzadı: {number}. Zam yapılacaksa yenileme teklifi hazırlayın."
     },
     "workorder": {
       "assigned": "İş emrine atandınız: {number} ({building}), başlangıç {plannedStart}",
@@ -1128,7 +1129,8 @@
       "conversation_reply": "Müşteri mesajına yanıt geldi ({number})",
       "conversation_assigned": "Size müşteri mesajı atandı ({number})",
       "staff_handover_unowned": "Ayrılan personelden sahipsiz kalan işler var: {faults} arıza, {workOrders} iş emri, {onCallWeeks} nöbet haftası",
-      "staff_handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri"
+      "staff_handover_received": "Ayrılan personelin işleri size devredildi: {faults} arıza, {workOrders} iş emri",
+      "contract_auto_renewed": "Sözleşme eski fiyatla uzadı: {number}"
     },
     "leave": {
       "requested": "İzin talebi: {name}, {startDate} – {endDate} ({days} gün) — {number}",
@@ -1499,7 +1501,8 @@
         "remove_elevator": "Sözleşmeden asansör çıkarıldı",
         "renew": "Sözleşme yenilendi",
         "terminate": "Sözleşme feshedildi",
-        "update": "Sözleşme güncellendi"
+        "update": "Sözleşme güncellendi",
+        "price_review_dismiss": "Uzayan sözleşmede \"bu dönem zam yok\" kararı verildi"
       },
       "depot": {
         "archive": "Depo arşivlendi",
@@ -2222,7 +2225,8 @@
     "elevator_has_open_fault": "Bu asansörde açık arıza var ({number}).",
     "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır.",
     "field_charge_decided": "Bu kayıt için karar daha önce verilmiş.",
-    "field_charge_price_count": "Her kalem için bir fiyat girin."
+    "field_charge_price_count": "Her kalem için bir fiyat girin.",
+    "contract_no_price_review": "Bu sözleşme zam beklemiyor."
   },
   "customers": {
     "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",
@@ -5974,7 +5978,11 @@
       "until": "Bitiş: {date}",
       "none": "Aktif sözleşmesi yok",
       "quote": "Bakım teklifi hazırla"
-    }
+    },
+    "priceReviewBadge": "Zam bekliyor",
+    "priceReviewText": "Bu sözleşme kendiliğinden bir yıl uzadı ve ücret değişmedi. Zam yapılacaksa \"Yenile\" ile yenileme teklifi hazırlayın; yapılmayacaksa \"Bu dönem zam yok\" deyin.",
+    "priceReviewDismiss": "Bu dönem zam yok",
+    "priceReviewDismissed": "Kaydedildi: sözleşme aynı ücretle sürüyor"
   },
   "portalQuotes": {
     "title": "Teklifler",
@@ -9368,7 +9376,8 @@
         "deletion": "Hesap silme talebi",
         "quotes": "İşe dönüşmeyen onaylı teklifler",
         "qr": "QR izni",
-        "fieldCharges": "Sahadan faturalanacak"
+        "fieldCharges": "Sahadan faturalanacak",
+        "contractPrice": "Zam bekleyen sözleşme"
       },
       "summary": "Türlere göre bekleyenler",
       "seeAllCount": "Tümü ({count})",
@@ -9417,7 +9426,8 @@
       "allLists": "Tüm kayıtlar",
       "leaveOnCall": "Bu tarihlerde nöbetçi",
       "leaveOthers": "Aynı günlerde izinli: {names}",
-      "fieldChargeRow": "{count, plural, =1 {1 kalem} other {# kalem}} · {ref}"
+      "fieldChargeRow": "{count, plural, =1 {1 kalem} other {# kalem}} · {ref}",
+      "contractPriceRow": "{number} · {date} tarihinde eski fiyatla uzadı · aylık {amount}"
     },
     "settings": {
       "title": "Personel ayarları",

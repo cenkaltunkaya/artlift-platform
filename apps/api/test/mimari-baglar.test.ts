@@ -57,8 +57,29 @@ describe('mimari-13: para tablolarında yabancı anahtarlar', () => {
 });
 
 describe('mimari-14: migration adları', () => {
-  it('klasör adları 14 haneli damga + alt çizgi + ad biçiminde', () => {
-    const dirs = readdirSync(join(process.cwd(), 'prisma', 'migrations')).filter((d) => d !== 'migration_lock.toml');
-    for (const d of dirs) expect(d, d).toMatch(/^\d{14}_[a-z0-9_]+$/);
+  const dirs = readdirSync(join(process.cwd(), 'prisma', 'migrations'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+
+  it('depodaki klasörler biçime uyar ve damgalar tekildir', async () => {
+    const { migrationHatalari } = await import('../../../infra/ci/migration-sira.mjs');
+    expect(dirs.length).toBeGreaterThan(50);
+    expect(migrationHatalari(dirs)).toEqual([]);
+  });
+
+  it('gerçek tarihle üretilmiş (eskilerin arasına giren) yeni klasör reddedilir', async () => {
+    const { migrationHatalari } = await import('../../../infra/ci/migration-sira.mjs');
+    const araya = '20261224120000_yeni_ozellik';
+    const hatalar = migrationHatalari([...dirs, araya], dirs);
+    expect(hatalar).toHaveLength(1);
+    expect(hatalar[0]).toContain(araya);
+    // Sona eklenen kabul edilir; aynı damga ve bozuk ad reddedilir.
+    expect(migrationHatalari([...dirs, '20270101000000_sonda'], dirs)).toEqual([]);
+    expect(migrationHatalari(['20270101000000_a', '20270101000000_b'])).toHaveLength(1);
+    expect(migrationHatalari(['2027_kisa'])).toHaveLength(1);
+  });
+
+  it('veritabanına uygulanma sırası ad sırasıyla aynıdır', async () => {
+    const { rows } = await db.query(`SELECT migration_name FROM _prisma_migrations WHERE rolled_back_at IS NULL ORDER BY started_at, migration_name`);
+    const applied = rows.map((r: { migration_name: string }) => r.migration_name);
+    expect(applied).toEqual([...applied].sort());
   });
 });

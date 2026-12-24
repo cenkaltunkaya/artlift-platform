@@ -1241,6 +1241,12 @@
     }
   },
   "audit": {
+    "action": {
+      "building": {
+        "rescue_training": "Kurtarma eğitimi kaydedildi",
+        "rescue_training_delete": "Kurtarma eğitimi kaydı silindi"
+      }
+    },
     "title": "İşlem geçmişi",
     "description": "Sistemde yapılan önemli değişikliklerin kaydı. Kayıtlar değiştirilemez ve silinemez.",
     "empty": "Henüz kayıt yok.",
@@ -1808,6 +1814,7 @@
     }
   },
   "errors": {
+    "rescue_training_future": "Eğitim tarihi bugünden ileri olamaz.",
     "advance_has_movements": "Bu avansa kesinti, nakit iade ya da mahsup işlenmiş. Önce onları geri alın.",
     "expense_cash_handed_over": "Harcamanın düşüldüğü tahsilat ofise teslim edilmiş; onay kendiliğinden geri alınamaz. Personel hesabına elle düzeltme yazın.",
     "expense_already_reimbursed": "Bu harcamanın tutarı personele ödenmiş ya da avanstan mahsup edilmiş. Önce o ödemeyi (personel hesabından) geri alın.",
@@ -2522,6 +2529,33 @@
     "archived": "Not arşivlendi."
   },
   "buildings": {
+    "rescueTraining": {
+      "title": "Kurtarma eğitimi",
+      "description": "Bakım yönetmeliği, bina görevlisine yılda en az bir kez kurtarma eğitimi verilmesini ister. Verilen eğitimleri buraya kaydedin.",
+      "state": {
+        "NONE": "Kayıt yok",
+        "VALID": "Geçerli",
+        "DUE_SOON": "Yenileme yaklaşıyor",
+        "EXPIRED": "Süresi doldu"
+      },
+      "summary": "Son eğitim {date} · yenileme {due}",
+      "empty": "Bu bina için kurtarma eğitimi kaydı yok.",
+      "add": "Eğitim kaydet",
+      "addTitle": "Kurtarma eğitimi kaydı",
+      "trainedOn": "Eğitim tarihi",
+      "trainerName": "Eğitimi veren",
+      "traineeName": "Eğitimi alan",
+      "traineeRole": "Görevi",
+      "traineeRoleHint": "Örn. bina görevlisi, yönetici, güvenlik",
+      "note": "Not",
+      "remind": "Yenileme zamanı yaklaşınca bana görev olarak hatırlat",
+      "saved": "Eğitim kaydedildi.",
+      "row": "{trainee} · veren: {trainer}",
+      "delete": "Kaydı sil",
+      "deleteTitle": "Eğitim kaydı silinsin mi?",
+      "deleteText": "Kayıt listeden kalkar, işlem geçmişinde kalır. Açık hatırlatma görevi de iptal edilir.",
+      "deleted": "Kayıt silindi."
+    },
     "title": "Bina",
     "new": "Yeni bina",
     "create": "Binayı kaydet",

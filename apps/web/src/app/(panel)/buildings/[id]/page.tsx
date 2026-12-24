@@ -11,6 +11,7 @@ import { ArchiveButton } from '@/components/registry/archive-button';
 import { BackLink } from '@/components/registry/back-link';
 import { BuildingForm, buildingToForm } from '@/components/registry/building-form';
 import { LabelBadge } from '@/components/registry/label-badge';
+import { RescueTrainingCard } from '@/components/registry/rescue-training-card';
 import { directionsUrl } from '@/components/registry/location-picker';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
@@ -237,6 +238,9 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
           />
         </div>
       </Card>
+      <AccordionItem id="rescue-training">
+        <RescueTrainingCard buildingId={id} canEdit={can('building.update') && !archived} />
+      </AccordionItem>
       <AccordionItem id="invite">
         <InviteCard scopeType="BUILDING" scopeId={id} />
       </AccordionItem>

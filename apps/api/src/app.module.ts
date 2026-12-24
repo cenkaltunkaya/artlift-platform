@@ -45,6 +45,7 @@ import { TasksService } from './tasks/tasks.service.js';
 import { CustomersService } from './registry/customers.service.js';
 import { CustomerHistoryService } from './registry/customer-history.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
+import { RescueTrainingService } from './registry/rescue-training.service.js';
 import { ElevatorsService } from './registry/elevators.service.js';
 import { ImportController } from './import/import.controller.js';
 import { ImportService } from './import/import.service.js';
@@ -301,6 +302,7 @@ import { ChainService } from './chain/chain.service.js';
     ConversationService,
     TasksService,
     BuildingsService,
+    RescueTrainingService,
     ElevatorsService,
     ImportService,
     OnCallService,

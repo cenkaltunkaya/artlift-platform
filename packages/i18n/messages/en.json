@@ -1241,6 +1241,12 @@
     }
   },
   "audit": {
+    "action": {
+      "building": {
+        "rescue_training": "Rescue training recorded",
+        "rescue_training_delete": "Rescue training record deleted"
+      }
+    },
     "title": "Activity log",
     "description": "A record of important changes in the system. Entries cannot be edited or deleted.",
     "empty": "No entries yet.",
@@ -1808,6 +1814,7 @@
     }
   },
   "errors": {
+    "rescue_training_future": "The training date cannot be in the future.",
     "advance_has_movements": "This advance has deductions, cash repayments or offsets. Undo those first.",
     "expense_cash_handed_over": "The collection this expense was deducted from has been handed over; the approval cannot be undone automatically. Enter a manual adjustment on the staff account.",
     "expense_already_reimbursed": "This expense has already been reimbursed to the employee or offset against an advance. Undo that payment first (from the staff account).",
@@ -2522,6 +2529,33 @@
     "archived": "Note archived."
   },
   "buildings": {
+    "rescueTraining": {
+      "title": "Rescue training",
+      "description": "The maintenance regulation requires rescue training for the building attendant at least once a year. Record each training here.",
+      "state": {
+        "NONE": "No record",
+        "VALID": "Valid",
+        "DUE_SOON": "Renewal due soon",
+        "EXPIRED": "Expired"
+      },
+      "summary": "Last training {date} · renew by {due}",
+      "empty": "No rescue training recorded for this building.",
+      "add": "Record training",
+      "addTitle": "Rescue training record",
+      "trainedOn": "Training date",
+      "trainerName": "Trainer",
+      "traineeName": "Trainee",
+      "traineeRole": "Role",
+      "traineeRoleHint": "E.g. attendant, manager, security",
+      "note": "Note",
+      "remind": "Remind me with a task when renewal is due",
+      "saved": "Training recorded.",
+      "row": "{trainee} · by {trainer}",
+      "delete": "Delete record",
+      "deleteTitle": "Delete this training record?",
+      "deleteText": "The record is removed from the list but stays in the history. Its open reminder task is cancelled.",
+      "deleted": "Record deleted."
+    },
     "title": "Building",
     "new": "New building",
     "create": "Save building",

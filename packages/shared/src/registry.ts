@@ -389,3 +389,26 @@ export const TECHNICIAN_PICKER_PERMISSIONS = [
   'elevator.create',
   'elevator.update',
 ] as const;
+
+/**
+ * 24.12.2026 denetim (urun-17): bina görevlisine verilen kurtarma eğitimi kaydı (yönetmelik: yılda en az bir kez).
+ * `remind` açıkken bir yıl dolmadan 14 gün önce kaydı girene "yenilenecek" görevi açılır.
+ */
+export const RESCUE_TRAINING_VALID_DAYS = 365;
+export const RESCUE_TRAINING_REMIND_BEFORE_DAYS = 14;
+export const createRescueTrainingSchema = z.object({
+  trainedOn: z.iso.date(),
+  trainerName: z.string().trim().min(1).max(120),
+  traineeName: z.string().trim().min(1).max(120),
+  traineeRole: z.string().trim().max(80).optional(),
+  note: z.string().trim().max(1000).optional(),
+  remind: z.boolean().default(true),
+});
+/** Eğitimin geçerlilik durumu: yok / geçerli / yakında doluyor (30 gün) / süresi doldu. */
+export function rescueTrainingState(lastTrainedOn: string | null, today: string): 'NONE' | 'VALID' | 'DUE_SOON' | 'EXPIRED' {
+  if (!lastTrainedOn) return 'NONE';
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${lastTrainedOn}T00:00:00Z`)) / 86_400_000);
+  if (days >= RESCUE_TRAINING_VALID_DAYS) return 'EXPIRED';
+  if (days >= RESCUE_TRAINING_VALID_DAYS - 30) return 'DUE_SOON';
+  return 'VALID';
+}

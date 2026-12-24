@@ -585,10 +585,35 @@ model Building {
   callNotes     CallNote[]
   conversations Conversation[]
   surveys       FaultSurvey[]
+  rescueTrainings RescueTraining[]
 
   @@index([tenantId, customerId])
   @@index([tenantId, region])
   @@map("building")
+}
+
+/// 24.12.2026 denetim (urun-17): bina görevlisine verilen kurtarma eğitimi kaydı (yönetmelik: yılda en az bir kez).
+/// Kayıt düzeltilmez; yanlış girilen "Sil" ile gizlenir (deleted_at), işlem geçmişinde kalır.
+model RescueTraining {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  buildingId  String    @map("building_id") @db.Uuid
+  building    Building  @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  /// Eğitimin verildiği gün (Türkiye günü)
+  trainedOn   DateTime  @map("trained_on") @db.Date
+  trainerName String    @map("trainer_name")
+  traineeName String    @map("trainee_name")
+  traineeRole String    @default("") @map("trainee_role")
+  note        String    @default("")
+  /// "Yenilenecek" hatırlatma görevi (açıldıysa)
+  taskId      String?   @map("task_id") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+
+  @@index([tenantId, buildingId, trainedOn])
+  @@map("rescue_training")
 }
 
 model Elevator {

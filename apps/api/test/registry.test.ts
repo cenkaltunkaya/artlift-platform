@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { addDays, istanbulDate } from '@artlift/shared';
 import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
 
 let app: INestApplication;
@@ -166,6 +167,51 @@ describe('Cari > Bina > Asansör', () => {
     const otherMe = await other.get('/me');
     const bad = await owner.post('/elevators', { buildingId: building.id, name: 'B', faultTechnicianId: otherMe.body.user?.id ?? otherMe.body.id });
     expect(bad.body.code).toBe('TECHNICIAN_NOT_FOUND');
+  });
+
+  it('urun-17: kurtarma eğitimi kaydı — durum, bir yıl sonrası için görev, silme; teknisyen yazamaz, kapsam dışı bina ve başka firma 404', async () => {
+    const { building, customer } = await seedTree(owner);
+    const url = `/buildings/${building.id}/rescue-trainings`;
+    expect((await owner.get(url)).body).toMatchObject({ state: 'NONE', lastTrainedOn: null, items: [] });
+    const today = istanbulDate();
+    // Gelecek tarih ve eksik alan reddedilir
+    expect((await owner.post(url, { trainedOn: addDays(today, 1), trainerName: 'Ali Usta', traineeName: 'Hasan Görevli' })).body.code).toBe('RESCUE_TRAINING_FUTURE');
+    expect((await owner.post(url, { trainedOn: today, trainerName: '', traineeName: 'Hasan Görevli' })).status).toBe(422);
+
+    const saved = await owner.post(url, { trainedOn: today, trainerName: 'Ali Usta', traineeName: 'Hasan Görevli', traineeRole: 'Bina görevlisi' });
+    expect(saved.status).toBe(201);
+    expect(saved.body).toMatchObject({ state: 'VALID', lastTrainedOn: today, nextDueOn: addDays(today, 365) });
+    expect(saved.body.items).toHaveLength(1);
+    expect(saved.body.items[0]).toMatchObject({ trainedOn: today, trainerName: 'Ali Usta', traineeName: 'Hasan Görevli', traineeRole: 'Bina görevlisi' });
+    // Hatırlatma görevi: bir yıl dolmadan 14 gün önce, kaydı girene, cariye bağlı
+    const tasks = (await owner.get('/tasks?view=mine')).body.items as { id: string; title: string; dueAt: string; allDay: boolean; status: string }[];
+    const task = tasks.find((x) => x.title.includes('Kurtarma eğitimi'));
+    expect(task).toMatchObject({ title: 'Kurtarma eğitimi yenilenecek: Pres Birimi', allDay: true, status: 'OPEN' });
+    expect(istanbulDate(new Date(task!.dueAt))).toBe(addDays(today, 351));
+    // Eski tarihli kayıt: süresi dolmuş sayılmaz çünkü en yenisi geçerli; hatırlatma geçmişe düşeceği için görev açılmaz
+    const old = await owner.post(url, { trainedOn: addDays(today, -400), trainerName: 'Ali Usta', traineeName: 'Eski Görevli' });
+    expect(old.body.state).toBe('VALID');
+    expect(old.body.items).toHaveLength(2);
+    expect(((await owner.get('/tasks?view=mine')).body.items as { title: string }[]).filter((x) => x.title.includes('Kurtarma eğitimi'))).toHaveLength(1);
+    const audit = (await owner.get('/audit-logs?action=building.rescue_training')).body.items;
+    expect(audit.length).toBeGreaterThanOrEqual(2);
+
+    // Yetki: teknisyen yazamaz/silemez; işi olmayan binanın kaydını göremez (404). Ofis yazar.
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    expect((await tech.client.post(url, { trainedOn: today, trainerName: 'X', traineeName: 'Y' })).status).toBe(403);
+    expect((await tech.client.post(`${url}/${saved.body.items[0].id}/delete`)).status).toBe(403);
+    expect((await tech.client.get(url)).status).toBe(404);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get(url)).status).toBe(404);
+    expect((await other.post(url, { trainedOn: today, trainerName: 'X', traineeName: 'Y' })).status).toBe(404);
+
+    // Silme: yeni kayıt gidince durum eski kayda göre "süresi doldu"; açık görev iptal olur
+    const removed = await owner.post(`${url}/${saved.body.items[0].id}/delete`);
+    expect(removed.status).toBe(201);
+    expect(removed.body).toMatchObject({ state: 'EXPIRED', lastTrainedOn: addDays(today, -400) });
+    expect(((await owner.get('/tasks?view=mine')).body.items as { title: string; status: string }[]).filter((x) => x.title.includes('Kurtarma eğitimi') && x.status === 'OPEN')).toHaveLength(0);
+    expect((await owner.post(`${url}/${saved.body.items[0].id}/delete`)).status).toBe(404);
+    void customer;
   });
 
   it('firmalar birbirinin kayıtlarını göremez ve başka firmanın carisine bina ekleyemez', async () => {

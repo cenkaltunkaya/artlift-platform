@@ -179,3 +179,49 @@ describe('backend-saha-09: aynı asansör için ikinci arıza kaydı', () => {
     expect((await arrive(s.t1.client, s.e.code)).body).toMatchObject({ id: f.id, created: false });
   });
 });
+
+describe('backend-saha-10: aynı anda iki başlatma / çift gönderim', () => {
+  const sendForm = (c: Client, url: string, data: object) =>
+    c.agent.post(`/api/v1${url}`).set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' }).field('data', JSON.stringify({ completedAt: new Date().toISOString(), managerInformed: true, ...data }));
+
+  it('iki teknisyen havuzdaki arızaya aynı anda varırsa yalnız biri başlar', async () => {
+    const s = await setup();
+    const f = (await owner.post('/faults', { elevatorId: s.e.id, description: 'Kapı kapanmıyor' })).body;
+    const [a, b] = await Promise.all([arrive(s.t1.client, s.e.code, { faultId: f.id }), arrive(s.t2.client, s.e.code, { faultId: f.id })]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a, b].find((r) => r.status === 409)!.body.code).toBe('FAULT_ALREADY_TAKEN');
+    const winner = a.status === 201 ? s.t1.id : s.t2.id;
+    expect((await owner.get(`/faults/${f.id}`)).body).toMatchObject({ status: 'IN_PROGRESS', assignee: { id: winner } });
+    expect(await sql(`SELECT id FROM audit_log WHERE action = 'fault.arrive'`)).toHaveLength(1);
+  });
+
+  it('iki teknisyen aynı bakımı aynı anda başlatırsa yalnız biri başlar', async () => {
+    const s = await setup();
+    const start = (c: Client) => c.post('/maintenance/start', { code: s.e.code, method: 'QR', location: HERE });
+    const [a, b] = await Promise.all([start(s.t1.client), start(s.t2.client)]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a, b].find((r) => r.status === 409)!.body.code).toBe('MAINTENANCE_IN_PROGRESS_BY_OTHER');
+    expect(await sql(`SELECT id FROM audit_log WHERE action = 'maintenance.start'`)).toHaveLength(1);
+  });
+
+  it('aynı formun çift gönderiminde arıza bir kez kapanır, bakıma tek belge numarası verilir', async () => {
+    const s = await setup();
+    const f = await onSite(s);
+    const close = () => sendForm(s.t1.client, `/faults/${f.id}/complete`, { runState: 'WORKING', cause: 'ORDINARY', note: 'Kontak ayarlandı' });
+    const [a, b] = await Promise.all([close(), close()]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect(await sql(`SELECT id FROM audit_log WHERE action = 'fault.resolve'`)).toHaveLength(1);
+
+    const m = await s.t1.client.post('/maintenance/start', { code: s.e2.code, method: 'QR', location: HERE });
+    expect(m.status).toBe(201);
+    const detail = (await s.t1.client.get(`/maintenance/${m.body.id}`)).body;
+    const answers = Object.fromEntries((detail.checklist as { items: { id: string }[] }[]).flatMap((g) => g.items.map((i) => [i.id, 'OK'])));
+    const done = () => sendForm(s.t1.client, `/maintenance/${m.body.id}/complete`, { answers, signatureMissingReason: 'Yönetici yok' });
+    const [c, d] = await Promise.all([done(), done()]);
+    expect([c.status, d.status].sort()).toEqual([201, 409]);
+    expect(await sql(`SELECT id FROM audit_log WHERE action = 'maintenance.complete'`)).toHaveLength(1);
+    // Boşa giden numara yok: sıradaki numara 1'de kaldı.
+    const seq = await sql(`SELECT last_value FROM document_sequence WHERE type = 'MAINTENANCE'`).catch(() => []);
+    if (seq.length) expect(Number(seq[0].last_value)).toBe(1);
+  });
+});

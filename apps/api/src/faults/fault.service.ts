@@ -1136,8 +1136,12 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
             where: { elevatorId: e.id, OR: [{ status: 'OPEN' }, { assigneeId: auth.userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }] },
             orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
           });
-      if (input.faultId) {
-        if (!f) throw Errors.notFound();
+      if (input.faultId && !f) throw Errors.notFound();
+      // Denetim 24.12.2026 (backend-saha-10): satır kilidiyle yeniden okunur. Aynı anda iki teknisyen okutursa ikincisi
+      // ilkinin yazdığını görür ("başkası almış"); eskiden sonuncusu kaydın üzerine yazıyor, ikisi de "başladı" sanıyordu.
+      if (f) {
+        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${f.id}::uuid FOR UPDATE`;
+        f = await tx.fault.findUniqueOrThrow({ where: { id: f.id } });
         if (f.elevatorId !== e.id) throw Errors.badRequest('FAULT_ELEVATOR_MISMATCH');
         if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
         if (f.assigneeId && f.assigneeId !== auth.userId) throw Errors.conflict('FAULT_ALREADY_TAKEN');
@@ -1325,6 +1329,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const r = await this.prisma.tx(
       auth.tenantId,
       async (tx) => {
+        // Denetim 24.12.2026 (backend-saha-10): satır kilidi. Aynı formun çift gönderiminde ikinci istek ilkini bekler ve
+        // "kapanmış" yanıtını alır (parça stoktan iki kez düşmez, bildirim iki kez gitmez).
+        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
         const f = await tx.fault.findUnique({ where: { id } });
         if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
         if (f.status === 'RESOLVED') throw Errors.conflict('FAULT_CLOSED');

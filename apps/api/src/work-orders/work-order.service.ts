@@ -1253,6 +1253,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   async dispatch(auth: AuthContext, id: string, input: DispatchInput, ip: string) {
     const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
     return this.run(auth.tenantId, async (tx) => {
+      // Denetim 24.12.2026 (backend-saha-10): aynı anda iki sevk aynı kalemi oku-topla-yaz ile ezmesin.
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
       const { w } = await this.loadWithAccess(tx, auth, id);
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
       this.assertStatus(w, FIELD_OPEN);
@@ -1286,7 +1288,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       });
       for (const l of input.lines) {
         const row = w.materials.find((m) => m.materialId === l.materialId);
-        if (row) await tx.workOrderMaterial.update({ where: { id: row.id }, data: { dispatchedQty: row.dispatchedQty.plus(dec(l.quantity)), updatedAt: new Date() } });
+        if (row) await tx.workOrderMaterial.update({ where: { id: row.id }, data: { dispatchedQty: { increment: dec(l.quantity) }, updatedAt: new Date() } });
         else
           await tx.workOrderMaterial.create({
             data: { tenantId: auth.tenantId, workOrderId: id, materialId: l.materialId, dispatchedQty: dec(l.quantity), outOfQuote: true, unitCost: materials.get(l.materialId)!.purchasePrice },
@@ -1308,6 +1310,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   /** İş emrinden merkez depoya iade (GİRİŞ hareketi, ref_type WORK_ORDER_RETURN). İşte olandan fazlası iade edilemez. */
   async returnMaterials(auth: AuthContext, id: string, input: DispatchInput, ip: string) {
     return this.run(auth.tenantId, async (tx) => {
+      // Denetim 24.12.2026 (backend-saha-10): aynı anda iki iade "işte olandan fazlası" denetimini birlikte aşmasın.
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
       const { w } = await this.loadWithAccess(tx, auth, id);
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
       this.assertStatus(w, [...FIELD_OPEN, 'COMPLETED', 'CANCELLED']);
@@ -1345,7 +1349,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       });
       for (const l of input.lines) {
         const row = w.materials.find((m) => m.materialId === l.materialId)!;
-        await tx.workOrderMaterial.update({ where: { id: row.id }, data: { returnedQty: row.returnedQty.plus(dec(l.quantity)), updatedAt: new Date() } });
+        await tx.workOrderMaterial.update({ where: { id: row.id }, data: { returnedQty: { increment: dec(l.quantity) }, updatedAt: new Date() } });
       }
       await this.audit.log(tx, {
         tenantId: auth.tenantId,

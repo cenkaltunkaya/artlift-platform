@@ -1024,6 +1024,7 @@
     "account": {
       "missing_price": "Ücreti eksik {count} bakım var; ücret girilince borç yazılır.",
       "red_label_hold": "Kırmızı etiketli asansörün bakımı: {elevator} ({building}) {number}. Borç yazılmadı; yazılsın mı, ofis karar vermeli.",
+      "maintenance_no_contract": "Sözleşmesiz asansöre bakım yapıldı: {elevator} ({building}) {number}. Borç yazılmadı; ücreti \"Ücreti eksik bakımlar\" listesinden girin.",
       "invoice_ready": "{period} dönemi faturalanacakları hazır ({count} satır).",
       "bayt_correction": "BAYT'a aktarılmış {number} satırı ters kaydedildi; BAYT'ta iade/düzeltme faturası gerekir."
     },
@@ -1903,6 +1904,8 @@
     "invalid_iban": "IBAN geçersiz (TR ile başlayan 26 karakter).",
     "invoice_columns_not_found": "Dosyada kaynak no ve fatura no sütunları bulunamadı.",
     "maintenance_price_set": "Bu bakımın ücreti zaten girilmiş.",
+    "account_start_date_backfill": "Başlangıç tarihi geri çekilirse eski işlere borç yazılacak: {maintenances} bakım (toplam {maintenanceTotal}, vergiler hariç) ve {workOrders} iş emri. Onay vermeden kaydedilmez.",
+    "account_start_date_owner_only": "Cari hesaplara hareket yazıldıktan sonra cari başlangıç tarihini yalnız firma sahibi değiştirebilir.",
     "red_label_decided": "Bu bakım için kırmızı etiket kararı zaten verildi.",
     "nothing_to_export": "Seçilen dönemde aktarılacak kayıt yok.",
     "nothing_to_pay": "Ödenecek bakiye yok.",
@@ -7097,7 +7100,10 @@
       "reminderIntervalDays": "Hatırlatma aralığı (gün)",
       "reminderIntervalDaysHint": "Aynı cariye bu süre içinde ikinci hatırlatma onay ister.",
       "startDate": "Cari başlangıç tarihi",
-      "startDateHint": "Bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz.",
+      "startDateHint": "Bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz. Tarihi silmek ya da geriye almak eski işlere borç yazdırabilir; program önce sorar.",
+      "backfillTitle": "Eski işlere borç yazılsın mı?",
+      "backfillText": "Başlangıç tarihini geri çekerseniz program bir saat içinde eski işlere kendiliğinden borç yazar: {maintenances} bakım (toplam {maintenanceTotal}, vergiler hariç) ve {workOrders} iş emri. Müşteriler bu borçları portalda görür; geri almak için her birini tek tek ters kaydetmek gerekir.",
+      "backfillConfirm": "Evet, borç yazılsın",
       "bankTitle": "Banka bilgisi (portal)",
       "bankHint": "Online ödeme kapalıyken portalda gösterilir.",
       "bankName": "Banka",

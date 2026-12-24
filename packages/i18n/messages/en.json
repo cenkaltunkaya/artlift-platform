@@ -1024,6 +1024,7 @@
     "account": {
       "missing_price": "{count} maintenance records have no fee; a charge is posted once the fee is entered.",
       "red_label_hold": "Maintenance on a red-labelled lift: {elevator} ({building}) {number}. No charge was posted; the office must decide.",
+      "maintenance_no_contract": "Maintenance was done on a lift with no contract in force: {elevator} ({building}) {number}. No charge was posted; enter the fee in the \"Maintenance with no fee\" list.",
       "invoice_ready": "Items to invoice for {period} are ready ({count} lines).",
       "bayt_correction": "Line {number}, already exported to BAYT, was reversed; a credit/correction invoice is needed in BAYT."
     },
@@ -1903,6 +1904,8 @@
     "invalid_iban": "Invalid IBAN (26 characters starting with TR).",
     "invoice_columns_not_found": "Source number and invoice number columns were not found in the file.",
     "maintenance_price_set": "The fee for this maintenance has already been entered.",
+    "account_start_date_backfill": "Moving the start date back will post charges for old work: {maintenances} maintenance records (total {maintenanceTotal}, before tax) and {workOrders} work orders. It is not saved without confirmation.",
+    "account_start_date_owner_only": "Once entries exist on customer accounts, only the company owner can change the account start date.",
     "red_label_decided": "A red label decision has already been made for this maintenance.",
     "nothing_to_export": "There is nothing to export in the selected period.",
     "nothing_to_pay": "There is no balance to pay.",
@@ -7097,7 +7100,10 @@
       "reminderIntervalDays": "Reminder interval (days)",
       "reminderIntervalDaysHint": "A second reminder to the same customer within this period needs confirmation.",
       "startDate": "Accounts start date",
-      "startDateHint": "Work completed before this date is not charged automatically.",
+      "startDateHint": "Work completed before this date is not charged automatically. Clearing the date or moving it back can post charges for old work; you will be asked first.",
+      "backfillTitle": "Post charges for old work?",
+      "backfillText": "If you move the start date back, charges for old work are posted automatically within the hour: {maintenances} maintenance records (total {maintenanceTotal}, before tax) and {workOrders} work orders. Customers see these charges in the portal; undoing them means reversing each one.",
+      "backfillConfirm": "Yes, post the charges",
       "bankTitle": "Bank details (portal)",
       "bankHint": "Shown in the portal when online payment is off.",
       "bankName": "Bank",

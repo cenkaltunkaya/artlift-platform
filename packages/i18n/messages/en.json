@@ -10766,7 +10766,10 @@
       "privacy": "The summary contains no prices, debts, costs, internal notes or technician phone numbers.",
       "portalDescription": "Maintenance, faults and label status of your building's elevators for the month.",
       "noBuildings": "You are not the manager of any building.",
-      "notAvailable": "You are not allowed to view this building's summary."
+      "notAvailable": "You are not allowed to view this building's summary.",
+      "thisMonth": "This month",
+      "noService": "No service records for {month}",
+      "noServiceText": "There was no planned service or reported fault for your building in this month."
     },
     "settings": {
       "saved": "Report settings saved",

@@ -176,3 +176,25 @@ test('ekran-portal-12: belge satırına dokununca ara menü olmadan belge açıl
   await expect(viewer).toHaveCount(0);
   await p.context().close();
 });
+
+test('ekran-portal-08: aylık özet yeni müşteride içinde bulunulan ayla açılır; boş geçmiş ay "yapılmadı" demez', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.goto('/portal/reports/monthly');
+  const now = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', month: 'long', year: 'numeric' }).format(new Date());
+  // Geçen ayda kayıt yok (bina bugün açıldı): bu ay gösterilir.
+  await expect(p.locator('[aria-live=polite]').filter({ hasText: new RegExp(now, 'i') })).toBeVisible();
+  await expect(p.getByRole('button', { name: 'Bu ay' })).toHaveCount(0);
+  await p.getByRole('button', { name: 'Önceki ay' }).click();
+  await expect(p.getByText(/için hizmet kaydı yok/)).toBeVisible();
+  await expect(p.getByText('Bakım henüz yapılmadı')).toHaveCount(0);
+  await p.getByRole('button', { name: 'Bu ay' }).click();
+  await expect(p.getByText(/için hizmet kaydı yok/)).toHaveCount(0);
+  await p.context().close();
+});
+
+test('ekran-portal-08: görevli aylık özeti göremez', async ({ browser }) => {
+  const p = await as(browser, 'caretaker');
+  const r = await p.request.get(`/api/v1/portal/reports/monthly?buildingId=${world.buildingId}&month=2026-12`, { headers: { 'x-requested-with': 'artlift' } });
+  expect([403, 404]).toContain(r.status());
+  await p.context().close();
+});

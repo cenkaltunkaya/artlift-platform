@@ -10766,7 +10766,10 @@
       "privacy": "Özette fiyat, borç, maliyet, iç not ve teknisyen telefonu yer almaz.",
       "portalDescription": "Binanızdaki asansörlerin o ayki bakım, arıza ve etiket durumu.",
       "noBuildings": "Yöneticisi olduğunuz bina yok.",
-      "notAvailable": "Bu binanın özetini görme yetkiniz yok."
+      "notAvailable": "Bu binanın özetini görme yetkiniz yok.",
+      "thisMonth": "Bu ay",
+      "noService": "{month} için hizmet kaydı yok",
+      "noServiceText": "Bu ayda binanız için planlanmış bakım ya da bildirilmiş arıza bulunmuyor."
     },
     "settings": {
       "saved": "Rapor ayarları kaydedildi",

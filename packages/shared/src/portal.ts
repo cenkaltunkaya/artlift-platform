@@ -22,6 +22,14 @@ export const registerSchema = z.object({
   email: z.union([z.literal(''), z.email('errors.invalid_email')]).optional().transform((v) => (v ? v.toLowerCase() : null)),
   password: passwordSchema,
   kvkk: z.literal(true, 'errors.kvkk_required'),
+  /** guvenlik-02: firma ayarı açıksa zorunlu; numaraya SMS ile gelen 6 haneli kod. */
+  smsCode: z.string().trim().regex(/^\d{6}$/, 'errors.invalid_code').optional(),
+});
+
+/** guvenlik-02: kayıt öncesi numaraya doğrulama kodu isteği. */
+export const registerCodeRequestSchema = z.object({
+  code: z.string().trim().min(4, 'errors.required').max(40),
+  phone: phoneSchema,
 });
 
 export const INVITE_SCOPES = ['BUILDING', 'CUSTOMER'] as const;

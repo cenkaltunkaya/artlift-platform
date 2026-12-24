@@ -106,6 +106,8 @@ export type TenantSettingsView = {
   primaryColor: string;
   defaultLocale: Locale;
   twoFactorRequiredRoleIds: string[];
+  /** Denetim guvenlik-02: portal kaydında telefona doğrulama kodu (varsayılan kapalı). */
+  portalRegisterPhoneCode?: boolean;
   logoFileId: string | null;
 };
 

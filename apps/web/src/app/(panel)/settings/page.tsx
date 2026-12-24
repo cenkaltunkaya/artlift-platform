@@ -152,6 +152,16 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
                 />
               ))}
           </fieldset>
+          {/* Denetim guvenlik-02: kayıt başına 1 SMS maliyeti olduğu için varsayılan kapalı. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-1.5 border-t border-line p-5">
+            <Checkbox
+              data-testid="portal-register-phone-code"
+              label={t('portalRegisterPhoneCode')}
+              checked={form.watch('portalRegisterPhoneCode') ?? false}
+              onChange={(ev) => form.setValue('portalRegisterPhoneCode', ev.target.checked, { shouldDirty: true })}
+            />
+            <p className="text-sm text-muted">{t('portalRegisterPhoneCodeText')}</p>
+          </fieldset>
         </Card>
       </AccordionItem>
 

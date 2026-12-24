@@ -123,6 +123,11 @@ export const tenantSettingsSchema = z.object({
     .default('#3E6CBD'),
   defaultLocale: z.enum(LOCALES).default('tr'),
   twoFactorRequiredRoleIds: z.array(z.uuid()).default([]),
+  /**
+   * Denetim 24.12.2026, guvenlik-02: portala kayıtta yazılan numaraya SMS kodu gönderilir; kod girilmeden başvuru
+   * oluşmaz. Kayıt başına 1 SMS maliyeti olduğu için varsayılan KAPALI; firma sahibi Ayarlar > Güvenlik'ten açar.
+   */
+  portalRegisterPhoneCode: z.boolean().default(false),
 });
 export type TenantSettings = z.output<typeof tenantSettingsSchema>;
 

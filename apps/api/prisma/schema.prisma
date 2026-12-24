@@ -58,6 +58,8 @@ enum VerificationPurpose {
   PASSWORD_RESET_EMAIL
   PHONE_CHANGE
   LOGIN_2FA
+  /// Denetim guvenlik-02: portal kaydında telefon doğrulama kodu
+  PORTAL_REGISTER
 }
 
 /// Firma. RLS uygulanmaz (istek başında alt alan adından çözümlenir).

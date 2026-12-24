@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { createInviteSchema, INVITE_SCOPES, portalFaultSchema, registerSchema, rejectSchema } from '@artlift/shared';
+import { createInviteSchema, INVITE_SCOPES, portalFaultSchema, registerCodeRequestSchema, registerSchema, rejectSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { limit } from '../common/throttle.js';
 import { CurrentAuth, CurrentTenant, CustomerAccess, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext } from '../common/request.js';
@@ -21,6 +21,15 @@ export class PublicPortalController {
   @Get('code/:code')
   resolve(@CurrentTenant() tenant: TenantContext, @Param('code') code: string) {
     return this.portal.resolveCode(tenant, code.slice(0, 40));
+  }
+
+  /** guvenlik-02: kayıt formundaki numaraya doğrulama kodu (firma ayarı açıksa). */
+  @Public()
+  @Throttle({ default: { limit: limit(5), ttl: 60_000 } })
+  @Post('register/code')
+  @HttpCode(200)
+  registerCode(@CurrentTenant() tenant: TenantContext, @Body(new ZodPipe(registerCodeRequestSchema)) body: z.output<typeof registerCodeRequestSchema>) {
+    return this.portal.requestRegisterCode(tenant, body);
   }
 
   @Public()

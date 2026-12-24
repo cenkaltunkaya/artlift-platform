@@ -835,6 +835,8 @@
     }
   },
   "settings": {
+    "portalRegisterPhoneCodeText": "Açıkken, asansördeki QR ya da davet koduyla kayıt olan kişi yazdığı numaraya SMS ile gelen kodu girmeden başvuru oluşmaz; böylece kimse başkasının numarasıyla kayıt açamaz. Her kayıt için 1 SMS gider.",
+    "portalRegisterPhoneCode": "Portala kayıtta telefona doğrulama kodu gönder",
     "title": "Ayarlar",
     "description": "Bu bilgiler giriş ekranında, belgelerde ve müşterilere giden mesajlarda kullanılır.",
     "companyTitle": "Firma bilgileri",
@@ -1754,6 +1756,8 @@
     }
   },
   "errors": {
+    "invalid_phone_code": "Doğrulama kodu hatalı veya süresi dolmuş. Yeni kod isteyin.",
+    "phone_code_required": "Telefonunuza gelen doğrulama kodunu yazın.",
     "totp_reset_self": "Kendi iki adımlı doğrulamanızı buradan sıfırlayamazsınız; Profilim sayfasından kapatın.",
     "cleanup_needs_backup": "Son 26 saatte alınmış sağlam bir yedek yok. Toplu temizlik, geri alınabilsin diye güncel yedek olmadan başlamaz. Önce Yedekler sayfasını kontrol edin.",
     "form_link_expired": "Bu bağlantının süresi doldu. Belge için lütfen firmayı arayın.",
@@ -4130,6 +4134,11 @@
     }
   },
   "register": {
+    "phoneCode": "SMS ile gelen 6 haneli kod",
+    "phoneCodeSent": "Numara uygunsa kod birkaç dakika içinde SMS ile gelir. Gelmediyse numarayı kontrol edip yeniden isteyin; bu numarayla zaten hesabınız varsa giriş yapın.",
+    "phoneCodeResend": "Kodu yeniden gönder",
+    "phoneCodeSend": "Doğrulama kodu gönder",
+    "phoneCodeText": "Numaranın size ait olduğunu doğrulamak için telefonunuza SMS ile bir kod göndereceğiz.",
     "donePlace": "Kayıt yapılan yer: {name}",
     "codeValid": "Kod geçerli. Hangi bina olduğu kaydınızı gönderince gösterilir.",
     "title": "Müşteri portalına kayıt",
@@ -7545,6 +7554,7 @@
   },
   "messageTemplates": {
     "sms": {
+      "PORTAL_REGISTER_CODE": "Artlift kayıt doğrulama kodunuz: {code}. 10 dakika geçerlidir. Kimseyle paylaşmayın.",
       "BACKUP_TEST_FAILED": "Artlift UYARI: aylık yedekten geri yükleme denemesi başarısız oldu. Lütfen teknik destekle görüşün. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: {building} asansörünüzün bakımı {date} tarihinde yapıldı. Yerinizde olmadığınız için imza alınamadı. Bakım formu: {link}",
       "FAULT_UNSIGNED": "{company}: {building} asansörünüzdeki arıza ({number}) {date} tarihinde giderildi. İmza alınamadı. Arıza formu: {link}",
@@ -7663,6 +7673,7 @@
   "messages": {
     "title": "Mesaj geçmişi",
     "kind": {
+      "PORTAL_REGISTER_CODE": "Portal kaydı doğrulama kodu",
       "BACKUP_TEST_FAILED": "Geri yükleme denemesi başarısız uyarısı",
       "MAINTENANCE_UNSIGNED": "Bakım (imzasız) SMS'i",
       "MAINTENANCE_FORM": "Bakım formu e-postası",

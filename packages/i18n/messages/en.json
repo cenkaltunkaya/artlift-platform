@@ -835,6 +835,8 @@
     }
   },
   "settings": {
+    "portalRegisterPhoneCodeText": "When on, a person registering by elevator QR or invite code must enter the code sent by SMS to the number they typed; nobody can register with someone else's number. One SMS is sent per registration.",
+    "portalRegisterPhoneCode": "Send a verification code to the phone at portal registration",
     "title": "Settings",
     "description": "Used on the sign-in screen, on documents and in messages to customers.",
     "companyTitle": "Company details",
@@ -1754,6 +1756,8 @@
     }
   },
   "errors": {
+    "invalid_phone_code": "The verification code is wrong or expired. Request a new one.",
+    "phone_code_required": "Enter the verification code sent to your phone.",
     "totp_reset_self": "You cannot reset your own two-step verification here; turn it off from My profile.",
     "cleanup_needs_backup": "There is no healthy backup from the last 26 hours. Bulk cleanup will not start without a recent backup so that it can be undone. Check the Backups page first.",
     "form_link_expired": "This link has expired. Please call the company for the document.",
@@ -4130,6 +4134,11 @@
     }
   },
   "register": {
+    "phoneCode": "6-digit code from the SMS",
+    "phoneCodeSent": "If the number is eligible, the code arrives by SMS within a few minutes. If not, check the number and request again; if you already have an account with this number, sign in.",
+    "phoneCodeResend": "Send the code again",
+    "phoneCodeSend": "Send verification code",
+    "phoneCodeText": "To confirm the number is yours we will text a code to your phone.",
     "donePlace": "Registered for: {name}",
     "codeValid": "The code is valid. The building is shown after you submit your registration.",
     "title": "Customer portal registration",
@@ -7545,6 +7554,7 @@
   },
   "messageTemplates": {
     "sms": {
+      "PORTAL_REGISTER_CODE": "Your Artlift registration code: {code}. Valid for 10 minutes. Do not share it.",
       "BACKUP_TEST_FAILED": "Artlift WARNING: the monthly backup restore test failed. Please contact technical support. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
       "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
@@ -7663,6 +7673,7 @@
   "messages": {
     "title": "Message log",
     "kind": {
+      "PORTAL_REGISTER_CODE": "Portal registration code",
       "BACKUP_TEST_FAILED": "Restore test failure alert",
       "MAINTENANCE_UNSIGNED": "Maintenance (unsigned) SMS",
       "MAINTENANCE_FORM": "Maintenance report e-mail",

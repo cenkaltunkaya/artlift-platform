@@ -9797,7 +9797,8 @@
       "FAULT": "Used in fault",
       "WORK_ORDER_MATERIAL": "Work order material",
       "WORK_ORDER_EXPENSE": "Work order expense",
-      "UNREGISTERED_PART": "Unregistered part"
+      "UNREGISTERED_PART": "Unregistered part",
+      "PARTS_SALE": "Parts sale"
     },
     "dash": {
       "title": "Management dashboard",

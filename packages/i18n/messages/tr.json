@@ -9797,7 +9797,8 @@
       "FAULT": "Arızada kullanılan",
       "WORK_ORDER_MATERIAL": "İş emri malzemesi",
       "WORK_ORDER_EXPENSE": "İş emri harcaması",
-      "UNREGISTERED_PART": "Kayıtsız parça"
+      "UNREGISTERED_PART": "Kayıtsız parça",
+      "PARTS_SALE": "Yedek parça satışı"
     },
     "dash": {
       "title": "Yönetim paneli",

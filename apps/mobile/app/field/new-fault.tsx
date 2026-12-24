@@ -111,7 +111,8 @@ export default function NewFaultScreen() {
             {callOffice}
           </>
         )}
-        <Button title={t('backToday')} onPress={() => router.replace('/field')} testID="new-fault-back-today" />
+        {/* Yığındaki "Bugün"e geri dönülür (üstüne ikinci bir "Bugün" açılmaz). */}
+        <Button title={t('backToday')} onPress={() => router.dismissTo('/field')} testID="new-fault-back-today" />
         <Button variant="ghost" title={t('seeOutbox')} onPress={() => router.replace('/field/outbox')} />
       </Screen>
     );
@@ -192,7 +193,9 @@ export default function NewFaultScreen() {
           <Check label={t('selfAssign')} value onChange={() => undefined} testID="new-fault-self" />
         </Row>
       )}
-      {!canAssign && <P small muted>{tf('selfAssigned')}</P>}
+      {/* Çekimsizken "kaydedince arıza sayfanız açılır" doğru değildir: devam işlemleri gönderimden sonra açılır. */}
+      {!canAssign && <P small muted>{online ? tf('selfAssigned') : t('queuedNext')}</P>}
+      {canAssign && !online && <P small muted>{t('queuedNext')}</P>}
       {error && <Banner tone="danger" text={error} />}
       <Button
         testID="new-fault-save"

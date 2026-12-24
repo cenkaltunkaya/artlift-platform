@@ -44,6 +44,8 @@ export class ReportPdfService {
         phone: s.phone,
         email: s.email,
         address: s.address,
+        taxOffice: s.taxOffice,
+        taxNumber: s.taxNumber,
         logo,
         color: s.primaryColor,
       },
@@ -174,6 +176,7 @@ export class ReportPdfService {
     blocks.push({ note: t(L, 'reports.pdf.vatNote') });
 
     const buffer = await renderReportPdf({
+      locale: L,
       company,
       title: t(L, 'reports.pdf.dashboardTitle'),
       lines: [`${range.from} – ${range.to}`, `${t(L, 'reports.pdf.printedOn')}: ${istanbulDate()}`],
@@ -212,6 +215,7 @@ export class ReportPdfService {
         ? ''
         : (Math.round((m / 60) * 100) / 100).toFixed(2).replace('.', L === 'tr' ? ',' : '.');
     const buffer = await renderReportPdf({
+      locale: L,
       company,
       title: t(L, 'reports.pdf.timesheetTitle'),
       lines: [month, `${t(L, 'reports.pdf.printedOn')}: ${istanbulDate()}`],

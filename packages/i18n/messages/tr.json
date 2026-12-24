@@ -3163,6 +3163,10 @@
       "request": "Yukarıdaki malzemelerin belirtilen yere teslimini rica ederiz. Lütfen irsaliye ve faturada sipariş numarasını belirtin.",
       "footer": "Bu belge Artlift ile elektronik olarak oluşturulmuştur."
     },
+    "header": {
+      "taxOffice": "Vergi dairesi",
+      "taxNumber": "Vergi no"
+    },
     "contract": {
       "title": "ASANSÖR BAKIM SÖZLEŞMESİ",
       "number": "Sözleşme no",
@@ -12514,6 +12518,8 @@
     "okChecks": "{n, plural, one {# kontrol sorunsuz} other {# kontrol sorunsuz}}"
   },
   "formLink": {
+    "taxOffice": "Vergi dairesi",
+    "taxNumber": "Vergi no",
     "expiredText": "Belge bağlantıları 12 ay açık kalır. Belgenin bir kopyası için lütfen firmayı arayın; müşteri portalına giriş yaparak tüm belgelerinizi de görebilirsiniz.",
     "expiredTitle": "Bu bağlantının süresi doldu",
     "loading": "Belge yükleniyor",

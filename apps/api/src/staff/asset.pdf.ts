@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -8,7 +8,7 @@ import { tr } from '../messaging/texts.js';
  */
 export type AssetPdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   asset: { code: string; name: string; type: string; serial: string | null; plate: string | null };
   person: string;
@@ -37,7 +37,7 @@ export function renderAssetPdf(d: AssetPdfData): Promise<Buffer> {
   const ink = PDF_INK;
   const muted = PDF_MUTED;
 
-  const head = drawHeader(doc, frame, d.company, pdfUpper(t('title'), d.locale), [{ text: `${t('number')}: ${d.number}` }], { titleSize: 15 });
+  const head = drawHeader(doc, frame, d.company, t('title'), [{ text: `${t('number')}: ${d.number}` }], { locale: d.locale });
   const brand = head.brand;
   let y = head.y;
   const ensure = (h: number) => {

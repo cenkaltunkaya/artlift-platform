@@ -51,7 +51,7 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
   const { doc, done, frame } = createPdf('A4', { Title: `${t.s_title} ${d.customer.name}`, Author: d.company.name }, { bufferPages: true });
   const W = frame.width;
   const period = d.from || d.to ? `${d.from ? fmtDay(d.from, loc) : '…'} – ${d.to ? fmtDay(d.to, loc) : '…'}` : t.s_allTime!;
-  let { y } = drawHeader(doc, frame, d.company, t.s_title!, [{ text: `${t.s_period}: ${period}` }, { text: `${t.s_printedOn}: ${fmtDay(d.printedOn, loc)}` }]);
+  let { y } = drawHeader(doc, frame, d.company, t.s_title!, [{ text: `${t.s_period}: ${period}` }, { text: `${t.s_printedOn}: ${fmtDay(d.printedOn, loc)}` }], { locale: loc });
   const bottom = frame.bottom;
 
   doc.font('regular').fontSize(7).fillColor(MUTED).text(pdfUpper(t.s_customer!, loc), 40, y);
@@ -133,7 +133,7 @@ export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   const { doc, done, frame } = createPdf('A4', { Title: `${t.r_title} ${d.number}`, Author: d.company.name });
   const W = frame.width;
   const L = frame.left;
-  let { y, brand } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }]);
+  let { y, brand } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }], { locale: loc });
   if (d.reversed) {
     doc.roundedRect(L, y, W, 26, 4).fill('#FEF0EB');
     doc.font('bold').fontSize(11).fillColor('#C4320A').text(pdfUpper(t.r_reversed!, loc), L, y + 7.5, { width: W, align: 'center' });

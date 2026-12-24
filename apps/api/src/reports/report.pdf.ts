@@ -13,6 +13,8 @@ export type PdfBlock =
 
 export interface ReportPdfData {
   company: PdfCompany;
+  /** Antet etiketlerinin dili (verilmezse Türkçe). */
+  locale?: string;
   title: string;
   /** Başlığın sağ altındaki satırlar (dönem, basım zamanı). */
   lines: string[];
@@ -27,7 +29,7 @@ const LINE = PDF_LINE;
 export function renderReportPdf(d: ReportPdfData): Promise<Buffer> {
   const { doc, done, frame } = createPdf('A4', { Title: d.title, Author: d.company.name }, { bufferPages: true });
   const W = frame.width;
-  const head = drawHeader(doc, frame, d.company, d.title, d.lines.map((text) => ({ text })));
+  const head = drawHeader(doc, frame, d.company, d.title, d.lines.map((text) => ({ text })), { locale: d.locale });
   const brand = head.brand;
   let y = head.y;
   const bottom = () => frame.bottom;

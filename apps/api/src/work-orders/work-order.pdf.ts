@@ -1,9 +1,9 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type WorkOrderPdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   type: 'REVISION' | 'INSTALLATION';
   title: string;
@@ -81,7 +81,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
   const bottomLimit = () => doc.page.height - 60;
 
   // Başlık
-  let { y } = drawHeader(doc, frame, d.company, t('title'), [{ text: `${t('number')}: ${d.number}` }, { text: t(`type_${d.type}`), muted: true }]);
+  let { y } = drawHeader(doc, frame, d.company, t('title'), [{ text: `${t('number')}: ${d.number}` }, { text: t(`type_${d.type}`), muted: true }], { locale: d.locale });
 
   // Bilgi kutusu
   const elevatorText = d.elevators.map((e) => `${e.name} (${e.code})${e.identityNo ? ` · ${e.identityNo}` : ''}`).join(', ') || '—';

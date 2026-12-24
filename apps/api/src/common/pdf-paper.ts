@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import PDFDocument from 'pdfkit';
@@ -23,7 +24,8 @@ export const PDF_INK = '#231F20';
 export const PDF_MUTED = '#6B7280';
 export const PDF_LINE = '#E5E7EB';
 
-export type PdfCompany = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+/** Antette basılan firma bilgileri. Vergi ve web alanları boşsa o satır hiç basılmaz. */
+export type PdfCompany = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string; taxOffice?: string; taxNumber?: string; website?: string };
 
 /** Sayfanın kullanılabilir alanı. `bottom`: içeriğin inebileceği en alt çizgi (alt bilgiye yer kalır). */
 export type PdfFrame = { paper: Paper; left: number; top: number; width: number; right: number; bottom: number; pageWidth: number; pageHeight: number };
@@ -58,10 +60,41 @@ export const brandColor = (color: string) => (/^#[0-9a-fA-F]{6}$/.test(color) ? 
 
 export type HeaderLine = { text: string; bold?: boolean; muted?: boolean };
 
+type HeaderLabels = { taxOffice: string; taxNumber: string };
+const headerLabelCache = new Map<string, HeaderLabels>();
+/** Antetteki sabit etiketler çeviri dosyasından gelir (pdf.header.*). Türkçe dışındaki her dil İngilizce basılır. */
+function headerLabels(locale: string | undefined): HeaderLabels {
+  const loc = locale === 'en' ? 'en' : locale && locale !== 'tr' ? 'en' : 'tr';
+  let m = headerLabelCache.get(loc);
+  if (!m) {
+    const all = JSON.parse(readFileSync(require.resolve(`@artlift/i18n/messages/${loc}.json`), 'utf8')) as { pdf: { header: HeaderLabels } };
+    m = all.pdf.header;
+    headerLabelCache.set(loc, m);
+  }
+  return m;
+}
+
+/** Antetin sağındaki firma satırları: adres tek satır; telefon · e-posta · web tek satır; vergi bilgisi tek satır. */
+export function companyLines(company: PdfCompany, locale?: string): string[] {
+  const t = headerLabels(locale);
+  const sep = '  ·  ';
+  const tax = [company.taxOffice ? `${t.taxOffice}: ${company.taxOffice}` : '', company.taxNumber ? `${t.taxNumber}: ${company.taxNumber}` : ''].filter(Boolean).join(sep);
+  return [company.address.replace(/\s*\n+\s*/g, ' '), [company.phone, company.email, company.website ?? ''].filter(Boolean).join(sep), tax].filter(Boolean);
+}
+
+/** Her sayfanın en üstündeki ince marka şeridi (bütün evraklarda aynı). */
+function drawStrip(doc: PDFKit.PDFDocument, f: PdfFrame, brand: string) {
+  doc.save().rect(0, 0, f.pageWidth, f.paper === 'A5' ? 3 : 4).fill(brand).restore();
+}
+
 /**
- * Belge başlığı: solda logo + firma adı ve iletişim, sağda belge adı ve satırlar; altında marka renginde çizgi.
- * Sağ sütun yazının gerçek genişliğine göre (sayfanın %30–%50'si) ayrılır, firma adı kalan alana sarılır:
- * iki sütun A4'te de A5'te de üst üste binmez. Dönüş: çizginin altındaki ilk y.
+ * Ortak antet (denetim 24.12.2026, marka-16; Cenk: "solda görünür, okunur büyüklükte logo; sağda firma bilgileri,
+ * alt alta çok satır değil"). Bütün evraklar bunu kullanır:
+ *   üstte ince marka şeridi (her sayfada) · solda büyük logo · sağda firma adı (kalın) ve en çok üç kısa satır
+ *   (adres · telefon/e-posta/web · vergi dairesi/no) · ince marka çizgisi · altında belge adı (solda) ve
+ *   belge no / tarih gibi bilgiler (sağda, etiket üstte değer altta).
+ * Logo yüklü değilse firma adı solda büyük puntoyla, yanında marka renginde ince bir çubukla yazılır.
+ * Ölçüler sayfa genişliğinden hesaplanır: A4'te de A5'te de taşmaz. Dönüş: içeriğin başlayacağı ilk y.
  */
 export function drawHeader(
   doc: PDFKit.PDFDocument,
@@ -69,53 +102,118 @@ export function drawHeader(
   company: PdfCompany,
   title: string,
   lines: HeaderLine[],
-  opts: { titleSize?: number; extraLeft?: string[] } = {},
+  opts: { locale?: string } = {},
 ): { y: number; brand: string } {
   const small = f.paper === 'A5';
+  const upperLocale = opts.locale && opts.locale !== 'tr' ? 'en-GB' : 'tr-TR';
+  // Belge adı her evrakta aynı yazımla: büyük harf (Türkçede i → İ).
+  title = title.toLocaleUpperCase(upperLocale);
   const brand = brandColor(company.color);
-  const titleSize = (opts.titleSize ?? 16) - (small ? 3 : 0);
-  const lineSize = small ? 8 : 9;
-  const gap = small ? 10 : 14;
-  const top = f.top;
+  const top = f.top - (small ? 4 : 6);
+  const gap = small ? 14 : 22;
+  const infoSize = small ? 6.8 : 8;
+  const nameSize = small ? 9.5 : 11.5;
 
-  doc.font('bold').fontSize(titleSize);
-  let need = doc.widthOfString(title);
-  for (const l of lines) need = Math.max(need, doc.font(l.bold ? 'bold' : 'regular').fontSize(lineSize).widthOfString(l.text));
-  const rightW = Math.min(f.width * 0.5, Math.max(f.width * 0.3, need + 2));
-  const rightX = f.right - rightW;
+  drawStrip(doc, f, brand);
+  doc.on('pageAdded', () => drawStrip(doc, f, brand));
 
-  let x = f.left;
-  let logoBottom = top;
+  // Sol: logo (yoksa firma adı).
+  const box: [number, number] = small ? [118, 40] : [172, 58];
+  let logo: { width: number; height: number } | null = null;
   if (company.logo) {
-    const box: [number, number] = small ? [80, 32] : [120, 44];
     try {
-      doc.image(company.logo, f.left, top, { fit: box });
-      x = f.left + box[0] + (small ? 8 : 12);
-      logoBottom = top + box[1];
+      const img = (doc as unknown as { openImage(src: Buffer): { width: number; height: number } }).openImage(company.logo);
+      const scale = Math.min(box[0] / img.width, box[1] / img.height);
+      logo = { width: img.width * scale, height: img.height * scale };
     } catch {
-      /* desteklenmeyen logo biçimi: yalnızca firma adı yazılır */
+      /* desteklenmeyen logo biçimi: firma adı yazılır */
     }
   }
-  const leftW = Math.max(60, rightX - gap - x);
-  doc.font('bold').fontSize(small ? 10.5 : 13).fillColor(PDF_INK).text(company.name, x, top, { width: leftW });
-  const contact = [company.phone, company.email, company.address].filter(Boolean).join('  ·  ');
-  if (contact) doc.font('regular').fontSize(small ? 7 : 8).fillColor(PDF_MUTED).text(contact, x, doc.y + 2, { width: leftW });
-  for (const e of opts.extraLeft ?? []) doc.font('regular').fontSize(small ? 7 : 8).fillColor(PDF_MUTED).text(e, x, doc.y + 1, { width: leftW });
-  const leftBottom = doc.y;
-
-  doc.font('bold').fontSize(titleSize).fillColor(brand).text(title, rightX, top, { width: rightW, align: 'right' });
-  let first = true;
-  for (const l of lines) {
-    doc
-      .font(l.bold ? 'bold' : 'regular')
-      .fontSize(lineSize)
-      .fillColor(l.muted ? PDF_MUTED : PDF_INK)
-      .text(l.text, rightX, doc.y + (first ? 2 : 1), { width: rightW, align: 'right' });
-    first = false;
+  const info = companyLines(company, opts.locale);
+  const leftW = logo ? logo.width : Math.min(f.width * 0.54, f.width - gap - (small ? 120 : 170));
+  // Logosuz antet: ad en çok iki satır kalsın diye uzun adlarda punto kademeli küçülür.
+  let wordSize = small ? 13 : 16.5;
+  if (!logo) {
+    for (const size of small ? [13, 11.5, 10, 9] : [16.5, 14.5, 13, 11.5]) {
+      wordSize = size;
+      doc.font('bold').fontSize(size);
+      if (doc.heightOfString(company.name, { width: leftW - 10, lineGap: 1 }) <= 2 * doc.currentLineHeight(true) + 2) break;
+    }
   }
-  const y = Math.max(doc.y, leftBottom, logoBottom, top + (small ? 40 : 52)) + (small ? 8 : 12);
-  doc.moveTo(f.left, y).lineTo(f.right, y).strokeColor(brand).lineWidth(small ? 1.2 : 1.5).stroke();
-  return { y: y + (small ? 10 : 12), brand };
+  const rightW = f.width - leftW - gap;
+  const rightX = f.right - rightW;
+
+  const leftH = logo ? logo.height : doc.font('bold').fontSize(wordSize).heightOfString(company.name, { width: leftW - 10, lineGap: 1 });
+  let rightH = 0;
+  if (logo) rightH += doc.font('bold').fontSize(nameSize).heightOfString(company.name, { width: rightW, align: 'right' }) + 2;
+  for (const l of info) rightH += doc.font('regular').fontSize(infoSize).heightOfString(l, { width: rightW, align: 'right' }) + 1.5;
+  const blockH = Math.max(leftH, rightH, small ? 30 : 40);
+
+  if (logo && company.logo) doc.image(company.logo, f.left, top + (blockH - logo.height) / 2, { width: logo.width, height: logo.height });
+  else {
+    const ty = top + (blockH - leftH) / 2;
+    doc.save().rect(f.left, ty + 1, 3, leftH - 2).fill(brand).restore();
+    doc.font('bold').fontSize(wordSize).fillColor(PDF_INK).text(company.name, f.left + 10, ty, { width: leftW - 10, lineGap: 1 });
+  }
+
+  // Sağ: firma adı + kısa bilgi satırları, sağa yaslı ve blokta dikey ortalı.
+  let ry = top + (blockH - rightH) / 2;
+  if (logo) {
+    doc.font('bold').fontSize(nameSize).fillColor(PDF_INK).text(company.name, rightX, ry, { width: rightW, align: 'right' });
+    ry = doc.y + 2;
+  }
+  for (const l of info) {
+    doc.font('regular').fontSize(infoSize).fillColor(PDF_MUTED).text(l, rightX, ry, { width: rightW, align: 'right' });
+    ry = doc.y + 1.5;
+  }
+
+  let y = top + blockH + (small ? 8 : 10);
+  doc.moveTo(f.left, y).lineTo(f.right, y).strokeColor(brand).lineWidth(small ? 0.8 : 1).stroke();
+  y += small ? 9 : 12;
+
+  // Belge adı solda; belge no / tarih gibi bilgiler sağda sütun sütun (etiket üstte, değer altta).
+  const titleSize = small ? 12 : 15;
+  const labelSize = small ? 5.8 : 6.5;
+  const valueSize = small ? 8 : 9;
+  const pairGap = small ? 12 : 18;
+  const pairs = lines.map((l) => {
+    const i = l.text.indexOf(': ');
+    const label = i > 0 ? l.text.slice(0, i).toLocaleUpperCase(upperLocale) : '';
+    const value = i > 0 ? l.text.slice(i + 2) : l.text;
+    const font = l.muted ? 'regular' : 'bold';
+    const w = Math.max(doc.font('regular').fontSize(labelSize).widthOfString(label), doc.font(font).fontSize(valueSize).widthOfString(value)) + 1;
+    return { label, value, font, w, muted: !!l.muted };
+  });
+  const pairsW = pairs.reduce((a, p) => a + p.w, 0) + Math.max(0, pairs.length - 1) * pairGap;
+  const pairH = labelSize + valueSize + 5;
+  doc.font('bold').fontSize(titleSize);
+  const oneLineTitleW = doc.widthOfString(title);
+  const sideBySide = pairs.length === 0 || oneLineTitleW + 16 + pairsW <= f.width;
+  const titleW = sideBySide ? f.width - (pairs.length ? pairsW + 16 : 0) : f.width;
+  const titleH = doc.heightOfString(title, { width: titleW });
+  const rowH = sideBySide ? Math.max(titleH, pairH) : titleH;
+  doc.fillColor(PDF_INK).text(title, f.left, y + (rowH - titleH) / 2, { width: titleW });
+  const drawPairs = (startX: number, py: number, maxX: number) => {
+    let px = startX;
+    let rowY = py;
+    for (const p of pairs) {
+      if (px + p.w > maxX + 0.5 && px > startX) {
+        px = startX;
+        rowY += pairH + 4;
+      }
+      if (p.label) doc.font('regular').fontSize(labelSize).fillColor(PDF_MUTED).text(p.label, px, rowY, { lineBreak: false });
+      doc.font(p.font).fontSize(valueSize).fillColor(p.muted ? PDF_MUTED : PDF_INK).text(p.value, px, rowY + labelSize + 3, { lineBreak: false });
+      px += p.w + pairGap;
+    }
+    return rowY + pairH;
+  };
+  if (sideBySide) {
+    if (pairs.length) drawPairs(f.right - pairsW, y + (rowH - pairH) / 2, f.right);
+    y += rowH;
+  } else {
+    y = drawPairs(f.left, y + titleH + 5, f.right);
+  }
+  return { y: y + (small ? 11 : 14), brand };
 }
 
 /**

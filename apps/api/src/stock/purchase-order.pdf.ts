@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -8,7 +8,7 @@ import { tr } from '../messaging/texts.js';
  */
 export type PurchaseOrderPdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   createdAt: Date;
   createdBy: string;
@@ -32,7 +32,7 @@ export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer>
   const muted = PDF_MUTED;
   const line = PDF_LINE;
 
-  let { y } = drawHeader(doc, frame, d.company, pdfUpper(title, d.locale), [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmt(d.createdAt, d.locale)}` }], { titleSize: 15 });
+  let { y } = drawHeader(doc, frame, d.company, title, [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmt(d.createdAt, d.locale)}` }], { locale: d.locale });
 
   if (d.closed) {
     doc.font('bold').fontSize(10).fillColor('#C4320A').text(t('closed'), 40, y, { width: W });

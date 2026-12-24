@@ -24,7 +24,7 @@ export type FormView = {
   number: string;
   /** Başlığın altındaki kısa satır (dönem, tarih). */
   subtitle: string;
-  company: { name: string; phone: string; email: string; address: string; color: string; hasLogo: boolean };
+  company: { name: string; phone: string; email: string; address: string; taxOffice: string; taxNumber: string; color: string; hasLogo: boolean };
   /** Öne çıkan sonuç (makbuz tutarı, asansör durumu). */
   highlight: { label: string; value: string; tone: FormViewTone } | null;
   /** Belge iptal edildi gibi büyük uyarı. */
@@ -36,9 +36,9 @@ export type FormView = {
   sample?: boolean;
 };
 
-type Company = { name: string; phone: string; email: string; address: string; color: string; logo: Buffer | null };
+type Company = { name: string; phone: string; email: string; address: string; taxOffice?: string; taxNumber?: string; color: string; logo: Buffer | null };
 
-const company = (c: Company): FormView['company'] => ({ name: c.name, phone: c.phone, email: c.email, address: c.address, color: c.color, hasLogo: !!c.logo });
+const company = (c: Company): FormView['company'] => ({ name: c.name, phone: c.phone, email: c.email, address: c.address, taxOffice: c.taxOffice ?? '', taxNumber: c.taxNumber ?? '', color: c.color, hasLogo: !!c.logo });
 const dataUrl = (b: Buffer | null) => (b ? `data:${b[0] === 0x89 ? 'image/png' : 'image/jpeg'};base64,${b.toString('base64')}` : null);
 const loc = (locale: string) => (locale === 'tr' ? 'tr-TR' : 'en-GB');
 const dateTime = (d: Date, locale: string) => new Intl.DateTimeFormat(loc(locale), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Istanbul' }).format(d);

@@ -4,7 +4,7 @@ import type { Checklist, CheckResult } from '@artlift/shared';
 
 const require = createRequire(import.meta.url);
 export { FONT, FONT_BOLD } from '../common/pdf-paper.js';
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 
 type Messages = Record<string, string>;
 const cache = new Map<string, Messages>();
@@ -52,7 +52,7 @@ export function pdfMessages(locale: string): Messages {
 
 export type MaintenancePdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   period: string;
   startedAt: Date;
@@ -88,7 +88,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const line = PDF_LINE;
 
   // Başlık: logo + firma bilgisi solda, belge adı ve numara sağda.
-  let { y } = drawHeader(doc, frame, d.company, t.title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.period}: ${periodLabel(d.period, d.locale)}`, muted: true }]);
+  let { y } = drawHeader(doc, frame, d.company, t.title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.period}: ${periodLabel(d.period, d.locale)}`, }], { locale: d.locale });
 
   // Bilgi kutusu: iki sütun.
   const info: [string, string][] = [

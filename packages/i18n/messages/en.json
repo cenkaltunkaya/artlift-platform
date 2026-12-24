@@ -3163,6 +3163,10 @@
       "request": "Please deliver the items above to the address given and quote the order number on the delivery note and invoice.",
       "footer": "This document was generated electronically by Artlift."
     },
+    "header": {
+      "taxOffice": "Tax office",
+      "taxNumber": "Tax no"
+    },
     "contract": {
       "title": "ELEVATOR MAINTENANCE CONTRACT",
       "number": "Contract no",
@@ -12514,6 +12518,8 @@
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
   },
   "formLink": {
+    "taxOffice": "Tax office",
+    "taxNumber": "Tax no",
     "expiredText": "Document links stay open for 12 months. Please call the company for a copy; you can also sign in to the customer portal to see all your documents.",
     "expiredTitle": "This link has expired",
     "loading": "Loading document",

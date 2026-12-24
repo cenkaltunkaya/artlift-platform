@@ -146,7 +146,7 @@ export class PublicFormsController {
     const sample = s.defaultLocale === 'tr';
     return {
       locale: s.defaultLocale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: 'BK-ÖRNEK',
       period: new Intl.DateTimeFormat(sample ? 'tr-TR' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' }).format(done),
       startedAt: started,

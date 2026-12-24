@@ -203,6 +203,8 @@ export class MonthlySummaryService {
         phone: s.phone,
         email: s.email,
         address: s.address,
+        taxOffice: s.taxOffice,
+        taxNumber: s.taxNumber,
         logo,
         color: s.primaryColor,
       },
@@ -287,6 +289,7 @@ export class MonthlySummaryService {
       });
     }
     const buffer = await renderReportPdf({
+      locale: L,
       company,
       title: t(L, 'reports.monthly.title'),
       lines: [data.building.name, data.building.customer.name, data.month],

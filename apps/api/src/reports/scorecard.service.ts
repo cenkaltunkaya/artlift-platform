@@ -261,7 +261,8 @@ export class ScorecardService {
       { note: k('definitions', { trapped: data.targets.trappedMinutes, urgent: data.targets.urgentMinutes, normal: data.targets.normalMinutes }) },
     ];
     const buffer = await renderReportPdf({
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      locale: L,
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       title: k('title'),
       lines: [data.customer.name, `${fmtDay(data.period.from)} – ${fmtDay(data.period.to)}`],
       blocks,

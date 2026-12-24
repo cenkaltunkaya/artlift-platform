@@ -1,10 +1,10 @@
 import type { Checklist } from '@artlift/shared';
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type FaultPdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   openedAt: Date;
   arrivedAt: Date | null;
@@ -36,7 +36,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const ink = PDF_INK;
   const muted = PDF_MUTED;
   const line = PDF_LINE;
-  let { y } = drawHeader(doc, frame, d.company, t.f_title!, [{ text: `${t.number}: ${d.number}` }]);
+  let { y } = drawHeader(doc, frame, d.company, t.f_title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.f_resolvedAt}: ${fmt(d.resolvedAt, d.locale)}` }], { locale: d.locale });
 
   const info: [string, string][] = [
     [t.customer!, d.customer],

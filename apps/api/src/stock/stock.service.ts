@@ -106,7 +106,7 @@ export class StockService {
     }
     const buffer = await renderMovementPdf({
       locale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: m.number,
       type: m.type,
       createdAt: m.createdAt,

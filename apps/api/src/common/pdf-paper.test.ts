@@ -11,7 +11,8 @@ import { renderAssetPdf } from '../staff/asset.pdf.js';
 import { renderMovementPdf } from '../stock/movement.pdf.js';
 import { renderPurchaseOrderPdf } from '../stock/purchase-order.pdf.js';
 import { renderWorkOrderPdf } from '../work-orders/work-order.pdf.js';
-import { PAPER, pageFrame, pdfPageSizes, splitWidths } from './pdf-paper.js';
+import { renderContractPdf } from '../contracts/contract.pdf.js';
+import { companyLines, PAPER, pageFrame, pdfPageSizes, splitWidths } from './pdf-paper.js';
 
 /**
  * Evrak boyutu (Cenk 22.12.2026): her belge dikey; büyük belgeler A4, küçük fişler A5. Makbuz 23.12.2026'dan beri A4.
@@ -28,6 +29,8 @@ const company = {
   phone: '0216 555 12 34',
   address: 'Atatürk Mah. Sanayi Cad. No: 12/3 Ataşehir / İstanbul',
   email: 'info@artlift.com.tr',
+  taxOffice: 'Ataşehir',
+  taxNumber: '1234567890',
   logo: LOGO,
   color: '#3E6CBD',
 };
@@ -264,6 +267,35 @@ const samples: { name: string; paper: keyof typeof PAPER; render: () => Promise<
       }),
   },
   {
+    name: 'sozlesme',
+    paper: 'A4',
+    render: () =>
+      renderContractPdf({
+        locale: 'tr',
+        status: 'ACTIVE',
+        company: { ...company, taxOffice: 'Ataşehir', taxNumber: '1234567890' },
+        number: 'SZL-2026-0007',
+        date: at,
+        startDate: '2027-01-01',
+        endDate: '2027-12-31',
+        terminatedOn: null,
+        autoRenew: true,
+        customer: { name: 'Güneş Sitesi Yönetimi', address: 'Bağdat Cad. No: 210 Kadıköy / İstanbul', taxOffice: 'Kadıköy', taxNumber: '9876543210', phone: '0216 555 00 11' },
+        elevators: Array.from({ length: 3 }, (_, i) => ({ code: `ASN-001${i}`, identityNo: `34-KDK-0091${i}`, name: `A Blok ${i + 1}`, building: 'Güneş Sitesi A Blok', address: 'Bağdat Cad. No: 210 Kadıköy', monthlyPrice: '1800.00' })),
+        currency: 'TRY',
+        totals: { monthly: '5400.00', addVat: true, vatRate: '20', net: '5400.00', vat: '1080.00', withholdingTenths: 0, withholding: '0.00', payable: '6480.00' },
+        paymentNote: 'Her ayın 5. gününe kadar havale ile ödenir.',
+        terms: 'Taraflar bu sözleşmenin koşullarını kabul eder.',
+      }),
+  },
+  {
+    // Logo yüklenmemiş firma: firma adı antette tipografik olarak yazılır.
+    name: 'logosuz-makbuz',
+    paper: 'A4',
+    render: () =>
+      renderReceiptPdf({ locale: 'tr', company: { ...company, logo: null }, number: 'MKB-2026-0101', paidOn: '2026-12-22', customer: 'Güneş Sitesi Yönetimi', payerName: 'Ayşe Demir', amount: '12500.00', currency: 'TRY', method: 'CASH', cheque: null, collectedBy: 'Mehmet Yılmaz', reversed: false }),
+  },
+  {
     name: 'rapor',
     paper: 'A4',
     render: () =>
@@ -300,6 +332,15 @@ const longMovement = () =>
     reversed: true,
     lines: Array.from({ length: 45 }, (_, i) => ({ code: `MLZ-UZUN-KOD-${String(i + 1).padStart(6, '0')}`, name: 'Paslanmaz çelik teleskopik otomatik kabin kapısı mekanizması, sağ açılım, 900 mm', quantity: '1250.5', unit: 'metre' })),
   });
+
+describe('Ortak antet (denetim 24.12.2026, marka-16)', () => {
+  it('firma bilgisi en çok üç kısa satır: adres, iletişim, vergi', () => {
+    const lines = companyLines({ ...company, address: 'Atatürk Mah.\nSanayi Cad. No: 12/3', website: 'artlift.com.tr' }, 'tr');
+    expect(lines).toEqual(['Atatürk Mah. Sanayi Cad. No: 12/3', '0216 555 12 34  ·  info@artlift.com.tr  ·  artlift.com.tr', 'Vergi dairesi: Ataşehir  ·  Vergi no: 1234567890']);
+    expect(companyLines({ ...company, taxOffice: '', taxNumber: '', address: '' }, 'en')).toEqual(['0216 555 12 34  ·  info@artlift.com.tr']);
+    expect(companyLines(company, 'en')[2]).toBe('Tax office: Ataşehir  ·  Tax no: 1234567890');
+  });
+});
 
 describe('Evrak boyutu: her belge dikey, A4 ya da A5', () => {
   it('uzun sevk fişi: sayfa atlar, her sayfa A5 dikey', async () => {

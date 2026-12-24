@@ -30,6 +30,7 @@ import { SettingsService } from './settings/settings.service.js';
 import { StorageService } from './storage/storage.service.js';
 import { MeController } from './me/me.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
+import { SavedViewController } from './me/saved-view.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { HealthController } from './health.controller.js';
 import { BuildingsController, ContactsController, CustomersController, ElevatorsController, PublicElevatorController } from './registry/registry.controller.js';
@@ -182,6 +183,7 @@ import { ChainService } from './chain/chain.service.js';
     ViewAsController,
     MeController,
     QuickMenuController,
+    SavedViewController,
     UsersController,
     UserPhotoController,
     RolesController,

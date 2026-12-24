@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { LABEL_COLORS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, ClipboardCheck, Cpu, FilePlus2, History, Plus, QrCode, Siren, UserCog } from 'lucide-react';
@@ -138,6 +139,8 @@ function ElevatorsList() {
           )
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/elevators" />
       <Card>
         <ListToolbar
           archived={archived}

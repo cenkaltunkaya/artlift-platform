@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
@@ -219,6 +220,8 @@ function MaintenanceList() {
           </>
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/maintenance" />
 
       <WorkloadCard period={period} region={region} active={tech} onPick={setTech} />
 

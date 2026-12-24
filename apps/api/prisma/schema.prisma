@@ -592,6 +592,22 @@ model Building {
   @@map("building")
 }
 
+/// 24.12.2026 denetim (urun-33): kişinin kayıtlı liste görünümü (sayfa + süzgeç sorgusu). Kişiye özel.
+model SavedView {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  tenantId  String    @map("tenant_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  name      String
+  /// Yalnız bilinen liste sayfaları (shared SAVED_VIEW_PATHS)
+  path      String
+  query     String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([tenantId, userId, path])
+  @@map("saved_view")
+}
+
 /// 24.12.2026 denetim (urun-18): firmanın kendi belgeleri (hizmet yeterlilik belgesi, sorumluluk sigortası...).
 model CompanyDocument {
   id          String    @id @default(uuid(7)) @db.Uuid

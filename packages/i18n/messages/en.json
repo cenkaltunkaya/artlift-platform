@@ -1889,6 +1889,8 @@
     }
   },
   "errors": {
+    "saved_view_name_taken": "You already have a saved view with this name. Choose another name.",
+    "saved_view_limit": "You can save at most {max} views for this list. Delete one first.",
     "rescue_training_future": "The training date cannot be in the future.",
     "advance_has_movements": "This advance has deductions, cash repayments or offsets. Undo those first.",
     "expense_cash_handed_over": "The collection this expense was deducted from has been handed over; the approval cannot be undone automatically. Enter a manual adjustment on the staff account.",
@@ -13084,5 +13086,15 @@
     "faultWaiting": "Waiting to be sent (the number will be assigned when the internet is back)",
     "withdrawWaiting": "Withdrawal is waiting to be sent",
     "leaveNoPreview": "No internet: the day count and remaining leave cannot be calculated now. You can still send the request; it reaches the office when the internet is back."
+  },
+  "savedViews": {
+    "save": "Save this view",
+    "saveTitle": "Save view",
+    "saveText": "The current filter is saved under a name and opens with one tap above this list. Only you can see it.",
+    "name": "View name",
+    "namePlaceholder": "E.g. Overdue maintenance this month",
+    "saved": "View saved.",
+    "deleted": "View deleted.",
+    "delete": "Delete view {name}"
   }
 }

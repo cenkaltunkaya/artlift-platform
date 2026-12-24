@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2 } from 'lucide-react';
@@ -182,6 +183,8 @@ function QuotesList() {
           </>
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/quotes" />
       <Card>
         <FilterBar
           desktop={

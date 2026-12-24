@@ -1,4 +1,5 @@
 'use client';
+import { SavedViews } from '@/components/saved-views';
 import { FAULT_CAUSES, FAULT_TABS } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { BarChart3, Plus, Search, TriangleAlert, X } from 'lucide-react';
@@ -200,6 +201,8 @@ function FaultsList() {
           </>
         }
       />
+      {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
+      <SavedViews path="/faults" />
       <Card>
         <FilterBar
           desktop={

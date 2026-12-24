@@ -1889,6 +1889,8 @@
     }
   },
   "errors": {
+    "saved_view_name_taken": "Bu adla kayıtlı bir görünümünüz var. Başka bir ad verin.",
+    "saved_view_limit": "Bu liste için en çok {max} görünüm kaydedebilirsiniz. Önce birini silin.",
     "rescue_training_future": "Eğitim tarihi bugünden ileri olamaz.",
     "advance_has_movements": "Bu avansa kesinti, nakit iade ya da mahsup işlenmiş. Önce onları geri alın.",
     "expense_cash_handed_over": "Harcamanın düşüldüğü tahsilat ofise teslim edilmiş; onay kendiliğinden geri alınamaz. Personel hesabına elle düzeltme yazın.",
@@ -13084,5 +13086,15 @@
     "faultWaiting": "Gönderilmeyi bekliyor (numara internet gelince verilecek)",
     "withdrawWaiting": "Geri çekme gönderilmeyi bekliyor",
     "leaveNoPreview": "İnternet yok: gün sayısı ve kalan izin şimdi hesaplanamıyor. Talebi yine de gönderebilirsiniz; internet gelince ofise ulaşır."
+  },
+  "savedViews": {
+    "save": "Bu görünümü kaydet",
+    "saveTitle": "Görünümü kaydet",
+    "saveText": "Şu anki süzgeç adıyla kaydedilir; bu listenin üstünde tek dokunuşla açılır. Yalnız siz görürsünüz.",
+    "name": "Görünüm adı",
+    "namePlaceholder": "Örn. Bu ay geciken bakımlar",
+    "saved": "Görünüm kaydedildi.",
+    "deleted": "Görünüm silindi.",
+    "delete": "{name} görünümünü sil"
   }
 }

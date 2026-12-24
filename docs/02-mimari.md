@@ -1346,3 +1346,4 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - **urun-22:** `GET /import/registry/template/customers|elevators` (`customer.import`); başlıklar `REGISTRY_TEMPLATES` (import.controller.ts).
 - **urun-19:** yeni tablo yok; `partsUnderWarranty` (registry/part-warranty.ts) stok kullanım hareketlerinden hesaplar. `GET /elevators/:id/part-warranties` (`elevator.read` + kapsam); parça talebi ayrıntısına `partWarranties` ve `PART_IN_WARRANTY` uyarısı.
 - **urun-27:** `tenant.settings.showLiftdeskTools` (genel ayar, varsayılan false); yalnız web'de düğmeyi gizler.
+- **urun-33:** tablo `saved_view` (kişi, `path`, `query`). `GET /me/saved-views?path=`, `POST`, `POST /:id/delete` (yalnız kendi kaydı; müşteri tarafı erişemez). `path` yalnız `SAVED_VIEW_PATHS` (shared) listesinden; sorguda `/ \ # ?` ve denetim karakteri yok (açık yönlendirme koruması).

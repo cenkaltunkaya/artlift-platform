@@ -131,3 +131,50 @@ describe('Firma belgeleri', () => {
     expect((await other.post(`/company-documents/${id}/delete`)).status).toBe(404);
   });
 });
+
+/** Denetim 24.12.2026 (urun-33): kayıtlı liste görünümleri (kişiye özel). */
+describe('Kayıtlı görünümler', () => {
+  it('görünüm kaydedilir, sayfasına göre listelenir, silinir; aynı ad ve geçersiz adres reddedilir', async () => {
+    expect((await owner.get('/me/saved-views?path=/faults')).body).toEqual([]);
+    const a = await owner.post('/me/saved-views', { name: 'Nilüfer açık arızalar', path: '/faults', query: 'tab=open&region=Nil%C3%BCfer' });
+    expect(a.status).toBe(201);
+    expect(a.body).toHaveLength(1);
+    expect(a.body[0]).toMatchObject({ name: 'Nilüfer açık arızalar', path: '/faults', query: 'tab=open&region=Nil%C3%BCfer' });
+    expect((await owner.post('/me/saved-views', { name: 'nilüfer AÇIK arızalar', path: '/faults', query: 'tab=open' })).body.code).toBe('SAVED_VIEW_NAME_TAKEN');
+    // Başka sayfanın görünümü karışmaz
+    await owner.post('/me/saved-views', { name: 'Geciken bakımlar', path: '/maintenance', query: 'flag=OVERDUE' });
+    expect((await owner.get('/me/saved-views?path=/faults')).body).toHaveLength(1);
+    expect((await owner.get('/me/saved-views?path=/maintenance')).body).toHaveLength(1);
+    // Bilinmeyen sayfa, başka siteye giden ya da yeni adres başlatan sorgu, boş sorgu reddedilir
+    for (const bad of [
+      { name: 'x', path: '/settings', query: 'a=1' },
+      { name: 'x', path: 'https://kotu.site', query: 'a=1' },
+      { name: 'x', path: '/faults', query: 'a=1#//kotu.site' },
+      { name: 'x', path: '/faults', query: '/../users' },
+      { name: 'x', path: '/faults', query: 'a=1\\kotu' },
+      { name: 'x', path: '/faults', query: '' },
+      { name: '', path: '/faults', query: 'a=1' },
+    ])
+      expect((await owner.post('/me/saved-views', bad)).status, JSON.stringify(bad)).toBe(422);
+    expect((await owner.get('/me/saved-views?path=/settings')).status).toBe(422);
+    const del = await owner.post(`/me/saved-views/${a.body[0].id}/delete`);
+    expect(del.status).toBe(200);
+    expect(del.body).toEqual([]);
+    expect((await owner.post(`/me/saved-views/${a.body[0].id}/delete`)).status).toBe(404);
+  });
+
+  it('yetki: görünüm kişiye özeldir — başkası göremez ve silemez; başka firma erişemez; sayfa başına sınır', async () => {
+    const mine = (await owner.post('/me/saved-views', { name: 'Benim', path: '/faults', query: 'tab=open' })).body as { id: string }[];
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    expect((await office.client.get('/me/saved-views?path=/faults')).body).toEqual([]);
+    expect((await office.client.post(`/me/saved-views/${mine[0]!.id}/delete`)).status).toBe(404);
+    // Ofis aynı adla kendi görünümünü kaydedebilir (ad çakışması kişi içindedir)
+    expect((await office.client.post('/me/saved-views', { name: 'Benim', path: '/faults', query: 'tab=mine' })).status).toBe(201);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get('/me/saved-views?path=/faults')).body).toEqual([]);
+    expect((await other.post(`/me/saved-views/${mine[0]!.id}/delete`)).status).toBe(404);
+    expect((await owner.get('/me/saved-views?path=/faults')).body).toHaveLength(1);
+    for (let i = 0; i < 11; i++) expect((await owner.post('/me/saved-views', { name: `G${i}`, path: '/faults', query: `q=${i}` })).status).toBe(201);
+    expect((await owner.post('/me/saved-views', { name: 'Fazla', path: '/faults', query: 'q=x' })).body.code).toBe('SAVED_VIEW_LIMIT');
+  });
+});

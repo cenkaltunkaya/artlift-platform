@@ -263,6 +263,9 @@ importers:
         specifier: ^4.16.2
         version: 4.16.2(@types/react@19.3.3)(react@19.3.0)
     devDependencies:
+      '@playwright/test':
+        specifier: 1.65.2
+        version: 1.65.2
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -10364,7 +10367,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4))
+      vitest: 5.1.2(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 

@@ -221,6 +221,20 @@ jobs:
           npx wait-on -t 60000 http://localhost:4000/api/v1/health http://localhost:3000/login
           cd apps/web && npx playwright test --shard=${{ matrix.parca }}/4
 
+      # test-07: telefon uygulamasının ana akışları (web çıktısı, telefon boyutu, aynı API). Yalnız 1. parçada; ~2-3 dakika.
+      - name: Uygulama ekran testleri
+        if: matrix.parca == 1
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_URL: /api/v1
+          EXPO_NO_TELEMETRY: '1'
+          MOBILE_WEB_URL: http://localhost:8081
+        run: |
+          pnpm export:web
+          (node e2e/sunucu.mjs dist 8081 http://localhost:4000 > ../../uygulama.log 2>&1 &)
+          npx wait-on -t 30000 http-get://localhost:8081
+          pnpm e2e
+
       - name: Sunucu kayıtları
         if: failure()
         run: |
@@ -235,6 +249,7 @@ jobs:
           name: e2e-inceleme-${{ matrix.parca }}
           path: |
             apps/web/test-results/
+            apps/mobile/test-results/
             api.log
             web.log
           retention-days: 7

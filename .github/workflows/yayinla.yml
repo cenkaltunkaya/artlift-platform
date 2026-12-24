@@ -107,6 +107,7 @@ jobs:
       BACKUP_COPY_SSH_PORT: ${{ vars.BACKUP_COPY_SSH_PORT }}
       # guvenlik-12: aylık yedek saklama (ay). Boş/0 = kapalı (varsayılan); açmak proje sahibinin kararı.
       BACKUP_MONTHLY_KEEP_MONTHS: ${{ vars.BACKUP_MONTHLY_KEEP_MONTHS }}
+      BACKUP_FILES_MODE: ${{ vars.BACKUP_FILES_MODE }}
       BACKUP_COPY_SSH_KEY: ${{ secrets.BACKUP_COPY_SSH_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -190,6 +191,7 @@ jobs:
             qb BACKUP_COPY_TARGET "$BACKUP_COPY_TARGET"
             qb BACKUP_COPY_SSH_PORT "$BACKUP_COPY_SSH_PORT"
             qb BACKUP_MONTHLY_KEEP_MONTHS "$BACKUP_MONTHLY_KEEP_MONTHS"
+            qb BACKUP_FILES_MODE "$BACKUP_FILES_MODE"
           } > runtime.env
           if [ -z "$BACKUP_PASSPHRASE" ]; then
             echo "::warning title=Yedek parolası::BACKUP_PASSPHRASE tanımlı değil; yedek parolası sunucuda üretilecek ve sahipte kopyası olmayacak. Bitwarden'da üretip bu gizli ayara ekleyin."

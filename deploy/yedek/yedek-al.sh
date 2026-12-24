@@ -57,12 +57,30 @@ veritabani_var_mi "$PG_VERITABANI" || basarisiz VERITABANI_YOK
 DEPO="$(depo_yolu)"
 CADDY="$(caddy_yolu)"
 
+# --- Dosyalar tam mı, fark mı (mimari-02). Fark: yalnız tabanın alındığı andan sonra eklenen/değişen dosyalar.
+# Değişiklik ölçütü ctime'dır (kopyalama, taşıma ve yedekten dönüş de günceller; mtime gibi korunamaz).
+DOSYA_TURU=tam
+TABAN=""
+DOSYA_ANI=$(date +%s)
+depo_bayt=0
+fark_bayt=0
+[ -n "$DEPO" ] && [ -d "$DEPO" ] && depo_bayt=$(du -sb "$DEPO" | cut -f1)
+if [ "$(dosya_modu)" = artimli ] && [ -n "$DEPO" ] && [ -d "$DEPO" ]; then
+  TABAN="$(taban_bul)"
+  if [ -n "$TABAN" ]; then
+    taban_ani=$(meta_alan "$TABAN" dosyaAni)
+    fark_bayt=$(find "$DEPO" -type f ! -path "$DEPO/.geri-*" -newerct "@$((taban_ani - TABAN_PAY_SN))" -printf '%s\n' | awk '{ s += $1 } END { print s + 0 }')
+    # Fark deponun yarısını geçtiyse (ör. yedekten dönüş sonrası) yeni taban daha ucuzdur.
+    if [ "$fark_bayt" -le $((depo_bayt / 2)) ]; then DOSYA_TURU=fark; else TABAN=""; fi
+  fi
+fi
+
 # --- Yer kontrolü: veritabanı + dosyalar (+%20 pay). Yetmezse önce temizlik, yine yetmezse yedek alınmaz.
 db_bayt=$(sql postgres "SELECT pg_database_size('$PG_VERITABANI')")
-depo_bayt=0
-[ -n "$DEPO" ] && [ -d "$DEPO" ] && depo_bayt=$(du -sb "$DEPO" | cut -f1)
-gerekli=$(((db_bayt + depo_bayt) * 12 / 10 + 50 * 1024 * 1024))
-log "Gereken yer ~$((gerekli / 1024 / 1024)) MB, boş $(($(disk_bos_bayt) / 1024 / 1024)) MB (disk %$(disk_yuzde))"
+dosya_bayt=$depo_bayt
+[ "$DOSYA_TURU" = fark ] && dosya_bayt=$fark_bayt
+gerekli=$(((db_bayt + dosya_bayt) * 12 / 10 + 50 * 1024 * 1024))
+log "Gereken yer ~$((gerekli / 1024 / 1024)) MB, boş $(($(disk_bos_bayt) / 1024 / 1024)) MB (disk %$(disk_yuzde)); dosyalar: $DOSYA_TURU${TABAN:+ (taban $TABAN)}"
 if [ "$(disk_bos_bayt)" -lt "$gerekli" ]; then
   [ -n "$KURU" ] && { log "[kuru] yer yetmiyor, temizlik yapılırdı"; }
   [ -z "$KURU" ] && disk_temizle "$gerekli"
@@ -70,7 +88,7 @@ if [ "$(disk_bos_bayt)" -lt "$gerekli" ]; then
 fi
 
 if [ -n "$KURU" ]; then
-  log "[kuru] $AD: pg_dump ($PG_VERITABANI, ~$((db_bayt / 1024 / 1024)) MB) + dosyalar (${DEPO:-yok}, ~$((depo_bayt / 1024 / 1024)) MB) + ayarlar → $ARSIV"
+  log "[kuru] $AD: pg_dump ($PG_VERITABANI, ~$((db_bayt / 1024 / 1024)) MB) + dosyalar (${DEPO:-yok}, $DOSYA_TURU, ~$((dosya_bayt / 1024 / 1024)) MB) + ayarlar → $ARSIV"
   log "[kuru] ardından: sha256, doğrulama (yedek-dogrula.sh), saklama temizliği, liste"
   exit 0
 fi
@@ -110,16 +128,28 @@ olusturma=$(simdi)
 tablolar=$(awk '{ printf "%s\t%s\n", $1, $2 }' "$CALISMA/sayim-sonra" | jq -R -s 'split("\n") | map(select(length > 0) | split("\t") | {(.[0]): (.[1] | tonumber)}) | add // {}')
 jq -n --arg ad "$AD" --arg tur "$TUR" --arg o "$olusturma" --arg s "$surum" --arg iz "$parola_iz" --arg db "$PG_VERITABANI" \
   --argjson kesin "$kesin" --argjson t "$tablolar" --argjson dosya "$dosya_sayisi" --arg host "$(hostname)" \
+  --arg dt "$DOSYA_TURU" --arg taban "$TABAN" --argjson ani "$DOSYA_ANI" \
   '{surumu: 1, ad: $ad, tur: $tur, olusturma: $o, surum: $s, parolaIzi: $iz, veritabani: $db, sunucu: $host,
-    sayimKesin: $kesin, tablolar: $t, dosyaSayisi: $dosya}' > "$CALISMA/manifest.json"
+    sayimKesin: $kesin, tablolar: $t, dosyaSayisi: $dosya,
+    dosyaTuru: $dt, dosyaTabani: (if $taban == "" then null else $taban end), dosyaAni: $ani}' > "$CALISMA/manifest.json"
 
 # --- Tek arşiv, şifreli. Dosyalar kopyalanmadan doğrudan arşive akar ("dosyalar/" altına).
 log "Arşiv ve şifreleme"
 icerik=(manifest.json veritabani.dump ayarlar)
 [ -f "$CALISMA/caddy.tar" ] && icerik+=(caddy.tar)
-tar -cf - -C "$CALISMA" "${icerik[@]}" \
-  -C "$DEPO" --exclude='./.geri-yeni' --exclude='./.geri-eski' --transform='s,^\.,dosyalar,' . |
-  sifrele "$ARSIV.tmp"
+if [ "$DOSYA_TURU" = fark ]; then
+  # Fark arşivi: o anki TAM dosya listesi (geri dönüşte listede olmayan silinir) + yalnız değişen dosyalar.
+  (cd "$DEPO" && find . -type f ! -path './.geri-*' -print0 | LC_ALL=C sort -z) > "$CALISMA/dosya-listesi"
+  { printf '.\0'; cd "$DEPO" && find . -type f ! -path './.geri-*' -newerct "@$(($(meta_alan "$TABAN" dosyaAni) - TABAN_PAY_SN))" -print0; } > "$CALISMA/.fark"
+  icerik+=(dosya-listesi)
+  tar -cf - -C "$CALISMA" "${icerik[@]}" \
+    -C "$DEPO" --no-recursion --transform='s,^\.,dosyalar,' --null -T "$CALISMA/.fark" |
+    sifrele "$ARSIV.tmp"
+else
+  tar -cf - -C "$CALISMA" "${icerik[@]}" \
+    -C "$DEPO" --exclude='./.geri-yeni' --exclude='./.geri-eski' --transform='s,^\.,dosyalar,' . |
+    sifrele "$ARSIV.tmp"
+fi
 rm -rf "$CALISMA"
 CALISMA=""
 
@@ -128,9 +158,10 @@ mv "$ARSIV.tmp" "$ARSIV"
 boyut=$(stat -c %s "$ARSIV")
 jq -n --arg ad "$AD" --arg tur "$TUR" --arg o "$olusturma" --arg s "$surum" --arg iz "$parola_iz" \
   --argjson boyut "$boyut" --arg sha "$(cut -d' ' -f1 "$ARSIV.sha256")" --argjson kesin "$kesin" --argjson t "$tablolar" \
-  --argjson dosya "$dosya_sayisi" \
+  --argjson dosya "$dosya_sayisi" --arg dt "$DOSYA_TURU" --arg taban "$TABAN" --argjson ani "$DOSYA_ANI" \
   '{ad: $ad, tur: $tur, olusturma: $o, surum: $s, parolaIzi: $iz, boyut: $boyut, sha256: $sha, dogrulandi: false,
-    sayimKesin: $kesin, dosyaSayisi: $dosya, tablolar: $t}' > "$META"
+    sayimKesin: $kesin, dosyaSayisi: $dosya, tablolar: $t,
+    dosyaTuru: $dt, dosyaTabani: (if $taban == "" then null else $taban end), dosyaAni: $ani}' > "$META"
 chmod 600 "$ARSIV" "$ARSIV.sha256" "$META"
 
 # --- Doğrulama: denenmemiş yedek "doğrulandı" sayılmaz.

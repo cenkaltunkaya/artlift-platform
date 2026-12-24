@@ -27,6 +27,16 @@ EN_AZ_GECE="${EN_AZ_GECE:-7}"
 # davranış: en çok SAKLAMA_GUN gün). Açmak proje sahibinin kararıdır (KVKK saklama süresi ve disk alanı değişir);
 # ortam değişkeni ya da .env.runtime içindeki BACKUP_MONTHLY_KEEP_MONTHS ile verilir.
 AYLIK_SAKLAMA_AY="${AYLIK_SAKLAMA_AY:-}"
+# mimari-02 (24.12.2026 denetimi): dosyaların (fotoğraf, imza, belge) yedeklenme biçimi.
+#   tam    = her yedekte bütün dosyalar (varsayılan; bugünkü davranış)
+#   artimli = bir "taban" yedek bütün dosyaları taşır; sonraki yedekler yalnız tabandan sonra eklenen/değişen dosyaları
+#             ve o anki tam dosya listesini taşır (veritabanı her yedekte tamdır). Geri dönüş taban + fark ile yapılır.
+# Açmak proje sahibinin kararıdır: ortam değişkeni ya da .env.runtime içindeki BACKUP_FILES_MODE=artimli.
+DOSYA_MODU="${DOSYA_MODU:-}"
+# Taban en çok bu kadar gün kullanılır; sonra yeni taban (tam) alınır.
+TABAN_GUN="${TABAN_GUN:-30}"
+# Sunucu saati geri alınırsa dosya kaçmasın diye taban anından bu kadar saniye öncesi de farka girer.
+TABAN_PAY_SN="${TABAN_PAY_SN:-60}"
 DISK_ESIK="${DISK_ESIK:-80}"
 KURU="${KURU:-}"
 
@@ -235,6 +245,12 @@ dis_kopya_gonder() {
     return 0
   fi
   local dosyalar=("$YEDEK_DIZINI/$ad.tar.gpg" "$YEDEK_DIZINI/$ad.tar.gpg.sha256" "$YEDEK_DIZINI/$ad.json")
+  # mimari-02: fark yedeği tabanı olmadan işe yaramaz; taban da hedefte olsun (zaten oradaysa yeniden gönderilmez).
+  local taban
+  taban="$(meta_alan "$ad" dosyaTabani)"
+  if [[ "$taban" =~ $ADIM_RE ]] && [ -f "$YEDEK_DIZINI/$taban.tar.gpg" ]; then
+    dosyalar+=("$YEDEK_DIZINI/$taban.tar.gpg" "$YEDEK_DIZINI/$taban.tar.gpg.sha256" "$YEDEK_DIZINI/$taban.json")
+  fi
   if [ -n "$KURU" ]; then
     log "[kuru] ikinci kopya gönderilirdi: $ad"
     return 0
@@ -243,7 +259,7 @@ dis_kopya_gonder() {
   local kod=0
   if [ "${hedef#/}" != "$hedef" ]; then
     if [ -d "$hedef" ]; then
-      cp -f "${dosyalar[@]}" "$hedef/" && (cd "$hedef" && sha256sum --status -c "$ad.tar.gpg.sha256") || kod=1
+      cp -u "${dosyalar[@]}" "$hedef/" && (cd "$hedef" && sha256sum --status -c "$ad.tar.gpg.sha256") || kod=1
     else
       log "Uyarı: ikinci kopya dizini yok (dış disk bağlı değil?)"
       kod=1
@@ -287,9 +303,49 @@ saglikli_mi() {
   return 1
 }
 
-# Yedeği (arşiv + yan dosyalar) siler.
+# --- Artımlı dosya yedeği yardımcıları (mimari-02)
+dosya_modu() {
+  local m="${DOSYA_MODU:-$(ayar BACKUP_FILES_MODE)}"
+  [ "$m" = artimli ] && printf artimli || printf tam
+}
+
+# Üst bilgiden (.json) tek alan; dosya yok/boş/bozuksa boş döner.
+meta_alan() { jq -r --arg k "$2" '.[$k] // empty' "$YEDEK_DIZINI/$1.json" 2>/dev/null || true; }
+
+# Kullanılabilir taban: dosyaları TAM, doğrulanmış, arşivi yerinde ve TABAN_GUN günden yeni en son yedek. Yoksa boş.
+taban_bul() {
+  local f ad
+  for f in $(ls -1 "$YEDEK_DIZINI"/artlift-*.json 2>/dev/null | sort -r); do
+    ad="$(basename "$f" .json)"
+    [[ "$ad" =~ $ADIM_RE ]] || continue
+    [ -f "$YEDEK_DIZINI/$ad.tar.gpg" ] || continue
+    [ "$(meta_alan "$ad" dosyaTuru)" = tam ] || continue
+    [ "$(meta_alan "$ad" dogrulandi)" = true ] || continue
+    [[ "$(meta_alan "$ad" dosyaAni)" =~ ^[0-9]+$ ]] || continue
+    [ "$(yedek_yasi_gun "$ad")" -le "$TABAN_GUN" ] || continue
+    printf '%s' "$ad"
+    return 0
+  done
+  return 0
+}
+
+# Bu yedek, duran başka bir yedeğin tabanı mı (öyleyse silinemez: fark yedekleri onsuz geri yüklenemez).
+taban_kullanimda() {
+  local ad="$1" f
+  for f in "$YEDEK_DIZINI"/artlift-*.json; do
+    [ -s "$f" ] && [ -f "${f%.json}.tar.gpg" ] || continue
+    [ "$(jq -r '.dosyaTabani // empty' "$f" 2>/dev/null || true)" = "$ad" ] && return 0
+  done
+  return 1
+}
+
+# Yedeği (arşiv + yan dosyalar) siler. Başka bir yedeğin tabanıysa silmez.
 yedek_sil() {
   local ad="$1"
+  if taban_kullanimda "$ad"; then
+    log "Silinmedi (başka yedeklerin dosya tabanı): $ad"
+    return 0
+  fi
   log "Siliniyor: $ad"
   calistir rm -f "$YEDEK_DIZINI/$ad.tar.gpg" "$YEDEK_DIZINI/$ad.tar.gpg.sha256" "$YEDEK_DIZINI/$ad.json"
 }

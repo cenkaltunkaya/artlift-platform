@@ -81,6 +81,17 @@ coz "$ARSIV" | tar -xOf - manifest.json > "$GECICI/manifest.json"
 jq -e '.ad and .tablolar' "$GECICI/manifest.json" >/dev/null || hata "Manifest okunamadı"
 [ "$(jq -r .ad "$GECICI/manifest.json")" = "$AD" ] || hata "Manifest başka bir yedeğe ait"
 
+# mimari-02: dosyaları "fark" olan yedek, tabanı olmadan geri yüklenemez: taban yerinde, sağlam ve doğrulanmış olmalı.
+if [ "$(jq -r '.dosyaTuru // "tam"' "$GECICI/manifest.json")" = fark ]; then
+  taban="$(jq -r '.dosyaTabani // empty' "$GECICI/manifest.json")"
+  [[ "$taban" =~ $ADIM_RE ]] || hata "Fark yedeğinde taban adı yok"
+  grep -qx dosya-listesi "$GECICI/liste" || hata "Fark yedeğinde dosya listesi yok"
+  [ -f "$YEDEK_DIZINI/$taban.tar.gpg" ] || hata "Dosya tabanı yok: $taban"
+  (cd "$YEDEK_DIZINI" && sha256sum --status -c "$taban.tar.gpg.sha256") || hata "Dosya tabanının sha256'sı tutmuyor: $taban"
+  [ "$(meta_alan "$taban" dogrulandi)" = true ] || hata "Dosya tabanı doğrulanmamış: $taban"
+  [ "$(meta_alan "$taban" dosyaTuru)" = tam ] || hata "Dosya tabanı tam değil: $taban"
+fi
+
 # pg_restore --list yalnız içindekiler tablosunu okur; kalan akış boşa okunur (yoksa gpg "broken pipe" verir).
 coz "$ARSIV" | tar -xOf - veritabani.dump | { pg pg_restore --list > "$GECICI/toc" && cat > /dev/null; } ||
   hata "Veritabanı dökümü okunamadı (pg_restore --list)"

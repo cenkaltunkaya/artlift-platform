@@ -8973,7 +8973,10 @@
       "listHint": "Numbers per person; tap a number to open its records",
       "noAutoDecision": "This table is not for automatic decisions; numbers do not account for leave, on-call or area differences.",
       "groupLabel": "Indicator group",
-      "person": "Person"
+      "person": "Person",
+      "showIdle": "Also show people with no field work this period ({count})",
+      "scrollHint": "Scroll right for more columns",
+      "allIdle": "Nobody has field work in this period."
     },
     "metric": {
       "maintCompleted": "Completed maintenance",

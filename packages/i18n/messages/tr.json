@@ -8973,7 +8973,10 @@
       "listHint": "Kişi başına sayılar; bir sayıya dokununca kayıtları açılır",
       "noAutoDecision": "Bu tablo otomatik karar için kullanılmaz; sayılar izin, nöbet ve bölge farkını hesaba katmaz.",
       "groupLabel": "Gösterge grubu",
-      "person": "Kişi"
+      "person": "Kişi",
+      "showIdle": "Bu dönemde saha işi olmayanları da göster ({count})",
+      "scrollHint": "Diğer sütunlar için sağa kaydırın",
+      "allIdle": "Bu dönemde saha işi olan kimse yok."
     },
     "metric": {
       "maintCompleted": "Tamamlanan bakım",

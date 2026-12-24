@@ -17,7 +17,8 @@ const Item = createContext<ItemCtx | null>(null);
  * Yeni kayıt formlarında telefonda adım adım ilerleme (Cenk 20.12: "stok bilgileri bir sayfada, İleri, fiyat bilgileri...").
  * `FormSteps` içindeki `id`'li her `FormSection` bir adım olur; yalnız o anki adım görünür, diğerleri gizli ama yerinde
  * kalır (form değerleri kaybolmaz). `FormActions` son adıma kadar Geri / İleri gösterir; İleri o adımdaki alanları
- * denetler. Geniş ekranda (lg+) bölümler eskisi gibi alt alta durur.
+ * denetler. Tablet ve bilgisayarda (md+, 768 px) bölümler tek sayfada alt alta durur (denetim 24.12.2026,
+ * ekran-tablet-16: dikey tablette adım adım form gereksiz dokunuş ve yarısı boş ekran demekti).
  */
 type StepInfo = { id: string; title: string; el: HTMLElement };
 type StepsCtx = {
@@ -53,7 +54,7 @@ export function FormSteps({
   validate?: StepValidate;
   children: ReactNode;
 }) {
-  const wide = useWideScreen();
+  const wide = useTabletScreen();
   const [list, setList] = useState<StepInfo[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -187,6 +188,17 @@ const subscribeWide = (cb: () => void) => {
 /** Geniş ekran (Tailwind `lg`) mı? Sunucuda ve ilk çizimde telefon varsayılır. */
 export function useWideScreen() {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+}
+
+const TABLET = '(min-width: 48rem)';
+const subscribeTablet = (cb: () => void) => {
+  const m = window.matchMedia(TABLET);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+/** Tablet ya da daha geniş (Tailwind `md`, 768 px) mi? Altı telefondur. Sunucuda ve ilk çizimde telefon varsayılır. */
+export function useTabletScreen() {
+  return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET).matches, () => false);
 }
 
 const DESKTOP = '(min-width: 80rem)';

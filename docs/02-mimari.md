@@ -328,7 +328,7 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 - Yazı tipi: Türkçe karakter desteği olan tek aile.
 - Bileşenler: düğme, form alanları, tarih seçici, tablo (sıralama/filtre/sayfalama/Excel), modal, sekme, rozet, boş durum, bildirim kutusu, adım göstergesi, imza alanı, QR okuyucu.
 - Düzenler: personel paneli (yan menü + üst bar), saha (alt sekme çubuklu, tek el), portal (sade üst menü).
-- **Üç ekran sınıfı (24.12.2026 denetim, ekran-tablet-01/02/13):** telefon < 768 px (alt sekme çubuğu, tek sütun); tablet 768–1279 px (72 px dar kenar şeridi: Menü + kişinin kısa yolları; alt çubuk ve üstteki menü düğmesi yok; tam menü şeritteki Menü ile çekmece olarak açılır); bilgisayar ≥ 1280 px (256 px tam yan menü). Kenar menüsünün genişliği `--side-w` değişkenindedir; alta sabitlenen çubuklar (Kaydet vb.) başlangıç boşluğunu ondan alır. Dokunmatik cihazda (pointer: coarse) dokunma hedefleri genişlikten bağımsız en az 44 px.
+- **Üç ekran sınıfı (24.12.2026 denetim, ekran-tablet-01/02/13):** telefon < 768 px (alt sekme çubuğu, tek sütun); tablet 768–1279 px (72 px dar kenar şeridi: Menü + kişinin kısa yolları; alt çubuk ve üstteki menü düğmesi yok; tam menü şeritteki Menü ile çekmece olarak açılır); bilgisayar ≥ 1280 px (256 px tam yan menü). Kenar menüsünün genişliği `--side-w` değişkenindedir; alta sabitlenen çubuklar (Kaydet vb.) başlangıç boşluğunu ondan alır. Dokunmatik cihazda (pointer: coarse) dokunma hedefleri genişlikten bağımsız en az 44 px. Yeni kayıt formlarında adım adım ilerleme yalnız telefondadır; tablet ve bilgisayarda form tek sayfadır (ekran-tablet-16).
 - Açık tema ile başlanır; koyu tema token yapısıyla sonradan eklenebilir.
 
 ## 11. Güvenlik ve KVKK

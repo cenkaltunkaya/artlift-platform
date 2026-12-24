@@ -148,3 +148,19 @@ test('ekran-tablet-11: dokunmatik tablette düğmeler en az 44 px; fareli bilgis
   expect(small).toEqual([]);
   await ctx.close();
 });
+
+test('ekran-tablet-16: dikey tablette yeni kayıt formu tek sayfa; adım adım yalnız telefonda', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/customers/new');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // Adım göstergesi ve İleri yok; kaydet düğmesi ilk ekrandan beri var.
+  await expect(page.getByText(/^Adım \d+ \/ \d+$/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^İleri/ })).toHaveCount(0);
+  await expect(page.locator('form button[type=submit]').first()).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  // Telefonda aynı form adım adım kalır.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText(/^Adım 1 \/ \d+$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^İleri/ })).toBeVisible();
+});

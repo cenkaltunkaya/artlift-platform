@@ -7069,7 +7069,10 @@
       "sendReceiptTo": "Kaydedince gider: {to}",
       "sendReceiptNone": "Bu caride kayıtlı telefon ya da e-posta yok (ya da SMS kapalı); makbuz gönderilmez.",
       "sendReceiptOff": "Bu tahsilat için müşteriye SMS ve e-posta gitmeyecek.",
-      "payerOptionalHint": "Havale ve kartta boş bırakılabilir."
+      "payerOptionalHint": "Havale ve kartta boş bırakılabilir.",
+      "willCollect": "{amount} tahsil edilecek",
+      "newAnother": "Yeni tahsilat",
+      "enterHint": "Enter ile kaydedilir"
     },
     "cheque": {
       "title": "Çek",

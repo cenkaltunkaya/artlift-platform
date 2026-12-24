@@ -37,3 +37,40 @@ test('saha-09: asansör kartı bilgisayarda önce özet ve geçmişi gösterir; 
   await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: /Yolcu 2/ })).toBeVisible();
 });
+
+test('para-01/03/05/12: tahsilat formu klavyeyle girilir; ödeyen dolu gelir, tutar biçimlenir, makbuz kutucuğu görünür, Enter kaydeder', async ({ page }) => {
+  await loginOwner(page);
+  const name = `E2E Tahsilat ${tag()}`;
+  await registry(page, name, { customer: { contactName: 'Nurten Ece', phone: '0532 420 30 01' } });
+  await page.goto('/account/payments/new');
+  // para-05: imleç cari aramada başlar; yazıp Enter ilk cariyi seçer, imleç tutara geçer.
+  const search = page.getByRole('searchbox', { name: /Cari ara/ });
+  await expect(search).toBeFocused();
+  await page.keyboard.type(name);
+  await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+  await page.keyboard.press('Enter');
+  const amount = page.getByLabel(/^Tutar/);
+  await expect(amount).toBeFocused();
+  // para-03: ödeyen kişi yetkilinin adıyla dolu gelir; nakitte zorunlu işaretlidir.
+  await expect(page.getByLabel(/^Ödeyen kişi/)).toHaveValue('Nurten Ece');
+  // para-01: makbuzun kime gideceği yazar, kutucuk işaretlidir.
+  const notice = page.getByTestId('receipt-notice');
+  await expect(notice).toContainText('+90 532 420 30 01');
+  await expect(notice.getByRole('checkbox')).toBeChecked();
+  await notice.getByRole('checkbox').uncheck();
+  await expect(notice).toContainText('SMS ve e-posta gitmeyecek');
+  // para-12: alandan çıkınca tutar Türkçe yazıma döner; düğmenin yanında ne tahsil edileceği yazar.
+  await amount.fill('1234.5');
+  await expect(page.getByTestId('will-collect')).toContainText('1.234,50');
+  await page.keyboard.press('Tab');
+  await expect(amount).toHaveValue('1.234,50');
+  // para-05: tek satırlık alanda Enter kaydeder.
+  await amount.focus();
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/payments') && r.request().method() === 'POST');
+  await page.keyboard.press('Enter');
+  const res = await saved;
+  expect(res.status()).toBe(201);
+  expect(res.request().postDataJSON()).toMatchObject({ amount: '1234.50', sendReceipt: false, payerName: 'Nurten Ece' });
+  await expect(page).toHaveURL(/\/account\/payments\/[0-9a-f-]{36}$/);
+  await expect(page.getByText('₺1.234,50').first()).toBeVisible();
+});

@@ -1,5 +1,5 @@
 'use client';
-import type { ChequeStatus, InvoiceStatus } from '@artlift/shared';
+import { parseDecimalInput, type ChequeStatus, type InvoiceStatus } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -122,7 +122,7 @@ export function ReasonDialog({
       <div className="flex flex-col gap-3">
         {children}
         <Field label={t('reason')} required hint={t('reasonMin')} error={error.startsWith('errors.') ? error : undefined}>
-          {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!error} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
+          {(id, d) => <Textarea id={id} aria-describedby={d} aria-invalid={!!error} aria-required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
         </Field>
         {error && !error.startsWith('errors.') && (
           <p role="alert" className="text-[13px] text-danger">
@@ -166,7 +166,37 @@ export function CustomerSearch({ onPick, label, excludeIds = [] }: { onPick: (c:
   );
 }
 
-/** Para alanı: telefonda ondalık klavye. */
-export function MoneyInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <Input inputMode="decimal" autoComplete="off" dir="ltr" {...props} className={cn('text-end tabular-nums', props.className)} />;
+/**
+ * Yazılan tutarın sistemce nasıl anlaşıldığını Türkçe yazımla gösterir: "1234.5" -> "1.234,50", "1.500" -> "1.500,00".
+ * Anlaşılmayan ya da kuruştan fazla haneli girdi olduğu gibi kalır (hata mesajı ayrıca gösterilir). Kayan nokta yok.
+ */
+export function prettyAmount(input: string): string {
+  const n = parseDecimalInput(input);
+  if (n === null) return input;
+  const [int = '0', frac = ''] = n.split('.');
+  if (frac.length > 2) return input;
+  const grouped = (int.replace(/^0+(?=\d)/, '') || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${grouped},${frac.padEnd(2, '0')}`;
+}
+
+/**
+ * Para alanı: telefonda ondalık klavye. `formatOnBlur` verilirse alandan çıkınca tutar "1.234,50" biçimine çevrilir
+ * (24.12.2026 denetim, ekran-masaustu-para-12): noktanın binlik mi kuruş mu sayıldığı kaydetmeden görünür.
+ */
+export function MoneyInput({ formatOnBlur, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { formatOnBlur?: (next: string) => void; ref?: React.Ref<HTMLInputElement> }) {
+  return (
+    <Input
+      inputMode="decimal"
+      autoComplete="off"
+      dir="ltr"
+      {...props}
+      onBlur={(e) => {
+        props.onBlur?.(e);
+        if (!formatOnBlur) return;
+        const next = prettyAmount(e.target.value);
+        if (next !== e.target.value) formatOnBlur(next);
+      }}
+      className={cn('text-end tabular-nums', props.className)}
+    />
+  );
 }

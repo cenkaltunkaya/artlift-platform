@@ -7069,7 +7069,10 @@
       "sendReceiptTo": "Sent on save to: {to}",
       "sendReceiptNone": "This customer has no phone or e-mail on file (or SMS is off); no receipt will be sent.",
       "sendReceiptOff": "No SMS or e-mail will be sent to the customer for this payment.",
-      "payerOptionalHint": "May be left empty for transfer and card."
+      "payerOptionalHint": "May be left empty for transfer and card.",
+      "willCollect": "{amount} will be collected",
+      "newAnother": "New payment",
+      "enterHint": "Press Enter to save"
     },
     "cheque": {
       "title": "Cheque",

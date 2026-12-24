@@ -4,13 +4,13 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Building2, Check, FileUp, Link2, ReceiptText, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { BalanceText, MoneyInput, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
-import { FormSteps } from '@/components/ui/accordion';
+import { FormSteps, useWideScreen } from '@/components/ui/accordion';
 import { Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { fieldCustomers, type CashAccount, type Entry, type FieldCustomer, type Payment } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
@@ -32,6 +32,12 @@ const OFFICE_METHODS = PAYMENT_METHODS.filter((m) => m !== 'ONLINE') as Exclude<
 
 function CustomerStep({ onPick }: { onPick: (c: FieldCustomer) => void }) {
   const t = useTranslations('account.collect');
+  // Bilgisayarda imleç cari aramada başlar (ekran-masaustu-para-05); telefonda klavye kendiliğinden açılmasın.
+  const wide = useWideScreen();
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (wide) ref.current?.focus();
+  }, [wide]);
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
   const res = useQuery({ queryKey: ['payments', 'customers', query], queryFn: () => fieldCustomers(query), staleTime: 15_000 });
@@ -39,7 +45,20 @@ function CustomerStep({ onPick }: { onPick: (c: FieldCustomer) => void }) {
     <div className="flex flex-col gap-2">
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('searchCustomer')} placeholder={t('searchCustomer')} className="h-12 ps-9" />
+        <Input
+          ref={ref}
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter: listedeki ilk cariyi seçer (klavyeyle hızlı giriş).
+            const first = res.data?.[0];
+            if (e.key === 'Enter' && first) {
+              e.preventDefault();
+              onPick(first);
+            }
+          }}
+          aria-label={t('searchCustomer')} placeholder={t('searchCustomer')} className="h-12 ps-9" />
       </div>
       <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line">
         {(res.data ?? []).map((c) => (
@@ -117,7 +136,28 @@ function NewPayment() {
     .filter((e): e is Entry => !!e && Number(e.openAmount ?? 0) > 0)
     .sort((a, b) => a.entryDate.localeCompare(b.entryDate));
 
+  // Cari seçilince imleç tutara geçer; tek satırlık alanlarda Enter (her yerde Ctrl+Enter) kaydeder (ekran-masaustu-para-05).
+  const wide = useWideScreen();
+  const amountRef = useRef<HTMLInputElement>(null);
+  const currentId = current?.id;
+  useEffect(() => {
+    if (wide && currentId) amountRef.current?.focus();
+  }, [wide, currentId]);
+  const saveRef = useRef<() => void>(() => {});
+  const onEnter = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    const el = e.target as HTMLElement;
+    const single = el instanceof HTMLInputElement && ['text', 'date', 'search', ''].includes(el.type) && !el.closest('[data-no-enter]');
+    if (e.ctrlKey || e.metaKey || single) {
+      e.preventDefault();
+      saveRef.current();
+    }
+  };
+  const amountValue = normDecimal(amount);
+  const amountOk = !!amountValue && !moneyInputError(amount);
+
   const save = async () => {
+    if (busy) return;
     if (!current) return setErrors({ customerId: 'errors.customer_required' });
     const local: Record<string, string> = {};
     const amountError = moneyInputError(amount);
@@ -157,7 +197,7 @@ function NewPayment() {
       }
       void qc.invalidateQueries({ queryKey: ['account'] });
       void qc.invalidateQueries({ queryKey: ['cash-accounts'] });
-      toast.success(t('payments.saved', { number: p.number }));
+      toast.success(t('payments.saved', { number: p.number }), { action: { label: t('payments.newAnother'), onClick: () => router.push('/account/payments/new') } });
       router.push(`/account/payments/${p.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) {
@@ -170,6 +210,7 @@ function NewPayment() {
     }
   };
 
+  saveRef.current = () => void save();
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -215,7 +256,7 @@ function NewPayment() {
         </FormSection>
 
         <FormSection id="pay-amount" icon={<Banknote />} title={t('payments.sectionAmount')} description={t('payments.sectionAmountHint')}>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4" onKeyDown={onEnter}>
             <div role="radiogroup" aria-label={t('payments.method')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {OFFICE_METHODS.map((m) => (
                 <label key={m} className={cn('flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium', method === m ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line hover:border-muted/50')}>
@@ -226,7 +267,7 @@ function NewPayment() {
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label={t('payments.amount')} required error={errors.amount}>
-                {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
+                {(id, d) => <MoneyInput ref={amountRef} id={id} name="amount" aria-required aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} formatOnBlur={setAmount} />}
               </Field>
               <Field label={t('payments.date')} error={errors.paidOn}>
                 {(id, d) => <Input id={id} aria-describedby={d} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />}
@@ -246,7 +287,7 @@ function NewPayment() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t('payments.payerName')} required={payerRequired} hint={payerRequired ? undefined : t('payments.payerOptionalHint')} error={errors.payerName}>
-                {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
+                {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} aria-required={payerRequired} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
               </Field>
               <Field label={tc('notes')} error={errors.note}>
                 {(id, d) => <Textarea id={id} aria-describedby={d} rows={1} value={note} onChange={(e) => setNote(e.target.value)} />}
@@ -332,7 +373,12 @@ function NewPayment() {
           </FormSection>
         )}
         <FormActions>
-          <Button onClick={save} loading={busy} disabled={!current}>
+          {amountOk && (
+            <span data-testid="will-collect" className="me-auto text-sm font-medium tabular-nums">
+              {t('payments.willCollect', { amount: money(amountValue!) })}
+            </span>
+          )}
+          <Button onClick={save} loading={busy} disabled={!current} title={t('payments.enterHint')}>
             <Check className="size-4" aria-hidden />
             {t('payments.save')}
           </Button>

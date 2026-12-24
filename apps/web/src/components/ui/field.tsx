@@ -12,7 +12,7 @@ type FieldProps = {
   hint?: ReactNode;
   children: (id: string, describedBy?: string) => ReactNode;
   className?: string;
-  /** Zorunlu alan işareti (etiketin yanında kırmızı yıldız; ekran okuyucuya "zorunlu" okunur). */
+  /** Zorunlu alan işareti (etiketin yanında kırmızı yıldız, CSS ile: etiket metni ve erişilebilir ad değişmez; kontrolde `aria-required` kullanın). */
   required?: boolean;
 };
 
@@ -23,16 +23,8 @@ export function Field({ label, error, hint, children, className, required }: Fie
   const msgId = `${id}-msg`;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label htmlFor={id} title={required ? t('common.requiredMark') : undefined} className={cn('text-sm font-medium text-ink', required && "after:ms-0.5 after:text-danger after:content-['*']")}>
         {label}
-        {required && (
-          <>
-            <span aria-hidden className="ms-0.5 text-danger">
-              *
-            </span>
-            <span className="sr-only"> ({t('common.requiredMark')})</span>
-          </>
-        )}
       </label>
       {children(id, error || hint ? msgId : undefined)}
       {error ? (

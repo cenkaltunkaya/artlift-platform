@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
 import { headers } from 'next/headers';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getNow } from 'next-intl/server';
 import { toLocale } from '@artlift/shared';
 import type { ReactNode } from 'react';
+import { IntlProviderEn } from '@/i18n/provider-en';
+import { IntlProviderTr } from '@/i18n/provider-tr';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { Providers } from './providers';
 
@@ -24,6 +25,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = toLocale(await getLocale());
   // İçerik güvenlik politikası (proxy.ts): satır içi betik yalnız bu isteğin anahtarıyla çalışır.
   const nonce = (await headers()).get('x-nonce') ?? undefined;
+  // Göreli zaman ("2 saat önce") sunucu ve istemcide aynı andan hesaplansın.
+  const now = await getNow();
+  const Intl = locale === 'en' ? IntlProviderEn : IntlProviderTr;
   return (
     <html lang={locale} dir="ltr" suppressHydrationWarning>
       <head>
@@ -37,9 +41,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_SCRIPT }} />
       </head>
       <body className="min-h-dvh">
-        <NextIntlClientProvider>
+        {/* Metinler HTML'e gömülmez; dilin kendi (tarayıcıda saklanan) kod parçasından gelir (hiz-erisilebilirlik-04). */}
+        <Intl now={now}>
           <Providers>{children}</Providers>
-        </NextIntlClientProvider>
+        </Intl>
       </body>
     </html>
   );

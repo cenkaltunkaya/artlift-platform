@@ -46,11 +46,11 @@ function ResetPasswordForm() {
   if (invalid)
     return (
       <AuthShell title={t('resetLinkInvalidTitle')} subtitle={t('resetLinkInvalidText')}>
-        <LinkButton href="/forgot-password" className="h-12 w-full">
+        <LinkButton href="/forgot-password" size="lg" className="w-full">
           {t('requestNewLink')}
         </LinkButton>
         <Link href="/login" className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-          <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+          <ArrowLeft className="size-4" aria-hidden />
           {t('backToLogin')}
         </Link>
       </AuthShell>
@@ -66,7 +66,7 @@ function ResetPasswordForm() {
         <Field label={t('confirmPassword')} error={e.confirm?.message}>
           {(id, d) => <PasswordInput id={id} aria-describedby={d} aria-invalid={!!e.confirm} autoComplete="new-password" {...form.register('confirm')} />}
         </Field>
-        <Button type="submit" loading={form.formState.isSubmitting} className="mt-1 h-12">
+        <Button type="submit" loading={form.formState.isSubmitting} size="lg" className="mt-1">
           {t('resetPassword')}
         </Button>
       </form>

@@ -175,13 +175,13 @@ export function FieldPartRequestsCard({
         ))}
         {canAdd && (
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button variant="secondary" className="h-12 text-base" onClick={onAdd}>
+            <Button variant="secondary" size="lg" onClick={onAdd}>
               <PackagePlus className="size-5" aria-hidden />
               {t('add')}
             </Button>
             {hasOpen && (
-              <Button variant="secondary" className="h-12 text-base" onClick={leave}>
-                <LogOut className="size-5 rtl:-scale-x-100" aria-hidden />
+              <Button variant="secondary" size="lg" onClick={leave}>
+                <LogOut className="size-5" aria-hidden />
                 {t('leave')}
               </Button>
             )}
@@ -271,8 +271,8 @@ export function PartRequestComposer({ f, onClose }: { f: FaultDetail; onClose: (
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex flex-col gap-1.5">
           {!ready && <p className="text-center text-[0.8125rem] text-muted">{t('needPart')}</p>}
-          <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={send}>
-            <Send className="size-5 rtl:-scale-x-100" aria-hidden />
+          <Button size="lg" className="w-full" disabled={!ready} loading={busy} onClick={send}>
+            <Send className="size-5" aria-hidden />
             {t('send')}
           </Button>
         </div>

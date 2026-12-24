@@ -388,7 +388,7 @@ export function WorkItemsEditor({
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
-                className="h-11 sm:h-10"
+                size="touch"
                 disabled={!s}
                 onClick={() => setPickOpen(true)}
               >
@@ -397,7 +397,7 @@ export function WorkItemsEditor({
               </Button>
               <Button
                 variant="secondary"
-                className="h-11 sm:h-10"
+                size="touch"
                 onClick={() =>
                   setEn81((xs) => [
                     ...xs,

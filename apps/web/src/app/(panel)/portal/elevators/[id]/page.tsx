@@ -55,7 +55,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
     );
   if (!show)
     return (
-      <Button className="h-12" onClick={() => setShow(true)}>
+      <Button size="lg" onClick={() => setShow(true)}>
         <Siren className="size-4" aria-hidden />
         {t('button')}
       </Button>
@@ -189,7 +189,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
             <span className="text-[0.8125rem] text-muted">{t('workingHint')}</span>
           </div>
         )}
-        <Button className="h-12 text-base" loading={busy} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
+        <Button size="lg" loading={busy} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
           {trapped ? t('submitTrapped') : t('submit')}
         </Button>
       </div>

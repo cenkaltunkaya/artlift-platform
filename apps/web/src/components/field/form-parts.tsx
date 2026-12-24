@@ -198,7 +198,7 @@ export function PartsCard({
                     ))
                   )}
                 </ul>
-                <Button variant="secondary" className="h-11" onClick={() => setOpen(false)}>
+                <Button variant="secondary" size="touch" onClick={() => setOpen(false)}>
                   {t('partsDone')}
                 </Button>
               </>
@@ -239,7 +239,7 @@ export function PartsCard({
               />
               <Button
                 variant="secondary"
-                className="h-12"
+                size="lg"
                 disabled={!name.trim() || !(toNumber(qty) > 0)}
                 onClick={addManual}
               >
@@ -249,7 +249,7 @@ export function PartsCard({
             </div>
           </div>
         ) : (
-          <Button variant="ghost" className="h-11 self-start" onClick={() => setManual(true)}>
+          <Button variant="ghost" size="touch" className="self-start" onClick={() => setManual(true)}>
             <PencilLine className="size-4" aria-hidden />
             {t('notInList')}
           </Button>
@@ -412,7 +412,7 @@ export function CompleteBar({
           ) : (
             <p className="truncate text-center text-[0.8125rem] text-muted" title={hint}>{hint}</p>
           ))}
-        <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
+        <Button size="lg" className="w-full" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />
           {label ?? t('complete')}
         </Button>

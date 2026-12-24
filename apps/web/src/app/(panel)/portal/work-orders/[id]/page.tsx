@@ -181,7 +181,7 @@ export default function PortalWorkOrderPage({ params }: { params: Promise<{ id: 
       {w.canAcknowledge && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
           <div className="mx-auto max-w-xl">
-            <Button className="h-12 w-full text-base" onClick={() => setConfirm(true)}>
+            <Button size="lg" className="w-full" onClick={() => setConfirm(true)}>
               <CheckCircle2 className="size-5" aria-hidden />
               {t('ackButton')}
             </Button>

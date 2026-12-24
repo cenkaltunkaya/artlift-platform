@@ -58,14 +58,14 @@ function ArrivalCard({ w }: { w: WorkOrderDetail }) {
         }
       />
       <div className="grid gap-2 p-4 sm:grid-cols-2">
-        <LinkButton href={`/field/scan?mode=workorder&wo=${w.id}`} variant={mine ? 'secondary' : 'primary'} className="h-12 w-full text-base">
+        <LinkButton href={`/field/scan?mode=workorder&wo=${w.id}`} variant={mine ? 'secondary' : 'primary'} size="lg" className="w-full">
           <QrCode className="size-5" aria-hidden />
           {t('scanQr')}
         </LinkButton>
         {installing && (
           <Button
             variant="secondary"
-            className="h-12 w-full text-base"
+            size="lg" className="w-full"
             loading={busy}
             onClick={async () => {
               setBusy(true);
@@ -96,7 +96,7 @@ function ArrivalCard({ w }: { w: WorkOrderDetail }) {
             target="_blank"
             rel="noreferrer"
            
-           className={buttonClass({ variant: 'ghost', className: 'sm:col-span-2 h-11 w-full' })}>
+           className={buttonClass({ variant: 'ghost', size: 'touch', className: 'sm:col-span-2 w-full' })}>
               <Navigation className="size-4" aria-hidden />
               {t('directions')}
             </a>
@@ -199,7 +199,7 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
               </p>
             )}
             <Button
-              className="h-12 w-full text-base"
+              size="lg" className="w-full"
               loading={busy}
               onClick={() =>
                 confirm({

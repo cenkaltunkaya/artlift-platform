@@ -75,13 +75,13 @@ function Form({ m }: { m: MaintenanceDetail }) {
             {/* Kullanıcı denemesi: önce kalanların hepsi uygun, sonra yalnız istisnalar işaretlenir. Yalnız boş maddeleri doldurur. */}
             <Button
               variant="secondary"
-              className="h-11"
+              size="touch"
               onClick={() => update({ answers: { ...draft.answers, ...Object.fromEntries(missing.map((id) => [id, 'OK' as const])) } })}
             >
               <CheckCheck className="size-4 text-success" aria-hidden />
               {t('restOk', { count: missing.length })}
             </Button>
-            <Button variant="ghost" className="h-11 border border-line" onClick={() => setReveal({ id: missing[0]!, n: Date.now() })}>
+            <Button variant="ghost" size="touch" className="border border-line" onClick={() => setReveal({ id: missing[0]!, n: Date.now() })}>
               <ListChecks className="size-4" aria-hidden />
               {t('gotoMissing')}
             </Button>
@@ -128,12 +128,12 @@ function NextMaintenance({ currentId }: { currentId: string }) {
       </div>
       <div className={b.latitude !== null && b.longitude !== null ? 'grid grid-cols-2 gap-2' : 'grid'}>
         {b.latitude !== null && b.longitude !== null && (
-          <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', className: 'h-12' })}>
+          <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary', size: 'lg' })}>
             <Navigation className="size-4" aria-hidden />
             {t('directions')}
           </a>
         )}
-        <LinkButton href="/field/scan" className="h-12">
+        <LinkButton href="/field/scan" size="lg">
           <QrCode className="size-4" aria-hidden />
           {t('next.scan')}
         </LinkButton>
@@ -215,7 +215,7 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
       </Card>
       {m.locationStatus === 'FAR' && <Alert tone="warning">{t('scan.far', { distance: m.distanceM ?? 0 })}</Alert>}
       {can('payment.collect') && (mineActive || (m.status === 'COMPLETED' && m.performedBy?.id === me.user.id)) && (
-        <LinkButton href={`/field/payments/new?maintenanceId=${m.id}`} variant="secondary" className="h-12 w-full">
+        <LinkButton href={`/field/payments/new?maintenanceId=${m.id}`} variant="secondary" size="lg" className="w-full">
           <HandCoins className="size-5" aria-hidden />
           {t('collectPayment')}
         </LinkButton>

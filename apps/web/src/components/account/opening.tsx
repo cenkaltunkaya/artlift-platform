@@ -347,7 +347,7 @@ export function PreviewStep({ imp, onChange, onRemap }: { imp: OpeningImport; on
         <span className="flex-1 text-sm">
           {t('toWrite', { count: toWrite.length })} · <BalanceText value={total} />
         </span>
-        <Button className="h-12 sm:h-10" disabled={!toWrite.length} onClick={() => setConfirm(true)}>
+        <Button size="touch" disabled={!toWrite.length} onClick={() => setConfirm(true)}>
           <Check className="size-4" aria-hidden />
           {t('commit', { count: toWrite.length })}
         </Button>

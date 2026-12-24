@@ -75,7 +75,7 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
         </p>
         <p className="text-sm text-muted">{t('explain')}</p>
         {error && <Alert>{error}</Alert>}
-        <Button className="h-12 text-base" loading={busy} onClick={() => void confirm()}>
+        <Button size="lg" loading={busy} onClick={() => void confirm()}>
           <MailX className="size-5" aria-hidden />
           {t('confirm')}
         </Button>

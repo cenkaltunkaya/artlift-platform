@@ -63,7 +63,7 @@ export default function FieldInspectionsPage() {
                     {r.pendingApproval > 0 && <span className="font-medium text-warning">{t('hasPending')}</span>}
                   </span>
                 </span>
-                <LinkButton href={`/field/inspections/new?elevator=${r.elevator.id}`} className="h-12 w-full sm:w-auto sm:self-start" aria-label={t('recordFor', { name: `${r.building.name} – ${r.elevator.name}` })}>
+                <LinkButton href={`/field/inspections/new?elevator=${r.elevator.id}`} size="lg" className="w-full sm:w-auto sm:self-start" aria-label={t('recordFor', { name: `${r.building.name} – ${r.elevator.name}` })}>
                   <ClipboardPen className="size-4" aria-hidden />
                   {t('record')}
                 </LinkButton>

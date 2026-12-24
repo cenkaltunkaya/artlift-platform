@@ -66,7 +66,7 @@ export function AssignmentRows({
             </div>
             <div className="flex flex-wrap gap-2">
               {canSign && !a.signed && !a.returnedAt && (
-                <Button className="h-11 flex-1 sm:flex-none" onClick={() => setSign(a)}>
+                <Button size="touch" className="flex-1 sm:flex-none" onClick={() => setSign(a)}>
                   <PenLine className="size-4" aria-hidden />
                   {t('signButton')}
                 </Button>

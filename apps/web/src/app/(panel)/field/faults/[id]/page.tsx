@@ -324,14 +324,14 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       <div className="flex min-w-0 flex-col gap-4 max-md:contents">
       <div className="flex flex-col gap-4 empty:hidden max-md:order-1 md:max-w-[22.5rem]">
       {can('payment.collect') && mine && (f.status === 'IN_PROGRESS' || f.status === 'RESOLVED') && (
-        <LinkButton href={`/field/payments/new?faultId=${f.id}`} variant="secondary" className="h-12 w-full">
+        <LinkButton href={`/field/payments/new?faultId=${f.id}`} variant="secondary" size="lg" className="w-full">
           <HandCoins className="size-5" aria-hidden />
           {t('collectPayment')}
         </LinkButton>
       )}
 
       {f.status === 'OPEN' && (
-        <Button className="h-12" disabled={offline || !!acting} title={offline ? to('needsInternet') : undefined} loading={acting === `/faults/${id}/claim`} onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
+        <Button size="lg" disabled={offline || !!acting} title={offline ? to('needsInternet') : undefined} loading={acting === `/faults/${id}/claim`} onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
           <Hand className="size-5" aria-hidden />
           {t('claim')}
         </Button>
@@ -346,12 +346,12 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
               {t('seenAt', { time: d.time(f.seenAt) })}
             </p>
           ) : (
-            <Button variant="secondary" className="h-12 w-full text-base" loading={acting === `/faults/${id}/seen`} onClick={() => void act(`/faults/${id}/seen`, () => toast.success(t('seenDone')))}>
+            <Button variant="secondary" size="lg" className="w-full" loading={acting === `/faults/${id}/seen`} onClick={() => void act(`/faults/${id}/seen`, () => toast.success(t('seenDone')))}>
               <Eye className="size-5" aria-hidden />
               {t('seen')}
             </Button>
           )}
-          <Button variant="secondary" className="h-12 w-full text-base" loading={acting === `/faults/${id}/depart`} onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}>
+          <Button variant="secondary" size="lg" className="w-full" loading={acting === `/faults/${id}/depart`} onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}>
             <Car className="size-5" aria-hidden />
             {t('depart')}
           </Button>
@@ -370,18 +370,18 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           <p className="mt-1 text-sm">{other.awaitingParts ? tm('switchHint', { number: other.number }) : tm('mustCloseOther', { number: other.number })}</p>
           <div className="mt-3 flex flex-col gap-2">
             {other.awaitingParts && (
-              <Button className="h-12 w-full" onClick={() => void leaveSite(other.id, other.number, () => toast.success(tm('leftOther', { number: other.number })))}>
+              <Button size="lg" className="w-full" onClick={() => void leaveSite(other.id, other.number, () => toast.success(tm('leftOther', { number: other.number })))}>
                 {tm('switchHere', { number: other.number })}
               </Button>
             )}
-            <LinkButton href={`/field/faults/${other.id}`} variant="secondary" className="h-12 w-full">
+            <LinkButton href={`/field/faults/${other.id}`} variant="secondary" size="lg" className="w-full">
               {tm('gotoOther', { number: other.number })}
             </LinkButton>
           </div>
         </Alert>
       )}
       {f.status === 'ASSIGNED' && mine && (
-        <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} className="h-12 w-full">
+        <LinkButton href={`/field/scan?mode=fault&fault=${f.id}`} size="lg" className="w-full">
           <QrCode className="size-5" aria-hidden />
           {t('arrive')}
         </LinkButton>

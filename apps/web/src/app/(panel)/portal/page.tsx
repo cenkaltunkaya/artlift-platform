@@ -57,12 +57,12 @@ export default function PortalHomePage() {
   const reportAction =
     can('portal.report') && all.length > 0 ? (
       all.length === 1 ? (
-        <LinkButton href={`/portal/elevators/${all[0]!.id}?report=1`} className="h-11">
+        <LinkButton href={`/portal/elevators/${all[0]!.id}?report=1`} size="touch">
           <Siren className="size-4" aria-hidden />
           {t('reportFault')}
         </LinkButton>
       ) : (
-        <Button className="h-11" onClick={() => setPick(true)}>
+        <Button size="touch" onClick={() => setPick(true)}>
           <Siren className="size-4" aria-hidden />
           {t('reportFault')}
         </Button>
@@ -95,7 +95,7 @@ export default function PortalHomePage() {
                   <span className="block truncate font-medium">{e.name}</span>
                   <span className="block truncate text-[0.8125rem] text-muted">{e.building}</span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
             </li>
           ))}
@@ -172,7 +172,7 @@ export default function PortalHomePage() {
                         <ElevatorWorkBadge status={e.workStatus} />
                       </p>
                     </div>
-                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
                   </div>
                   <dl className="flex flex-col gap-1.5 border-t border-line px-4 py-3 text-[0.8125rem]">
                     <div className="flex items-center justify-between gap-3">
@@ -204,7 +204,7 @@ export default function PortalHomePage() {
                   </dl>
                   {can('portal.report') && (
                     <div className="relative z-10 mt-auto border-t border-line p-3">
-                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} className="h-11 w-full">
+                      <LinkButton href={`/portal/elevators/${e.id}?report=1`} size="touch" className="w-full">
                         <Siren className="size-4" aria-hidden />
                         {t('reportFault')}
                       </LinkButton>

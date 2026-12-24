@@ -390,7 +390,7 @@ function FaultStats() {
         {/* Telefonda süzgeçler açılır-kapanır: liste ekranın altında kaybolmasın. */}
         <Button
           variant="ghost"
-          className="h-11 justify-start px-0 sm:hidden"
+          size="touch" className="justify-start px-0 sm:hidden"
           aria-expanded={filtersOpen}
           aria-controls="stats-filters"
           onClick={() => setFiltersOpen((o) => !o)}
@@ -541,7 +541,7 @@ function FaultStats() {
                           )}
                         </span>
                         <span className="text-end text-lg font-semibold tabular-nums">{r.total}</span>
-                        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                       </Link>
                     </li>
                   ))
@@ -567,7 +567,7 @@ function FaultStats() {
                           )}
                         </span>
                         <span className="text-end text-lg font-semibold tabular-nums">{r.total}</span>
-                        <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                        <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                       </Link>
                     </li>
                   ))}
@@ -710,7 +710,7 @@ function FaultStats() {
               disabled={offset === 0}
               onClick={() => setParams({ offset: String(Math.max(0, offset - LIMIT)) }, true)}
             >
-              <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
+              <ChevronLeft className="size-4" aria-hidden />
               {t('prev')}
             </Button>
             <span className="text-muted tabular-nums">
@@ -727,7 +727,7 @@ function FaultStats() {
               onClick={() => setParams({ offset: String(offset + LIMIT) }, true)}
             >
               {t('next')}
-              <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-4" aria-hidden />
             </Button>
           </div>
         )}

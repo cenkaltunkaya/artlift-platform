@@ -634,7 +634,7 @@ export default function DispatchPage() {
         {/* Yükleme sürerken de yer tutar: veri gelince satır (telefonda ikiye) bölünüp alttakileri itmesin (hiz-erisilebilirlik-07). */}
         {b ? <span className="text-xs text-muted">{t('updated', { time: d.time(b.generatedAt) })}</span> : q.isPending && <span aria-hidden className="invisible text-xs">{t('updated', { time: '00:00' })}</span>}
         {mapOn && (
-          <Button variant="secondary" aria-expanded={mapOpen} aria-controls="dispatch-map" onClick={() => setMapOpen((o) => !o)} className="ms-auto h-11 max-md:hidden xl:hidden">
+          <Button variant="secondary" aria-expanded={mapOpen} aria-controls="dispatch-map" onClick={() => setMapOpen((o) => !o)} size="touch" className="ms-auto max-md:hidden xl:hidden">
             <MapPinned className="size-4" aria-hidden />
             {mapOpen ? t('map.hide') : t('map.show')}
           </Button>

@@ -158,7 +158,7 @@ export function ScanDialog({ open, onOpenChange, onFound }: { open: boolean; onO
           }}
         >
           <Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={t('manual')} aria-label={t('manual')} autoComplete="off" className="h-11 sm:h-10" />
-          <Button type="submit" variant="secondary" className="h-11 sm:h-10" disabled={!manual.trim() || checking}>
+          <Button type="submit" variant="secondary" size="touch" disabled={!manual.trim() || checking}>
             {t('find')}
           </Button>
         </form>

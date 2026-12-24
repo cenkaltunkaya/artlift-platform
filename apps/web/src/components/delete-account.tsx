@@ -81,7 +81,7 @@ export function DeleteAccountCard({ totpEnabled }: { totpEnabled: boolean }) {
         ) : requestOpen ? (
           <Alert tone="brand">{t('requestPending')}</Alert>
         ) : (
-          <Button variant="danger" className="h-12 w-full text-base sm:h-10 sm:w-auto sm:self-start sm:text-sm" onClick={() => setOpen(true)}>
+          <Button variant="danger" size="touch" className="w-full text-base sm:w-auto sm:self-start sm:text-sm" onClick={() => setOpen(true)}>
             <UserX className="size-4" aria-hidden />
             {t(anonymize ? 'button.ANONYMIZE' : 'button.REQUEST')}
           </Button>

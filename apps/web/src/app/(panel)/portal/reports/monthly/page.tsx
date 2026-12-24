@@ -84,7 +84,7 @@ function PortalMonthly() {
         )}
         <div className="flex flex-wrap items-center gap-2">
           {month !== current && (
-            <Button variant="secondary" className="h-11" onClick={() => setParam({ month: current })}>
+            <Button variant="secondary" size="touch" onClick={() => setParam({ month: current })}>
               {t('thisMonth')}
             </Button>
           )}

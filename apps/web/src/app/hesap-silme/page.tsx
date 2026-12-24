@@ -98,7 +98,7 @@ function AccountDeletionInfo() {
             me.isFetched && (
               <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
                 <p className="flex-1 text-sm">{t('loginText')}</p>
-                <LinkButton href={`/login?next=${encodeURIComponent('/hesap-silme')}`} className="h-12 text-base sm:h-10 sm:text-sm">
+                <LinkButton href={`/login?next=${encodeURIComponent('/hesap-silme')}`} size="touch" className="text-base sm:text-sm">
                   <LogIn className="size-4" aria-hidden />
                   {t('login')}
                 </LinkButton>

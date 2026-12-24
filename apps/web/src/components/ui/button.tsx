@@ -12,9 +12,10 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline';
  * Üç sabit boy (denetim 24.12.2026, marka-08): `sm` 36 px (satır içi, tablo), `md` 40 px (sayfadaki işlemler; dokunmatik
  * ekranda 44 px'e tamamlanır), `lg` 48 px (form sonundaki Kaydet/Gönder, sahadaki büyük işlem). Sayfalarda `h-*` ile
  * elle boy verilmez. Asıl (dolu) düğme yanındaki ikincil düğmeden küçük olmaz.
+ * `touch`: telefonda `lg` (48 px), geniş ekranda `md` (40 px) yüksekliği; sahada da ofiste de açılan ekranların düğmesi.
  */
-type Size = 'sm' | 'md' | 'lg';
-const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base' };
+type Size = 'sm' | 'md' | 'lg' | 'touch';
+const sizes: Record<Size, string> = { sm: 'h-9 px-3 text-sm', md: 'h-10 px-4 text-sm', lg: 'h-12 px-5 text-base', touch: 'h-12 px-4 text-sm sm:h-10' };
 
 const variants: Record<Variant, string> = {
   primary: 'btn-primary bg-brand text-on-brand hover:bg-brand-strong shadow-sm',

@@ -55,11 +55,11 @@ export function QrPermissionDecisionRow({ r }: { r: QrPermissionRow }) {
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:flex">
-        <Button variant="secondary" className="h-11" disabled={!!busy} onClick={() => setRejecting(true)}>
+        <Button variant="secondary" size="touch" disabled={!!busy} onClick={() => setRejecting(true)}>
           <X className="size-4" aria-hidden />
           {t('reject')}
         </Button>
-        <Button className="h-11" loading={busy === 'approve'} disabled={!!busy} onClick={() => void decide(true)} data-testid="qr-approve">
+        <Button size="touch" loading={busy === 'approve'} disabled={!!busy} onClick={() => void decide(true)} data-testid="qr-approve">
           <Check className="size-4" aria-hidden />
           {t('approve')}
         </Button>

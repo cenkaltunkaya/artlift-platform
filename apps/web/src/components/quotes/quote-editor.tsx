@@ -877,7 +877,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
-                  className="h-11 sm:h-10"
+                  size="touch"
                   onClick={() => {
                     touch();
                     setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: t('labor'), description: '', quantity: '1', unit: 'HOUR', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
@@ -888,7 +888,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                 </Button>
                 <Button
                   variant="secondary"
-                  className="h-11 sm:h-10"
+                  size="touch"
                   onClick={() => {
                     touch();
                     setLines((ls) => [...ls, { key: newKey(), materialId: null, materialCode: null, elevatorId: null, name: '', description: '', quantity: '1', unit: 'LUMP', unitPrice: '', discountType: 'PERCENT', discountValue: '', vatRate: defaultVat, unitCost: '', laborCost: '', hadCost: false, cardCost: null, open: false }]);
@@ -1038,12 +1038,12 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             </p>
             {reason && <p className="truncate text-xs text-muted">{reason}</p>}
           </div>
-          <Button variant={can('quote.send') ? 'secondary' : 'primary'} className="h-12 px-5 text-base" disabled={!ready || (!dirty && !!initial)} loading={busy === 'save'} onClick={onSave}>
+          <Button variant={can('quote.send') ? 'secondary' : 'primary'} size="lg" disabled={!ready || (!dirty && !!initial)} loading={busy === 'save'} onClick={onSave}>
             {t('save')}
           </Button>
           {can('quote.send') && (
-            <Button className="h-12 px-5 text-base" disabled={!ready || !!sendBlock} title={sendBlock ?? undefined} loading={busy === 'send'} onClick={onSend}>
-              <Send className="size-4 rtl:-scale-x-100" aria-hidden />
+            <Button size="lg" disabled={!ready || !!sendBlock} title={sendBlock ?? undefined} loading={busy === 'send'} onClick={onSend}>
+              <Send className="size-4" aria-hidden />
               {t('send')}
             </Button>
           )}

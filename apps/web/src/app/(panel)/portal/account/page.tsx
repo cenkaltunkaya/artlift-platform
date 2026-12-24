@@ -128,7 +128,7 @@ function CopyRow({ label, value, shown, mono }: { label: string; value: string; 
       <Button
         type="button"
         variant="secondary"
-        className="h-11 shrink-0"
+        size="touch" className="shrink-0"
         aria-label={t('copyOf', { label })}
         onClick={() => void navigator.clipboard?.writeText(value).then(() => toast.success(t('copied', { label })))}
       >
@@ -201,7 +201,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
           <BalanceText value={c.balance} size="lg" />
         </div>
         {c.canPay && onlinePayment && Number(c.balance) > 0 && (
-          <Button className="h-12 text-base" onClick={() => setPaying(true)}>
+          <Button size="lg" onClick={() => setPaying(true)}>
             <CreditCard className="size-5" aria-hidden />
             {t('pay')}
           </Button>

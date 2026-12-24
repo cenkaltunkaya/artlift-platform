@@ -203,7 +203,7 @@ function KitDialog({ depot, onClose, onSaved }: { depot: DepotDetail; onClose: (
                   placeholder="0"
                 />
                 <span className="w-10 text-sm text-muted">{f.unit(r.unit)}</span>
-                <Button variant="ghost" className="h-11" aria-label={t('remove', { name: r.name })} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
+                <Button variant="ghost" size="touch" aria-label={t('remove', { name: r.name })} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
                   <Trash2 className="size-4" aria-hidden />
                 </Button>
               </li>

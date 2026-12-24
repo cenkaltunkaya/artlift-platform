@@ -242,11 +242,11 @@ export function FilterBar({
           title={t('title')}
           footer={
             <>
-              <Button className="h-11" onClick={() => setOpen(false)}>
+              <Button size="touch" onClick={() => setOpen(false)}>
                 {t('done')}
               </Button>
               {onClear && (
-                <Button variant="secondary" className="h-11" disabled={!count} onClick={onClear}>
+                <Button variant="secondary" size="touch" disabled={!count} onClick={onClear}>
                   {t('clear')}
                 </Button>
               )}

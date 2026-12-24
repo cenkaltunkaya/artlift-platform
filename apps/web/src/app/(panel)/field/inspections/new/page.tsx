@@ -59,7 +59,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
         <p className="text-lg font-semibold">{done.queued ? t('queuedTitle') : t('sentTitle', { number: done.number ?? '' })}</p>
         <p className="text-sm text-muted">{done.queued ? t('queuedText') : t('sentText')}</p>
         <p className="rounded-md bg-warning-soft px-2 py-1 text-sm font-medium text-warning">{ti('status.PENDING_APPROVAL')}</p>
-        <LinkButton href="/field/inspections" className="mt-2 h-12 w-full">
+        <LinkButton href="/field/inspections" size="lg" className="mt-2 w-full">
           {t('backToList')}
         </LinkButton>
       </Card>
@@ -168,7 +168,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
           <Field label={t('note')}>{(id) => <Textarea id={id} rows={2} value={d.note} maxLength={2000} onChange={(e) => update({ note: e.target.value })} />}</Field>
         </Card>
       ) : (
-        <Button variant="ghost" className="h-12" onClick={() => setMore(true)}>
+        <Button variant="ghost" size="lg" onClick={() => setMore(true)}>
           {t('more')}
         </Button>
       )}

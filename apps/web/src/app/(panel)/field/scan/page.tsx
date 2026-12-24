@@ -325,7 +325,7 @@ function Scanner() {
       )}
       {error && <Alert>{error}</Alert>}
       {error && last.current && (
-        <Button variant="secondary" className="h-12" onClick={retry}>
+        <Button variant="secondary" size="lg" onClick={retry}>
           {fromLink || last.current.method === 'MANUAL' ? t('retry') : t('scanAgain')}
         </Button>
       )}
@@ -341,11 +341,11 @@ function Scanner() {
             {ctx.elevator.code} · {ctx.elevator.name} · {ctx.elevator.building.name}
           </p>
           <p className="text-sm text-muted">{t('choiceText')}</p>
-          <Button className="h-12 text-base" variant="danger" disabled={!!busy} onClick={() => void arriveFault(last.current!, suggested.id)}>
+          <Button size="lg" variant="danger" disabled={!!busy} onClick={() => void arriveFault(last.current!, suggested.id)}>
             {t('arriveFault', { number: suggested.number })}
           </Button>
           {maintenanceStartable && (
-            <Button variant="secondary" className="h-12" disabled={!!busy} onClick={() => void startMaintenance(last.current!, true)}>
+            <Button variant="secondary" size="lg" disabled={!!busy} onClick={() => void startMaintenance(last.current!, true)}>
               {t('startMaintenanceAnyway')}
             </Button>
           )}
@@ -359,12 +359,12 @@ function Scanner() {
           </p>
           <p className="text-sm text-muted">{t('noneText')}</p>
           {ctx.faults.map((f) => (
-            <Button key={f.id} variant="secondary" className="h-12" disabled={!!busy} onClick={() => void arriveFault(last.current!, f.id)}>
+            <Button key={f.id} variant="secondary" size="lg" disabled={!!busy} onClick={() => void arriveFault(last.current!, f.id)}>
               {t('arriveFault', { number: f.number })}
             </Button>
           ))}
           {can('fault.claim') && ctx.faults.length === 0 && (
-            <Button variant="secondary" className="h-12" disabled={!!busy} onClick={() => void arriveFault(last.current!, undefined)}>
+            <Button variant="secondary" size="lg" disabled={!!busy} onClick={() => void arriveFault(last.current!, undefined)}>
               {t('openFault')}
             </Button>
           )}
@@ -372,7 +372,7 @@ function Scanner() {
       )}
 
       {canSkip ? (
-        <Button variant="secondary" className="h-12" onClick={() => setManualOpen(true)} disabled={!!busy}>
+        <Button variant="secondary" size="lg" onClick={() => setManualOpen(true)} disabled={!!busy}>
           <Keyboard className="size-4" aria-hidden />
           {t('manual')}
         </Button>

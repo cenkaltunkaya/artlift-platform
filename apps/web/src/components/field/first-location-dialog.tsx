@@ -116,10 +116,10 @@ export function FirstLocationDialog({ request, onSaved, onCancel }: { request: F
       description={t('text', { building: request?.building.name ?? '' })}
       footer={
         <>
-          <Button variant="ghost" className="h-12" onClick={onCancel} disabled={saving} data-testid="first-location-cancel">
+          <Button variant="ghost" size="lg" onClick={onCancel} disabled={saving} data-testid="first-location-cancel">
             {t('cancel')}
           </Button>
-          <Button className="h-12" onClick={() => void save()} disabled={!good || saving} data-testid="first-location-save">
+          <Button size="lg" onClick={() => void save()} disabled={!good || saving} data-testid="first-location-save">
             {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {saving ? t('saving') : t('save')}
           </Button>

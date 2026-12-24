@@ -307,25 +307,25 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                   {v.status === 'TODO' ? (
                     <>
                       <Button
-                        className="h-12 flex-1 sm:h-10 sm:flex-none"
+                        size="touch" className="flex-1 sm:flex-none"
                         onClick={() => void mark(s, 'DONE')}
                       >
                         <Check className="size-4" aria-hidden />
                         {t('done')}
                       </Button>
-                      <Button variant="secondary" className="h-12 sm:h-10" onClick={() => setNotNeeded(s)}>
+                      <Button variant="secondary" size="touch" onClick={() => setNotNeeded(s)}>
                         {t('notNeeded')}
                       </Button>
                     </>
                   ) : (
-                    <Button variant="ghost" className="h-12 sm:h-10" onClick={() => void mark(s, 'TODO')}>
+                    <Button variant="ghost" size="touch" onClick={() => void mark(s, 'TODO')}>
                       <Undo2 className="size-4" aria-hidden />
                       {t('undo')}
                     </Button>
                   )}
                   <Button
                     variant="secondary"
-                    className="h-12 w-12 shrink-0 px-0 sm:h-10 sm:w-auto sm:px-3"
+                    size="touch" className="w-12 shrink-0 px-0 sm:w-auto sm:px-3"
                     aria-label={t('addPhoto', { title: s.title })}
                     disabled={s.photoFileIds.length + v.localPhotos.length >= STEP_PHOTO_MAX}
                     onClick={() => {
@@ -560,7 +560,7 @@ export function InspectionCard({ w, canAnswer }: { w: WorkOrderDetail; canAnswer
             </Field>
           )}
           <Button
-            className="h-12 sm:h-10 sm:self-start"
+            size="touch" className="sm:self-start"
             loading={busy}
             disabled={!elevatorId || (needType && !driveType)}
             onClick={async () => {
@@ -1127,7 +1127,7 @@ export function DeliverForm({
 
   const button = (
     <Button
-      className="h-12 w-full text-base sm:h-10 sm:w-auto sm:text-sm"
+      size="touch" className="w-full text-base sm:w-auto sm:text-sm"
       loading={busy}
       disabled={!ready}
       onClick={submit}

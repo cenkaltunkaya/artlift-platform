@@ -163,7 +163,7 @@ export function TimesheetView({
         </ul>
         {hiddenCount > 0 && (
           <div className="border-t border-line p-2">
-            <Button variant="ghost" className="h-11 w-full" onClick={() => setShowEmpty(true)}>
+            <Button variant="ghost" size="touch" className="w-full" onClick={() => setShowEmpty(true)}>
               {t('showEmptyDays', { count: hiddenCount })}
             </Button>
           </div>

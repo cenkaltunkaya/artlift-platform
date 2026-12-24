@@ -146,7 +146,7 @@ export default function PendingOpsPage() {
                   <div className="flex shrink-0 gap-2 sm:flex-col lg:flex-row">
                     <Button
                       variant={o.status === 'failed' ? 'primary' : 'secondary'}
-                      className="h-11 flex-1 sm:flex-none"
+                      size="touch" className="flex-1 sm:flex-none"
                       loading={o.status === 'sending'}
                       disabled={!online || busyAll}
                       title={online ? undefined : t('offlineHint')}
@@ -158,7 +158,7 @@ export default function PendingOpsPage() {
                     {(o.status === 'failed' || !!o.lastError) && (
                       <Button
                         variant="dangerOutline"
-                        className="h-11 flex-1 sm:flex-none"
+                        size="touch" className="flex-1 sm:flex-none"
                         onClick={() =>
                           confirm({
                             title: t('removeTitle'),

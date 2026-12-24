@@ -59,7 +59,7 @@ export function PushDeviceCard() {
           <>
             <Alert tone="success">{t('onText')}</Alert>
             <div>
-              <Button variant="secondary" className="h-12 sm:h-10" loading={p.busy} onClick={() => void toggle(false)}>
+              <Button variant="secondary" size="touch" loading={p.busy} onClick={() => void toggle(false)}>
                 <BellOff className="size-4" aria-hidden />
                 {t('disable')}
               </Button>
@@ -69,7 +69,7 @@ export function PushDeviceCard() {
           <>
             <p className="text-sm text-muted">{t('offText')}</p>
             <div>
-              <Button className="h-12 w-full text-base sm:h-10 sm:w-auto sm:text-sm" loading={p.busy} onClick={() => void toggle(true)}>
+              <Button size="touch" className="w-full text-base sm:w-auto sm:text-sm" loading={p.busy} onClick={() => void toggle(true)}>
                 <BellRing className="size-5 sm:size-4" aria-hidden />
                 {t('enable')}
               </Button>
@@ -109,7 +109,7 @@ export function EnablePushBanner() {
         </div>
         {p.state === 'off' ? (
           <Button
-            className="h-12 w-full text-base sm:w-auto"
+            size="lg" className="w-full sm:w-auto"
             variant="danger"
             loading={p.busy}
             onClick={() => void p.enable().catch(() => toast.error(t('failed')))}
@@ -118,7 +118,7 @@ export function EnablePushBanner() {
             {t('enable')}
           </Button>
         ) : (
-          <LinkButton href="/profile/notifications" variant="danger" className="h-12 w-full text-base sm:w-auto">
+          <LinkButton href="/profile/notifications" variant="danger" size="lg" className="w-full sm:w-auto">
             {t('howTo')}
           </LinkButton>
         )}

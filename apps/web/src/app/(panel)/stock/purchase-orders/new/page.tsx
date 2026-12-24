@@ -239,7 +239,7 @@ function NewPurchaseOrder() {
                               {nets[i] ? f.money(Number(fxText(nets[i]!, 2))) : <span className="text-muted">—</span>}
                             </span>
                           )}
-                          <Button variant="ghost" className="h-11 max-sm:order-2" aria-label={t('removeLine', { name: l.name })} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                          <Button variant="ghost" size="touch" className="max-sm:order-2" aria-label={t('removeLine', { name: l.name })} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                             <Trash2 className="size-4" aria-hidden />
                           </Button>
                         </div>
@@ -273,7 +273,7 @@ function NewPurchaseOrder() {
         <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-3">
             {!ready && <p className="me-auto text-[0.8125rem] text-muted">{!supplier.trim() ? t('needSupplier') : !lines.length ? t('needLines') : t('needQuantity')}</p>}
-            <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={submit}>
+            <Button size="lg" className="px-6" disabled={!ready} loading={busy} onClick={submit}>
               {t('submit')}
             </Button>
           </div>

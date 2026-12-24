@@ -200,7 +200,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
         />
         <Button
           variant={d.photos.length ? 'secondary' : 'primary'}
-          className="h-12 w-full text-base"
+          size="lg" className="w-full"
           disabled={d.photos.length >= PHOTO_MAX}
           onClick={() => input.current?.click()}
         >
@@ -358,11 +358,11 @@ export function ExpenseDecision({ expense, onChanged }: { expense: Expense; onCh
   return (
     <>
       <div className="flex gap-2">
-        <Button className="h-11 flex-1 sm:flex-none" onClick={() => setMode('approve')}>
+        <Button size="touch" className="flex-1 sm:flex-none" onClick={() => setMode('approve')}>
           <Check className="size-4" aria-hidden />
           {t('approve')}
         </Button>
-        <Button className="h-11 flex-1 sm:flex-none" variant="secondary" onClick={() => setMode('reject')}>
+        <Button size="touch" className="flex-1 sm:flex-none" variant="secondary" onClick={() => setMode('reject')}>
           <X className="size-4" aria-hidden />
           {t('reject')}
         </Button>

@@ -198,7 +198,7 @@ export function DecisionRow({
           <>
             {extra}
             {REJECT_PATH[item.kind] && (
-              <Button variant="secondary" className="h-11 flex-1 sm:flex-none" disabled={busy} onClick={() => d.setRejecting(item)}>
+              <Button variant="secondary" size="touch" className="flex-1 sm:flex-none" disabled={busy} onClick={() => d.setRejecting(item)}>
                 <X className="size-4" aria-hidden />
                 {t('reject')}
               </Button>
@@ -210,7 +210,7 @@ export function DecisionRow({
                 </Link>
               )
             ) : (
-              <Button className="h-11 flex-1 sm:flex-none" loading={busy} disabled={busy} onClick={() => void d.approve([item])}>
+              <Button size="touch" className="flex-1 sm:flex-none" loading={busy} disabled={busy} onClick={() => void d.approve([item])}>
                 <Check className="size-4" aria-hidden />
                 {t('approve')}
               </Button>
@@ -243,12 +243,12 @@ export function RejectDialog({ d }: { d: Decisions }) {
       tone="danger"
       footer={
         <>
-          <Button variant="secondary" className="h-11" onClick={close}>
+          <Button variant="secondary" size="touch" onClick={close}>
             {tc('cancel')}
           </Button>
           <Button
             variant="danger"
-            className="h-11"
+            size="touch"
             disabled={!ok}
             loading={!!item && d.isBusy(item)}
             onClick={() => item && void d.reject(item, note.trim()).then(() => setNote(''))}
@@ -275,10 +275,10 @@ export function BulkBar({ d, items }: { d: Decisions; items: DecisionItem[] }) {
       <span className="min-w-0 flex-1 text-sm font-medium" aria-live="polite">
         {t('selected', { count: picked.length })}
       </span>
-      <Button variant="ghost" className="h-11" onClick={() => d.setAll([], false)}>
+      <Button variant="ghost" size="touch" onClick={() => d.setAll([], false)}>
         {t('clearSelection')}
       </Button>
-      <Button className="h-11" loading={d.anyBusy} disabled={d.anyBusy} onClick={() => void d.approve(picked)}>
+      <Button size="touch" loading={d.anyBusy} disabled={d.anyBusy} onClick={() => void d.approve(picked)}>
         <CheckCheck className="size-4" aria-hidden />
         {t('approveSelected')}
       </Button>

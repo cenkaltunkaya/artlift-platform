@@ -95,7 +95,7 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
           />
         </div>
         {can('customer.create') && (
-          <Button variant="secondary" className="h-12 sm:h-10" onClick={() => setDialog(true)} disabled={disabled}>
+          <Button variant="secondary" size="touch" onClick={() => setDialog(true)} disabled={disabled}>
             <UserPlus className="size-4" aria-hidden />
             {t('newProspect')}
           </Button>
@@ -153,7 +153,7 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
             {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />}
           </Field>
           <Field label={t('prospectPhone')} error={errors.phone}>
-            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.phone} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" className="text-start rtl:text-end" placeholder="0532 000 00 00" />}
+            {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.phone} value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" className="text-start" placeholder="0532 000 00 00" />}
           </Field>
           <div className="flex flex-col gap-1">
             <Checkbox label={t('prospectSms')} checked={sms} onChange={(e) => setSms(e.target.checked)} />

@@ -262,7 +262,7 @@ function CountForm() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button variant="ghost" className="h-11" aria-label={t('sameAs', { name: r.name })} title={t('same')} onClick={() => set(i, formatDecimalInput(r.current, locale, 0))}>
+                        <Button variant="ghost" size="touch" aria-label={t('sameAs', { name: r.name })} title={t('same')} onClick={() => set(i, formatDecimalInput(r.current, locale, 0))}>
                           <Check className="size-4" aria-hidden />
                         </Button>
                         <span className="flex items-center gap-2">
@@ -270,7 +270,7 @@ function CountForm() {
                           <span className="w-12 text-sm text-muted">{f.unit(r.unit)}</span>
                         </span>
                         {r.current === 0 && (
-                          <Button variant="ghost" className="h-11" aria-label={t('remove', { name: r.name })} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
+                          <Button variant="ghost" size="touch" aria-label={t('remove', { name: r.name })} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                             <Trash2 className="size-4" aria-hidden />
                           </Button>
                         )}
@@ -301,7 +301,7 @@ function CountForm() {
         <div className="flex items-center justify-end gap-3">
           <p className="me-auto text-[0.8125rem] text-muted">{t('summary', { entered: entered.length, differences: diffs.length })}</p>
           <Button
-            className="h-12 px-6 text-base"
+            size="lg" className="px-6"
             disabled={!entered.length || invalid}
             onClick={() => confirm({ title: t('submit'), description: t('confirm', { entered: entered.length, differences: diffs.length }), confirmLabel: t('submit'), run: submit })}
           >

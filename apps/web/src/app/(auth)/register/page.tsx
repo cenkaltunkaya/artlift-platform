@@ -178,7 +178,7 @@ function RegisterForm() {
             {err('kvkk') && <span className="block text-danger">{tErr.has(err('kvkk')!) ? tErr(err('kvkk')!) : ''}</span>}
           </span>
         </label>
-        <Button className="h-11" loading={busy} disabled={!info.data || !kvkk || (needPhoneCode && smsCode.length !== 6)} onClick={submit}>
+        <Button size="touch" loading={busy} disabled={!info.data || !kvkk || (needPhoneCode && smsCode.length !== 6)} onClick={submit}>
           {t('submit')}
         </Button>
         <p className="text-center text-sm text-muted">

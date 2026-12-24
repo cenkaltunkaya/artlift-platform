@@ -316,7 +316,7 @@ function ContractsList() {
                       <span className="block font-medium tabular-nums">{f.money(r.monthlyTotal)}</span>
                       <span className="block text-xs text-muted">{t('perMonth')}</span>
                     </span>
-                    <ChevronRight className="size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+                    <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -339,10 +339,10 @@ function ContractsList() {
             <Button variant="ghost" onClick={() => setSelected([])}>
               {tc('cancel')}
             </Button>
-            <Button variant="secondary" className="h-12 px-4" onClick={() => setBulkOpen(true)}>
+            <Button variant="secondary" size="lg" className="px-4" onClick={() => setBulkOpen(true)}>
               {tb('button')}
             </Button>
-            <Button className="h-12 px-5" onClick={() => setRenewOpen(true)}>
+            <Button size="lg" onClick={() => setRenewOpen(true)}>
               <RefreshCw className="size-4" aria-hidden />
               {tr('button')}
             </Button>
@@ -398,7 +398,7 @@ function ContractsList() {
                           <span className="font-mono font-medium">{c.number}</span>
                           <span className="block text-xs text-muted">{tr('createdRow', { contract: c.contractNumber, date: day(c.periodStart) })}</span>
                         </span>
-                        <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                        <ChevronRight className="size-4 text-muted" aria-hidden />
                       </Link>
                     </li>
                   ))}

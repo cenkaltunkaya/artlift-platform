@@ -606,7 +606,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
             />
             <div className="flex flex-col gap-3 p-3 sm:p-4">
               {lines.length > 0 && (
-                <div aria-hidden className="hidden grid-cols-[1.25rem_minmax(0,1fr)_4rem_6.25rem_6.75rem_6.5rem_5rem] gap-x-2 px-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase sm:grid">
+                <div aria-hidden className="hidden grid-cols-[1.25rem_minmax(0,1fr)_4rem_7.25rem_6.75rem_6.5rem_5rem] gap-x-2 px-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase sm:grid">
                   <span />
                   <span>{t('colName')}</span>
                   <span className="text-end">{t('quantity')}</span>
@@ -632,7 +632,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                     const extras = !!(normDecimal(l.discountValue) || l.description.trim());
                     return (
                       <li key={l.key} className={cn('rounded-xl border', bad ? 'border-danger/40 bg-danger-soft/30' : 'border-line')} aria-label={t('lineN', { n: i + 1, name: l.name || t('newLine') })}>
-                        <div className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 p-2.5 sm:grid-cols-[1.25rem_minmax(0,1fr)_4rem_6.25rem_6.75rem_6.5rem_5rem]">
+                        <div className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 p-2.5 sm:grid-cols-[1.25rem_minmax(0,1fr)_4rem_7.25rem_6.75rem_6.5rem_5rem]">
                           <span className="text-xs text-muted tabular-nums">{i + 1}.</span>
                           <div className="col-span-2 min-w-0 sm:col-span-1">
                             {l.elevatorId ? (

@@ -7092,7 +7092,8 @@
       "payerOptionalHint": "Havale ve kartta boş bırakılabilir.",
       "willCollect": "{amount} tahsil edilecek",
       "newAnother": "Yeni tahsilat",
-      "enterHint": "Enter ile kaydedilir"
+      "enterHint": "Enter ile kaydedilir",
+      "atStaffToday": "Personelde (bugün alındı)"
     },
     "cheque": {
       "title": "Çek",
@@ -7117,7 +7118,8 @@
       "confirm": "Onayla",
       "note": "Not",
       "changed": "Çek durumu güncellendi",
-      "bouncedWarning": "Karşılıksız işaretlenince tahsilat ters kaydedilir ve carinin borcu yeniden açılır."
+      "bouncedWarning": "Karşılıksız işaretlenince tahsilat ters kaydedilir ve carinin borcu yeniden açılır.",
+      "dueToday": "Vadesi bugün gelen veya geçmiş"
     },
     "cash": {
       "title": "Kasa ve bankalar",

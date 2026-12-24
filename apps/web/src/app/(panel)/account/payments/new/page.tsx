@@ -265,7 +265,8 @@ function NewPayment() {
                 </label>
               ))}
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            {/* 24.12.2026 denetim (ekran-masaustu-para-17): hesap adı kesilmesin diye üçüncü sütun daha geniş. */}
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
               <Field label={t('payments.amount')} required error={errors.amount}>
                 {(id, d) => <MoneyInput ref={amountRef} id={id} name="amount" aria-required aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} formatOnBlur={setAmount} />}
               </Field>

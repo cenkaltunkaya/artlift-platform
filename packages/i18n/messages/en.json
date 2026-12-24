@@ -7092,7 +7092,8 @@
       "payerOptionalHint": "May be left empty for transfer and card.",
       "willCollect": "{amount} will be collected",
       "newAnother": "New payment",
-      "enterHint": "Press Enter to save"
+      "enterHint": "Press Enter to save",
+      "atStaffToday": "With staff (collected today)"
     },
     "cheque": {
       "title": "Cheque",
@@ -7117,7 +7118,8 @@
       "confirm": "Confirm",
       "note": "Note",
       "changed": "Cheque status updated",
-      "bouncedWarning": "Marking as bounced reverses the payment and reopens the customer's debt."
+      "bouncedWarning": "Marking as bounced reverses the payment and reopens the customer's debt.",
+      "dueToday": "Due today or overdue"
     },
     "cash": {
       "title": "Cash & banks",

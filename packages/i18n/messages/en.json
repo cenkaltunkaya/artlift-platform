@@ -10758,7 +10758,11 @@
       "minVersion": "Minimum version: {version}",
       "store": "Open store",
       "pending": "Records waiting to be sent: {count}",
-      "available": "A new version is available in the store."
+      "available": "A new version is available in the store.",
+      "optionalTitle": "A new version is available",
+      "optionalBody": "This version keeps working; the new one has fixes and improvements. Update when it suits you.",
+      "later": "Later",
+      "noStore": "Open your phone's app store (App Store / Google Play), search for \"Artlift\" and tap Update."
     },
     "push": {
       "off": "Urgent fault notifications are off. Tap to turn them on.",

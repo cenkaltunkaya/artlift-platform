@@ -32,6 +32,8 @@ type AppCtx = {
   online: boolean;
   update: UpdateRequiredMeta | null;
   updateAvailable: boolean;
+  /** mobil-20: açılıştaki ayardan gelen mağaza adresi (isteğe bağlı güncelleme ekranındaki düğme için). */
+  storeUrl: string;
   /** Kuyruk değişince artar (ekranlar yeniden okur). */
   outboxTick: number;
   /** Paket yenilenince artar. */
@@ -63,6 +65,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [online, setOnline] = useState(true);
   const [update, setUpdate] = useState<UpdateRequiredMeta | null>(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [storeUrl, setStoreUrl] = useState('');
   const [outboxTick, setOutboxTick] = useState(0);
   const [packageTick, setPackageTick] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -93,6 +96,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
           const v = versionState(APP_VERSION, cfg, PLATFORM);
           if (v.required) setUpdate({ minVersion: v.minVersion, storeUrl: v.storeUrl });
           setUpdateAvailable(v.available);
+          setStoreUrl(v.storeUrl ?? '');
         })
         .catch(() => undefined);
       await s.session.restore();
@@ -274,9 +278,9 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const value = useMemo<AppCtx | null>(
     () =>
       svc
-        ? { services: svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow }
+        ? { services: svc, session, online, update, updateAvailable, storeUrl, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow }
         : null,
-    [svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow],
+    [svc, session, online, update, updateAvailable, storeUrl, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow],
   );
 
   return (

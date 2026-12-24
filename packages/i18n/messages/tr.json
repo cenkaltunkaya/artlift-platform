@@ -10758,7 +10758,11 @@
       "minVersion": "En düşük sürüm: {version}",
       "store": "Mağazada aç",
       "pending": "Gönderilmeyi bekleyen kayıt: {count}",
-      "available": "Yeni sürüm var. Mağazadan güncelleyebilirsiniz."
+      "available": "Yeni sürüm var. Mağazadan güncelleyebilirsiniz.",
+      "optionalTitle": "Yeni sürüm var",
+      "optionalBody": "Bu sürüm çalışmaya devam eder; yeni sürümde düzeltmeler ve yenilikler var. Uygun olduğunuzda güncelleyin.",
+      "later": "Sonra",
+      "noStore": "Telefonunuzun uygulama mağazasını (App Store / Google Play) açıp \"Artlift\" aratın ve Güncelle'ye dokunun."
     },
     "push": {
       "off": "Acil arıza bildirimi kapalı. Açmak için dokunun.",

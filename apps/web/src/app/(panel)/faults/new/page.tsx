@@ -152,7 +152,19 @@ function NewFault() {
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div
+                className="flex flex-col gap-2"
+                // Ok tuşlarıyla sonuçlar arasında gezilir; en üstte yukarı ok arama kutusuna döner (hiz-erisilebilirlik-16).
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+                  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('ul button')];
+                  if (!items.length) return;
+                  e.preventDefault();
+                  const next = items.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowDown' ? 1 : -1);
+                  if (next < 0) e.currentTarget.querySelector<HTMLElement>('input')?.focus();
+                  else items[Math.min(next, items.length - 1)]!.focus();
+                }}
+              >
                 <div className="relative">
                   <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                   <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevatorSearch')} className="ps-9" autoComplete="off" />

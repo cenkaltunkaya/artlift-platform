@@ -499,3 +499,24 @@ test('hiz-erisilebilirlik-14: boş tablo başlığı kalmaz; arama düğmesi ve 
   // Tam tarih (gün adıyla) ekran okuyucuya okunur.
   await expect(today).toContainText(/Aralık|Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım/);
 });
+
+test('hiz-erisilebilirlik-16: sayfa değişince odak içeriğin başına gelir; asansör aramasında ok tuşlarıyla sonuçlarda gezilir', async ({ page }) => {
+  test.setTimeout(120_000);
+  await loginOwner(page);
+  await page.goto('/faults');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  const link = page.getByRole('link', { name: 'Takvim', exact: true }).first();
+  await link.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/calendar/, { timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('main');
+
+  await page.goto('/faults/new');
+  const box = page.getByPlaceholder('Asansör, bina, cari veya kod ara');
+  await expect(page.locator('main ul button').first()).toBeVisible({ timeout: 30_000 });
+  await box.focus();
+  await page.keyboard.press('ArrowDown');
+  expect(await page.evaluate(() => document.activeElement === document.querySelectorAll('main ul button')[0])).toBe(true);
+  await page.keyboard.press('ArrowUp');
+  await expect(box).toBeFocused();
+});

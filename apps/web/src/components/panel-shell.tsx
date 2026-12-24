@@ -5,7 +5,7 @@ import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
@@ -420,6 +420,20 @@ function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const can = useCan();
+  // Sayfa değişince klavye/ekran okuyucu odağı yeni sayfanın başına gelir (hiz-erisilebilirlik-16); yoksa odak
+  // tıklanan menü bağlantısında kalır ve yeni sayfa baştan okunmaz. Sayfa odağı kendi alanına aldıysa dokunulmaz.
+  const firstPath = useRef(true);
+  useEffect(() => {
+    if (firstPath.current) {
+      firstPath.current = false;
+      return;
+    }
+    const main = document.getElementById('main');
+    const active = document.activeElement;
+    if (!main || (active && (main.contains(active) || active.closest('[role=dialog]')))) return;
+    main.tabIndex = -1;
+    main.focus({ preventScroll: true });
+  }, [pathname]);
   // Menüde yetkisi olmayan bir sayfa adresle açılırsa boş/dönen ekran yerine açık bir uyarı gösterilir.
   // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
   // Menüden kalkan sayfalar da (Ayarlar içindekiler, saha kopyaları) bu listede durur; izinleri aynen denetlenir.
@@ -573,7 +587,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <ViewAsBanner me={me} />
       {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
-      <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
         {!isCustomerUser && <OfflineWarm />}

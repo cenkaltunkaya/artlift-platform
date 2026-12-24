@@ -47,7 +47,8 @@ function Form({ m }: { m: MaintenanceDetail }) {
       const r = await completeOrQueue(m.id, draft, elevatorLabel(m.elevator));
       void qc.invalidateQueries({ queryKey: ['maintenance'] });
       if (r.queued) offlineToast(t('queued'));
-      else toast.success(t('done', { number: r.number ?? '' }));
+      // Gönderildiyse ayrıca bildirim gösterilmez: açılan sayfadaki "Bakım tamamlandı" kartı yeter; bildirim telefonda
+      // "sıradaki bakım" düğmelerinin üstünü kapatıyordu (denetim 24.12.2026, ekran-telefon-04).
       router.replace(r.queued ? '/field' : `/field/${m.id}`);
     } catch (e) {
       toast.error(errorText(e));

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
@@ -75,6 +75,14 @@ export default function WorkOrderScreen() {
     queryFn: () => services.api.get<{ warrantyMonths?: number }>('/settings/work-orders'),
   });
 
+  // Bekleyen kayıtlar (çekim gelince kendiliğinden) gidince sunucudaki ayrıntı ve geçmiş yenilenir.
+  const waitingCount = pendingFor(ob.data, id).length;
+  const lastWaiting = useRef(0);
+  useEffect(() => {
+    if (lastWaiting.current > 0 && waitingCount === 0) void qc.invalidateQueries({ queryKey: ['work-order-live', id] });
+    lastWaiting.current = waitingCount;
+  }, [waitingCount, qc, id]);
+
   const v = p.data;
   // Tamamlanan iş emri paketten çıkar; teslim için ekran sunucudaki ayrıntıyla çizilir.
   const fromLive = live.data ? workOrderFromLive(live.data) : null;
@@ -82,7 +90,6 @@ export default function WorkOrderScreen() {
   if (!v || !w) return <Screen><MissingRecord text={tc('notInPackage')} loading={p.isLoading || live.isLoading} /></Screen>;
   const b = v.building(w.buildingId) ?? fromLive?.building;
   const queued = (ob.data ?? []).filter((o) => o.refId === id && o.status !== 'UNPROCESSED');
-  const pendingCount = pendingFor(ob.data, id).length;
   const arrived = queued.some((o) => o.path.endsWith('/arrive')) || !!w.startedAt;
   const stepState = (s: SyncWorkOrderStep) => {
     const q = queued.filter((o) => o.path.includes(`/steps/${s.id}/`)).pop();
@@ -138,7 +145,7 @@ export default function WorkOrderScreen() {
   const maps = directionsUrl(Platform.OS, b);
   const localSteps = w.steps.map((s) => ({ ...s, status: stepState(s) }));
   const left = requiredStepsLeft(localSteps);
-  const cs = completeState({ online, live: live.data, pendingForOrder: pendingCount });
+  const cs = completeState({ online, live: live.data, pendingForOrder: waitingCount });
   const liveStatus = live.data?.status ?? w.status;
   const fieldOpen = FIELD_OPEN.includes(liveStatus) && (live.data?.permissions.field ?? true);
   const elevators = w.elevatorIds.map((e) => {

@@ -152,15 +152,15 @@ export function TaskCheck({ task, actions, onDone }: { task: Task; actions: Retu
         void click();
       }}
       className={cn(
-        'group/check relative mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+        'group/check relative flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
         // Dokunma alanı 44 piksel; görünen halka 24 piksel.
-        'before:absolute before:-inset-2.5 before:content-[""]',
+        'before:absolute before:-inset-3 before:content-[""]',
         cancelled ? 'border-line text-muted' : filled ? 'border-success bg-success text-white' : PRIORITY_RING[task.priority],
         !enabled && !filled && 'cursor-default opacity-60',
       )}
     >
       <Check
-        className={cn('size-3.5 transition-opacity', filled ? 'opacity-100' : enabled ? 'opacity-0 group-hover/check:opacity-70' : 'opacity-0')}
+        className={cn('size-3 transition-opacity', filled ? 'opacity-100' : enabled ? 'opacity-0 group-hover/check:opacity-70' : 'opacity-0')}
         strokeWidth={3}
         aria-hidden
       />
@@ -340,7 +340,7 @@ function TimeBlock({ task }: { task: Task }) {
   const at = task.status === 'DONE' ? task.completedAt : task.status === 'OPEN' ? task.dueAt : null;
   if (!at)
     return (
-      <span className="flex w-14 shrink-0 flex-col items-center pt-0.5 text-muted" data-testid="task-time">
+      <span className="flex w-14 shrink-0 flex-col items-center justify-center self-center text-muted" data-testid="task-time">
         <span className="text-lg leading-6 font-bold">—</span>
         <span className="text-[10px] font-semibold tracking-wider uppercase">{task.status === 'OPEN' ? t('noDateShort') : ''}</span>
       </span>
@@ -348,7 +348,7 @@ function TimeBlock({ task }: { task: Task }) {
   const g = task.status === 'OPEN' ? taskGroup(at, new Date(serverNow())) : null;
   const label = task.status === 'DONE' ? t('doneShort') : g === 'OVERDUE' ? t('overdueShort') : g === 'TODAY' ? t('group.TODAY') : g === 'TOMORROW' ? t('group.TOMORROW') : dayShort(at, locale);
   return (
-    <span className="flex w-14 shrink-0 flex-col items-center pt-0.5" data-testid="task-time">
+    <span className="flex w-14 shrink-0 flex-col items-center justify-center self-center" data-testid="task-time">
       <span className={cn('text-[19px] leading-6 font-bold tracking-tight tabular-nums', task.status === 'DONE' ? 'text-muted' : 'text-ink')}>{hhmm(at)}</span>
       <span
         className={cn(
@@ -394,7 +394,7 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
   return (
     <li
       className={cn(
-        'relative flex items-start gap-2.5 px-4 py-3 transition-[opacity,transform,background-color] duration-300',
+        'relative flex items-center gap-2.5 px-4 py-3 transition-[opacity,transform,background-color] duration-300',
         leaving && 'translate-x-2 opacity-0',
         dragging && 'opacity-40',
         dropOver && 'bg-brand-soft ring-2 ring-brand ring-inset',
@@ -445,7 +445,7 @@ export function TaskRow({ task, hideRef, compact }: { task: Task; hideRef?: bool
       >
         <TimeBlock task={task} />
         <span aria-hidden className={cn('w-1 shrink-0 rounded-full', closed ? 'bg-line' : PRIORITY_BAR[task.priority])} data-testid="task-priority-bar" data-priority={task.priority} />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 self-center">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={cn('text-[15px] font-semibold text-ink', closed && 'text-muted line-through decoration-muted/60')}>{task.title}</span>
             {task.status === 'CANCELLED' && <Badge>{t('status.CANCELLED')}</Badge>}

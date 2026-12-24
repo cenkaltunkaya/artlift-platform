@@ -182,3 +182,76 @@ test('gorsel-12: arama sonuç vermeyince "Aramayı ve süzgeçleri temizle" dü�
   await page.goto('/customers?q=zzzqqqx');
   await expect(page.getByTestId('clear-search').locator('..').getByRole('link', { name: 'Yeni cari' })).toBeVisible({ timeout: 30_000 });
 });
+
+test('gorsel-13: tahsilat listesinin başlığında dört özet sayı var; tarih kutularının başlığı görünür', async ({ page }) => {
+  await loginOwner(page);
+  await page.route(/\/api\/v1\/payments\/summary/, (r) => r.fulfill(json({ count: 3, total: '5000.00', cash: '2000.00', transferCard: '3000.00', cheque: '0.00', staffHeld: '750.00', staffHeldCount: 1 })));
+  await page.goto('/account/payments');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tahsilatlar' })).toBeVisible();
+  const header = page.getByRole('main');
+  for (const label of ['toplam tahsilat', 'nakit', 'havale / kart', 'personelde bekleyen']) await expect(header.getByText(label, { exact: true })).toBeVisible();
+  await expect(header.getByText('₺750,00')).toBeVisible();
+  await expect(page.getByText('Başlangıç tarihi', { exact: true })).toBeVisible();
+  await expect(page.getByText('Bitiş tarihi', { exact: true })).toBeVisible();
+  // "Personelde bekleyen"e dokununca liste o süzgeçle açılır.
+  const req = page.waitForRequest((r) => /\/api\/v1\/payments\?.*undelivered=true/.test(r.url()));
+  await header.getByText('personelde bekleyen', { exact: true }).click();
+  await req;
+});
+
+test('gorsel-14: performans tablosunun üstünde kişi kartları; sıfır süre "—", bir saatin altı yalnız dakika', async ({ page }) => {
+  await loginOwner(page);
+  const user = (id: string, firstName: string) => ({ id, firstName, lastName: 'Deneme' });
+  const m = (o: Record<string, number | null>) => ({ maintCompleted: 0, maintAssignedRate: null, maintAvgMinutes: null, maintShort: 0, maintUnsignedRate: null, ...o });
+  await page.route(/\/api\/v1\/performance\?/, (r) =>
+    r.fulfill(
+      json({
+        period: 'MONTH',
+        month: '2026-12',
+        range: { from: '2026-12-01', to: '2026-12-31' },
+        items: [
+          { user: user('u1', 'Saha'), metrics: m({ maintCompleted: 4, maintAvgMinutes: 6, maintUnsignedRate: 0.25 }), context: { assignedElevators: 5, leaveDays: 0, onCallWeeks: 1 } },
+          { user: user('u2', 'Sifir'), metrics: m({ maintCompleted: 2, maintAvgMinutes: 0, maintUnsignedRate: 0 }), context: { assignedElevators: 2, leaveDays: 0, onCallWeeks: 0 } },
+          { user: user('u3', 'Ofis'), metrics: m({}), context: { assignedElevators: 0, leaveDays: 0, onCallWeeks: 0 } },
+        ],
+      }),
+    ),
+  );
+  await page.goto('/staff/performance');
+  const cards = page.getByTestId('performance-cards').getByRole('listitem');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText('Saha Deneme');
+  await expect(cards.nth(0)).toContainText('6 dk');
+  await expect(cards.nth(0)).toContainText('%25');
+  await expect(cards.nth(1)).toContainText('—');
+  await expect(page.getByTestId('performance-table')).not.toContainText('0 sa 0 dk');
+  await expect(page.getByTestId('performance-table')).not.toContainText('Ofis Deneme');
+});
+
+test('gorsel-11: boş listeler ne yapılacağını söyler (çekler, demirbaş, portal kullanıcıları)', async ({ page }) => {
+  await loginOwner(page);
+  await page.route(/\/api\/v1\/cheques\?/, (r) => r.fulfill(json(emptyPage)));
+  await page.goto('/account/cheques');
+  await expect(page.getByText('Tahsilat girerken ödeme türü olarak Çek seçtiğinizde çek burada görünür.')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Tahsilat gir' })).toHaveAttribute('href', '/account/payments/new');
+  await page.route(/\/api\/v1\/assets(\?|$)/, (r) => r.fulfill(json([])));
+  await page.goto('/staff/assets');
+  await expect(page.getByText(/firmaya ait eşyaları ekleyin/)).toBeVisible();
+  await page.route(/\/api\/v1\/customer-users\?/, (r) => r.fulfill(json([])));
+  await page.goto('/portal-users?q=zzzqqq');
+  await expect(page.getByText('Aramaya uyan portal kullanıcısı bulunamadı')).toBeVisible();
+  await page.getByTestId('clear-search').click();
+  await expect(page.getByText('Onay bekleyen kayıt yok')).toBeVisible();
+  await expect(page.getByText(/davet koduyla kaydolduğunda burada görünür/)).toBeVisible();
+});
+
+test('gorsel-17: bağlantı paylaşılınca önizleme görseli çıkar (oturumsuz erişilir, tam adresle)', async ({ request, baseURL }) => {
+  const html = await (await request.get('/login')).text();
+  const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+  expect(image).toBe(`${baseURL}/logo-paylasim.png`);
+  expect(html).toContain('<meta property="og:description" content="Asansör bakım ve arıza takibi"');
+  expect(html).toContain('<meta name="twitter:card" content="summary_large_image"');
+  const img = await request.get('/logo-paylasim.png', { maxRedirects: 0 });
+  expect(img.status()).toBe(200);
+  expect(img.headers()['content-type']).toBe('image/png');
+});

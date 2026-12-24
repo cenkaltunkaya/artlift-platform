@@ -1,5 +1,7 @@
 {
   "common": {
+    "shareDescription": "Asansör bakım ve arıza takibi",
+    "shareImageAlt": "Artlift: asansör bakım ve arıza takibi",
     "close": "Kapat",
     "cancel": "Vazgeç",
     "copy": "Kopyala",

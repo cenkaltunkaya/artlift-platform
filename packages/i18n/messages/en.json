@@ -1,5 +1,7 @@
 {
   "common": {
+    "shareDescription": "Elevator maintenance and fault tracking",
+    "shareImageAlt": "Artlift: elevator maintenance and fault tracking",
     "close": "Close",
     "cancel": "Cancel",
     "copy": "Copy",

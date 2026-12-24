@@ -9507,7 +9507,8 @@
       "title": "Acil parça talebi",
       "titleMany": "{count} acil parça talebi",
       "dismiss": "Uyarıyı kapat",
-      "open": "Talebi aç"
+      "open": "Talebi aç",
+      "openShort": "Aç"
     },
     "list": {
       "title": "Acil parça talepleri",

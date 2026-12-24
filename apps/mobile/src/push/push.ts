@@ -130,6 +130,12 @@ export async function scheduleOutboxReminder(at: Date | null, title: string, bod
   });
 }
 
+/** mobil-16: uygulama simgesindeki sayı = okunmamış bildirim (docs/01 B.5). Bildirim okununca hemen güncellenir. */
+export async function setAppBadge(unread: number) {
+  if (Platform.OS === 'web') return;
+  await Notifications.setBadgeCountAsync(Math.max(0, Math.min(999, Math.floor(unread)))).catch(() => undefined);
+}
+
 export async function clearLocalNotifications() {
   if (Platform.OS === 'web') return;
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);

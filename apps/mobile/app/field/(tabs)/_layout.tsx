@@ -2,7 +2,9 @@ import { Tabs } from 'expo-router';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { QuickCreateButton } from '../../../src/components/quick-create';
+import { useUnreadNotifications } from '../../../src/components/use-unread';
 import { useOutbox } from '../../../src/field/data';
+import { tabBadge } from '../../../src/push/notification-list';
 import { countsAsWaiting } from '../../../src/offline/outbox';
 import { tabIcon, tabScreenOptions } from '../../../src/ui/icon';
 import { useColors } from '../../../src/ui/theme';
@@ -12,6 +14,8 @@ export default function FieldTabs() {
   const c = useColors();
   useApp();
   const ob = useOutbox();
+  // mobil-16: zil sekmesinde okunmamış bildirim sayısı (simgedeki sayı da buradan güncellenir).
+  const unread = useUnreadNotifications();
   // mobil-10: ofise iletilemeyeceği kesinleşen kayıt rozette sayılmaz (yapılacak gönderim kalmadı).
   const pending = (ob.data ?? []).filter(countsAsWaiting).length;
   return (
@@ -29,7 +33,7 @@ export default function FieldTabs() {
           tabBarIcon: tabIcon('cloud-upload-outline'),
         }}
       />
-      <Tabs.Screen name="notifications" options={{ title: t('notifications'), tabBarIcon: tabIcon('notifications-outline') }} />
+      <Tabs.Screen name="notifications" options={{ title: t('notifications'), tabBarIcon: tabIcon('notifications-outline'), tabBarBadge: tabBadge(unread) }} />
       <Tabs.Screen name="me" options={{ title: t('me'), tabBarIcon: tabIcon('person-outline') }} />
     </Tabs>
   );

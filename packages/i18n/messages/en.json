@@ -11217,7 +11217,8 @@
         "stock": "Stock",
         "reports": "Reports",
         "settings": "Settings"
-      }
+      },
+      "loadMore": "Show older notifications"
     },
     "portal": {
       "home": "My elevators",

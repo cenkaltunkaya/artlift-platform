@@ -11217,7 +11217,8 @@
         "stock": "Stok",
         "reports": "Raporlar",
         "settings": "Ayarlar"
-      }
+      },
+      "loadMore": "Daha eski bildirimleri göster"
     },
     "portal": {
       "home": "Asansörlerim",

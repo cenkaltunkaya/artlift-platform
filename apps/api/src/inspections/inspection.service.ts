@@ -67,6 +67,7 @@ import {
   type DetailRow,
   type UserRef,
 } from './views.js';
+import { inStaffReminderWindow } from '../common/reminder-window.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createInspectionSchema>;
@@ -147,16 +148,16 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   /**
-   * Tarama saatte bir; etiket taraması Türkiye saatiyle 08:00'den sonra çalışır (tekrar çalıştırmak güvenli: tekil
+   * Tarama saatte bir; etiket taraması Türkiye saatiyle 08:30–21:00 arasında çalışır (tekrar çalıştırmak güvenli: tekil
    * hatırlatma günlüğü). Testte kapalıdır, `scan()` elle çağrılır.
    */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
     registerJob('inspections', 60 * 60_000, 40_000);
     const run = () => {
-      const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
       void trackJob('inspections', async () => {
-        if (hour >= 8) await this.scan();
+        // Denetim 24.12.2026 (backend-saha-11): 08:30–21:00 (eskiden 08:00'den gece yarısına kadar).
+        if (inStaffReminderWindow(new Date())) await this.scan();
       }).catch((e) => this.logger.error(e));
     };
     setTimeout(run, 40_000).unref();

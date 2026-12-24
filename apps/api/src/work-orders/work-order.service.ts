@@ -77,6 +77,7 @@ import {
   type DetailRow,
   type InspectionAnswer,
 } from './views.js';
+import { inStaffReminderWindow } from '../common/reminder-window.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ListQuery = z.output<typeof workOrderListSchema>;
@@ -194,7 +195,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     registerJob('work_orders', 60 * 60_000, 30_000);
     // 24.12.2026: eski onaylı revizyon/montaj teklifleri bir kerelik iş emrine (firma başına işaretli; tekrar güvenli).
     setTimeout(() => void this.backfillApprovedQuotes().catch((e) => this.logger.error(e)), 15_000).unref();
-    const run = () => void trackJob('work_orders', () => this.scan()).catch((e) => this.logger.error(e));
+    const run = () => void trackJob('work_orders', () => this.scheduledScan()).catch((e) => this.logger.error(e));
     setTimeout(run, 30_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
   }
@@ -1902,6 +1903,16 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    * planlanan bitişi geçen iş için ofise uyarı; onaylı revizyon/montaj teklifi 3 gün iş emrine dönüşmediyse ofise
    * hatırlatma; planlanmış işte malzeme eksikse ofise bir kez "malzeme eksik".
    */
+  /**
+   * Zamanlayıcının çağırdığı tarama. Denetim 24.12.2026 (backend-saha-11): hatırlatmalar acil değildir; gece yarısı
+   * telefona düşmesin diye yalnız 08:30–21:00 (Türkiye saati) arasında çalışır. Pencere dışında null döner; işaretler
+   * yazılmadığı için hatırlatma sabahki ilk taramada gider.
+   */
+  async scheduledScan(now = new Date()) {
+    if (!inStaffReminderWindow(now)) return null;
+    return this.scan(now);
+  }
+
   async scan(now = new Date()) {
     const result = { startReminders: 0, overdue: 0, quoteReminders: 0, materialMissing: 0 };
     const day = istanbulDate(now);

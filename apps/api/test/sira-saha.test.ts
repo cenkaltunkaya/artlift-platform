@@ -225,3 +225,13 @@ describe('backend-saha-10: aynı anda iki başlatma / çift gönderim', () => {
     if (seq.length) expect(Number(seq[0].last_value)).toBe(1);
   });
 });
+
+describe('backend-saha-11: hatırlatma taraması gece çalışmaz', () => {
+  it('iş emri hatırlatma taraması 08:30 öncesi ve 21:00 sonrası atlanır, gündüz çalışır', async () => {
+    const { WorkOrderService } = await import('../src/work-orders/work-order.service.js');
+    const svc = app.get(WorkOrderService);
+    expect(await svc.scheduledScan(new Date('2026-12-24T00:10:00+03:00'))).toBeNull();
+    expect(await svc.scheduledScan(new Date('2026-12-24T22:10:00+03:00'))).toBeNull();
+    expect(await svc.scheduledScan(new Date('2026-12-24T08:40:00+03:00'))).toMatchObject({ startReminders: 0, overdue: 0 });
+  });
+});

@@ -966,7 +966,10 @@
       "overdue": "{number} exceeded its target time ({minutes} min) · {building} {elevator}",
       "survey_low": "Low satisfaction rating ({rating}/5) · {number} · {building} {elevator}",
       "postponed_due": "Postponed fault is due today: {number} · {building} {elevator}",
-      "rescued": "Passengers rescued: {number} · {building} {elevator}"
+      "rescued": "Passengers rescued: {number} · {building} {elevator}",
+      "cancelled": "Fault cancelled: {number} · {building} {elevator}",
+      "reassigned": "Fault handed to another technician: {number} · {building} {elevator}",
+      "office_resolved": "Fault closed by the office: {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal registration awaiting approval ({place})",
@@ -1004,6 +1007,8 @@
     },
     "workorder": {
       "assigned": "You were assigned to work order {number} ({building}), starts {plannedStart}",
+      "cancelled": "Work order cancelled: {number} ({building})",
+      "removed": "You were removed from the work order team: {number} ({building})",
       "start_reminder": "Starts tomorrow: {number} ({building})",
       "overdue": "Planned end passed: {number} ({building}), end {plannedEnd}",
       "quote_pending": "Approved quote not converted to a work order for {days} days: {number} ({customer})",
@@ -1287,6 +1292,7 @@
         "office_resolve": "Fault closed by the office",
         "priority": "Fault priority changed",
         "unclaimed_sms": "SMS sent for unclaimed fault",
+        "unseen_sms": "SMS sent to managers for unresponsive technician",
         "seen": "Technician saw the fault",
         "delete": "Fault deleted",
         "restore": "Fault restored",
@@ -7443,6 +7449,8 @@
       "FAULT_TRAPPED_UNCLAIMED": "URGENT - TRAPPED FAULT UNCLAIMED FOR {minutes} MINUTES: {building} {elevator}. Fault {number}. {link}",
       "FAULT_ON_CALL": "On-call fault: {building} {elevator}. Fault {number}. {link}",
       "FAULT_NO_ON_CALL": "After-hours fault, no one on call: {building} {elevator}. Fault {number}. {link}",
+      "FAULT_ASSIGNED": "A fault was assigned to you: {building} {elevator}. Fault {number}. {link}",
+      "FAULT_TRAPPED_UNSEEN": "URGENT - TECHNICIAN HAS NOT RESPONDED TO TRAPPED FAULT FOR {minutes} MINUTES: {building} {elevator}. Fault {number}. {link}",
       "PASSWORD_RESET": "Your Artlift password reset code: {code}. Valid for 5 minutes. Do not share it.",
       "SMS_TEST": "Artlift test SMS: your SMS settings are working.",
       "SECURITY_2FA_DISABLED": "{company}: two-step verification was turned off on your account. If this wasn't you, change your password now and tell your manager.",
@@ -7562,6 +7570,8 @@
       "FAULT_TRAPPED_UNCLAIMED": "Trapped fault unclaimed",
       "FAULT_ON_CALL": "On-call fault",
       "FAULT_NO_ON_CALL": "After-hours fault without on-call",
+      "FAULT_ASSIGNED": "After-hours fault assignment",
+      "FAULT_TRAPPED_UNSEEN": "Technician did not respond to trapped fault",
       "NOTIFICATION": "Push notification",
       "PASSWORD_RESET": "Password reset code",
       "PASSWORD_RESET_EMAIL": "Password reset e-mail",

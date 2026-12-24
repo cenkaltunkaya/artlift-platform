@@ -966,7 +966,10 @@
       "overdue": "{number} hedef süreyi aştı ({minutes} dk) · {building} {elevator}",
       "survey_low": "Düşük memnuniyet puanı ({rating}/5) · {number} · {building} {elevator}",
       "postponed_due": "Ertelenen arıza bugün: {number} · {building} {elevator}",
-      "rescued": "Yolcular kurtarıldı: {number} · {building} {elevator}"
+      "rescued": "Yolcular kurtarıldı: {number} · {building} {elevator}",
+      "cancelled": "Arıza iptal edildi: {number} · {building} {elevator}",
+      "reassigned": "Arıza başka teknisyene verildi: {number} · {building} {elevator}",
+      "office_resolved": "Arıza ofisten kapatıldı: {number} · {building} {elevator}"
     },
     "portal": {
       "pending": "{name} portal kaydı onay bekliyor ({place})",
@@ -1004,6 +1007,8 @@
     },
     "workorder": {
       "assigned": "İş emrine atandınız: {number} ({building}), başlangıç {plannedStart}",
+      "cancelled": "İş emri iptal edildi: {number} ({building})",
+      "removed": "İş emri ekibinden çıkarıldınız: {number} ({building})",
       "start_reminder": "Yarın başlıyor: {number} ({building})",
       "overdue": "Planlanan bitiş geçti: {number} ({building}), bitiş {plannedEnd}",
       "quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number} ({customer})",
@@ -1287,6 +1292,7 @@
         "office_resolve": "Arıza ofisten kapatıldı",
         "priority": "Arıza önceliği değişti",
         "unclaimed_sms": "Üstlenilmeyen arıza için SMS gönderildi",
+        "unseen_sms": "Yanıt vermeyen teknisyen için yetkililere SMS gönderildi",
         "seen": "Teknisyen arızayı gördü",
         "delete": "Arıza silindi",
         "restore": "Arıza geri getirildi",
@@ -7443,6 +7449,8 @@
       "FAULT_TRAPPED_UNCLAIMED": "ACİL - MAHSUR ARIZA {minutes} DAKİKADIR ÜSTLENİLMEDİ: {building} {elevator}. Arıza {number}. {link}",
       "FAULT_ON_CALL": "Nöbet arızası: {building} {elevator}. Arıza {number}. {link}",
       "FAULT_NO_ON_CALL": "Mesai dışı arıza, nöbetçi atanmamış: {building} {elevator}. Arıza {number}. {link}",
+      "FAULT_ASSIGNED": "Size arıza atandı: {building} {elevator}. Arıza {number}. {link}",
+      "FAULT_TRAPPED_UNSEEN": "ACİL - MAHSUR ARIZADA TEKNİSYEN {minutes} DAKİKADIR YANIT VERMEDİ: {building} {elevator}. Arıza {number}. {link}",
       "PASSWORD_RESET": "Artlift şifre sıfırlama kodunuz: {code}. 5 dakika geçerlidir. Kimseyle paylaşmayın.",
       "SMS_TEST": "Artlift deneme SMS'i: SMS ayarlarınız çalışıyor.",
       "SECURITY_2FA_DISABLED": "{company}: hesabınızda iki adımlı doğrulama kapatıldı. Bunu siz yapmadıysanız hemen şifrenizi değiştirin ve yöneticinize haber verin.",
@@ -7562,6 +7570,8 @@
       "FAULT_TRAPPED_UNCLAIMED": "Mahsur arıza üstlenilmedi",
       "FAULT_ON_CALL": "Nöbet arızası",
       "FAULT_NO_ON_CALL": "Nöbetçisiz mesai dışı arıza",
+      "FAULT_ASSIGNED": "Mesai dışı arıza ataması",
+      "FAULT_TRAPPED_UNSEEN": "Mahsur arızada teknisyen yanıt vermedi",
       "NOTIFICATION": "Anlık bildirim",
       "PASSWORD_RESET": "Şifre sıfırlama kodu",
       "PASSWORD_RESET_EMAIL": "Şifre sıfırlama e-postası",

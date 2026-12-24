@@ -729,6 +729,33 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     expect((await owner.get('/work-orders')).body.items).toHaveLength(0);
     expect((await owner.get('/work-orders?view=all')).body.items).toHaveLength(1);
   });
+
+  it('denetim 24.12 (backend-saha-07): iptalde ekibe, ekipten çıkarılana bildirim gider; işlemi yapana ve ilgisize gitmez', async () => {
+    const s = await setup();
+    const q = await revisionQuote(s);
+    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    await plan(w.id, s.t1.id, [s.t2.id]);
+    // t2 ekipten çıkarıldı: yalnız ona "ekibinden çıkarıldınız".
+    await plan(w.id, s.t1.id, []);
+    const removed = await notes(s.t2.client, 'workorder.removed');
+    expect(removed).toHaveLength(1);
+    expect(removed[0]).toMatchObject({ title: 'notifications.workorder.removed', data: { number: w.number } });
+    expect(await notes(s.t1.client, 'workorder.removed')).toHaveLength(0);
+    // Rol değişimi (sorumlu ↔ yardımcı) çıkarma sayılmaz.
+    await plan(w.id, s.t2.id, [s.t1.id]);
+    expect(await notes(s.t1.client, 'workorder.removed')).toHaveLength(0);
+
+    expect((await s.office.client.post(`/work-orders/${w.id}/cancel`, { reason: 'Müşteri vazgeçti' })).status).toBe(201);
+    for (const t of [s.t1, s.t2]) {
+      const n = await notes(t.client, 'workorder.cancelled');
+      expect(n).toHaveLength(1);
+      expect(n[0].data).toMatchObject({ workOrderId: w.id, number: w.number });
+    }
+    expect(await notes(s.office.client, 'workorder.cancelled')).toHaveLength(0);
+    expect(await notes(owner, 'workorder.cancelled')).toHaveLength(0);
+    // SMS yok: yalnız uygulama bildirimi.
+    expect((await outbox()).filter((m) => m.phone === '+905331111111' && /iptal/i.test(m.text))).toHaveLength(0);
+  });
 });
 
 describe('Tarama: hatırlatma ve uyarılar', () => {

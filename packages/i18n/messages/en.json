@@ -1727,6 +1727,7 @@
     }
   },
   "errors": {
+    "cleanup_needs_backup": "There is no healthy backup from the last 26 hours. Bulk cleanup will not start without a recent backup so that it can be undone. Check the Backups page first.",
     "form_link_expired": "This link has expired. Please call the company for the document.",
     "file_missing": "File not found. If the problem continues, tell your administrator.",
     "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",

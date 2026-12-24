@@ -233,6 +233,23 @@ export class BackupService {
     return b;
   }
 
+  /**
+   * Geri alınması zor işlemlerden önce kimlik doğrulama: şifre + (açıksa) iki adımlı kod. Açık kalmış bir oturumda
+   * tek tıkla büyük hasar verilmesin (yedekten dönüşteki denetimin aynısı; guvenlik-24'te toplu temizlik de kullanır).
+   */
+  async assertReauth(auth: AuthContext, password: string, totp?: string) {
+    const user = await this.prisma.tx(auth.tenantId, (tx) =>
+      tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { passwordHash: true, totpEnabled: true, totpSecretEnc: true } }),
+    );
+    if (!(await verifyPassword(user.passwordHash, password)))
+      throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+    if (user.totpEnabled) {
+      if (!totp) throw new AppError(HttpStatus.UNAUTHORIZED, 'TOTP_REQUIRED');
+      if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), totp))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { totp: 'errors.invalid_code' } });
+    }
+  }
+
   /** 1. adım: seçilen yedek için tek kullanımlık onay belirteci (oturuma, kişiye ve yedeğe bağlı; 10 dk). */
   prepare(auth: AuthContext, backupId: string, now = Date.now()) {
     const backup = this.assertRestorable(backupId);

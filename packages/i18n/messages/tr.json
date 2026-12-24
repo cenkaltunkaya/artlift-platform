@@ -1727,6 +1727,7 @@
     }
   },
   "errors": {
+    "cleanup_needs_backup": "Son 26 saatte alınmış sağlam bir yedek yok. Toplu temizlik, geri alınabilsin diye güncel yedek olmadan başlamaz. Önce Yedekler sayfasını kontrol edin.",
     "form_link_expired": "Bu bağlantının süresi doldu. Belge için lütfen firmayı arayın.",
     "file_missing": "Dosya bulunamadı. Sorun sürerse yöneticinize haber verin.",
     "portal_fault_limit": "Son bir saatte çok sayıda arıza bildirdiniz. Acil durumda lütfen firmayı arayın.",

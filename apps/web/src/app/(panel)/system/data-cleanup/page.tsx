@@ -11,9 +11,11 @@ import { ChainPlanList, useChainText } from '@/components/chain/linked-records';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Textarea } from '@/components/ui/field';
+import { Field, Input, Textarea } from '@/components/ui/field';
+import { PasswordInput } from '@/components/password-input';
+import { useMe } from '@/lib/session';
 import { Alert, Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api, post } from '@/lib/api';
+import { ApiError, api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
 
@@ -294,6 +296,13 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
   const qc = useQueryClient();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  // guvenlik-24: toplu temizlik şifre (+ açıksa iki adımlı kod) ister.
+  const tr = useTranslations('backups.confirm');
+  const totpEnabled = useMe().user.totpEnabled;
+  const [password, setPassword] = useState('');
+  const [totp, setTotp] = useState('');
+  const [fieldErr, setFieldErr] = useState<{ password?: string; totp?: string }>({});
+  const authOk = !!password && (!totpEnabled || /^\d{6}$/.test(totp));
   const body: CleanupSelection = selection;
   const pv = useQuery({ queryKey: ['system', 'data-cleanup', 'preview', body], queryFn: () => post<CleanupPreview>('/system/data-cleanup/preview', { selection: body }), retry: false, gcTime: 0 });
   const plan = pv.data;
@@ -301,12 +310,17 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
     if (!plan) return;
     setBusy(true);
     try {
-      const r = await post<{ steps: number }>('/system/data-cleanup/run', { selection: body, planHash: plan.planHash, reason: reason.trim() });
+      setFieldErr({});
+      const r = await post<{ steps: number }>('/system/data-cleanup/run', { selection: body, planHash: plan.planHash, reason: reason.trim(), password, ...(totpEnabled ? { totp } : {}) });
       await qc.invalidateQueries();
       toast.success(t('bulk.doneToast', { n: r.steps }));
       onDone();
       onClose();
     } catch (e) {
+      if (e instanceof ApiError && (e.body.fields?.password || e.body.fields?.totp)) {
+        setFieldErr({ password: e.body.fields.password, totp: e.body.fields.totp });
+        return;
+      }
       toast.error(errorText(e));
       void pv.refetch();
     } finally {
@@ -327,7 +341,7 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {tc('cancel')}
           </Button>
-          <Button variant="danger" loading={busy} disabled={!plan?.canRun} onClick={run} data-testid="cleanup-confirm">
+          <Button variant="danger" loading={busy} disabled={!plan?.canRun || !authOk} onClick={run} data-testid="cleanup-confirm">
             {t('bulk.confirm', { n: plan?.steps.length ?? 0 })}
           </Button>
         </>
@@ -350,6 +364,30 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
           {plan.canRun && (
             <Field label={c.t('reason')} hint={c.t('reasonHint')}>
               {(fid, d) => <Textarea id={fid} aria-describedby={d} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}
+            </Field>
+          )}
+          {plan.canRun && (
+            <Field label={tr('password')} error={fieldErr.password}>
+              {(fid, d) => (
+                <PasswordInput id={fid} aria-describedby={d} aria-invalid={!!fieldErr.password} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="cleanup-password" />
+              )}
+            </Field>
+          )}
+          {plan.canRun && totpEnabled && (
+            <Field label={tr('totp')} error={fieldErr.totp}>
+              {(fid, d) => (
+                <Input
+                  id={fid}
+                  aria-describedby={d}
+                  aria-invalid={!!fieldErr.totp}
+                  value={totp}
+                  onChange={(e) => setTotp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  dir="ltr"
+                  className="text-center tracking-[0.4em]"
+                />
+              )}
             </Field>
           )}
         </div>

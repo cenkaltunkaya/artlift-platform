@@ -276,3 +276,24 @@ describe('guvenlik-11: aylık geri yükleme denemesi', () => {
     expect(await monitor.checkRestoreTest(day)).toBe(false);
   });
 });
+
+/** Denetim 24.12.2026, guvenlik-24: toplu temizlik güncel yedek yokken başlamaz. */
+describe('guvenlik-24: toplu temizlik ve yedek', () => {
+  const body = { selection: { customerIds: ['01940000-0000-7000-8000-000000000001'] }, planHash: 'a'.repeat(64), password: STRONG };
+
+  it('yedek sistemi kurulu ve son yedek eski/başarısızsa toplu temizlik başlamaz', async () => {
+    writeState({ lastOk: false });
+    const r = await owner.post('/system/data-cleanup/run', body);
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('CLEANUP_NEEDS_BACKUP');
+  });
+
+  it('yedek güncelse yedek engeline takılmaz (plan denetimine geçer); şifre yanlışsa önce şifre reddedilir', async () => {
+    writeState();
+    const wrong = await owner.post('/system/data-cleanup/run', { ...body, password: 'Yanlis123' });
+    expect(wrong.status).toBe(422);
+    const r = await owner.post('/system/data-cleanup/run', body);
+    expect(r.body.code).not.toBe('CLEANUP_NEEDS_BACKUP');
+    expect(r.status).not.toBe(201);
+  });
+});

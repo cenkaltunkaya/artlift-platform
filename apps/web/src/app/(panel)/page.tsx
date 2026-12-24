@@ -128,8 +128,6 @@ export default function DashboardPage() {
           <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
         </Link>
       )}
-      {/* Denetim 24.12.2026 (urun-21): ilk kurulum adımları; gizlenene kadar görünür. */}
-      {!isCustomer && can('settings.manage') && <SetupCard />}
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
       {fieldUser && <TodayWork />}
       {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
@@ -143,6 +141,8 @@ export default function DashboardPage() {
               </div>
             ) : undefined
           } />}
+      {/* Denetim 24.12.2026 (urun-21): ilk kurulum adımları; gizlenene kadar görünür. Sayıları ilk ekrandan itmesin diye altta. */}
+      {!isCustomer && can('settings.manage') && <SetupCard />}
       {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). Telefonda sayı kutularını aşağı itmesin diye onların altında. */}
       {!isCustomer && can('workorder.read') && <EndingSitesCard />}
       {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (

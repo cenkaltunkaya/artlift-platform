@@ -1,7 +1,7 @@
 #!/bin/bash
 # Panelden gelen geri dönüş isteklerini işler (Aşama 15). systemd `artlift-geri-yukleme.path` birimi
 # /opt/artlift/yedek-istek/*.json görünce çalıştırır. API bu dizine yalnız istek bırakabilir; komut veya yol
-# gönderemez. Her istek: biçim + HMAC imzası + süre + tekrar + yedeğin varlığı/doğrulanmışlığı denetlenir.
+# gönderemez. "yeni-yedek" adlı istek geri dönüş değil, "şimdi yedek al" demektir (guvenlik-24). Her istek: biçim + HMAC imzası + süre + tekrar + yedeğin varlığı/doğrulanmışlığı denetlenir.
 #
 #   istek-isle.sh [--dry-run]
 set -Eeuo pipefail
@@ -34,6 +34,47 @@ imza() {
   printf '%s' "$mesaj" | K="$anahtar" python3 -I -c 'import hashlib, hmac, os, sys; print(hmac.new(os.environ["K"].encode(), sys.stdin.buffer.read(), hashlib.sha256).hexdigest())'
 }
 
+ON_YEDEK="$DURUM_DIZINI/on-yedek"
+on_yedek_yaz() { # $1 kimlik, $2 durum (CALISIYOR|BASARILI|BASARISIZ), $3 yedek adı, $4 hata kodu
+  mkdir -p "$ON_YEDEK"
+  jq -n --arg id "$1" --arg d "$2" --arg ad "${3:-}" --arg h "${4:-}" --arg z "$(simdi)" \
+    '{id: $id, durum: $d, ad: (if $ad == "" then null else $ad end), hata: (if $h == "" then null else $h end), zaman: $z}' |
+    json_yaz "$ON_YEDEK/$1.json"
+}
+
+yedek_istegi() { # dosya v id tenant kullanici olusturma bitis sig
+  local f="$1" v="$2" id="$3" tenant="$4" kullanici="$5" olusturma="$6" bitis="$7" sig="$8" anahtar beklenen ad
+  # Geçersiz istek sessizce silinir (geri dönüş sonucu gibi bildirilmez); API yanıt gelmeyince "alınamadı" der.
+  if [ "$v" != 1 ] || ! [[ "$id" =~ $UUID_RE ]] || ! [[ "$tenant" =~ ^[a-z0-9-]{1,40}$ ]] || ! [[ "$kullanici" =~ $UUID_RE ]] ||
+    ! [[ "$sig" =~ ^[0-9a-f]{64}$ ]] || ! date -d "$olusturma" >/dev/null 2>&1 || ! date -d "$bitis" >/dev/null 2>&1; then
+    log "Yedek isteği reddedildi (BICIM)"
+    [ -n "$KURU" ] || rm -f "$f"
+    return 0
+  fi
+  anahtar="$(ayar BACKUP_REQUEST_SECRET)"
+  beklenen="$(imza "$anahtar" "v1|$id|yeni-yedek|$tenant|$kullanici|$olusturma|$bitis")"
+  if [ -z "$anahtar" ] || [ "$(printf '%s' "$beklenen" | sha256sum)" != "$(printf '%s' "$sig" | sha256sum)" ] ||
+    [ "$(date -d "$bitis" +%s)" -lt "$(date +%s)" ] || grep -qx "$id" "$ISLENEN"; then
+    log "Yedek isteği reddedildi (imza, süre ya da tekrar): $id"
+    [ -n "$KURU" ] || rm -f "$f"
+    return 0
+  fi
+  log "Yedek isteği: $id (firma $tenant)"
+  if [ -n "$KURU" ]; then
+    "$BURASI/yedek-al.sh" --tur elle --dry-run
+    return 0
+  fi
+  echo "$id" >> "$ISLENEN"
+  mv -f "$f" "$ARSIV_DIZINI/$id.json"
+  [ -d "$ON_YEDEK" ] && find "$ON_YEDEK" -name '*.json' -mtime +2 -delete
+  on_yedek_yaz "$id" CALISIYOR
+  if ad="$("$BURASI/yedek-al.sh" --tur elle | tail -n 1)" && [[ "$ad" =~ $ADIM_RE ]]; then
+    on_yedek_yaz "$id" BASARILI "$ad"
+  else
+    on_yedek_yaz "$id" BASARISIZ "" YEDEK_ALINAMADI
+  fi
+}
+
 shopt -s nullglob
 for f in "$ISTEK_DIZINI"/*.json; do
   [ -f "$f" ] && [ ! -L "$f" ] || { rm -f "$f"; continue; }
@@ -47,6 +88,12 @@ for f in "$ISTEK_DIZINI"/*.json; do
   olusturma=$(jq -r '.createdAt // empty' "$f")
   bitis=$(jq -r '.expiresAt // empty' "$f")
   sig=$(jq -r '.sig // empty' "$f")
+
+  # guvenlik-24: "şimdi yedek al" isteği (toplu temizlikten hemen önce). Geri dönüş değildir; hiçbir şeyi değiştirmez.
+  if [ "$ad" = yeni-yedek ]; then
+    yedek_istegi "$f" "$v" "$id" "$tenant" "$kullanici" "$olusturma" "$bitis" "$sig"
+    continue
+  fi
 
   if [ "$v" != 1 ] || ! [[ "$id" =~ $UUID_RE ]] || ! [[ "$ad" =~ $ADIM_RE ]] || ! [[ "$tenant" =~ ^[a-z0-9-]{1,40}$ ]] ||
     ! [[ "$kullanici" =~ $UUID_RE ]] || ! [[ "$sig" =~ ^[0-9a-f]{64}$ ]] ||

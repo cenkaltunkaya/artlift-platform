@@ -1527,7 +1527,8 @@
         "backup_restore_failed": "Yedeğe dönüş başarısız oldu",
         "backup_restore_rejected": "Yedeğe dönüş isteği reddedildi",
         "backup_alert": "Yedek veya disk uyarısı gönderildi",
-        "diagnostic_fix": "Sorun giderme: düzeltme yapıldı"
+        "diagnostic_fix": "Sorun giderme: düzeltme yapıldı",
+        "backup_requested": "Toplu temizlikten önce yeni yedek istendi"
       },
       "account": {
         "charge_maintenance": "Bakım ücreti cariye borç yazıldı",
@@ -1920,7 +1921,7 @@
     "invalid_phone_code": "Doğrulama kodu hatalı veya süresi dolmuş. Yeni kod isteyin.",
     "phone_code_required": "Telefonunuza gelen doğrulama kodunu yazın.",
     "totp_reset_self": "Kendi iki adımlı doğrulamanızı buradan sıfırlayamazsınız; Profilim sayfasından kapatın.",
-    "cleanup_needs_backup": "Son 26 saatte alınmış sağlam bir yedek yok. Toplu temizlik, geri alınabilsin diye güncel yedek olmadan başlamaz. Önce Yedekler sayfasını kontrol edin.",
+    "cleanup_needs_backup": "Temizlikten hemen önce alınmış sağlam bir yedek yok. Toplu temizlik, geri alınabilsin diye yeni yedek olmadan başlamaz. Yedekler sayfasını kontrol edip yeniden deneyin.",
     "form_link_expired": "Bu bağlantının süresi doldu. Belge için lütfen firmayı arayın.",
     "file_missing": "Dosya bulunamadı. Sorun sürerse yöneticinize haber verin.",
     "portal_fault_limit": "Son bir saatte çok sayıda arıza bildirdiniz. Acil durumda lütfen firmayı arayın.",
@@ -12141,7 +12142,9 @@
       "dialogText": "Seçtiğiniz kayıtlara bağlı her şey aşağıda sırayla listelenir. Onaylamadan hiçbir şey değişmez; onaylayınca tek seferde yapılır (hepsi ya da hiçbiri).",
       "confirm": "{n, plural, other {# adımı onayla}}",
       "nothing": "Seçilen kayıtlarda yapılacak bir şey kalmamış (zaten iptal ve gizli).",
-      "doneToast": "{n, plural, other {Temizlendi: # adım yapıldı.}}"
+      "doneToast": "{n, plural, other {Temizlendi: # adım yapıldı.}}",
+      "backingUp": "Önce yeni bir yedek alınıyor; birkaç dakika sürebilir. Yedek hazır olunca temizlik kendiliğinden başlar, pencereyi kapatmayın.",
+      "backupFailed": "Yedek alınamadı, bu yüzden temizlik yapılmadı. Yedekler sayfasını kontrol edip yeniden deneyin."
     }
   },
   "firstLocation": {

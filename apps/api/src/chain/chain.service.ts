@@ -540,13 +540,16 @@ export class ChainService {
     );
   }
 
-  async cleanupRun(auth: AuthContext, selection: CleanupSelection, input: { planHash: string; reason: string; password: string; totp?: string }, ip: string) {
-    // guvenlik-24: yüzlerce kaydı birden iptal edip gizleyen işlem şifre (+ iki adımlı kod) ister; ayrıca yedek sistemi
-    // kuruluysa son 26 saatte alınmış sağlam bir yedek yoksa başlamaz (yanlış temizlik geri alınabilsin).
-    await this.backups.assertReauth(auth, input.password, input.totp);
-    if (this.backups.installed() && this.backups.isStale()) throw Errors.conflict('CLEANUP_NEEDS_BACKUP');
+  async cleanupRun(auth: AuthContext, selection: CleanupSelection, input: { planHash: string; reason: string; password: string; totp?: string; backupRequestId?: string }, ip: string) {
+    // guvenlik-24: yüzlerce kaydı birden iptal edip gizleyen işlem şifre (+ iki adımlı kod) ister. Yedek sistemi kuruluysa
+    // hemen önce alınmış yeni yedek (`POST …/backup`) olmadan başlamaz (yanlış temizlik geri alınabilsin); istek anahtarı
+    // olmayan eski kurulumda son 26 saatin gece yedeği aranır. İki adımlı kod yedek istenirken doğrulandıysa (kod yedek
+    // sürerken eskir) yeniden sorulmaz; şifre her seferinde sorulur.
+    const preBackup = this.backups.readyPreBackup(auth, input.backupRequestId);
+    await this.backups.assertReauth(auth, input.password, input.totp, { totpDone: !!preBackup });
+    if (this.backups.canRequestBackup() ? !preBackup : this.backups.installed() && this.backups.isStale()) throw Errors.conflict('CLEANUP_NEEDS_BACKUP');
     const ctx = await this.context(auth.tenantId);
-    return this.account.run(
+    const done = await this.account.run(
       auth.tenantId,
       async (tx) => {
         const p = await this.build(tx, auth, 'cleanup', this.roots(selection));
@@ -560,13 +563,15 @@ export class ChainService {
           action: 'data_cleanup.run',
           entityType: 'tenant',
           entityId: auth.tenantId,
-          after: { reason: input.reason, selection, summary, steps: plan.steps.map((s) => ({ type: s.type, id: s.id, number: s.number, action: s.action })) },
+          after: { reason: input.reason, selection, summary, backupId: preBackup, steps: plan.steps.map((s) => ({ type: s.type, id: s.id, number: s.number, action: s.action })) },
           ip,
         });
         return { ok: true, steps: plan.steps.length, summary, warnings };
       },
       300_000,
     );
+    if (input.backupRequestId) this.backups.consumePreBackup(input.backupRequestId);
+    return done;
   }
 
   private withSummary(plan: ChainPlan): CleanupPreview {

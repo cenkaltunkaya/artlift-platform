@@ -32,6 +32,20 @@ const REQUEST_TTL_MS = 15 * 60_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_STATE_FILE = 512 * 1024;
 
+/** guvenlik-24: "şimdi yedek al" isteğinin adı (istek-isle.sh ile aynı) ve alınan yedeğin temizlik için geçerli olduğu süre. */
+const NEW_BACKUP = 'yeni-yedek';
+const PRE_BACKUP_TTL_MS = 30 * 60_000;
+/** Sunucudan hiç yanıt gelmezse / yedek bu kadar sürede bitmezse "alınamadı" sayılır. */
+const PRE_BACKUP_SILENT_MS = 3 * 60_000;
+const PRE_BACKUP_MAX_MS = 60 * 60_000;
+
+interface PreBackup {
+  userId: string;
+  tenantId: string;
+  sessionId: string;
+  startedAt: number;
+}
+
 interface PendingToken {
   userId: string;
   tenantId: string;
@@ -80,6 +94,7 @@ const sha = (s: string) => createHash('sha256').update(s).digest();
 export class BackupService {
   private readonly cipher: FieldCipher;
   private readonly tokens = new Map<string, PendingToken>();
+  private readonly preBackups = new Map<string, PreBackup>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -256,17 +271,82 @@ export class BackupService {
    * Geri alınması zor işlemlerden önce kimlik doğrulama: şifre + (açıksa) iki adımlı kod. Açık kalmış bir oturumda
    * tek tıkla büyük hasar verilmesin (yedekten dönüşteki denetimin aynısı; guvenlik-24'te toplu temizlik de kullanır).
    */
-  async assertReauth(auth: AuthContext, password: string, totp?: string) {
+  async assertReauth(auth: AuthContext, password: string, totp?: string, opts: { totpDone?: boolean } = {}) {
     const user = await this.prisma.tx(auth.tenantId, (tx) =>
       tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { passwordHash: true, totpEnabled: true, totpSecretEnc: true } }),
     );
     if (!(await verifyPassword(user.passwordHash, password)))
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
-    if (user.totpEnabled) {
+    if (user.totpEnabled && !opts.totpDone) {
       if (!totp) throw new AppError(HttpStatus.UNAUTHORIZED, 'TOTP_REQUIRED');
       if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), totp))
         throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { totp: 'errors.invalid_code' } });
     }
+  }
+
+  /** Program sunucudan yedek isteyebiliyor mu (yedek sistemi kurulu + istek anahtarı var). */
+  canRequestBackup() {
+    return this.installed() && !!this.env.BACKUP_REQUEST_SECRET;
+  }
+
+  /**
+   * guvenlik-24: toplu temizlikten hemen önce sunucudan yeni yedek ister (şifre + iki adımlı kod burada doğrulanır).
+   * Sunucudaki görev imzalı isteği alıp `yedek-al.sh`'yi çalıştırır; sonuç `on-yedek/<id>.json`. Yedek alınırken program
+   * çalışmaya devam eder. Yedek sistemi yoksa (yerel kurulum) `requestId` boş döner.
+   */
+  async requestPreBackup(auth: AuthContext, tenantSlug: string, input: { password: string; totp?: string }, ip: string, now = new Date()): Promise<{ requestId: string | null }> {
+    await this.assertReauth(auth, input.password, input.totp);
+    if (!this.canRequestBackup()) return { requestId: null };
+    const r = this.restoreState();
+    if (r && (r.status === 'BEKLIYOR' || r.status === 'CALISIYOR')) throw Errors.conflict('RESTORE_IN_PROGRESS');
+    for (const [k, p] of this.preBackups) if (now.getTime() - p.startedAt > PRE_BACKUP_MAX_MS + PRE_BACKUP_TTL_MS) this.preBackups.delete(k);
+    const req = {
+      v: 1,
+      id: randomUUID(),
+      backup: NEW_BACKUP,
+      tenant: tenantSlug,
+      userId: auth.userId,
+      createdAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + REQUEST_TTL_MS).toISOString(),
+    };
+    // Dosya adı "yedek-" ile başlar: bekleyen GERİ DÖNÜŞ sayılmaz (pendingRequestIds yalnız kimlik adlı dosyaya bakar).
+    this.writeRequest(`yedek-${req.id}`, JSON.stringify({ ...req, sig: signRequest(this.env.BACKUP_REQUEST_SECRET!, req) }));
+    this.preBackups.set(req.id, { userId: auth.userId, tenantId: auth.tenantId, sessionId: auth.sessionId, startedAt: now.getTime() });
+    await this.prisma.tx(auth.tenantId, (tx) =>
+      this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'system.backup_requested', entityType: 'backup', entityId: req.id, after: { reason: 'data_cleanup' }, ip }),
+    );
+    return { requestId: req.id };
+  }
+
+  /** İstenen yedeğin durumu; yalnız isteyen kişinin aynı oturumu görür (başkasına 404). */
+  preBackupState(auth: AuthContext, id: string, now = Date.now()): { status: 'PENDING' | 'READY' | 'FAILED'; backupId: string | null } {
+    const p = this.preBackups.get(id);
+    if (!p || p.userId !== auth.userId || p.tenantId !== auth.tenantId || p.sessionId !== auth.sessionId) throw Errors.notFound();
+    const r = this.readJson<{ id?: unknown; durum?: unknown; ad?: unknown; zaman?: unknown }>(join(this.statePath('on-yedek'), `${id}.json`));
+    const failed = { status: 'FAILED' as const, backupId: null };
+    const pending = { status: 'PENDING' as const, backupId: null };
+    if (!r || r.id !== id) {
+      // Görev bir geri dönüş/yayın kilidini beklemez, isteği hemen alır; dosya hâlâ duruyorsa sırada demektir.
+      const waiting = existsSync(join(this.env.BACKUP_REQUEST_DIR, `yedek-${id}.json`)) && now - p.startedAt < REQUEST_TTL_MS;
+      return waiting || now - p.startedAt < PRE_BACKUP_SILENT_MS ? pending : failed;
+    }
+    if (r.durum === 'CALISIYOR') return now - p.startedAt < PRE_BACKUP_MAX_MS ? pending : failed;
+    if (r.durum !== 'BASARILI') return failed;
+    // Başarılı denen yedek listede ve doğrulanmış olmalı; temizlik için yarım saat geçerlidir.
+    const backup = this.list().find((b) => b.id === r.ad && b.verified);
+    const at = Date.parse(String(r.zaman ?? ''));
+    return backup && now - at <= PRE_BACKUP_TTL_MS ? { status: 'READY', backupId: backup.id } : failed;
+  }
+
+  /** Temizlik için hazır yedek (yoksa null). */
+  readyPreBackup(auth: AuthContext, id: string | undefined): string | null {
+    if (!id || !this.preBackups.has(id)) return null;
+    return this.preBackupState(auth, id).backupId;
+  }
+
+  /** Temizlik yapıldı: aynı yedek ikinci temizlik için kullanılamaz. */
+  consumePreBackup(id: string) {
+    this.preBackups.delete(id);
   }
 
   /** 1. adım: seçilen yedek için tek kullanımlık onay belirteci (oturuma, kişiye ve yedeğe bağlı; 10 dk). */

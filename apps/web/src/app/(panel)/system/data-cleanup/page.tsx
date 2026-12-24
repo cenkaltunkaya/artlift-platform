@@ -296,6 +296,7 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
   const qc = useQueryClient();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
   // guvenlik-24: toplu temizlik şifre (+ açıksa iki adımlı kod) ister.
   const tr = useTranslations('backups.confirm');
   const totpEnabled = useMe().user.totpEnabled;
@@ -311,7 +312,20 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
     setBusy(true);
     try {
       setFieldErr({});
-      const r = await post<{ steps: number }>('/system/data-cleanup/run', { selection: body, planHash: plan.planHash, reason: reason.trim(), password, ...(totpEnabled ? { totp } : {}) });
+      // guvenlik-24: önce sunucudan yeni yedek istenir (şifre + kod burada doğrulanır); alınamazsa temizlik başlamaz.
+      setBackingUp(true);
+      const { requestId } = await post<{ requestId: string | null }>('/system/data-cleanup/backup', { password, ...(totpEnabled ? { totp } : {}) });
+      while (requestId) {
+        const s = await api<{ status: 'PENDING' | 'READY' | 'FAILED' }>(`/system/data-cleanup/backup/${requestId}`);
+        if (s.status === 'READY') break;
+        if (s.status === 'FAILED') {
+          toast.error(t('bulk.backupFailed'));
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      setBackingUp(false);
+      const r = await post<{ steps: number }>('/system/data-cleanup/run', { selection: body, planHash: plan.planHash, reason: reason.trim(), password, ...(totpEnabled ? { totp } : {}), ...(requestId ? { backupRequestId: requestId } : {}) });
       await qc.invalidateQueries();
       toast.success(t('bulk.doneToast', { n: r.steps }));
       onDone();
@@ -325,6 +339,7 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
       void pv.refetch();
     } finally {
       setBusy(false);
+      setBackingUp(false);
     }
   };
   return (
@@ -373,6 +388,7 @@ function CleanupDialog({ selection, onClose, onDone }: { selection: Sel; onClose
               )}
             </Field>
           )}
+          {backingUp && <Alert tone="brand">{t('bulk.backingUp')}</Alert>}
           {plan.canRun && totpEnabled && (
             <Field label={tr('totp')} error={fieldErr.totp}>
               {(fid, d) => (

@@ -161,7 +161,12 @@ export const cleanupRunSchema = z.object({
     .string()
     .regex(/^\d{6}$/, 'errors.invalid_code')
     .optional(),
+  /** Temizlikten hemen önce istenen yedeğin kimliği (`POST /system/data-cleanup/backup`). */
+  backupRequestId: z.uuid().optional(),
 });
+/** guvenlik-24: temizlikten hemen önce yedek iste (şifre + varsa iki adımlı kod burada doğrulanır). */
+export const cleanupBackupSchema = cleanupRunSchema.pick({ password: true, totp: true });
+export type CleanupBackupInput = z.output<typeof cleanupBackupSchema>;
 export type CleanupRunInput = z.output<typeof cleanupRunSchema>;
 
 export type CleanupPreview = ChainPlan & {

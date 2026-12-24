@@ -1527,7 +1527,8 @@
         "backup_restore_failed": "Restore failed",
         "backup_restore_rejected": "Restore request rejected",
         "backup_alert": "Backup or disk alert sent",
-        "diagnostic_fix": "Troubleshooting: fix applied"
+        "diagnostic_fix": "Troubleshooting: fix applied",
+        "backup_requested": "New backup requested before bulk cleanup"
       },
       "account": {
         "charge_maintenance": "Maintenance fee charged to customer",
@@ -1920,7 +1921,7 @@
     "invalid_phone_code": "The verification code is wrong or expired. Request a new one.",
     "phone_code_required": "Enter the verification code sent to your phone.",
     "totp_reset_self": "You cannot reset your own two-step verification here; turn it off from My profile.",
-    "cleanup_needs_backup": "There is no healthy backup from the last 26 hours. Bulk cleanup will not start without a recent backup so that it can be undone. Check the Backups page first.",
+    "cleanup_needs_backup": "There is no healthy backup taken right before the cleanup. Bulk cleanup will not start without a new backup so that it can be undone. Check the Backups page and try again.",
     "form_link_expired": "This link has expired. Please call the company for the document.",
     "file_missing": "File not found. If the problem continues, tell your administrator.",
     "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
@@ -12141,7 +12142,9 @@
       "dialogText": "Everything linked to the selected records is listed below in order. Nothing changes until you confirm; then it is done at once (all or nothing).",
       "confirm": "{n, plural, one {Confirm # step} other {Confirm # steps}}",
       "nothing": "Nothing left to do for the selected records (already cancelled and hidden).",
-      "doneToast": "{n, plural, one {Cleaned up: # step done.} other {Cleaned up: # steps done.}}"
+      "doneToast": "{n, plural, one {Cleaned up: # step done.} other {Cleaned up: # steps done.}}",
+      "backingUp": "Taking a new backup first; this may take a few minutes. Cleanup starts by itself once the backup is ready, keep this window open.",
+      "backupFailed": "The backup could not be taken, so nothing was cleaned up. Check the Backups page and try again."
     }
   },
   "firstLocation": {

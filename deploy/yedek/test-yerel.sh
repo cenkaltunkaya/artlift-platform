@@ -178,6 +178,21 @@ cp "$T/yedek-durum/istekler/$I4.json" "$T/yedek-istek/$I4.json"
 [ "$(sonuc $I4)" = REDDEDILDI/TEKRAR ] && ok "aynı istek ikinci kez işlenmez" || olmadi "tekrar: $(sonuc $I4)"
 [ -z "$(ls "$T/yedek-istek")" ] && ok "istek dizini boşaldı" || olmadi "istek dizininde dosya kaldı"
 
+echo "== Panelden yedek isteği (guvenlik-24)"
+I5=55555555-5555-4555-8555-555555555555
+I6=66666666-6666-4666-8666-666666666666
+SIMDI_SAYIM="$(sayim artlift_yt)"
+istek "$I5" yeni-yedek "$ILERI" "yanlis-anahtar"
+istek "$I6" yeni-yedek "$ILERI" "$SECRET"
+"$REPO_YEDEK/istek-isle.sh" 2>/dev/null
+[ ! -e "$T/yedek-durum/on-yedek/$I5.json" ] && [ ! -e "$T/yedek-durum/sonuclar/$I5.json" ] && ok "yanlış imzalı yedek isteği yok sayıldı" || olmadi "yanlış imzalı yedek isteği işlendi"
+AD6="$(jq -r .ad "$T/yedek-durum/on-yedek/$I6.json")"
+jq -e '.durum == "BASARILI"' "$T/yedek-durum/on-yedek/$I6.json" >/dev/null && [ "$(jq -r .dogrulandi "$T/backups/$AD6.json")" = true ] && ok "yedek alındı ve doğrulandı ($AD6)" || olmadi "yedek isteği: $(cat "$T/yedek-durum/on-yedek/$I6.json")"
+jq -e --arg a "$AD6" '[.yedekler[].ad] | index($a) != null' "$T/yedek-durum/yedekler.json" >/dev/null && ok "yeni yedek listede" || olmadi "yeni yedek listede yok"
+[ "$(sayim artlift_yt)" = "$SIMDI_SAYIM" ] && [ ! -e "$T/yedek-durum/sonuclar/$I6.json" ] && [ -z "$(ls "$T/yedek-istek")" ] && ok "veri değişmedi, geri dönüş sonucu yazılmadı" || olmadi "yedek isteği yan etki yaptı"
+rm -f "$T/backups/$AD6".*
+( . "$REPO_YEDEK/ortak.sh"; liste_yaz )
+
 echo "== İkinci (sunucu dışı) kopya (mimari-01)"
 jq -e '.tanimli == false' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "hedef tanımlı değilken: kopya yok, durum 'tanımlı değil'" || olmadi "dis-kopya.json (hedef yok)"
 mkdir -p "$T/dis-disk"

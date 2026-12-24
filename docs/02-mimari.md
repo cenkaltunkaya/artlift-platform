@@ -1078,6 +1078,8 @@ Kararlar ve kabul kriterleri: `docs/01-gereksinimler.md` "Aşama 15 kararları".
 - Nabız: `BACKUP_PING_URL` doluysa başta `/start`, başarıda kök adres, hatada `/fail` (Healthchecks.io biçimi). Sonuç `yedek-durum/son-yedek.json`'a yazılır (API bunu okur, 26 saat kuralını uygular).
 - `--dry-run`: hiçbir şey yazmadan yapılacakları listeler. Yerel deneme: `deploy/yedek/test-yerel.sh` (yerel PostgreSQL'de yedek → başka veritabanına geri yükleme → tüm tabloların satır sayısı karşılaştırması → şifre çözmeden açılamadığının kontrolü).
 
+- Panelden yedek isteği (guvenlik-24, 24.12.2026): `POST /system/data-cleanup/backup {password, totp?}` → aynı imzalı istek düzeni, `backup: "yeni-yedek"`, dosya adı `yedek-<uuid>.json` (bekleyen geri dönüş sayılmasın). `istek-isle.sh` bunu `yedek-al.sh --tur elle` ile işler, durumu `yedek-durum/on-yedek/<uuid>.json`'a yazar (`CALISIYOR|BASARILI|BASARISIZ`; 2 gün sonra silinir). `GET …/backup/:id` → `PENDING|READY|FAILED` (yalnız isteyen oturum); `run` `backupRequestId` ister, yedek listede doğrulanmış ve en çok 30 dakikalık olmalı, bir temizlikte bir kez kullanılır (kayıt API belleğinde; yeniden başlarsa yedek yeniden istenir).
+
 ### 15.3 Tek tuşla geri dönüş
 
 **Akış:**

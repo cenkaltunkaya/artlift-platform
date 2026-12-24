@@ -9188,7 +9188,9 @@
         "ATTENDANCE_NOT_PENDING": "This check-out time is no longer waiting for approval.",
         "other": "The request could not be approved."
       },
-      "allLists": "All records"
+      "allLists": "All records",
+      "leaveOnCall": "On call on these dates",
+      "leaveOthers": "Also on leave: {names}"
     },
     "settings": {
       "title": "Staff settings",

@@ -44,3 +44,25 @@ describe('personel listesi: rol, kalan izin, bekleyen talep, zimmet', () => {
     expect((await tech.client.get('/staff')).status).toBe(403);
   });
 });
+
+describe('24.12.2026 denetim (ekran-masaustu-para-13) — onay kutusunda izin uyarıları', () => {
+  it('izin isteyen o hafta nöbetçiyse ve aynı günlerde başkası izinliyse onay satırında yazar', async () => {
+    const { addDays, weekStartOf } = await import('@artlift/shared');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const tech2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const monday = addDays(weekStartOf(istanbulDate()), 14);
+    expect((await owner.put(`/on-call/${monday}`, { userId: tech.id })).status).toBe(200);
+    const a = await tech.client.post('/leave', { type: 'ANNUAL', startDate: addDays(monday, 1), endDate: addDays(monday, 2) });
+    const b = await tech2.client.post('/leave', { type: 'ANNUAL', startDate: addDays(monday, 2), endDate: addDays(monday, 2) });
+    expect([a.status, b.status]).toEqual([201, 201]);
+    type L = { id: string; days: string; onCall: boolean; othersOnLeave: string[] };
+    const leaves = (await owner.get('/staff/approvals')).body.leaves as L[];
+    const la = leaves.find((l) => l.id === a.body.id)!;
+    const lb = leaves.find((l) => l.id === b.body.id)!;
+    expect(la).toMatchObject({ onCall: true, othersOnLeave: ['Test Teknisyen'] });
+    expect(lb).toMatchObject({ onCall: false, othersOnLeave: ['Test Teknisyen'] });
+    // Onay yetkisi olmayan (teknisyen) kutuda başkasının iznini görmez.
+    const mine = await tech2.client.get('/staff/approvals');
+    expect(mine.status === 403 || (mine.body.leaves as L[]).length === 0).toBe(true);
+  });
+});

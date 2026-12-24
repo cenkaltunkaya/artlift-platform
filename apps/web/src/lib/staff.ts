@@ -348,6 +348,9 @@ export type Approvals = {
     number: string;
     user: StaffRef | null;
     type: LeaveType;
+    /** 24.12.2026 (ekran-masaustu-para-13): bu tarihlerde nöbetçi mi; aynı günlerde izinli (onaylı/bekleyen) diğer kişiler. */
+    onCall?: boolean;
+    othersOnLeave?: string[];
     startDate: string;
     endDate: string;
     days: string;

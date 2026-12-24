@@ -9188,7 +9188,9 @@
         "ATTENDANCE_NOT_PENDING": "Bu çıkış saati artık onay beklemiyor.",
         "other": "Talep onaylanamadı."
       },
-      "allLists": "Tüm kayıtlar"
+      "allLists": "Tüm kayıtlar",
+      "leaveOnCall": "Bu tarihlerde nöbetçi",
+      "leaveOthers": "Aynı günlerde izinli: {names}"
     },
     "settings": {
       "title": "Personel ayarları",

@@ -316,9 +316,30 @@ export class StaffService {
       const superseded = new Set(
         estimated.length ? (await tx.attendanceEvent.findMany({ where: { supersedesId: { in: estimated.map((e) => e.id) } }, select: { supersedesId: true } })).map((e) => e.supersedesId) : [],
       );
+      // 24.12.2026 denetim (ekran-masaustu-para-13): onay satırında "bu tarihlerde nöbetçi" ve "aynı günlerde izinli olanlar".
+      // İzin ayrıntısındaki değerlendirmeyle aynı kural (nöbet haftası izinle kesişiyorsa; diğerleri onaylı + bekleyen).
+      const leaveWarn = new Map<string, { onCall: boolean; others: string[] }>();
+      if (leaves.length) {
+        const minStart = leaves.reduce((m, l) => (l.startDate < m ? l.startDate : m), leaves[0]!.startDate);
+        const maxEnd = leaves.reduce((m, l) => (l.endDate > m ? l.endDate : m), leaves[0]!.endDate);
+        const weeks = await tx.onCallWeek.findMany({
+          where: { userId: { in: leaves.map((l) => l.userId) }, weekStart: { gte: new Date(minStart.getTime() - 6 * 86_400_000), lte: maxEnd } },
+          select: { userId: true, weekStart: true },
+        });
+        const overlapping = await tx.leaveRequest.findMany({
+          where: { status: { in: ['APPROVED', 'REQUESTED'] }, startDate: { lte: maxEnd }, endDate: { gte: minStart } },
+          select: { id: true, userId: true, startDate: true, endDate: true },
+        });
+        const otherNames = await names(overlapping.map((o) => o.userId));
+        for (const l of leaves) {
+          const onCall = weeks.some((w) => w.userId === l.userId && w.weekStart <= l.endDate && w.weekStart.getTime() + 6 * 86_400_000 >= l.startDate.getTime());
+          const ids = [...new Set(overlapping.filter((o) => o.userId !== l.userId && o.startDate <= l.endDate && o.endDate >= l.startDate).map((o) => o.userId))];
+          leaveWarn.set(l.id, { onCall, others: ids.map((id) => otherNames.get(id)).filter((x) => !!x).map((x) => `${x!.firstName} ${x!.lastName}`.trim()) });
+        }
+      }
       const u = await names([...leaves, ...advances, ...expenses, ...estimated].map((r) => r.userId));
       return {
-        leaves: leaves.map((l) => ({ id: l.id, number: l.number, user: u.get(l.userId) ?? null, type: l.type, startDate: dayText(l.startDate), endDate: dayText(l.endDate), days: days1(l.days) })),
+        leaves: leaves.map((l) => ({ id: l.id, number: l.number, user: u.get(l.userId) ?? null, type: l.type, startDate: dayText(l.startDate), endDate: dayText(l.endDate), days: days1(l.days), onCall: leaveWarn.get(l.id)?.onCall ?? false, othersOnLeave: leaveWarn.get(l.id)?.others ?? [] })),
         advances: advances.map((a) => ({ id: a.id, number: a.number, user: u.get(a.userId) ?? null, amount: a.amount.toFixed(2), status: a.status, installments: a.installments })),
         expenses: expenses.map((e) => ({ id: e.id, number: e.number, user: u.get(e.userId) ?? null, amount: e.amount.toFixed(2), category: e.category, paymentSource: e.paymentSource, spentOn: dayText(e.spentOn) })),
         estimatedCheckOuts: estimated.filter((e) => !superseded.has(e.id)).map((e) => ({ id: e.id, user: u.get(e.userId) ?? null, workDate: dayText(e.workDate), at: e.at })),

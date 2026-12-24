@@ -42,6 +42,7 @@ import {
   staffLedgerReverseSchema,
   staffOffsetSchema,
   staffProfileSchema,
+  staffWorkHoursSchema,
   staffReimburseSchema,
   staffRepaySchema,
   timesheetLockSchema,
@@ -138,6 +139,13 @@ export class StaffController {
   @RequirePermission('staff.manage')
   profile(@CurrentAuth() auth: AuthContext, @Param('userId', ParseUUIDPipe) userId: string, @Body(new ZodPipe(staffProfileSchema)) body: z.output<typeof staffProfileSchema>, @Req() req: AppRequest) {
     return this.staff.upsertProfile(auth, userId, body, requestMeta(req).ip);
+  }
+
+  /** Kişiye özel mesai saati; ikisi boş = firmanın saatleri. */
+  @Put(':userId/work-hours')
+  @RequirePermission('staff.manage')
+  workHours(@CurrentAuth() auth: AuthContext, @Param('userId', ParseUUIDPipe) userId: string, @Body(new ZodPipe(staffWorkHoursSchema)) body: z.output<typeof staffWorkHoursSchema>, @Req() req: AppRequest) {
+    return this.staff.setWorkHours(auth, userId, body, requestMeta(req).ip);
   }
 
   @Get(':userId/offboarding')

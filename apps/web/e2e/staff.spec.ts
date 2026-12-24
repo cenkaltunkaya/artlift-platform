@@ -109,7 +109,8 @@ test('teknisyen günü başlatıp bitirir, puantajda görünür', async ({ page,
   await loginOwner(page);
   const tech = await staffPage(page, browser, 'Teknisyen', 'Mesai', `Tek${tag}`);
   const t = tech.page;
-  await t.goto('/');
+  // 24.12.2026: kart hep "Benim işlerim"de; ana sayfada yalnız mesai saatine yakın hatırlatma olarak çıkar.
+  await t.goto('/me');
   await t.getByRole('button', { name: 'Günü başlat' }).click();
   await expect(t.getByText('Çalışıyorsunuz')).toBeVisible();
   // Günü bitirmek onay ister (eldivenle yanlış basma); bitince "Gün bitti SS:DD – SS:DD" yazar.
@@ -304,5 +305,69 @@ test('onaylar: satırdan onay, gerekçeli ret ve toplu onay; teknisyen sayfayı 
   // Teknisyen: adresle açınca yetki uyarısı (sunucu zaten boş dönüyordu; görünüm tutarlı).
   await t.goto('/staff/approvals');
   await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
+  await tech.ctx.close();
+});
+
+/** Firmanın saat diliminde şu andan `delta` dakika sonrası "SS:DD" (gece yarısını aşarsa null). */
+function istanbulHm(delta: number) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const m = Number(p.find((x) => x.type === 'hour')!.value) * 60 + Number(p.find((x) => x.type === 'minute')!.value) + delta;
+  if (m < 0 || m >= 24 * 60) return null;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+test('ana sayfa hatırlatması: kişinin mesai saatine 15 dk kala Günü başlat, basınca kalkar; bitişe 15 dk kala Günü bitir', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Istanbul', weekday: 'short' }).format(new Date());
+  const start = istanbulHm(10);
+  const end = istanbulHm(180);
+  const soonEnd = istanbulHm(10);
+  const pastStart = istanbulHm(-60);
+  // Hafta sonu (firmanın kapalı günü) ve gece yarısına yakın saatlerde anlamsız; atlanır.
+  test.skip(['Sat', 'Sun'].includes(dow) || !start || !end || !soonEnd || !pastStart, 'iş günü saatinde çalışır');
+  const tag = tagOf();
+  await loginOwner(page);
+  const tech = await staffPage(page, browser, 'Teknisyen', 'Hatirlat', `Tek${tag}`);
+  const t = tech.page;
+
+  // Personel kartı > Mesai saatleri: başlangıç 10 dk sonra → hatırlatma şimdiden görünmeli (15 dk kala).
+  await page.goto(`/staff/${tech.id}`);
+  const card = page.getByTestId('staff-work-hours');
+  await expect(card.getByText(/Firmanın mesai saatleri geçerli/)).toBeVisible();
+  await card.getByLabel('Mesai başlangıcı').fill(start!);
+  await card.getByLabel('Mesai bitişi').fill(end!);
+  await card.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(card.getByText(`Bu kişiye özel: ${start} – ${end}`)).toBeVisible();
+
+  await t.goto('/');
+  const prompt = t.getByTestId('attendance-prompt');
+  await expect(prompt).toHaveAttribute('data-kind', 'start');
+  await expect(prompt.getByText(`Mesai başlangıcınız ${start}`)).toBeVisible();
+  await prompt.getByRole('button', { name: 'Günü başlat' }).click();
+  await expect(prompt).toHaveCount(0);
+  // Benim işlerim'de kart duruyor.
+  await t.goto('/me');
+  await expect(t.getByText('Çalışıyorsunuz')).toBeVisible();
+
+  // Bitiş 10 dk sonra → "Günü bitir" ana sayfaya gelir, basınca (onayla) kalkar.
+  await page.goto(`/staff/${tech.id}`);
+  await card.getByLabel('Mesai başlangıcı').fill(pastStart!);
+  await card.getByLabel('Mesai bitişi').fill(soonEnd!);
+  await card.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(card.getByText(`Bu kişiye özel: ${pastStart} – ${soonEnd}`)).toBeVisible();
+  await t.goto('/');
+  await expect(prompt).toHaveAttribute('data-kind', 'end');
+  await prompt.getByRole('button', { name: 'Günü bitir' }).click();
+  await t.getByRole('dialog').getByRole('button', { name: 'Günü bitir' }).click();
+  await expect(prompt).toHaveCount(0);
+  // Gün bitti: tekrar "Günü başlat" çıkmaz.
+  await t.reload();
+  await expect(t.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+
+  // Firmanın saatine dön.
+  await page.goto(`/staff/${tech.id}`);
+  await card.getByRole('button', { name: 'Firmanın saatine dön' }).click();
+  await expect(card.getByText(/Firmanın mesai saatleri geçerli/)).toBeVisible();
   await tech.ctx.close();
 });

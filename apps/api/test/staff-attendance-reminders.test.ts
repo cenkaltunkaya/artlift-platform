@@ -169,4 +169,57 @@ describe('Mesai hatırlatmaları', () => {
     expect((await event(t3.client, 'CHECK_IN', SAT, '10:00')).status).toBe(201);
     expect(await svc.endReminders(tenantId, local(SAT, '19:00'))).toBe(0);
   });
+
+  it('kişiye özel mesai saati (24.12.2026): hatırlatmalar kişinin saatine göre; yalnız staff.manage değiştirir; kayıt denetime yazılır', async () => {
+    const early = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11'); // 08:00–17:00
+    const normal = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22'); // firma: 09:00–19:00
+    // Teknisyen kendi saatini veya başkasınınkini değiştiremez.
+    expect((await early.client.put(`/staff/${early.id}/work-hours`, { start: '06:00', end: '07:00' })).status).toBe(403);
+    // Geçersiz: başlangıç bitişten sonra, biri boş.
+    expect((await owner.put(`/staff/${early.id}/work-hours`, { start: '17:00', end: '08:00' })).status).toBe(422);
+    expect((await owner.put(`/staff/${early.id}/work-hours`, { start: '08:00', end: null })).status).toBe(422);
+    const ok = await owner.put(`/staff/${early.id}/work-hours`, { start: '8.00', end: '17:00' });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ workStart: '08:00', workEnd: '17:00' });
+    expect((await owner.get(`/staff/${early.id}`)).body.user).toMatchObject({ workStart: '08:00', workEnd: '17:00' });
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'staff.work_hours' AND entity_id = $1`, [early.id]);
+    expect(audit[0].after).toEqual({ workStart: '08:00', workEnd: '17:00' });
+
+    // Sabah: 08:05'te yalnız erken başlayan; 09:05'te diğeri.
+    expect(await svc.startReminders(tenantId, local(MON, '08:05'))).toBe(1);
+    expect(await notes(early.client, 'attendance.start_reminder')).toHaveLength(1);
+    expect(await notes(normal.client, 'attendance.start_reminder')).toHaveLength(0);
+    expect(await svc.startReminders(tenantId, local(MON, '09:05'))).toBe(1);
+    expect(await notes(normal.client, 'attendance.start_reminder')).toHaveLength(1);
+
+    // Akşam: erken başlayan 17:00'de, diğeri 19:00'da.
+    expect((await event(early.client, 'CHECK_IN', MON, '08:00')).status).toBe(201);
+    expect((await event(normal.client, 'CHECK_IN', MON, '09:00')).status).toBe(201);
+    expect(await svc.endReminders(tenantId, local(MON, '17:00'))).toBe(1);
+    expect(await notes(early.client, 'attendance.end_reminder')).toHaveLength(1);
+    expect(await svc.endReminders(tenantId, local(MON, '19:00'))).toBe(1);
+    // "Unuttun": erken başlayan 19:00'da (17:00 + 2 saat), diğeri 21:00'de.
+    expect(await svc.forgotReminders(tenantId, local(MON, '19:00'))).toBe(1);
+    expect(await notes(early.client, 'attendance.forgot_checkout')).toHaveLength(1);
+    expect(await notes(normal.client, 'attendance.forgot_checkout')).toHaveLength(0);
+
+    // Firmanın saatine dön: ikisi boş.
+    expect((await owner.put(`/staff/${early.id}/work-hours`, { start: null, end: null })).body).toEqual({ workStart: null, workEnd: null });
+  });
+
+  it('ana sayfa hatırlatması: /attendance/today kişinin bugünkü mesai saatini ve durumunu döner', async () => {
+    const t1 = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const open = await owner.put('/settings/work-hours', { ...DEFAULT_WORK_HOURS, days: DEFAULT_WORK_HOURS.days.map(() => ({ open: true, start: '09:00', end: '19:00' })) });
+    expect(open.status).toBe(200);
+    expect((await owner.put(`/staff/${t1.id}/work-hours`, { start: '08:00', end: '17:00' })).status).toBe(200);
+    const before = (await t1.client.get('/attendance/today')).body;
+    expect(before.prompt).toEqual({ shift: { start: '08:00', end: '17:00' }, endTime: '17:00', onLeave: false, startedToday: false, carriedOver: false });
+    expect((await t1.client.post('/attendance/events', { kind: 'CHECK_IN', at: new Date().toISOString(), clientId: uuid(), location: HERE })).status).toBe(201);
+    const after = (await t1.client.get('/attendance/today')).body;
+    expect(after).toMatchObject({ checkedIn: true, prompt: { startedToday: true, carriedOver: false } });
+    // Bugün tam gün izinli: sabah hatırlatması çıkmasın.
+    const t2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    await approvedLeave(t2.id, istanbulDate(), istanbulDate());
+    expect((await t2.client.get('/attendance/today')).body.prompt).toMatchObject({ onLeave: true, shift: { start: '09:00', end: '19:00' } });
+  });
 });

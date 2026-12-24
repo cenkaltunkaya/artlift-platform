@@ -1,8 +1,8 @@
 'use client';
 import { useConfirm } from '@/components/confirm';
-import { EMPLOYMENT_TYPES } from '@artlift/shared';
+import { EMPLOYMENT_TYPES, normalizeTime, staffWorkHoursSchema, type WorkHours } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CalendarPlus, CircleCheck, PencilLine, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { Archive, CalendarPlus, CircleCheck, Clock, PencilLine, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -20,6 +20,88 @@ import { useCan } from '@/lib/session';
 import type { HandoverSummary, LeaveBalance, LeaveRequest, OffboardingItem, StaffCard, StaffProfile } from '@/lib/staff';
 import { LeaveForm } from './leave';
 import { InfoRow, LeaveStatusBadge } from './parts';
+
+/** 24 saatlik SS:DD metin alanı; tarayıcının bölge ayarına göre ÖÖ/ÖS göstermez (Ayarlar > Mesai saatleri ile aynı). */
+const timeProps = { type: 'text', inputMode: 'numeric', placeholder: '09:00', maxLength: 5, dir: 'ltr', autoComplete: 'off' } as const;
+
+/**
+ * Kişiye özel mesai saati (24.12.2026, Cenk): bazı personel 08:00–17:00, bazısı 09:00–18:00 çalışır. Boş bırakılırsa
+ * firmanın mesai saatleri geçerlidir. Ana sayfadaki "Günü başlat / bitir" hatırlatması bu saatlere göre 15 dk önce çıkar.
+ */
+export function StaffWorkHoursCard({ card, onSaved }: { card: StaffCard; onSaved: () => void }) {
+  const t = useTranslations('hr.workHours');
+  const tc = useTranslations('common');
+  const can = useCan();
+  const errorText = useErrorText();
+  const editable = can('staff.manage') && !card.user.archivedAt;
+  const firm = useQuery({ queryKey: ['work-hours'], queryFn: () => api<WorkHours>('/settings/work-hours') });
+  const firstOpen = firm.data?.days.find((d) => d.open);
+  const firmText = firstOpen ? `${firstOpen.start} – ${firstOpen.end}` : '';
+  const own = card.user.workStart && card.user.workEnd ? { start: card.user.workStart, end: card.user.workEnd } : null;
+  const [v, setV] = useState({ start: own?.start ?? '', end: own?.end ?? '' });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (body: { start: string | null; end: string | null }) => {
+    const parsed = staffWorkHoursSchema.safeParse(body);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'errors.invalid');
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      await put(`/staff/${card.user.id}/work-hours`, parsed.data);
+      toast.success(tc('saved'));
+      onSaved();
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="mt-4" data-testid="staff-work-hours">
+      <CardHeader
+        icon={<Clock />}
+        title={t('title')}
+        description={own ? t('own', { start: own.start, end: own.end }) : t('firm', { hours: firmText })}
+      />
+      {editable && (
+        <>
+          <div className="grid gap-4 px-5 pb-2 sm:grid-cols-2">
+            <Field label={t('start')} hint={t('hint')}>
+              {(id, d) => (
+                <Input id={id} aria-describedby={d} {...timeProps} placeholder={firstOpen?.start ?? '09:00'} value={v.start}
+                  onChange={(e) => setV({ ...v, start: e.target.value })}
+                  onBlur={() => v.start && setV((x) => ({ ...x, start: normalizeTime(x.start) }))} />
+              )}
+            </Field>
+            <Field label={t('end')} error={error ?? undefined}>
+              {(id, d) => (
+                <Input id={id} aria-describedby={d} {...timeProps} placeholder={firstOpen?.end ?? '18:00'} value={v.end}
+                  onChange={(e) => setV({ ...v, end: e.target.value })}
+                  onBlur={() => v.end && setV((x) => ({ ...x, end: normalizeTime(x.end) }))} />
+              )}
+            </Field>
+          </div>
+          {/* Profil formunun sabit kaydet çubuğuyla üst üste binmesin diye sabit değil. */}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">
+            {own && (
+              <Button variant="secondary" disabled={busy} onClick={() => { setV({ start: '', end: '' }); void save({ start: null, end: null }); }}>
+                {t('useFirm')}
+              </Button>
+            )}
+            <Button loading={busy} disabled={!v.start || !v.end} onClick={() => void save({ start: v.start, end: v.end })}>
+              {tc('save')}
+            </Button>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
 
 /** Genel bilgiler. Hassas alanlar (doğum tarihi, acil durum kişisi) yalnızca staff.sensitive ile görünür ve yazılır. */
 export function ProfileTab({ card, onSaved }: { card: StaffCard; onSaved: () => void }) {

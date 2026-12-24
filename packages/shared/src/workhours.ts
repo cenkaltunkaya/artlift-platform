@@ -153,3 +153,66 @@ export const onCallListSchema = z.object({
   from: mondaySchema.optional(),
   weeks: z.coerce.number().int().min(1).max(53).default(12),
 });
+
+// ---------------------------------------------------------------- Personele özel mesai saati (24.12.2026, Cenk)
+
+/**
+ * Kişinin kendi mesai saati: ikisi birlikte boş = firmanın mesai saatleri geçerli. Doluysa firmanın açık günlerinde
+ * başlangıç/bitiş bu saatlerdir (hangi günlerin açık olduğu ve tatiller yine firma ayarından gelir).
+ */
+export const staffWorkHoursSchema = z
+  .object({ start: timeSchema.nullable(), end: timeSchema.nullable() })
+  .refine((v) => (v.start === null) === (v.end === null), { message: 'errors.required', path: ['end'] })
+  .refine((v) => v.start === null || v.end === null || v.start < v.end, { message: 'errors.time_range', path: ['end'] });
+export type StaffWorkHours = z.output<typeof staffWorkHoursSchema>;
+
+/** Firma mesai saatlerine kişinin kendi başlangıç/bitişini uygular (açık günler ve tatiller değişmez). */
+export function personalWorkHours(cfg: WorkHours, own: { start: string | null; end: string | null } | null | undefined): WorkHours {
+  if (!own?.start || !own.end) return cfg;
+  return { ...cfg, days: cfg.days.map((d) => (d.open ? { ...d, start: own.start!, end: own.end! } : d)) };
+}
+
+/** O günün mesai başlangıcı/bitişi; kapalı gün veya tatilse null. */
+export function shiftOn(cfg: WorkHours, date: string): { start: string; end: string } | null {
+  if (cfg.holidays.some((h) => h.date === date)) return null;
+  const day = cfg.days[weekdayOf(date)];
+  return day?.open ? { start: day.start, end: day.end } : null;
+}
+
+/** Kapalı günde çalışılırsa "Günü bitir" hatırlatmasının saati: ilk açık günün bitişi. */
+export function fallbackEnd(cfg: WorkHours): string {
+  return cfg.days.find((d) => d.open)?.end ?? '19:00';
+}
+
+/** Ana sayfadaki "Günü başlat / Günü bitir" hatırlatması mesai başlangıcından/bitişinden bu kadar dakika önce çıkar. */
+export const ATTENDANCE_PROMPT_LEAD_MINUTES = 15;
+
+/**
+ * Ana sayfa hatırlatması (24.12.2026, Cenk): sabah mesai başlangıcına 15 dk kala "Günü başlat" çıkar, basılana kadar
+ * kalır (mesai bitişine kadar). Gün başlatılınca kaybolur; mesai bitişine 15 dk kala "Günü bitir" çıkar ve basılana
+ * kadar kalır (gece yarısını geçse de). Kapalı gün, tatil ve izinli günde sabah hatırlatması çıkmaz.
+ */
+export function attendancePrompt(input: {
+  /** Firmanın saat dilimindeki şu anki dakika (00:00'dan beri). */
+  minutes: number;
+  /** Bugünün mesaisi (kişiye özel saat uygulanmış); kapalı gün/tatilse null. */
+  shift: { start: string; end: string } | null;
+  /** Kapalı günde çalışılıyorsa bitiş hatırlatmasının saati. */
+  endTime: string;
+  checkedIn: boolean;
+  /** Bugün zaten "Günü başlat" denmiş mi (gün bitmiş olabilir). */
+  startedToday: boolean;
+  onLeave: boolean;
+  /** Açık giriş önceki güne ait (gece yarısını geçti): "Günü bitir" hemen görünür. */
+  carriedOver: boolean;
+}): 'start' | 'end' | null {
+  const lead = ATTENDANCE_PROMPT_LEAD_MINUTES;
+  if (input.checkedIn) {
+    if (input.carriedOver) return 'end';
+    const end = input.shift?.end ?? input.endTime;
+    return input.minutes >= minutesOf(end) - lead ? 'end' : null;
+  }
+  if (!input.shift || input.startedToday || input.onLeave) return null;
+  const end = input.shift.end === '23:59' ? 24 * 60 : minutesOf(input.shift.end);
+  return input.minutes >= minutesOf(input.shift.start) - lead && input.minutes < end ? 'start' : null;
+}

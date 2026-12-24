@@ -10337,7 +10337,14 @@
       "surveyValue": "{avg} / 5 ({n} responses)",
       "surveyResponses": "{n} responses",
       "surveyNone": "No responses",
-      "surveyShort": "Rating"
+      "surveyShort": "Rating",
+      "uptimeInsufficient": "not enough data yet",
+      "uptimeInsufficientHint": "The lift has been on record for less than 30 days; the rate appears after 30 days.",
+      "portalNote": "The working rate is estimated from fault records. A service counts as on time if done within its own month.",
+      "elevatorUptime": "Working rate",
+      "elevatorFaults": "Faults",
+      "elevatorArrival": "Average arrival",
+      "elevatorMaintenance": "Service on time"
     }
   },
   "reportPages": {

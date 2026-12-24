@@ -92,6 +92,11 @@ export type ScorecardMetrics = {
   monitoredMinutes: number;
   downtimeMinutes: number;
   uptimePercent: number | null;
+  /** Asansör sisteme gireli 30 günden az: çalışma oranı yanıltıcı olacağı için yazılmaz (ekran-portal-09). Toplamda: hiçbir asansörde yeterli veri yok. */
+  uptimeInsufficient: boolean;
+  /** Toplamada çalışma oranına giren (yeterli verisi olan asansörlerin) izlenen ve servis dışı süresi */
+  uptimeMonitoredMinutes: number;
+  uptimeDowntimeMinutes: number;
   /** Dönemde açılan arızalar (kullanıcı hatası hariç) ve ayrıca kullanıcı hatası */
   faults: number;
   userErrorFaults: number;
@@ -194,6 +199,9 @@ export function uptimePercent(downtime: number, monitored: number): number | nul
   return downtime > 0 && v >= 100 ? 99.99 : v;
 }
 
+/** Çalışma oranının yazılması için asansörün sistemde bulunması gereken en az süre (gün). */
+export const SCORECARD_MIN_UPTIME_DAYS = 30;
+
 /** Bir asansörün karnesi. */
 export function elevatorScorecard(i: ScorecardInput): ScorecardMetrics {
   const start = ms(i.start);
@@ -202,6 +210,9 @@ export function elevatorScorecard(i: ScorecardInput): ScorecardMetrics {
   const lo = Math.max(start, ms(i.elevatorCreatedAt));
   const monitored = Math.max(0, end - lo);
   const down = monitored > 0 ? unionLength(downtimeIntervals(i.faults, i.runState, now), lo, end) : 0;
+  // 24.12.2026 denetim (ekran-portal-09): yeni eklenen asansörde oran birkaç saatlik süreden hesaplanıp %2,77 gibi
+  // korkutucu çıkıyordu. Sisteme gireli 30 gün olmamış asansörde oran yazılmaz ("henüz yeterli veri yok").
+  const young = now - ms(i.elevatorCreatedAt) < SCORECARD_MIN_UPTIME_DAYS * 86_400_000;
 
   const inPeriod = i.faults.filter((f) => f.status !== 'CANCELLED' && ms(f.createdAt) >= start && ms(f.createdAt) < ms(i.end));
   const userError = inPeriod.filter((f) => f.cause === 'USER_ERROR').length;
@@ -259,7 +270,10 @@ export function elevatorScorecard(i: ScorecardInput): ScorecardMetrics {
   return {
     monitoredMinutes: minutes(monitored),
     downtimeMinutes: minutes(down),
-    uptimePercent: uptimePercent(down, monitored),
+    uptimePercent: young ? null : uptimePercent(down, monitored),
+    uptimeInsufficient: young,
+    uptimeMonitoredMinutes: young ? 0 : minutes(monitored),
+    uptimeDowntimeMinutes: young ? 0 : minutes(down),
     faults: inPeriod.length - userError,
     userErrorFaults: userError,
     trappedFaults: inPeriod.filter((f) => f.trapped).length,
@@ -301,7 +315,11 @@ export function sumScorecards(list: ScorecardMetrics[]): ScorecardMetrics {
   return {
     monitoredMinutes: monitored,
     downtimeMinutes: down,
-    uptimePercent: uptimePercent(down, monitored),
+    // Oran yalnız yeterli verisi olan asansörlerden hesaplanır.
+    uptimePercent: uptimePercent(s('uptimeDowntimeMinutes'), s('uptimeMonitoredMinutes')),
+    uptimeInsufficient: list.length > 0 && list.every((m) => m.uptimeInsufficient),
+    uptimeMonitoredMinutes: s('uptimeMonitoredMinutes'),
+    uptimeDowntimeMinutes: s('uptimeDowntimeMinutes'),
     faults: s('faults'),
     userErrorFaults: s('userErrorFaults'),
     trappedFaults: s('trappedFaults'),

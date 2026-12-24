@@ -198,3 +198,19 @@ test('ekran-portal-08: görevli aylık özeti göremez', async ({ browser }) => 
   expect([403, 404]).toContain(r.status());
   await p.context().close();
 });
+
+test('ekran-portal-09: müşteri karnesi sade; yeni asansörde "henüz yeterli veri yok", imzalı/fotoğraflı form oranı yok', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await p.goto('/portal/reports/scorecard');
+  const card = p.getByTestId('scorecard');
+  await expect(card.getByTestId('scorecard-uptime')).toContainText('henüz yeterli veri yok');
+  await expect(card.getByTestId('scorecard-uptime')).not.toContainText('%');
+  await expect(card.getByTestId('scorecard-elevator')).toHaveCount(1);
+  await expect(card.getByText(/İmzalı|Fotoğraflı/)).toHaveCount(0);
+  await expect(card.locator('table')).toHaveCount(0);
+  // Yaşlı kullanıcı: karnede 14 pikselden küçük yazı yok; yana taşma yok.
+  const small = await card.evaluate((root) => [...root.querySelectorAll('*')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(el).fontSize) < 14).length);
+  expect(small).toBe(0);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await p.context().close();
+});

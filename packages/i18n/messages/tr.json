@@ -10337,7 +10337,14 @@
       "surveyValue": "{avg} / 5 ({n} yanıt)",
       "surveyResponses": "{n} yanıt",
       "surveyNone": "Yanıt yok",
-      "surveyShort": "Memnuniyet"
+      "surveyShort": "Memnuniyet",
+      "uptimeInsufficient": "henüz yeterli veri yok",
+      "uptimeInsufficientHint": "Asansör sisteme gireli 30 gün olmadı; oran 30 günden sonra yazılır.",
+      "portalNote": "Çalışma oranı arıza kayıtlarından yaklaşık hesaplanır. Bakım, kendi ayı içinde yapıldıysa zamanında sayılır.",
+      "elevatorUptime": "Çalışma oranı",
+      "elevatorFaults": "Arıza",
+      "elevatorArrival": "Ortalama varış",
+      "elevatorMaintenance": "Bakım zamanında"
     }
   },
   "reportPages": {

@@ -1595,7 +1595,25 @@ Cenk: "Eleman kuyuda internet hiç çekmeyebiliyor. İşlemini aynen sürdürsü
 - **Bakım/arıza formu:** sunucu "zaten tamamlanmış" derse ve kayıttaki tamamlanma saati telefondakiyle aynıysa form aslında ulaşmıştır (yanıt yolda kaybolmuş); gönderilmiş sayılır. Başkası tamamladıysa form "Gönderilemedi" olarak kalır.
 - **Fotoğraflar:** telefonun küçük deposu dolarsa fotoğraflı kayıt tarayıcının büyük deposuna (IndexedDB) taşar; sayfa kapansa da kaybolmaz.
 - **Ortak telefon:** kayıt, onu giren kişinin adına tutulur; aynı telefonda başka biri giriş yaparsa önceki kişinin bekleyen kaydı ona gösterilmez ve onun adına gönderilmez (sahibi yeniden girince gider). Müşteri tarafı kişiler bu sayfayı görmez.
-- **Sınır (değişmedi):** web'de internet yokken **yeni sayfa açılamaz**; yalnız açık ekrandaki kayıt kuyruğa girer. Çekimsiz yerde liste açmak, QR okutup bakım başlatmak ve arızaya varış kaydı telefon uygulamasının işidir (Aşama 14, B.4). Web saha ekranları yedek olarak kalır.
+- **Sınır (24.12.2026 akşamı kalktı):** bu notun ilk halinde web'de internet yokken yeni sayfa açılamıyordu. Aşağıdaki "Web çevrimdışı çalışma" kararıyla saha sayfaları internetsiz açılır.
+
+### Web çevrimdışı çalışma (24.12.2026, Cenk: "internetsiz kullanabilme için ne gerekiyorsa yap")
+
+Amaç: saha personeli tarayıcıda (ya da ana ekrana eklenmiş web uygulamasında) kuyuda hiç çekim yokken günlük işini sürdürür. Telefon uygulaması (Aşama 14) aynı işi kendi paketiyle yapar; bu bölüm web içindir.
+
+- **İnternetsiz açılan sayfalar:** ana sayfa ("Bugünkü işlerim"), Bakımlarım ve bakım formu, QR okutma, Arızalarım ve arıza formu, Yeni arıza, İş emirlerim ve iş emri saha ekranı, Denetimler ve denetim kaydı, Tahsilatlarım ve tahsilat alma, Araç stoğum, Benim işlerim ve alt sayfaları (izin, avans, harcama, puantaj, zimmet, hesap, belgeler, performans), Bekleyen işlemler, menü. Sayfa yenileme ve uygulamayı kapatıp açma internetsiz de çalışır.
+- **Veri:** bu ekranların okuduğu bilgiler (bu ayın bakımları, kişiye atanmış arızalar, iş emirleri, denetim randevuları, kontrol listeleri, kişinin asansör ve binaları, kendi izin/avans/zimmet bilgisi) çevrimiçiyken arka planda telefona iner; internet yokken **son bilinen haliyle** gösterilir. Yalnız kişinin zaten gördüğü bilgiler saklanır; fiyat/maliyet saklanmaz.
+- **İnternet isteyenler (düğme sönük, sebebi yazılı ya da "bu sayfa internet ister" ekranı):** havuzdan arıza üstlenme, "Gördüm / Yola çıktım", varışı geri alma, QR izni isteme, bakım/arıza iptali, iş emrini teslim etme, PDF ve fotoğraf görüntüleme, telefonda hiç açılmamış bir kaydın ayrıntısı, ofis ekranlarının tamamı (cari, teklif, stok yönetimi, raporlar, ayarlar...) ve müşteri portalı.
+- **İnternetsiz yapılıp kuyruğa giren işlemler** (hepsi "Bekleyen işlemler"de görünür, internet gelince kendiliğinden ve sırayla gider; aynı kayıt iki kez yazılmaz): bakım başlatma (QR ya da kodla; asansör kişinin listesindeyse), arızaya varış (arıza kişiye atanmışsa), bakım ve arıza formu, "Yolcular kurtarıldı", sahadan ayrılma, parça talebi ve talebi geri çekme, ilk konum kaydı, yeni arıza, iş emri kayıtları ile adım / müşteri işi ekleme ve muayene başlatma, denetim kaydı, tahsilat, araç ikmal talebi, günü başlat/bitir, harcama, zimmet imzası, izin ve avans talebi.
+- **Saatler:** işlemin saati telefonda basıldığı andır (başlama, varış, "kurtarıldı", tamamlama); internet sonradan gelse de kayıt o saatle yazılır.
+- **Sıra:** çekimsizken başlatılan bakımın formu, başlatma kaydı sunucuya ulaşmadan gönderilmez (önce başlat, sonra tamamla). Başlatma reddedilirse form da "Bekleyen işlemler"de bekler.
+- **Yeni arıza:** internet yokken açılan arıza listede "gönderilmeyi bekliyor (numara internet gelince verilecek)" diye görünür; numarayı her zamanki gibi sunucu verir.
+- **İzin talebi:** internet yokken gün sayısı ve kalan izin hesaplanamaz; kişi uyarıyla birlikte talebi yine de gönderebilir.
+- **Oturum:** internet yokken oturum yenilenemese de kişi giriş ekranına atılmaz; son giriş yapan kişiyle çalışmaya devam eder. Üstte tek şerit durur: "İnternet yok, kayıtlar telefonda saklanıyor" (bekleyen sayısıyla birlikte).
+- **Ortak telefon:** çıkış yapınca ve başka biri giriş yapınca telefondaki bütün çevrimdışı bilgi silinir; sonraki kişi öncekinin işlerini göremez. Bekleyen (gönderilmemiş) kayıtlar silinmez; sahibinin adına durur ve o yeniden giriş yapınca gider.
+- **Telefonda yer:** form taslaklarının fotoğrafları tarayıcının büyük deposunda durur; "Bekleyen işlemler" sayfasının altında "Telefonda yer: yeterli / azalıyor" satırı vardır. Tarayıcıdan deponun kendiliğinden silinmemesi istenir.
+- **Bilinen sınır:** iPhone'da Safari, 7 gün hiç açılmayan sitenin deposunu silebilir (ana ekrana eklenmiş uygulamada bu süre işlemez). Bu yüzden iPhone kullanan saha personeline web'i ana ekrana eklemesi ya da telefon uygulamasını kullanması önerilir. İlk girişten sonra sayfaların telefona inmesi için birkaç saniye internet gerekir; hiç açılmamış telefonda internetsiz giriş yapılamaz.
+- Eski sayfa içi bantlar ("X bakım çekim gelince gönderilecek", "X tahsilat çekim bekliyor", iş emri ve denetim bantları) kalktı; yerlerini üstteki ortak şerit ve "Bekleyen işlemler" aldı.
 
 ### Ofisin günlük hızı — saha ve satış (19.12.2026, Ar-Ge "hızlı kazanımlar" 4-7)
 

@@ -502,13 +502,19 @@ export const accountSettingsSchema = z.object({
    * elle hatırlatmayla aynı mesaj gider; cari başına takvim ayında en çok `maxPerMonth` kez ve
    * `reminderIntervalDays` aralığından sık olmamak üzere.
    */
-  autoReminder: z
-    .object({
-      enabled: z.boolean().default(false),
-      overdueDays: z.coerce.number().int().min(1).max(180).default(7),
-      maxPerMonth: z.coerce.number().int().min(1).max(4).default(1),
-    })
-    .default({ enabled: false, overdueDays: 7, maxPerMonth: 1 }),
+  autoReminder: z.preprocess(
+    // Eski biçim (backend-para-22'den önceki `autoReminder: true/false`, kayıtlı ayarda ya da eski istemcide) nesne
+    // değildir: yok sayılır ve KAPALI varsayılana döner. Eski "true" hiçbir zaman müşteriye kendiliğinden mesaj açmaz;
+    // kayıtlı ayarların tamamı da bu yüzden geçersiz sayılmaz.
+    (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined),
+    z
+      .object({
+        enabled: z.boolean().default(false),
+        overdueDays: z.coerce.number().int().min(1).max(180).default(7),
+        maxPerMonth: z.coerce.number().int().min(1).max(4).default(1),
+      })
+      .default({ enabled: false, overdueDays: 7, maxPerMonth: 1 }),
+  ),
   /** Online ödeme kapalıyken portalda gösterilen banka bilgisi */
   bankName: z.string().trim().max(120, 'errors.too_long').default(''),
   accountHolder: z.string().trim().max(160, 'errors.too_long').default(''),

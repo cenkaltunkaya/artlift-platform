@@ -90,7 +90,7 @@ export function GlobalSearch() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('open')}
-        className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-9 md:w-72 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
+        className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-11 md:w-72 lg:h-9 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
       >
         <Search className="size-4.5 shrink-0 md:size-4" aria-hidden />
         <span className="hidden min-w-0 flex-1 truncate text-start whitespace-nowrap md:block">{t('button')}</span>

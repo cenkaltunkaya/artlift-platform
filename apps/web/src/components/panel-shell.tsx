@@ -511,7 +511,7 @@ function Shell({ children }: { children: ReactNode }) {
         {back && <HeaderBack back={back} />}
         {!(back && showTabs) && (
           <button
-            className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
             onClick={() => setOpen(true)}
             aria-label={t('nav.openMenu')}
           >
@@ -523,7 +523,7 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="flex-1" />
         <NotificationBell />
         <Menu>
-          <MenuTrigger data-testid="user-menu" aria-label={t('nav.userMenu', { name: fullName(me.user) })} className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
+          <MenuTrigger data-testid="user-menu" aria-label={t('nav.userMenu', { name: fullName(me.user) })} className="ms-1 inline-flex h-11 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas lg:h-10">
             <Avatar user={me.user} tone="brand" />
             <span className="hidden max-w-40 truncate text-sm font-medium sm:block">{fullName(me.user)}</span>
             <ChevronDown className="hidden size-4 text-muted sm:block" aria-hidden />

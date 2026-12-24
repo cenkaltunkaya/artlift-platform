@@ -39,7 +39,7 @@ export function CustomerConversationsCard({ customerId, customerName }: { custom
           </ul>
           {q.data?.nextCursor && (
             <div className="border-t border-line px-5 py-3">
-              <Link href={`/customer-messages?filter=all&customerId=${customerId}&customerName=${encodeURIComponent(customerName)}`} className="text-sm font-medium text-brand hover:underline">
+              <Link href={`/customer-messages?filter=all&customerId=${customerId}&customerName=${encodeURIComponent(customerName)}`} className="tap-44 text-sm font-medium text-brand hover:underline">
                 {t('cardAll')}
               </Link>
             </div>

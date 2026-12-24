@@ -85,7 +85,7 @@ export function ElevatorContractCard({ elevatorId, customerId, buildingId }: { e
         <>
           <p className="mt-2 text-2xl font-semibold tabular-nums">{row?.currentPrice ? f.money(row.currentPrice, row.currency) : '—'}</p>
           <p className="text-[13px] text-muted">{t('perMonth')}</p>
-          <Link href={`/contracts/${active.id}`} className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
+          <Link href={`/contracts/${active.id}`} className="mt-2 inline-block tap-44 text-sm font-medium text-brand hover:underline">
             {active.number}
           </Link>
           <p className="text-[13px] text-muted">{t('until', { date: day(active.endDate) })}</p>

@@ -85,7 +85,7 @@ export function TopFaultsCard() {
         <span className="text-xs text-muted">{t('rule')}</span>
         <Link
           href="/faults/stats"
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline"
         >
           {t('showAll')}
           <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />

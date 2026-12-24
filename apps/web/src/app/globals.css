@@ -95,6 +95,27 @@ html[data-theme='dark'] {
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
   }
+  /*
+   * Dokunma alanı (hiz-erisilebilirlik-08): dokunmatik ekranda 44 pikselden kısa düğme ve yazı bağlantısının
+   * dokunulan alanı GÖRÜNMEDEN 44 piksele büyür (görünüm ve dizilim değişmez). Farede etkisi yoktur.
+   * Taban katmanında durur: öğenin kendi `absolute/fixed/sticky` sınıfı bunu ezer.
+   */
+  @media (pointer: coarse) {
+    .tap-44 {
+      position: relative;
+    }
+    .tap-44::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      inset-inline-start: 50%;
+      width: 100%;
+      height: 100%;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      transform: translate(-50%, -50%);
+    }
+  }
   /* Sayılar ve telefonlar her dilde soldan sağa okunur. */
   .ltr-nums {
     direction: ltr;

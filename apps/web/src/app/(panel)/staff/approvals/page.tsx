@@ -80,7 +80,7 @@ function Section({ kind, count, shown, children, actions }: { kind: Kind; count:
         </h2>
         {actions}
         {kind !== 'staff' && kind !== 'qr' && (
-          <Link href={MORE[kind]} className="text-sm font-medium text-brand hover:underline">
+          <Link href={MORE[kind]} className="tap-44 text-sm font-medium text-brand hover:underline">
             {count > shown ? t('seeAllCount', { count }) : t('open')}
           </Link>
         )}
@@ -275,7 +275,7 @@ export default function ApprovalsPage() {
                       })}
                       extra={
                         e.user && (
-                          <Link href={`/staff/${e.user.id}?tab=timesheet`} className="inline-flex h-11 items-center px-2 text-sm font-medium text-brand hover:underline">
+                          <Link href={`/staff/${e.user.id}?tab=timesheet`} className="inline-flex h-11 items-center px-2 tap-44 text-sm font-medium text-brand hover:underline">
                             {t('correct')}
                           </Link>
                         )

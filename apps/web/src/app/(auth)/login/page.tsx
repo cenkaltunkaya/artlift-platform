@@ -95,7 +95,7 @@ function LoginForm() {
           </Field>
         )}
         <div className="-mt-1 flex justify-end">
-          <Link href="/forgot-password" className="text-sm font-medium text-brand hover:underline">
+          <Link href="/forgot-password" className="tap-44 text-sm font-medium text-brand hover:underline">
             {t('forgotPassword')}
           </Link>
         </div>

@@ -664,7 +664,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                   actions={
                     <Link
                       href={`/quotes/${quote.id}`}
-                      className="text-sm font-medium text-brand hover:underline"
+                      className="tap-44 text-sm font-medium text-brand hover:underline"
                     >
                       {quote.displayNumber}
                     </Link>

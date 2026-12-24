@@ -280,7 +280,7 @@ export function LinkedRecordsBand({ type, id, listHref, canAct = true }: { type:
       </ul>
       {!v.root.deleted && (before.length > 0 || blocked) && (
         <div className="border-t border-line px-5 py-3">
-          <button type="button" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline" aria-expanded={showPlan} onClick={() => setShowPlan((s) => !s)}>
+          <button type="button" className="inline-flex items-center gap-1.5 tap-44 text-sm font-medium text-brand hover:underline" aria-expanded={showPlan} onClick={() => setShowPlan((s) => !s)}>
             {blocked ? <CircleAlert className="size-4 text-danger" aria-hidden /> : <ListOrdered className="size-4" aria-hidden />}
             {showPlan ? c.t('hideOrder') : c.t('showOrder')}
           </button>

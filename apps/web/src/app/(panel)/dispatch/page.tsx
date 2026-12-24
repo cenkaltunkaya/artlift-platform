@@ -356,7 +356,7 @@ export default function DispatchPage() {
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <FaultTargetBadge f={f} />
                 <span className="ms-auto flex items-center gap-3">
-                  <Link href={`/faults/${f.id}`} className="text-sm font-medium text-brand hover:underline">
+                  <Link href={`/faults/${f.id}`} className="tap-44 text-sm font-medium text-brand hover:underline">
                     {t('faults.open')}
                   </Link>
                   {movable && (
@@ -418,7 +418,7 @@ export default function DispatchPage() {
                 </span>
               </button>
               <div className="mt-1 flex items-center justify-end gap-3">
-                <Link href={`/maintenance/${m.id}`} className="text-sm font-medium text-brand hover:underline">
+                <Link href={`/maintenance/${m.id}`} className="tap-44 text-sm font-medium text-brand hover:underline">
                   {t('maintenance.open')}
                 </Link>
                 {movable && (

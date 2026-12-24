@@ -168,7 +168,7 @@ export function PartRequestAlert() {
         type="button"
         onClick={() => dismiss(fresh.map((n) => n.id))}
         aria-label={t('dismiss')}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink lg:size-9"
       >
         <X className="size-4" aria-hidden />
       </button>

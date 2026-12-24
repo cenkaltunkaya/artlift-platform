@@ -28,7 +28,7 @@ export function NotificationBell() {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className="relative inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
+        className="relative inline-flex size-11 lg:size-9 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"
         aria-label={unread ? t('triggerUnread', { count: unread }) : t('trigger')}
       >
         <Bell className="size-5" />
@@ -63,7 +63,7 @@ export function NotificationBell() {
             </div>
           )}
           <div className="border-t border-line px-4 py-2.5 text-center">
-            <Link href="/notifications" onClick={() => setOpen(false)} className="text-sm font-medium text-brand hover:underline">
+            <Link href="/notifications" onClick={() => setOpen(false)} className="tap-44 text-sm font-medium text-brand hover:underline">
               {t('seeAll')}
             </Link>
           </div>

@@ -287,7 +287,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                       </div>
                     ))}
                   </dl>
-                  <Link href="/maintenance" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+                  <Link href="/maintenance" className="mt-4 inline-flex items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline">
                     {t('month.open')}
                     <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                   </Link>
@@ -311,7 +311,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                 icon={<TriangleAlert />}
                 title={t('faults.title')}
                 actions={
-                  <Link href="/faults" className="text-sm font-medium text-brand hover:underline">
+                  <Link href="/faults" className="tap-44 text-sm font-medium text-brand hover:underline">
                     {t('seeAll')}
                   </Link>
                 }

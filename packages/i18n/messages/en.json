@@ -10618,6 +10618,7 @@
   },
   "pendingOps": {
     "title": "Pending operations",
+    "logoutPending": "{count, plural, one {# record is still waiting to be sent.} other {# records are still waiting to be sent.}} If you sign out they stay on this phone and are sent when you sign in again. Sign out anyway?",
     "description": "Records you saved without signal wait here. They are sent automatically when the internet is back.",
     "sendAll": "Send all now",
     "resend": "Resend",

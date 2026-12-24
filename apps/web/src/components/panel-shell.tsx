@@ -25,7 +25,9 @@ import { PartRequestAlert } from './part-requests/office';
 import { OfflineWarm } from './offline-boot';
 import { PendingNotice, PendingSync } from './pending-ops';
 import { clearOfflineData } from '@/lib/offline';
-import { usePendingOps } from '@/lib/pending-ops';
+import { flushAllPending, pendingOps, usePendingOps } from '@/lib/pending-ops';
+import { claimDevice } from '@/lib/device-user';
+import { removePushOnLogout, syncPushOnOpen } from '@/lib/push';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
 import { stopViewAs, ViewAsBanner, ViewAsDialog } from './view-as';
@@ -451,7 +453,21 @@ function Shell({ children }: { children: ReactNode }) {
   useLocaleSync();
   const [viewAsOpen, setViewAsOpen] = useState(false);
   useBrandColor(me.tenant.primaryColor);
+  const realUserId = me.viewAs?.realUser.id ?? me.user.id;
+  // Ortak cihaz: başka biri girdiyse öncekinin kişisel izleri silinir; bildirim kaydı sessizce eşitlenir (web-kod-17/19).
+  useEffect(() => {
+    claimDevice(realUserId);
+    void syncPushOnOpen(realUserId);
+  }, [realUserId]);
   const logout = async () => {
+    // Bekleyen kayıt varsa önce gönderilmeye çalışılır; gönderilemeyen kalırsa kullanıcıya sorulur (web-kod-17).
+    if (pendingOps().length) {
+      if (navigator.onLine !== false) await flushAllPending().catch(() => undefined);
+      const left = pendingOps().length;
+      if (left && !window.confirm(t('pendingOps.logoutPending', { count: left }))) return;
+    }
+    // Oturum kapanmadan önce: bu cihaza bildirim gelmesin (web-kod-18).
+    await removePushOnLogout(realUserId);
     await post('/auth/logout').catch(() => undefined);
     // Ortak telefon: kişiye bağlı çevrimdışı veri önbelleği çıkışta silinir (bekleyen kayıtlar sahibinin adına durur).
     await clearOfflineData();

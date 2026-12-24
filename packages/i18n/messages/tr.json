@@ -10618,6 +10618,7 @@
   },
   "pendingOps": {
     "title": "Bekleyen işlemler",
+    "logoutPending": "{count, plural, one {Gönderilmeyi bekleyen # kayıt var.} other {Gönderilmeyi bekleyen # kayıt var.}} Çıkış yaparsanız telefonda kalır ve yeniden giriş yaptığınızda gönderilir. Yine de çıkılsın mı?",
     "description": "Çekim yokken kaydettikleriniz burada bekler. İnternet gelince kendiliğinden gönderilir.",
     "sendAll": "Hepsini şimdi gönder",
     "resend": "Yeniden gönder",

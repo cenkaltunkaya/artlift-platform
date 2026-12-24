@@ -177,3 +177,85 @@ test('web-kod-13: ana ekran uygulamasında satır menüsündeki PDF yeni sekme y
   await expect(page.getByRole('dialog').getByRole('button', { name: /Kapat/ }).first()).toBeVisible();
   expect(context.pages().length).toBe(pages);
 });
+
+test('web-kod-18/19: bildirim kaydı açılışta sessizce eşitlenir, çıkışta kaldırılır', async ({ page }) => {
+  test.setTimeout(90_000);
+  // Tarayıcının bildirim altyapısı taklit edilir (başsız tarayıcıda gerçek abonelik açılamaz).
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    Object.defineProperty(window, 'Notification', { configurable: true, value: { permission: 'granted', requestPermission: async () => 'granted' } });
+    w.PushManager = function PushManager() {};
+    const sub = {
+      endpoint: 'https://push.example.test/send/abc',
+      toJSON: () => ({ endpoint: 'https://push.example.test/send/abc', keys: { p256dh: 'p'.repeat(40), auth: 'a'.repeat(16) } }),
+      unsubscribe: async () => {
+        localStorage.setItem('test.unsubscribed', '1');
+        return true;
+      },
+    };
+    const sw = navigator.serviceWorker as unknown as Record<string, unknown>;
+    const fake = async () => ({ pushManager: { getSubscription: async () => (localStorage.getItem('test.unsubscribed') ? null : sub) } });
+    try {
+      sw.getRegistration = fake;
+    } catch {
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { getRegistration: fake, register: fake, ready: fake() } });
+    }
+  });
+  const saved: string[] = [];
+  const removed: string[] = [];
+  await page.route(/\/api\/v1\/me\/push\/subscriptions$/, async (route) => {
+    saved.push((route.request().postDataJSON() as { endpoint: string }).endpoint);
+    await route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+  });
+  await page.route(/\/api\/v1\/me\/push\/subscriptions\/remove$/, async (route) => {
+    removed.push((route.request().postDataJSON() as { endpoint: string }).endpoint);
+    await route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+  });
+  await loginOwner(page);
+  // web-kod-19: Profil > Bildirimler açılmadan, uygulama açılışında kayıt sunucuya yazılır.
+  await expect.poll(() => saved.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  expect(saved[0]).toBe('https://push.example.test/send/abc');
+  // web-kod-18: çıkışta kayıt sunucudan ve cihazdan kaldırılır.
+  await page.getByTestId('user-menu').click();
+  await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
+  await page.waitForURL(/\/login/);
+  expect(removed).toEqual(['https://push.example.test/send/abc']);
+  expect(await page.evaluate(() => localStorage.getItem('test.unsubscribed'))).toBe('1');
+  expect(await page.evaluate(() => localStorage.getItem('artlift.push.wanted'))).toBeTruthy();
+});
+
+test('web-kod-17: bekleyen kayıt varken çıkışta sorulur; başka kişi girince öncekinin kişisel izleri silinir', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  const me = (await (await page.request.get('/api/v1/me', { headers: { 'x-requested-with': 'artlift' } })).json()) as { user: { id: string } };
+  await page.evaluate((userId) => {
+    // Önceki kullanıcıdan kalan izler + bu kişinin sunucunun kabul etmeyeceği bekleyen tahsilatı.
+    localStorage.setItem('artlift.device-user', 'onceki-kisi');
+    localStorage.setItem('artlift.search.recent.onceki-kisi', JSON.stringify(['gizli arama']));
+    localStorage.setItem('artlift.exp-draft', JSON.stringify({ amount: '120' }));
+    localStorage.setItem('artlift.mdraft.00000000-0000-4000-8000-000000000000', JSON.stringify({ note: 'işe bağlı taslak' }));
+    localStorage.setItem(
+      'artlift.payment-queue',
+      JSON.stringify([{ clientId: '00000000-0000-4000-8000-0000000000aa', ownerId: userId, customerName: 'Deneme Cari', createdAt: new Date().toISOString(), body: { customerId: '00000000-0000-4000-8000-0000000000bb', amount: '100', method: 'CASH', clientId: '00000000-0000-4000-8000-0000000000aa' } }]),
+    );
+  }, me.user.id);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('artlift.device-user'))).toBe(me.user.id);
+  const left = await page.evaluate(() => ({ search: localStorage.getItem('artlift.search.recent.onceki-kisi'), exp: localStorage.getItem('artlift.exp-draft'), job: localStorage.getItem('artlift.mdraft.00000000-0000-4000-8000-000000000000') }));
+  expect(left.search).toBeNull();
+  expect(left.exp).toBeNull();
+  expect(left.job).not.toBeNull(); // işe bağlı taslak silinmez
+
+  let message = '';
+  page.once('dialog', (d) => {
+    message = d.message();
+    void d.dismiss();
+  });
+  await page.getByTestId('user-menu').click();
+  await page.getByRole('menuitem', { name: 'Çıkış yap' }).click();
+  await expect.poll(() => message, { timeout: 20_000 }).toContain('Gönderilmeyi bekleyen 1 kayıt var');
+  await page.waitForTimeout(500);
+  expect(page.url()).not.toContain('/login');
+  await page.evaluate(() => localStorage.removeItem('artlift.payment-queue'));
+});

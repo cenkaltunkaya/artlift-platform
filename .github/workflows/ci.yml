@@ -60,6 +60,9 @@ jobs:
       - name: Tip kontrolü
         run: pnpm -r typecheck
 
+      - name: Kod denetimi (lint, web)
+        run: pnpm lint
+
       - name: Kabuk betikleri (shellcheck)
         run: shellcheck -x deploy/*.sh deploy/yedek/*.sh deploy/sunucu/*.sh deploy/sunucu/artlift-yayinla deploy/sunucu/artlift-bakim
 

@@ -21,9 +21,9 @@ export default function PortalReport() {
   const [done, setDone] = useState<string | null>(null);
   const chosen = elevatorId ?? (elevators.length === 1 ? elevators[0]!.id : null);
   const submit = useMutation({
-    mutationFn: () => services.api.post<{ number: string }>('/portal/faults', { elevatorId: chosen, description: description.trim(), trapped }),
+    mutationFn: () => services.api.post<{ number: string; existing?: boolean }>('/portal/faults', { elevatorId: chosen, description: description.trim(), trapped }),
     onSuccess: (r) => {
-      setDone(t('reported', { number: r.number }));
+      setDone(t(r.existing ? 'reportedExisting' : 'reported', { number: r.number }));
       setDescription('');
       setTrapped(false);
     },

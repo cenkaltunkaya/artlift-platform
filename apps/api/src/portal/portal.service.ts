@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomBytes, randomInt } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import {
   INVITE_ALPHABET,
   istanbulDate,
   labelStatus,
+  localParts,
   KVKK_VERSION,
   OPEN_FAULT_STATUSES,
   portalAddSchema,
@@ -16,7 +17,7 @@ import {
   type CustomerRoleKey,
 } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
 import type { AuthContext, TenantContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { hashPassword } from '../auth/password.js';
@@ -35,6 +36,10 @@ export type PortalAddSource = 'manual' | 'quote' | 'convert';
 /** Onaylanınca carinin yetkilisini portala kendiliğinden ekleyen teklif türleri (20.12.2026). */
 export const PORTAL_AUTO_TYPES = ['MAINTENANCE', 'REVISION', 'INSTALLATION'] as const;
 type Ctx = { tenantId: string; userId: string; ip: string };
+/** guvenlik-03: portaldan kişi başına saatte en çok bu kadar (mahsur olmayan) yeni arıza kaydı. */
+const PORTAL_FAULTS_PER_HOUR = 5;
+/** Açık arızaya eklenen müşteri notlarıyla açıklamanın en fazla uzunluğu. */
+const PORTAL_FAULT_NOTE_MAX = 3000;
 
 /** Müşteri tarafı kişinin portal kapsamı. */
 export type PortalScope = { buildingIds: string[]; managerBuildingIds: string[]; staffBuildingIds: string[] };
@@ -719,6 +724,38 @@ export class PortalService {
       await this.assertElevatorInScope(tx, auth, input.elevatorId);
       return tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { firstName: true, lastName: true, phone: true } });
     });
+    // guvenlik-03 (24.12.2026 denetimi): aynı asansörde açık arıza varken yeni kayıt açılmaz (her biri ekibe ayrı
+    // bildirim gidiyordu); yazılan not mevcut kayda eklenir. Mahsur kalma bildirimi HER ZAMAN yeni ve acil kayıt açar.
+    if (!input.trapped) {
+      const merged = await this.prisma.tx(auth.tenantId, async (tx) => {
+        const open = await tx.fault.findFirst({
+          where: { elevatorId: input.elevatorId, status: { in: [...OPEN_FAULT_STATUSES] }, deletedAt: null },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, number: true, description: true, priorRunState: true, elevator: { select: { runState: true } } },
+        });
+        if (open) {
+          // "Asansör çalışmıyor" cevabı kaybolmaz: asansör yine "Çalışmıyor" olur (yeni kayıt açılsaydı olacağı gibi).
+          if (input.working !== true && open.elevator.runState !== 'NOT_WORKING') {
+            await tx.elevator.update({ where: { id: input.elevatorId }, data: { runState: 'NOT_WORKING' } });
+            if (!open.priorRunState) await tx.fault.update({ where: { id: open.id }, data: { priorRunState: open.elevator.runState } });
+          }
+          const stamp = localParts(new Date());
+          const hhmm = `${String(Math.floor(stamp.minutes / 60)).padStart(2, '0')}:${String(stamp.minutes % 60).padStart(2, '0')}`;
+          const line = `[${stamp.date.split('-').reverse().join('.')} ${hhmm} ${me.firstName} ${me.lastName}] ${input.description}`;
+          // Aynı not art arda eklenmez; açıklama sınırsız büyümez.
+          if (!open.description.includes(`] ${input.description}`) && open.description.length < PORTAL_FAULT_NOTE_MAX) {
+            await tx.fault.update({ where: { id: open.id }, data: { description: `${open.description}\n${line}`.trim().slice(0, PORTAL_FAULT_NOTE_MAX), version: { increment: 1 } } });
+          }
+          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.portal_repeat', entityType: 'fault', entityId: open.id, after: { number: open.number, note: input.description }, ip });
+          return { id: open.id, number: open.number, existing: true as const };
+        }
+        // Kişi başına saatlik üst sınır (mahsur hariç): farklı asansörlere peş peşe kayıt yağdırılamaz.
+        const recent = await tx.fault.count({ where: { openedById: auth.userId, source: 'PORTAL', trapped: false, createdAt: { gte: new Date(Date.now() - 3_600_000) } } });
+        if (recent >= PORTAL_FAULTS_PER_HOUR) throw new AppError(HttpStatus.TOO_MANY_REQUESTS, 'PORTAL_FAULT_LIMIT');
+        return null;
+      });
+      if (merged) return merged;
+    }
     const r = await this.faults.create(
       auth,
       {
@@ -736,6 +773,6 @@ export class PortalService {
       ip,
       'PORTAL',
     );
-    return { id: r.id, number: r.number };
+    return { id: r.id, number: r.number, existing: false as const };
   }
 }

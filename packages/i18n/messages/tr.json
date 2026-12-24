@@ -1286,6 +1286,7 @@
         "restore": "Bakım geri getirildi"
       },
       "fault": {
+        "portal_repeat": "Müşteri açık arızaya not ekledi (yeni kayıt açılmadı)",
         "create": "Arıza açıldı",
         "claim": "Arıza üstlenildi",
         "assign": "Arıza atandı",
@@ -1724,6 +1725,7 @@
     }
   },
   "errors": {
+    "portal_fault_limit": "Son bir saatte çok sayıda arıza bildirdiniz. Acil durumda lütfen firmayı arayın.",
     "required": "Bu alan zorunlu.",
     "invalid": "Geçersiz değer.",
     "invalid_phone": "Geçerli bir cep telefonu numarası girin.",
@@ -4148,6 +4150,7 @@
     "faultItems": "{count} madde uygun değil",
     "unsigned": "imzasız",
     "report": {
+      "sentExisting": "Bu asansör için zaten açık bir arıza kaydı var ({number}). Yazdığınız not bu kayda eklendi; yeni kayıt açılmadı.",
       "button": "Arıza bildir",
       "title": "Arıza bildir",
       "description": "Bildiriminiz teknik ekibimize hemen ulaşır.",
@@ -11175,6 +11178,7 @@
       }
     },
     "portal": {
+      "reportedExisting": "Bu asansör için zaten açık bir arıza kaydı var ({number}). Notunuz bu kayda eklendi.",
       "home": "Asansörlerim",
       "noElevators": "Size bağlı asansör yok.",
       "lastMaintenance": "Son bakım: {date}",

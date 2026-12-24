@@ -1286,6 +1286,7 @@
         "restore": "Maintenance restored"
       },
       "fault": {
+        "portal_repeat": "Customer added a note to the open fault (no new record)",
         "create": "Fault opened",
         "claim": "Fault claimed",
         "assign": "Fault assigned",
@@ -1724,6 +1725,7 @@
     }
   },
   "errors": {
+    "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
     "required": "This field is required.",
     "invalid": "Invalid value.",
     "invalid_phone": "Enter a valid mobile number.",
@@ -4148,6 +4150,7 @@
     "faultItems": "{count} items not OK",
     "unsigned": "unsigned",
     "report": {
+      "sentExisting": "There is already an open fault for this elevator ({number}). Your note was added to it; no new record was opened.",
       "button": "Report fault",
       "title": "Report fault",
       "description": "Your report reaches our technical team immediately.",
@@ -11175,6 +11178,7 @@
       }
     },
     "portal": {
+      "reportedExisting": "There is already an open fault for this elevator ({number}). Your note was added to it.",
       "home": "My elevators",
       "noElevators": "No elevators are linked to you.",
       "lastMaintenance": "Last maintenance: {date}",

@@ -395,3 +395,35 @@ test('hiz-erisilebilirlik-07: Dağıtım panosu ve Yeni arıza açılırken içe
     await page.unroute(/\/api\/v1\/(dispatch|elevators|reports\/catalog)/);
   }
 });
+
+test('hiz-erisilebilirlik-13: yavaş çekimde "Gördüm"e iki kez basılınca sunucuya tek kayıt gider', async ({ page }) => {
+  test.setTimeout(120_000);
+  const H = { 'x-requested-with': 'artlift' };
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const mk = async (url: string, data: object) => {
+    const r = await page.request.post(url, { headers: H, data });
+    expect(r.status(), await r.text()).toBe(201);
+    return r.json();
+  };
+  const c = await mk('/api/v1/customers', { name: `E2E Gördüm Sitesi ${tag}` });
+  const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Gördüm Blok ${tag}` });
+  const e = await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu' });
+  const me = await (await page.request.get('/api/v1/me', { headers: H })).json();
+  const f = await mk('/api/v1/faults', { elevatorId: e.id, description: 'Kapı kapanmıyor', reporterName: 'Kapıcı', assigneeId: me.user.id });
+  let calls = 0;
+  await page.route(/\/api\/v1\/faults\/[^/]+\/seen$/, async (route) => {
+    calls++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto(`/field/faults/${f.id}`);
+  const seen = page.getByRole('button', { name: 'Gördüm' });
+  await expect(seen).toBeVisible({ timeout: 30_000 });
+  await seen.click();
+  // Yanıt beklenirken düğme kilitli; ikinci basış işlenmez.
+  await expect(seen).toBeDisabled();
+  await seen.click({ force: true }).catch(() => undefined);
+  await expect(page.getByText(/Görüldü|gördünüz/i).first()).toBeVisible({ timeout: 30_000 });
+  expect(calls).toBe(1);
+});

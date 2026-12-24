@@ -1724,6 +1724,7 @@
     }
   },
   "errors": {
+    "work_order_already_charged": "This work order has already been charged; nothing remains.",
     "required": "This field is required.",
     "invalid": "Invalid value.",
     "invalid_phone": "Enter a valid mobile number.",
@@ -7154,6 +7155,9 @@
       }
     },
     "pending": {
+      "chargeRemainingDone": "Remaining amount charged",
+      "chargeRemainingText": "The work order is delivered but not charged (e.g. the charge was reversed). The remaining {amount} will be charged to the customer.",
+      "chargeRemaining": "Charge the remaining amount",
       "title": "To be charged",
       "description": "Maintenance without a price, repair quotes waiting for the work and work order charge status.",
       "tab": {

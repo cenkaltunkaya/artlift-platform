@@ -963,10 +963,16 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
    * Teslimde kalan tutar kendiliğinden "faturalanacak" borç olur: matrah = toplam − kısmi borçlar; vergiler de toplamdan
    * kısmi borçların vergileri düşülerek (toplamlar birebir tutar). Teklifsiz iş emri "borç yazılacak" (PENDING) kalır.
    */
-  async chargeWorkOrderTx(tx: Tx, tenantId: string, workOrderId: string, userId: string | null, locale: string, auto: boolean) {
+  async chargeWorkOrderTx(tx: Tx, tenantId: string, workOrderId: string, userId: string | null, locale: string, auto: boolean, manual: { entryDate?: string; ip?: string } | null = null) {
     const first = await this.workOrderTotals(tx, workOrderId);
+    if (manual) {
+      if (first.w.status === 'CANCELLED') throw Errors.conflict('WORK_ORDER_CANCELLED');
+      if (first.w.status !== 'DELIVERED') throw Errors.conflict('WORK_ORDER_NOT_DELIVERED');
+      if (!first.hasQuote) throw Errors.conflict('WORK_ORDER_NO_QUOTE');
+    }
     if (first.w.status !== 'DELIVERED' || !first.hasQuote) return null;
     const c = await this.customerFor(tx, first.w.customerId);
+    if (manual && c.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
     if (c.status !== 'ACTIVE') return null;
     if (auto && first.w.deliveredAt) {
       const cutoff = chargeCutoff(c, await this.settings.accountSettings(tenantId));
@@ -974,16 +980,22 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       if (cutoff && delivered < cutoff) return null;
     }
     await lockCustomer(tx, c.id);
-    if (await tx.accountEntry.count({ where: { refType: REF.workOrder, refId: workOrderId } })) return null;
+    // Kendiliğinden yazımda ters kaydı yapılmış eski borç da sayılır (ofis bilerek geri aldı; tarama yeniden yazmaz).
+    // Elle "Kalan tutarı borç yaz" yalnız geçerli borca bakar (denetim backend-para-09).
+    if (await tx.accountEntry.count({ where: { refType: REF.workOrder, refId: workOrderId, ...(manual ? { reversedById: null } : {}) } })) {
+      if (manual) throw Errors.conflict('WORK_ORDER_ALREADY_CHARGED');
+      return null;
+    }
     const { w, base, charged } = await this.workOrderTotals(tx, workOrderId);
     const net = base.net.minus(charged.net);
     if (net.lte(0)) {
       await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'DONE' } });
+      if (manual) throw Errors.conflict('WORK_ORDER_ALREADY_CHARGED');
       return null;
     }
     const vat = Prisma.Decimal.max(base.vat.minus(charged.vat), ZERO);
     const withholding = Prisma.Decimal.max(base.withholding.minus(charged.withholding), ZERO);
-    const date = todayIso();
+    const date = manual?.entryDate ?? todayIso();
     const e = await postEntry(tx, {
       tenantId,
       userId,
@@ -1006,8 +1018,21 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     });
     await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'DONE' } });
     await autoAllocate(tx, tenantId, c.id);
-    await this.audit.log(tx, { tenantId, userId, action: 'account.charge_work_order', entityType: 'work_order', entityId: w.id, after: { entry: e.number, net: net.toFixed(2), total: e.totalAmount.toFixed(2) } });
+    await this.audit.log(tx, { tenantId, userId, action: 'account.charge_work_order', entityType: 'work_order', entityId: w.id, after: { entry: e.number, net: net.toFixed(2), total: e.totalAmount.toFixed(2), ...(manual ? { manual: true } : {}) }, ...(manual?.ip ? { ip: manual.ip } : {}) });
     return e;
+  }
+
+  /**
+   * "Kalan tutarı borç yaz" (denetim 24.12.2026, backend-para-09): teslim edilmiş iş emrinin borcu ters kaydedildiyse
+   * kalan tutar (teklif + onaylı ek teklif − geçerli kısmi borçlar) elle yeniden yazılır; iş emri "borç yazılacak"
+   * listesinden düşer. Geçerli bir teslim borcu varsa 409.
+   */
+  async workOrderChargeRemaining(auth: AuthContext, workOrderId: string, input: { entryDate?: string }, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const e = await this.chargeWorkOrderTx(tx, auth.tenantId, workOrderId, auth.userId, locale, false, { entryDate: input.entryDate, ip });
+      return entryView(e!);
+    });
   }
 
   async chargeWorkOrderSafe(tenantId: string, workOrderId: string, userId: string | null) {

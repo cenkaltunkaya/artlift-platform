@@ -32,6 +32,7 @@ import {
   singleOpeningSchema,
   statementQuerySchema,
   toInvoiceQuerySchema,
+  workOrderChargeRemainingSchema,
   workOrderPartialSchema,
   deleteRecordSchema,
 } from '@artlift/shared';
@@ -204,6 +205,13 @@ export class AccountController {
   @RequirePermission('account.manage')
   partial(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(workOrderPartialSchema)) body: z.output<typeof workOrderPartialSchema>, @Req() req: AppRequest) {
     return this.account.workOrderPartial(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** Teslim edilmiş iş emrinde borç ters kaydedildiyse kalan tutarı elle yeniden yazar (backend-para-09). */
+  @Post('work-orders/:id/charge-remaining')
+  @RequirePermission('account.manage')
+  chargeRemaining(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(workOrderChargeRemainingSchema)) body: z.output<typeof workOrderChargeRemainingSchema>, @Req() req: AppRequest) {
+    return this.account.workOrderChargeRemaining(auth, id, body, requestMeta(req).ip);
   }
 
   // ----- BAYT aktarımı

@@ -304,6 +304,9 @@ export const workOrderPartialSchema = z.object({
   entryDate: isoDate.optional(),
 });
 
+/** Teslim edilmiş iş emrinin kalan tutarını elle borç yaz (borç ters kaydedildikten sonra; backend-para-09). */
+export const workOrderChargeRemainingSchema = z.object({ entryDate: isoDate.optional() });
+
 /** Tamirat/parça teklifinin işi yapıldı: teklif toplamı borç; kısmen yapılan işte matrah düşürülebilir (gerekçeli). */
 export const quoteWorkDoneSchema = z
   .object({

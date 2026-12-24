@@ -124,6 +124,23 @@ export function WorkOrderBillingCard({ workOrderId, billingStatus, canPartial }:
       setBusy(false);
     }
   };
+  // Denetim backend-para-09: teslim edilmiş iş emrinin borcu ters kaydedildiyse kalan tutar elle yeniden yazılır.
+  const [remOpen, setRemOpen] = useState(false);
+  const chargeRemaining = async () => {
+    setBusy(true);
+    try {
+      await post(`/account/work-orders/${workOrderId}/charge-remaining`, { entryDate: date });
+      toast.success(t('chargeRemainingDone'));
+      setRemOpen(false);
+      void qc.invalidateQueries({ queryKey: ['account'] });
+      void qc.invalidateQueries({ queryKey: ['work-order'] });
+      void qc.invalidateQueries({ queryKey: ['work-orders'] });
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const status = billingStatus ?? 'NONE';
   // Tek iş emrinin borç özeti (kullanıcı denemesi, ofis-burak): eskiden liste uçundan süzülüyordu; borcu henüz
   // yazılmamış (NONE) iş emri listede olmadığından tekliften açılan iş emri "teklifi yok" görünüyordu.
@@ -160,6 +177,29 @@ export function WorkOrderBillingCard({ workOrderId, billingStatus, canPartial }:
               {t('partialOpen')}
             </Button>
           )}
+          {canPartial && w.status === 'DELIVERED' && w.billingStatus !== 'DONE' && Number(w.remaining.net) > 0 && (
+            <Button size="sm" variant="secondary" className="self-start" onClick={() => setRemOpen(true)}>
+              {t('chargeRemaining')}
+            </Button>
+          )}
+          <Dialog
+            open={remOpen}
+            onOpenChange={(o) => !busy && setRemOpen(o)}
+            title={t('chargeRemaining')}
+            description={t('chargeRemainingText', { amount: money(w.remaining.total) })}
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setRemOpen(false)} disabled={busy}>
+                  {tc('cancel')}
+                </Button>
+                <Button loading={busy} onClick={chargeRemaining}>
+                  {t('partialSave')}
+                </Button>
+              </>
+            }
+          >
+            <Field label={t('date')}>{(id) => <Input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+          </Dialog>
           <Dialog
             open={open}
             onOpenChange={(o) => !busy && setOpen(o)}

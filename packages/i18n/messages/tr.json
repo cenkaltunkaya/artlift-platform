@@ -1724,6 +1724,7 @@
     }
   },
   "errors": {
+    "work_order_already_charged": "Bu iş emrinin borcu zaten yazılmış; kalan tutar yok.",
     "required": "Bu alan zorunlu.",
     "invalid": "Geçersiz değer.",
     "invalid_phone": "Geçerli bir cep telefonu numarası girin.",
@@ -7154,6 +7155,9 @@
       }
     },
     "pending": {
+      "chargeRemainingDone": "Kalan tutar borç yazıldı",
+      "chargeRemainingText": "İş emri teslim edildi ama borcu yazılı değil (ör. ters kaydedildi). Kalan {amount} cariye borç yazılır.",
+      "chargeRemaining": "Kalan tutarı borç yaz",
       "title": "Borç yazılacaklar",
       "description": "Ücreti eksik bakımlar, işi yapılmayı bekleyen tamirat teklifleri ve iş emirlerinin borç durumu.",
       "tab": {

@@ -800,6 +800,54 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1', description: 'Geç' })).body.code).toBe('WORK_ORDER_DELIVERED');
   });
 
+  it('backend-para-09: teslim borcu ters kaydedilince tarama yeniden yazmaz; "Kalan tutarı borç yaz" ile elle yazılır', async () => {
+    const s = await setup();
+    const q = (await owner.post('/quotes', { type: 'REVISION', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Kabin revizyonu', lines: [{ name: 'Revizyon işçiliği', unitPrice: '10000' }] })).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    const w = (await workOrderOf(owner, q.id)).body;
+    // Teslimden önce elle "kalan" yazılamaz.
+    expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_NOT_DELIVERED');
+    expect((await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '4000', description: 'Avans' })).status).toBe(201);
+    const r = await owner.get(`/work-orders/${w.id}`);
+    await owner.put(`/work-orders/${w.id}/plan`, { responsibleId: s.tech.id, helperIds: [], plannedStart: TODAY, plannedEnd: addDays(TODAY, 10), version: r.body.version });
+    const detail = (await s.tech.client.get(`/work-orders/${w.id}`)).body;
+    for (const st of detail.steps.filter((x: { required: boolean; status: string }) => x.required && x.status === 'TODO')) {
+      const m = await s.tech.client.agent
+        .post(`/api/v1/work-orders/${w.id}/steps/${st.id}/mark`)
+        .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+        .field('data', JSON.stringify({ clientId: uuid(), status: 'DONE' }));
+      expect(m.status).toBe(201);
+    }
+    expect((await s.tech.client.post(`/work-orders/${w.id}/complete`)).status).toBe(201);
+    const del = await s.tech.client.agent
+      .post(`/api/v1/work-orders/${w.id}/deliver`)
+      .set({ 'x-tenant': 'artlift', 'x-requested-with': 'artlift' })
+      .field('data', JSON.stringify({ receiverName: 'Ceren', managerInformed: true, signatureMissingReason: 'Binada kimse yok' }));
+    expect(del.status).toBe(201);
+    const wo = async () => (await owner.get(`/account/entries?customerId=${s.c.id}&kind=WORK_ORDER`)).body.items as { id: string; netAmount: string; reversedById: string | null; entryDate: string }[];
+    const [first] = await wo();
+    expect(first).toMatchObject({ netAmount: '6000.00' });
+    // Geçerli borç varken elle ikinci kez yazılamaz.
+    expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_ALREADY_CHARGED');
+
+    expect((await owner.post(`/account/entries/${first.id}/reverse`, { reason: 'Tarih yanlış' })).status).toBe(201);
+    expect((await owner.get(`/account/work-orders/${w.id}`)).body).toMatchObject({ billingStatus: 'PENDING', remaining: { net: '6000.00' } });
+    // Tarama (saatlik) bilerek geri alınan borcu yeniden yazmaz.
+    await app.get(AccountService).scan();
+    expect((await wo()).filter((e) => !e.reversedById)).toHaveLength(0);
+
+    // Yetkisiz (teknisyen) yazamaz; ofis tarih vererek yazar.
+    expect((await s.tech.client.post(`/account/work-orders/${w.id}/charge-remaining`, {})).status).toBe(403);
+    const again = await owner.post(`/account/work-orders/${w.id}/charge-remaining`, { entryDate: addDays(TODAY, -3) });
+    expect(again.status).toBe(201);
+    expect(again.body).toMatchObject({ kind: 'WORK_ORDER', netAmount: '6000.00', vatAmount: '1200.00', totalAmount: '7200.00', entryDate: addDays(TODAY, -3), workOrderId: w.id });
+    expect((await owner.get(`/account/work-orders/${w.id}`)).body).toMatchObject({ billingStatus: 'DONE', remaining: { net: '0.00' } });
+    expect((await owner.get('/account/work-orders')).body.find((x: { id: string }) => x.id === w.id)).toBeUndefined();
+    expect(await balance(s.c.id)).toBe('12000.00');
+    expect((await owner.post(`/account/work-orders/${w.id}/charge-remaining`, {})).body.code).toBe('WORK_ORDER_ALREADY_CHARGED');
+  });
+
   it('Ar-Ge 19.12: faturalanacaklar dönem verilmezse tüm bekleyenleri gösterir; sayı cari kartıyla aynıdır', async () => {
     const s = await setup();
     const old = addDays(MONTH_START, -40);

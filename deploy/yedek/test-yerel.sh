@@ -194,6 +194,22 @@ en_eski=$(ls "$T/backups" | grep 'gece\.tar\.gpg$' | sort | head -n 1)
 # 20 eski + bugünkü gece: 14 günden eskiler silinir (bugün + 1..14 gün = 15 kalır)
 [ "$gece_n" = 15 ] && ok "gece yedekleri 14 gün ($gece_n dosya, en eski $en_eski)" || olmadi "gece sayısı $gece_n"
 [ "$yayin_n" = 3 ] && ok "yayın yedeklerinin son 3'ü" || olmadi "yayın sayısı $yayin_n"
+# guvenlik-12: aylık saklama (varsayılan kapalı). Açıkken her ayın ilk gece yedeği 12 ay kalır, diğerleri 14 günde silinir.
+ay_basi="$(date +%Y-%m-01)"
+a1="$(date -d "$ay_basi -2 month" +%Y%m%d)"; a2="$(date -d "$ay_basi -2 month +1 day" +%Y%m%d)"
+b1="$(date -d "$ay_basi -3 month +4 day" +%Y%m%d)"; b2="$(date -d "$ay_basi -3 month +8 day" +%Y%m%d)"
+c1="$(date -d "$ay_basi -14 month" +%Y%m%d)"
+for d in $a1 $a2 $b1 $b2 $c1; do
+  for uz in tar.gpg tar.gpg.sha256 json; do : > "$T/backups/artlift-$d-023000-gece.$uz"; done
+done
+( . "$REPO_YEDEK/ortak.sh"; AYLIK_SAKLAMA_AY=12 saklama_temizle 2>/dev/null )
+var() { [ -e "$T/backups/artlift-$1-023000-gece.tar.gpg" ]; }
+var "$a1" && var "$b1" && ok "aylık saklama açık: ayın ilk gece yedeği kaldı" || olmadi "aylık yedek silindi"
+! var "$a2" && ! var "$b2" && ok "aylık saklama açık: ayın diğer eski yedekleri silindi" || olmadi "ayın ikinci yedeği kaldı"
+! var "$c1" && ok "aylık saklama açık: 12 aydan eski aylık yedek silindi" || olmadi "14 aylık yedek kaldı"
+[ "$(ls "$T/backups" | grep -c 'gece\.tar\.gpg$' || true)" = 17 ] && ok "son 14 günün gece yedekleri etkilenmedi" || olmadi "gece sayısı (aylık açıkken) $(ls "$T/backups" | grep -c 'gece\.tar\.gpg$')"
+( . "$REPO_YEDEK/ortak.sh"; saklama_temizle 2>/dev/null )
+! var "$a1" && ! var "$b1" && ok "aylık saklama kapalıyken (varsayılan) eski davranış: 14 günden eskiler silinir" || olmadi "varsayılan davranış değişmiş"
 for f in "$T/backups"/*; do [ -s "$f" ] || rm -f "$f"; done
 
 echo

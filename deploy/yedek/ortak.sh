@@ -23,6 +23,10 @@ DEPO_YOLU="${DEPO_YOLU:-}"
 CADDY_YOLU="${CADDY_YOLU:-}"
 SAKLAMA_GUN="${SAKLAMA_GUN:-14}"
 EN_AZ_GECE="${EN_AZ_GECE:-7}"
+# guvenlik-12 (24.12.2026 denetimi): her ayın İLK gece yedeği bu kadar ay saklanır. 0 = kapalı (varsayılan; bugünkü
+# davranış: en çok SAKLAMA_GUN gün). Açmak proje sahibinin kararıdır (KVKK saklama süresi ve disk alanı değişir);
+# ortam değişkeni ya da .env.runtime içindeki BACKUP_MONTHLY_KEEP_MONTHS ile verilir.
+AYLIK_SAKLAMA_AY="${AYLIK_SAKLAMA_AY:-}"
 DISK_ESIK="${DISK_ESIK:-80}"
 KURU="${KURU:-}"
 
@@ -238,11 +242,20 @@ yedek_yasi_gun() { # addaki tarihten bugüne gün
 # Saklama: gece yedekleri SAKLAMA_GUN gün (son EN_AZ_GECE her zaman kalır); yayın/acil/elle türlerinin son 3'ü
 # (en çok SAKLAMA_GUN gün). Eski biçimdeki (Aşama 15 öncesi) .gz yedekler 14 günden sonra silinir.
 saklama_temizle() {
-  local adlar=() i n ad tur
+  local adlar=() i n ad tur aylik ay onceki_ay=""
+  aylik="${AYLIK_SAKLAMA_AY:-$(ayar BACKUP_MONTHLY_KEEP_MONTHS)}"
+  [[ "$aylik" =~ ^[0-9]{1,2}$ ]] || aylik=0
   mapfile -t adlar < <(yedek_adlari gece)
   n=${#adlar[@]}
   for ((i = 0; i < n - EN_AZ_GECE; i++)); do
     ad="${adlar[$i]}"
+    # Ayın ilk gece yedeği (adlar eskiden yeniye sıralı): aylık saklama açıksa AYLIK_SAKLAMA_AY ay boyunca silinmez.
+    ay="${ad:8:6}"
+    if [ "$aylik" -gt 0 ] && [ "$ay" != "$onceki_ay" ] && [ "$(yedek_yasi_gun "$ad")" -le $((aylik * 31)) ]; then
+      onceki_ay="$ay"
+      continue
+    fi
+    onceki_ay="$ay"
     [ "$(yedek_yasi_gun "$ad")" -gt "$SAKLAMA_GUN" ] && yedek_sil "$ad"
   done
   for tur in yayin acil elle; do

@@ -30,7 +30,8 @@ import { MAINTENANCE_STATUS_TONE } from '@/lib/status-tones';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
-type ListResponse = Page<MaintenanceRow> & { period: string; counts: Record<MaintenanceStatus, number>; when: Record<MaintenanceWhen, number> };
+// Sayılar yalnız ilk sayfada gelir (mimari-08).
+type ListResponse = Page<MaintenanceRow> & { period?: string; counts?: Record<MaintenanceStatus, number>; when?: Record<MaintenanceWhen, number> };
 
 function shiftPeriod(p: string, n: number) {
   const [y, m] = p.split('-').map(Number) as [number, number];

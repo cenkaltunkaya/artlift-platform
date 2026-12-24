@@ -9,7 +9,6 @@ import { ManualEntryDialog, OpeningDialog } from '@/components/account/entry-dia
 import { BalanceText, ReasonDialog, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { EmailSendButton } from '@/components/messages/email-send';
-import { DeleteButton } from '@/components/delete-record';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton, StatTile } from '@/components/ui/misc';
@@ -156,10 +155,30 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
             {statement.data.rows.length === 0 ? (
               <EmptyState title={t('statement.empty')} />
             ) : (
-              <ul className="divide-y divide-line">
+              <ul role="table" aria-label={t('statement.movements')} className="divide-y divide-line" data-testid="statement-table">
+                {/* 24.12.2026 denetim (ekran-masaustu-para-06): bilgisayarda sabit sütun başlıkları (telefonda her tutarın üstünde etiketi yazar). */}
+                <li role="row" className="sticky top-0 z-10 hidden items-center gap-4 border-b border-line bg-canvas px-4 py-2 text-xs font-semibold tracking-wide text-muted uppercase sm:flex">
+                  <span role="columnheader" className="min-w-0 flex-1">
+                    {t('statement.colRecord')}
+                  </span>
+                  <span className="grid grid-cols-3 gap-3 sm:w-96">
+                    <span role="columnheader" className="text-end">
+                      {t('statement.debit')}
+                    </span>
+                    <span role="columnheader" className="text-end">
+                      {t('statement.credit')}
+                    </span>
+                    <span role="columnheader" className="text-end">
+                      {t('statement.balance')}
+                    </span>
+                  </span>
+                  <span role="columnheader" className="w-20 shrink-0 text-end">
+                    <span className="sr-only">{t('statement.colActions')}</span>
+                  </span>
+                </li>
                 {statement.data.rows.map((r) => (
-                  <li key={r.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-                    <div className="min-w-0 flex-1">
+                  <li role="row" key={r.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+                    <div role="cell" className="min-w-0 flex-1">
                       <p className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="tabular-nums text-muted">{day(r.date)}</span>
                         <Link href={`/account/entries/${r.id}`} className="font-mono text-xs text-brand hover:underline">
@@ -172,28 +191,26 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
                       <p className={`mt-0.5 font-medium ${r.reversed ? 'text-muted line-through' : ''}`}>{r.description}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-3 text-sm tabular-nums sm:w-96">
-                      <span className="text-end">
+                      <span role="cell" className="text-end">
                         <span className="block text-[11px] text-muted sm:hidden">{t('statement.debit')}</span>
                         {r.debit ? money(r.debit) : ''}
                       </span>
-                      <span className="text-end">
+                      <span role="cell" className="text-end">
                         <span className="block text-[11px] text-muted sm:hidden">{t('statement.credit')}</span>
                         {r.credit ? money(r.credit) : ''}
                       </span>
-                      <span className="text-end">
+                      <span role="cell" className="text-end">
                         <span className="block text-[11px] text-muted sm:hidden">{t('statement.balance')}</span>
                         <BalanceText value={r.balance} />
                       </span>
                     </div>
-                    <div className="flex w-20 shrink-0 justify-end gap-1">
+                    <div role="cell" className="flex w-20 shrink-0 justify-end gap-1">
                       {manage && !r.reversed && !r.isReversal && r.kind !== 'PAYMENT' && (
                         <Button size="sm" variant="ghost" aria-label={t('reverse.button', { number: r.number })} title={t('reverse.button', { number: r.number })} onClick={() => setReverse(r)}>
                           <RotateCcw className="size-4" aria-hidden />
                         </Button>
                       )}
-                      {manage && !r.isReversal && r.kind !== 'PAYMENT' && (
-                        <DeleteButton path={`/account/entries/${r.id}`} listHref={`/account/customers/${id}`} iconOnly={t('deleteEntry', { number: r.number })} />
-                      )}
+                      {/* 24.12.2026 denetim (ekran-masaustu-para-11): satırda tek yol "ters kaydet"; "Sil" hareketin kendi sayfasında, menü içinde. */}
                     </div>
                   </li>
                 ))}

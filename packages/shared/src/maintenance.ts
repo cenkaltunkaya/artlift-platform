@@ -141,6 +141,8 @@ export const maintenanceListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** Sütuna göre sıralama (ekran-masaustu-saha-04): elevator, planned, technician, status, date; "-" azalan. */
+  sort: z.string().regex(/^-?[a-zA-Z]{1,20}$/).optional(),
 });
 
 /**

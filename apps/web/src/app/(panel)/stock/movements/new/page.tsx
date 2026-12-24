@@ -10,7 +10,7 @@ import { useConfirm } from '@/components/confirm';
 import { BackLink } from '@/components/registry/back-link';
 import { MaterialSearch, type PickedMaterial } from '@/components/stock/material-search';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, PageHeader } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -25,7 +25,7 @@ const KINDS: { k: Kind; icon: typeof ArrowDownToLine }[] = [
   { k: 'OUT', icon: ArrowUpFromLine },
   { k: 'TRANSFER', icon: ArrowLeftRight },
 ];
-type Line = PickedMaterial & { quantity: string; unitCost: string; vatRate: number | null };
+type Line = PickedMaterial & { quantity: string; unitCost: string; vatRate: number | null; /** Karttaki alış fiyatı (formdaki biçimiyle); değişti mi diye karşılaştırılır. */ cardCost?: string };
 
 /** Satır tutarı (KDV hariç): miktar × birim fiyat, kuruşa yuvarlı. Eksik/hatalıysa null. */
 function lineNet(l: Line): Fixed | null {
@@ -54,6 +54,7 @@ function NewMovement() {
   const [supplier, setSupplier] = useState('');
   const [documentNo, setDocumentNo] = useState('');
   const [reason, setReason] = useState('');
+  const [updateCard, setUpdateCard] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState<{ text: string; code?: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -82,7 +83,7 @@ function NewMovement() {
   const pre = useQuery({ queryKey: ['material', preMaterial], queryFn: () => api<MaterialDetail>(`/materials/${preMaterial}`), enabled: !!preMaterial });
   useEffect(() => {
     if (pre.data && !lines.length) {
-      setLines([{ id: pre.data.id, code: pre.data.code, name: pre.data.name, unit: pre.data.unit, quantity: '', unitCost: costOf(pre.data.purchasePrice), vatRate: pre.data.vatRate }]);
+      setLines([{ id: pre.data.id, code: pre.data.code, name: pre.data.name, unit: pre.data.unit, quantity: '', unitCost: costOf(pre.data.purchasePrice), cardCost: costOf(pre.data.purchasePrice), vatRate: pre.data.vatRate }]);
       suggestSupplier(pre.data.defaultSupplier);
     }
   }, [pre.data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -149,6 +150,8 @@ function NewMovement() {
   const sameDepot = kind === 'TRANSFER' && source && source === target;
   // Birim fiyatta kuruştan fazla hane kabul edilmez (sessizce yuvarlanmaz; para kuralı).
   const costErr = (l: Line) => (kind === 'IN' && withCost && l.unitCost.trim() ? moneyInputError(l.unitCost) : null);
+  // 24.12.2026 denetim (ekran-masaustu-para-08): karttaki dolu fiyattan farklı girilen satırlar.
+  const changedCosts = showMoney ? lines.filter((l) => l.cardCost && normDecimal(l.unitCost) && !costErr(l) && Number(normDecimal(l.unitCost)) !== Number(normDecimal(l.cardCost))).length : 0;
   const linesOk = lines.length > 0 && lines.every((l) => toNumber(l.quantity) > 0 && !costErr(l));
   const ready = linesOk && !sameDepot && (!usesSource || source) && (!usesTarget || target) && (kind !== 'OUT' || reason.trim().length >= 3);
 
@@ -166,7 +169,7 @@ function NewMovement() {
     }));
     const body =
       kind === 'IN'
-        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls, ...(receiving ? { purchaseOrderId: receiving.id, ...(confirmOverReceipt ? { confirmOverReceipt: true } : {}) } : {}) }
+        ? { type: kind, targetDepotId: target, supplier: supplier.trim() || null, documentNo: documentNo.trim() || null, reason: reason.trim(), lines: ls, ...(changedCosts > 0 && updateCard ? { updatePurchasePrices: true } : {}), ...(receiving ? { purchaseOrderId: receiving.id, ...(confirmOverReceipt ? { confirmOverReceipt: true } : {}) } : {}) }
         : kind === 'OUT'
           ? { type: kind, sourceDepotId: source, reason: reason.trim(), lines: ls }
           : { type: kind, sourceDepotId: source, targetDepotId: target, reason: reason.trim(), lines: ls };
@@ -373,6 +376,12 @@ function NewMovement() {
                   );
                 })}
               </ul>
+              {changedCosts > 0 && (
+                <div data-testid="update-card-price" className="border-t border-line bg-warning-soft/40 px-3 py-2.5">
+                  <Checkbox label={t('updateCardPrice', { count: changedCosts })} checked={updateCard} onChange={(e) => setUpdateCard(e.target.checked)} />
+                  <p className="ms-7 mt-0.5 text-[13px] text-muted">{updateCard ? t('updateCardPriceOn') : t('updateCardPriceOff')}</p>
+                </div>
+              )}
               {totals && (
                 <dl data-testid="movement-totals" className="flex flex-col gap-1 border-t border-line bg-canvas/40 px-3 py-3 text-sm sm:items-end">
                   <div className="flex justify-between gap-6 sm:w-72">
@@ -399,7 +408,7 @@ function NewMovement() {
               onScanExisting={focusQty}
               hint={usesSource ? (m) => t('available', { qty: f.qtyUnit(available(m.id), m.unit) }) : undefined}
               onPick={(m, full) => {
-                setLines((ls) => [...ls, { ...m, quantity: '', unitCost: costOf(full?.purchasePrice), vatRate: full?.vatRate ?? null }]);
+                setLines((ls) => [...ls, { ...m, quantity: '', unitCost: costOf(full?.purchasePrice), cardCost: costOf(full?.purchasePrice), vatRate: full?.vatRate ?? null }]);
                 suggestSupplier(full?.defaultSupplier);
                 focusQty(m.id);
               }}

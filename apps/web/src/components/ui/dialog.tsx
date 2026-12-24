@@ -2,7 +2,7 @@
 import { Dialog as D } from 'radix-ui';
 import { Check, Loader2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 type Props = {
   open: boolean;
@@ -33,6 +33,39 @@ type Props = {
 const widths = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-2xl' };
 
 /**
+ * 24.12.2026 denetim (ekran-masaustu-saha-10): bilgisayarda pencere açılınca odak "Kapat" çarpısına değil, ilk
+ * doldurulacak alana gider; alan yoksa alttaki ilk düğmeye (onay penceresinde "Vazgeç"). Dokunmatik ekranda eski
+ * davranış korunur (alan odaklanırsa klavye açılıp pencereyi örter).
+ */
+function focusFirstField(e: Event) {
+  if (typeof window === 'undefined' || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  const root = e.currentTarget as HTMLElement | null;
+  const body = root?.querySelector<HTMLElement>('[data-dialog-body]');
+  const field = body?.querySelector<HTMLElement>(
+    'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), select:not([disabled])',
+  );
+  const target = field ?? root?.querySelector<HTMLElement>('[data-dialog-footer] button:not([disabled])');
+  if (!target) return;
+  e.preventDefault();
+  target.focus();
+}
+
+/** Tek satırlık alanda Enter alttaki ana düğmeye basar (tam sayfa formlardaki gibi). Geri alınamaz pencerede çalışmaz. */
+function submitOnEnter(e: KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Enter' || e.defaultPrevented || e.nativeEvent.isComposing || e.shiftKey || e.altKey) return;
+  const el = e.target as HTMLElement;
+  if (!(el instanceof HTMLInputElement) || el.form) return;
+  if (['checkbox', 'radio', 'file', 'button', 'submit', 'search'].includes(el.type) || el.getAttribute('role') === 'combobox' || el.getAttribute('aria-expanded') === 'true') return;
+  if (!el.closest('[data-dialog-body]')) return;
+  // Yalnız tek ve belirgin ana düğme varsa (kırmızı/ikincil düğmeler Enter ile tetiklenmez).
+  const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-dialog-footer] button.btn-primary');
+  const primary = buttons[0];
+  if (!primary || primary.disabled || buttons.length !== 1) return;
+  e.preventDefault();
+  primary.click();
+}
+
+/**
  * Ortada açılan pencere (telefonda alttan açılan sayfa). Başlık ve düğmeler sabit kalır, yalnızca içerik kayar;
  * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz).
  */
@@ -43,7 +76,8 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
       <D.Portal>
         <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm" />
         <D.Content
-          onOpenAutoFocus={onOpenAutoFocus}
+          onOpenAutoFocus={onOpenAutoFocus ?? focusFirstField}
+          onKeyDown={tone === 'danger' ? undefined : submitOnEnter}
           onCloseAutoFocus={onCloseAutoFocus}
           onEscapeKeyDown={dismissible ? undefined : (e) => e.preventDefault()}
           onPointerDownOutside={dismissible ? undefined : (e) => e.preventDefault()}
@@ -105,9 +139,9 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
           </div>
           )}
           {!confirm && subheader && <div className="shrink-0 border-b border-line px-5 pb-3 sm:px-6">{subheader}</div>}
-          {children && <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${confirm ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : 'px-5 py-5 sm:px-6'}`}>{children}</div>}
+          {children && <div data-dialog-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${confirm ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : 'px-5 py-5 sm:px-6'}`}>{children}</div>}
           {footer && (
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-canvas/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:rounded-b-2xl sm:px-6 sm:pb-4">
+            <div data-dialog-footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-canvas/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:rounded-b-2xl sm:px-6 sm:pb-4">
               {footer}
             </div>
           )}

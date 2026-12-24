@@ -356,6 +356,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
  * Sayfa içeriğinin en geniş hali. Geniş ekranda içerik ortalanır, kenarlara yayılmaz:
  * saha ekranları telefon düzeninde dar, formlar orta, listeler geniş kalır.
  */
+const WIDE_PAGES = new Set(['/faults', '/maintenance', '/elevators', '/customers', '/buildings', '/dispatch', '/calendar', '/account', '/staff', '/staff/performance', '/inspections']);
 function pageWidth(pathname: string) {
   if (
     pathname === '/field' ||
@@ -371,6 +372,9 @@ function pageWidth(pathname: string) {
   if (pathname === '/quotes/new') return '80rem';
   if (/\/(new|edit)$/.test(pathname) || pathname === '/settings' || pathname.startsWith('/roles/'))
     return '60rem';
+  // 24.12.2026 denetim (ekran-masaustu-saha-02): liste ve pano sayfaları geniş ekranın tamamını kullanır (1920'de iki
+  // yanda boş bant kalmasın); ayrıntı sayfaları ve formlar okunur genişlikte kalır.
+  if (WIDE_PAGES.has(pathname)) return '120rem';
   return '80rem';
 }
 
@@ -587,7 +591,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <ViewAsBanner me={me} />
       {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
-      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-6 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
         {!isCustomerUser && <OfflineWarm />}

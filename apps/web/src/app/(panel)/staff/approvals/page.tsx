@@ -212,8 +212,15 @@ export default function ApprovalsPage() {
                   label={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)} · ${l.number}`}
                   href={`/leave/${l.id}`}
                   icon={<CalendarDays />}
-                  title={`${l.user ? fullName(l.user) : ''} · ${tt(l.type)}`}
-                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: l.days })} · ${l.number}`}
+                  title={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1" data-testid="leave-approval-title">
+                      <span>{`${l.user ? fullName(l.user) : ''} · ${tt(l.type)}`}</span>
+                      {/* 24.12.2026 denetim (ekran-masaustu-para-13): onaylamadan önce görülmesi gereken uyarılar. */}
+                      {l.onCall && <Badge tone="danger">{t('leaveOnCall')}</Badge>}
+                      {(l.othersOnLeave?.length ?? 0) > 0 && <Badge tone="warning">{t('leaveOthers', { names: l.othersOnLeave!.join(', ') })}</Badge>}
+                    </span>
+                  }
+                  text={`${day(l.startDate)} – ${day(l.endDate)} · ${t('days', { days: fmt.number(Number(l.days), { maximumFractionDigits: 1 }) })} · ${l.number}`}
                   end={<Badge>{t('kind.leave')}</Badge>}
                 />
               ))}

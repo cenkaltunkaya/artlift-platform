@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { MaintenanceQuickToggles } from '@/components/maintenance/quick-toggles';
 import { ReassignButton } from '@/components/staff/reassign-dialog';
+import { SortTh } from '@/components/ui/sort-th';
 import { useCan } from '@/lib/session';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog';
@@ -89,6 +90,8 @@ function MaintenanceList() {
   const [region, setRegion] = useState(params.get('region') ?? '');
   const [flag, setFlag] = useState(() => pickEnum(MAINTENANCE_FLAGS, params.get('flag')));
   const [q, setQ] = useState(params.get('q') ?? '');
+  // Sütun başlığına tıklayınca sıralama (24.12.2026 denetim, ekran-masaustu-saha-04); adreste tutulur.
+  const [sort, setSort] = useState(() => (/^-?[a-zA-Z]{1,20}$/.test(params.get('sort') ?? '') ? params.get('sort')! : ''));
   const query = useDeferredValue(q.trim());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<PlanMode | null>(null);
@@ -110,10 +113,11 @@ function MaintenanceList() {
     return p;
   }
   const list = useInfiniteQuery({
-    queryKey: ['maintenance', 'list', period, status, when, tech, region, flag, query],
+    queryKey: ['maintenance', 'list', period, status, when, tech, region, flag, query, sort],
     queryFn: ({ pageParam }) => {
       const p = filters();
       p.set('limit', '100');
+      if (sort) p.set('sort', sort);
       if (pageParam) p.set('cursor', pageParam);
       return api<ListResponse>(`/maintenance?${p}`);
     },
@@ -348,11 +352,11 @@ function MaintenanceList() {
                       <input type="checkbox" className="size-4.5 cursor-pointer accent-brand" checked={allSelected} disabled={!plannable.length} onChange={toggleAll} aria-label={t('plan.selectAll')} />
                     </th>
                   )}
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.elevator')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.planned')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.technician')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.date')}</th>
+                  <SortTh k="elevator" sort={sort} onSort={setSort}>{t('col.elevator')}</SortTh>
+                  <SortTh k="planned" sort={sort} onSort={setSort}>{t('col.planned')}</SortTh>
+                  <SortTh k="technician" sort={sort} onSort={setSort}>{t('col.technician')}</SortTh>
+                  <SortTh k="status" sort={sort} onSort={setSort}>{t('col.status')}</SortTh>
+                  <SortTh k="date" sort={sort} onSort={setSort} firstDesc>{t('col.date')}</SortTh>
                   <ActionsTh className="w-8" />
                 </tr>
               </thead>
@@ -372,9 +376,41 @@ function MaintenanceList() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <PlannedDay m={m} />
+                        {menu.canPlan(m) ? (
+                          <button
+                            type="button"
+                            data-testid="plan-day-cell"
+                            onClick={() => menu.openPlan('date', m)}
+                            title={m.plannedDate ? t('plan.edit') : t('plan.giveDate')}
+                            aria-label={`${elevatorLabel(m.elevator)}: ${m.plannedDate ? t('plan.edit') : t('plan.giveDate')}`}
+                            className="group/cell relative z-10 -mx-2 -my-1 flex items-center gap-1.5 rounded-lg px-2 py-1 text-start hover:bg-brand-soft/60 focus-visible:outline-2 focus-visible:outline-brand"
+                          >
+                            <PlannedDay m={m} />
+                            <CalendarDays className="size-3.5 shrink-0 text-muted opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" aria-hidden />
+                          </button>
+                        ) : (
+                          <PlannedDay m={m} />
+                        )}
                       </td>
-                      <td className={cn('px-4 py-3', who ? 'text-muted' : 'text-warning')}>{who ? fullName(who) : t('unassigned')}</td>
+                      <td className={cn('px-4 py-3', who ? 'text-muted' : 'text-warning')}>
+                        {menu.canPlan(m) ? (
+                          <button
+                            type="button"
+                            data-testid="plan-tech-cell"
+                            onClick={() => menu.openPlan('tech', m)}
+                            title={t('plan.giveTech')}
+                            aria-label={`${elevatorLabel(m.elevator)}: ${t('plan.giveTech')}`}
+                            className="group/cell relative z-10 -mx-2 -my-1 flex items-center gap-1.5 rounded-lg px-2 py-1 text-start hover:bg-brand-soft/60 focus-visible:outline-2 focus-visible:outline-brand"
+                          >
+                            {who ? fullName(who) : t('unassigned')}
+                            <UserRoundCog className="size-3.5 shrink-0 text-muted opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" aria-hidden />
+                          </button>
+                        ) : who ? (
+                          fullName(who)
+                        ) : (
+                          t('unassigned')
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1">
                           <MaintenanceStatusBadge status={m.status} />

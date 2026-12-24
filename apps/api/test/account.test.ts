@@ -1179,3 +1179,79 @@ describe('Hata 6 — kırmızı etiketli asansörde bakım borcu sessizce yazıl
     expect(await entries(s.c.id)).toHaveLength(0);
   });
 });
+
+describe('24.12.2026 denetim — tahsilat formu (ekran-masaustu-para-01)', () => {
+  it('ofis makbuzun kime gideceğini önceden görür; kutucuk kapalıysa müşteriye SMS/e-posta gitmez; verilmezse eskisi gibi gider', async () => {
+    const s = await setup({ contactName: 'Nurten Ece' });
+    await manualDebit(s.c.id, '1000');
+    const ctx = (await s.office.client.get(`/payments/collect-context?customerId=${s.c.id}`)).body;
+    expect(ctx.receipt).toEqual({ phone: '+905321110000', email: null, smsEnabled: true });
+    expect(ctx.payerSuggestion).toBe('Nurten Ece');
+
+    const before = (await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n as number;
+    const off = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH', payerName: 'Nurten Ece', sendReceipt: false });
+    expect(off.status).toBe(201);
+    expect(off.body.receiptSmsSent).toBe(false);
+    expect((await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n).toBe(before);
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'payment.create' AND entity_id = $1`, [off.body.id]);
+    expect(audit[0].after).toMatchObject({ sendReceipt: false });
+
+    // Alan verilmezse (eski istemciler, saha) davranış değişmez: makbuz gider.
+    const on = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH', payerName: 'Nurten Ece' });
+    expect(on.body.receiptSmsSent).toBe(true);
+    expect((await sql(`SELECT count(*)::int AS n FROM message WHERE kind = 'PAYMENT_RECEIPT'`))[0].n).toBeGreaterThan(before);
+  });
+
+  it('para-03: "ödeyen kişi" nakit ve çekte zorunlu, havale ve kartta boş bırakılabilir', async () => {
+    const s = await setup();
+    const bank = (await owner.post('/cash-accounts', { type: 'BANK', name: 'Deneme Bankası' })).body;
+    const cash = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'CASH' });
+    expect(cash.status).toBe(422);
+    expect(cash.body.fields).toMatchObject({ payerName: 'errors.required' });
+    const transfer = await s.office.client.post('/payments', { customerId: s.c.id, amount: '100', method: 'TRANSFER', cashAccountId: bank.id });
+    expect(transfer.status).toBe(201);
+    expect(transfer.body.payerName).toBe('');
+    const card = await s.office.client.post('/payments', { customerId: s.c.id, amount: '50', method: 'CARD', cashAccountId: bank.id, payerName: '' });
+    expect(card.status).toBe(201);
+  });
+});
+
+describe('24.12.2026 denetim (ekran-masaustu-para-07) — cari bakiyeleri: sıralama ve genel toplam', () => {
+  it('bakiyeye ve en eski borca göre sıralanır; toplam satırı süzgece uyan tüm carileri kapsar (sayfadan bağımsız); izinsiz rol göremez', async () => {
+    const s = await setup();
+    const c2 = (await owner.post('/customers', { name: 'Akasya Sitesi' })).body;
+    const c3 = (await owner.post('/customers', { name: 'Zambak Sitesi' })).body;
+    await manualDebit(s.c.id, '300', TODAY); // Gençsa: 300, yeni
+    await manualDebit(c2.id, '100', addDays(TODAY, -100)); // Akasya: 100, 90+ gün
+    await manualDebit(c3.id, '900', addDays(TODAY, -45)); // Zambak: 900, 31-60 gün
+    type Row = { customer: { name: string }; balance: string };
+    type Body = { items: Row[]; nextCursor: string | null; totals?: { count: number; balance: string; aging: Record<string, string> } };
+    const names = (b: Body) => b.items.map((r) => r.customer.name);
+
+    const byName = (await owner.get('/account/customers?filter=debt')).body as Body;
+    expect(names(byName)).toEqual(['Akasya Sitesi', 'Gençsa Sitesi', 'Zambak Sitesi']);
+    expect(byName.totals).toMatchObject({ count: 3, balance: '1300.00' });
+    const sumAging = Object.values(byName.totals!.aging).reduce((a, v) => a + Number(v), 0);
+    expect(sumAging).toBe(1300);
+    expect(byName.totals!.aging.d90_plus).toBe('100.00');
+    expect(byName.totals!.aging.d31_60).toBe('900.00');
+
+    expect(names((await owner.get('/account/customers?filter=debt&sort=-balance')).body)).toEqual(['Zambak Sitesi', 'Gençsa Sitesi', 'Akasya Sitesi']);
+    expect(names((await owner.get('/account/customers?filter=debt&sort=balance')).body)).toEqual(['Akasya Sitesi', 'Gençsa Sitesi', 'Zambak Sitesi']);
+    expect(names((await owner.get('/account/customers?filter=debt&sort=oldest')).body)).toEqual(['Akasya Sitesi', 'Zambak Sitesi', 'Gençsa Sitesi']);
+    expect(names((await owner.get('/account/customers?filter=debt&sort=-d90_plus')).body)[0]).toBe('Akasya Sitesi');
+    expect((await owner.get('/account/customers?filter=debt&sort=sql')).status).toBe(422);
+
+    // Sayfalama sıralıyken de bozulmaz; toplam yalnız ilk sayfada gelir ve tümünü kapsar.
+    const p1 = (await owner.get('/account/customers?filter=debt&sort=-balance&limit=2')).body as Body;
+    expect(names(p1)).toEqual(['Zambak Sitesi', 'Gençsa Sitesi']);
+    expect(p1.totals).toMatchObject({ count: 3, balance: '1300.00' });
+    const p2 = (await owner.get(`/account/customers?filter=debt&sort=-balance&limit=2&cursor=${encodeURIComponent(p1.nextCursor!)}`)).body as Body;
+    expect(names(p2)).toEqual(['Akasya Sitesi']);
+    expect(p2.nextCursor).toBeNull();
+    expect(p2.totals).toBeUndefined();
+
+    // Yetki: cari hesabı göremeyen teknisyen listeyi (ve toplamı) alamaz.
+    expect((await s.tech.client.get('/account/customers?filter=debt&sort=-balance')).status).toBe(403);
+  });
+});

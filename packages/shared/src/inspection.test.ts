@@ -8,7 +8,10 @@ describe('etiket durumu', () => {
     expect(labelStatus('BLUE', '2026-12-16', '2026-12-16')).toEqual({ status: 'DUE_SOON', daysLeft: 0 });
     expect(labelStatus('YELLOW', '2026-12-15', '2026-12-16')).toEqual({ status: 'EXPIRED', daysLeft: -1 });
     expect(labelStatus('NONE', '2027-12-15', '2026-12-16').status).toBe('NONE');
-    expect(labelStatus('RED', null, '2026-12-16').status).toBe('NONE');
+    // 24.12.2026 (ekran-masaustu-saha-01): rengi var, tarihi yok -> "Etiket yok" değil "tarihi girilmemiş".
+    expect(labelStatus('RED', null, '2026-12-16').status).toBe('NO_DATE');
+    expect(labelStatus('GREEN', null, '2026-12-16')).toEqual({ status: 'NO_DATE', daysLeft: null });
+    expect(labelStatus('NONE', null, '2026-12-16').status).toBe('NONE');
     expect(labelStatus('GREEN', '2027-02-14', '2026-12-16', 30).status).toBe('VALID');
   });
 

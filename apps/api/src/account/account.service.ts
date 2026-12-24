@@ -233,8 +233,79 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         : q.filter === 'nonzero' ? Prisma.sql`HAVING SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END) <> 0`
         : Prisma.empty;
       const search = words.length ? Prisma.sql`AND ${Prisma.join(words.map((w) => Prisma.sql`c.search LIKE ${`%${w}%`}`), ' AND ')}` : Prisma.empty;
-      const after = q.cursor ? Prisma.sql`AND (c.name, c.id) > (SELECT name, id FROM customer WHERE id = ${q.cursor}::uuid)` : Prisma.empty;
       const join = q.filter === 'all' ? Prisma.sql`LEFT JOIN` : Prisma.sql`JOIN`;
+      // 24.12.2026 denetim (ekran-masaustu-para-07): süzgece uyan TÜM carilerin toplamı (sayfadan bağımsız) ve sütuna göre
+      // sıralama. Yaş dilimleri `agingOf` ile aynı kural: açık borcun vadesinden bugüne gün sayısı.
+      const today = todayIso();
+      const base = Prisma.sql`
+        WITH bal AS (
+          SELECT c.id, c.name, c.code, c.deactivated_at,
+                 COALESCE(SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END), 0) AS balance
+          FROM customer c ${join} account_entry e ON e.customer_id = c.id
+          WHERE c.status = 'ACTIVE' ${search}
+          GROUP BY c.id ${having}
+        ), od AS (
+          SELECT e.customer_id, e.due_date, GREATEST(0, ${today}::date - e.due_date) AS age, e.total_amount - COALESCE(SUM(a.amount), 0) AS open
+          FROM account_entry e
+          LEFT JOIN account_allocation a ON a.released_at IS NULL AND a.debit_entry_id = e.id
+          WHERE e.direction = 'DEBIT' AND e.customer_id IN (SELECT id FROM bal)
+          GROUP BY e.id
+          HAVING e.total_amount - COALESCE(SUM(a.amount), 0) > 0
+        ), ag AS (
+          SELECT customer_id,
+                 COALESCE(SUM(open) FILTER (WHERE age <= 30), 0) AS d0_30,
+                 COALESCE(SUM(open) FILTER (WHERE age > 30 AND age <= 60), 0) AS d31_60,
+                 COALESCE(SUM(open) FILTER (WHERE age > 60 AND age <= 90), 0) AS d61_90,
+                 COALESCE(SUM(open) FILTER (WHERE age > 90), 0) AS d90_plus,
+                 MIN(due_date) AS oldest
+          FROM od GROUP BY customer_id
+        )`;
+      const offset = q.cursor?.startsWith('o:') ? Math.max(0, Number(q.cursor.slice(2)) || 0) : 0;
+      const firstPage = !q.cursor;
+      const totalsRow = firstPage
+        ? (
+            await tx.$queryRaw<{ count: bigint; balance: string | null; d0_30: string | null; d31_60: string | null; d61_90: string | null; d90_plus: string | null }[]>`
+              ${base}
+              SELECT COUNT(*) AS count, SUM(bal.balance)::text AS balance, SUM(ag.d0_30)::text AS d0_30, SUM(ag.d31_60)::text AS d31_60,
+                     SUM(ag.d61_90)::text AS d61_90, SUM(ag.d90_plus)::text AS d90_plus
+              FROM bal LEFT JOIN ag ON ag.customer_id = bal.id`
+          )[0]
+        : undefined;
+      const totals = totalsRow
+        ? {
+            count: Number(totalsRow.count),
+            balance: money(D(totalsRow.balance ?? '0')),
+            aging: Object.fromEntries(AGING_BUCKETS.map((b) => [b, money(D(totalsRow[b] ?? '0'))])),
+          }
+        : undefined;
+      let sortedIds: string[] | null = null;
+      let sortedMore = false;
+      if (q.sort && q.sort !== 'name') {
+        const desc = q.sort.startsWith('-');
+        const key = q.sort.replace(/^-/, '');
+        // Sütun adı sabit listeden seçilir (kullanıcı metni sorguya girmez).
+        const col =
+          key === 'name' ? Prisma.sql`bal.name`
+          : key === 'balance' ? Prisma.sql`bal.balance`
+          : key === 'oldest' ? Prisma.sql`ag.oldest`
+          : key === 'd0_30' ? Prisma.sql`COALESCE(ag.d0_30, 0)`
+          : key === 'd31_60' ? Prisma.sql`COALESCE(ag.d31_60, 0)`
+          : key === 'd61_90' ? Prisma.sql`COALESCE(ag.d61_90, 0)`
+          : Prisma.sql`COALESCE(ag.d90_plus, 0)`;
+        const dir = desc ? Prisma.sql`DESC NULLS LAST` : Prisma.sql`ASC NULLS LAST`;
+        const idRows = await tx.$queryRaw<{ id: string }[]>`
+          ${base}
+          SELECT bal.id FROM bal LEFT JOIN ag ON ag.customer_id = bal.id
+          ORDER BY ${col} ${dir}, bal.name, bal.id
+          LIMIT ${q.limit + 1} OFFSET ${offset}`;
+        sortedMore = idRows.length > q.limit;
+        sortedIds = idRows.slice(0, q.limit).map((r) => r.id);
+      }
+      const after = sortedIds
+        ? Prisma.sql`AND c.id = ANY(${sortedIds}::uuid[])`
+        : q.cursor
+          ? Prisma.sql`AND (c.name, c.id) > (SELECT name, id FROM customer WHERE id = ${q.cursor}::uuid)`
+          : Prisma.empty;
       const rows = await tx.$queryRaw<{ id: string; name: string; code: string | null; deactivated_at: Date | null; balance: string | null }[]>`
         SELECT c.id, c.name, c.code, c.deactivated_at,
                SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END)::text AS balance
@@ -243,8 +314,9 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         GROUP BY c.id ${having}
         ORDER BY c.name, c.id
         LIMIT ${q.limit + 1}`;
-      const hasMore = rows.length > q.limit;
-      const page = hasMore ? rows.slice(0, q.limit) : rows;
+      const hasMore = sortedIds ? sortedMore : rows.length > q.limit;
+      const order = sortedIds ? new Map(sortedIds.map((id, i) => [id, i])) : null;
+      const page = order ? [...rows].sort((x, y) => order.get(x.id)! - order.get(y.id)!) : hasMore ? rows.slice(0, q.limit) : rows;
       const ids = page.map((r) => r.id);
       const aging = await this.agingOf(tx, ids);
       const lastPay = ids.length
@@ -263,7 +335,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
           lastPaymentOn: lp.get(r.id) ? day(lp.get(r.id)!) : null,
           lastReminderAt: lr.get(r.id) ?? null,
         })),
-        nextCursor: hasMore ? page[page.length - 1]!.id : null,
+        nextCursor: hasMore ? (sortedIds ? `o:${offset + q.limit}` : page[page.length - 1]!.id) : null,
+        ...(totals ? { totals } : {}),
       };
     });
   }

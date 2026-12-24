@@ -260,6 +260,27 @@ describe('Stok hareketleri', () => {
     expect(await ledgerMismatches()).toBe(0);
   });
 
+  it('24.12.2026 denetim (ekran-masaustu-para-08): "kart fiyatını da güncelle" işaretlenirse dolu alış fiyatı girişteki fiyata çekilir; maliyet izni olmayan bunu yapamaz', async () => {
+    const central = await centralId();
+    const priced = await material({ name: 'Ray yağı', purchasePrice: 50 });
+    const post = (c: Client, unitCost: number, updatePurchasePrices?: boolean) =>
+      c.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'Tedarikçi A', documentNo: 'F-2', lines: [{ materialId: priced.id, quantity: 1, unitCost }], ...(updatePurchasePrices === undefined ? {} : { updatePurchasePrices }) });
+    // Varsayılan: eski davranış, kart fiyatı değişmez.
+    expect((await post(owner, 70)).status).toBe(201);
+    expect((await owner.get(`/materials/${priced.id}`)).body.purchasePrice).toBe('50.00');
+    // Maliyet izni olmayan (teknisyen) işaretlese de kart değişmez.
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 22 33');
+    const asTech = await post(tech.client, 99, true);
+    if (asTech.status === 201) expect((await owner.get(`/materials/${priced.id}`)).body.purchasePrice).toBe('50.00');
+    else expect(asTech.status).toBe(403);
+    // İşaretli: kart güncellenir, işlem geçmişine eski/yeni fiyat yazılır.
+    expect((await post(owner, 72.5, true)).status).toBe(201);
+    expect((await owner.get(`/materials/${priced.id}`)).body.purchasePrice).toBe('72.50');
+    const audit = await owner.get(`/audit-logs?entityType=material&entityId=${priced.id}`);
+    const logged = audit.body.items.filter((i: { action: string }) => i.action === 'material.purchase_price_from_stock_in');
+    expect(logged).toHaveLength(1);
+  });
+
   it('girişteki birim maliyet alış fiyatı boş olan karta yazılır; dolu fiyat değişmez', async () => {
     const central = await centralId();
     const empty = await material({ name: 'Fiyatsız' });

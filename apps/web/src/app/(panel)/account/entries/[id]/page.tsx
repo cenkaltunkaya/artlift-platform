@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { InvoiceStatusBadge, ReasonDialog, useMoney } from '@/components/account/parts';
-import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { DeleteMenuButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
@@ -103,7 +103,7 @@ export default function AccountEntryPage({ params }: { params: Promise<{ id: str
                   {te('reverse')}
                 </Button>
               )}
-              <DeleteButton path={`/account/entries/${id}`} listHref={listHref} />
+              <DeleteMenuButton path={`/account/entries/${id}`} listHref={listHref} />
             </div>
           )}
         </div>

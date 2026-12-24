@@ -24,6 +24,9 @@ type LeaveMark = { leaveId: string | null } | null;
 type CalMaintenance = { id: string; date: string; period: string; state: DispatchMaintenanceState; technician: Ref | null; elevator: { id: string; code: string; name: string }; building: Named; customer: Named; leave: LeaveMark };
 type CalInspection = { id: string; date: string; status: string; timeWindow: string; bodyName: string; technician: Ref | null; elevator: { id: string; code: string; name: string }; building: Named; customer: Named; leave: LeaveMark };
 type CalLeave = { id: string; number: string; user: Ref | null; type: LeaveType; status: 'APPROVED' | 'REQUESTED'; startDate: string; endDate: string; startHalf: boolean; endHalf: boolean };
+/** 24.12.2026 denetim (ekran-masaustu-saha-13): planlı iş emirleri (gün aralığı) ve son günü olan açık görevler. */
+type CalWorkOrder = { id: string; number: string; type: 'REVISION' | 'INSTALLATION'; status: string; title: string; startDate: string; endDate: string; responsible: Ref | null; building: Named; customer: Named; leave: LeaveMark };
+type CalTask = { id: string; title: string; date: string; dueAt: string; allDay: boolean; priority: string; assignee: Ref };
 type CalOnCall = { weekStart: string; weekEnd: string; user: Ref; onLeave: boolean };
 type Calendar = {
   from: string;
@@ -33,6 +36,8 @@ type Calendar = {
   technicianId: string | null;
   maintenances: CalMaintenance[];
   inspections: CalInspection[] | null;
+  workOrders?: CalWorkOrder[] | null;
+  tasks?: CalTask[] | null;
   leaves: CalLeave[] | null;
   onCall: CalOnCall[] | null;
   holidays: { date: string; name: string }[];
@@ -40,12 +45,14 @@ type Calendar = {
   technicians: Ref[];
   canReassign: boolean;
 };
-type Day = { maintenances: CalMaintenance[]; inspections: CalInspection[]; leaves: CalLeave[]; onCall: CalOnCall | null; holiday: string | null };
+type Day = { maintenances: CalMaintenance[]; inspections: CalInspection[]; workOrders: CalWorkOrder[]; tasks: CalTask[]; leaves: CalLeave[]; onCall: CalOnCall | null; holiday: string | null };
 
 /** Türe göre renk (ızgaradaki şeritler, gün ayrıntısı ve açıklama aynı renkleri kullanır). Bakım mavisi dağıtım panosuyla aynı. */
 const CALENDAR_COLORS: Record<CalendarKind, string> = {
   MAINTENANCE: '#2563eb',
   INSPECTION: '#7c3aed',
+  WORKORDER: '#0e7490',
+  TASK: '#475569',
   LEAVE: '#d97706',
   ONCALL: '#16a34a',
   HOLIDAY: '#dc2626',
@@ -83,6 +90,7 @@ function CalendarView() {
   const t = useTranslations('calendar');
   const ts = useTranslations('staff.leaveType');
   const td = useTranslations('dispatch.mstate');
+  const tw = useTranslations('calendar.workOrderType');
   const f = useFormatter();
   const can = useCan();
   const allowed = can('maintenance.read') || can('maintenance.perform');
@@ -114,16 +122,18 @@ function CalendarView() {
 
   const days = useMemo(() => {
     const map = new Map<string, Day>();
-    for (const d of eachDay(from, to)) map.set(d, { maintenances: [], inspections: [], leaves: [], onCall: null, holiday: null });
+    for (const d of eachDay(from, to)) map.set(d, { maintenances: [], inspections: [], workOrders: [], tasks: [], leaves: [], onCall: null, holiday: null });
     if (!c) return map;
     for (const m of c.maintenances) map.get(m.date)?.maintenances.push(m);
     for (const i of c.inspections ?? []) map.get(i.date)?.inspections.push(i);
+    for (const k of c.tasks ?? []) map.get(k.date)?.tasks.push(k);
     for (const h of c.holidays) {
       const d = map.get(h.date);
       if (d) d.holiday = h.name || t('kind.HOLIDAY');
     }
     for (const [d, day] of map) {
       day.leaves = (c.leaves ?? []).filter((l) => d >= l.startDate && d <= l.endDate);
+      day.workOrders = (c.workOrders ?? []).filter((w) => d >= w.startDate && d <= w.endDate);
       day.onCall = (c.onCall ?? []).find((w) => d >= w.weekStart && d <= w.weekEnd) ?? null;
     }
     return map;
@@ -131,7 +141,7 @@ function CalendarView() {
 
   if (!allowed) return <NoAccess />;
 
-  const conflicts = c ? c.maintenances.filter((m) => m.leave).length + (c.inspections ?? []).filter((i) => i.leave).length : 0;
+  const conflicts = c ? c.maintenances.filter((m) => m.leave).length + (c.inspections ?? []).filter((i) => i.leave).length + (c.workOrders ?? []).filter((w) => w.leave).length : 0;
   const move = (n: number) => {
     setSelected(null);
     if (view === 'week') setAnchor(addDays(anchor, 7 * n));
@@ -146,11 +156,11 @@ function CalendarView() {
       : `${f.dateTime(utc(from), { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${f.dateTime(utc(to), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`;
   const weekdayNames = grid.weeks[0]!.map((d) => f.dateTime(utc(d), { weekday: 'short', timeZone: 'UTC' }));
   const dayLabel = (d: string) => f.dateTime(utc(d), { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
-  const hasAny = (d: Day) => d.maintenances.length + d.inspections.length + d.leaves.length > 0 || d.holiday || d.onCall;
+  const hasAny = (d: Day) => d.maintenances.length + d.inspections.length + d.workOrders.length + d.tasks.length + d.leaves.length > 0 || d.holiday || d.onCall;
 
   /** Izgara hücresinin özeti: tatil, bakım ve denetim sayısı, izinli kişiler, nöbetçi (haftanın ilk günü). */
   const summary = (d: string, day: Day, full: boolean) => {
-    const warn = day.maintenances.some((m) => m.leave) || day.inspections.some((i) => i.leave);
+    const warn = day.maintenances.some((m) => m.leave) || day.inspections.some((i) => i.leave) || day.workOrders.some((w) => w.leave);
     const chips = [
       day.holiday && <Chip key="h" kind="HOLIDAY">{day.holiday}</Chip>,
       day.maintenances.length > 0 && (
@@ -161,6 +171,16 @@ function CalendarView() {
       day.inspections.length > 0 && (
         <Chip key="i" kind="INSPECTION" warn={day.inspections.some((i) => i.leave)}>
           {t('count.inspection', { count: day.inspections.length })}
+        </Chip>
+      ),
+      ...day.workOrders.map((w) => (
+        <Chip key={`w${w.id}`} kind="WORKORDER" warn={Boolean(w.leave)}>
+          {tw(w.type)} · {w.building.name}
+        </Chip>
+      )),
+      day.tasks.length > 0 && (
+        <Chip key="k" kind="TASK">
+          {t('count.task', { count: day.tasks.length })}
         </Chip>
       ),
       ...day.leaves.map((l) => (
@@ -231,6 +251,44 @@ function CalendarView() {
                     {t('onLeaveWarning')}
                   </p>
                 )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {day.workOrders.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {day.workOrders.map((w) => (
+              <li key={w.id} data-kind="WORKORDER" data-testid="calendar-workorder" className={cn('rounded-lg border border-line p-2', w.leave && 'border-warning bg-warning-soft')}>
+                <Link href={`/work-orders/${w.id}`} className="flex flex-col gap-0.5 hover:underline">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    <Dot kind="WORKORDER" />
+                    {tw(w.type)} · {w.building.name}
+                  </span>
+                  <span className="text-muted">
+                    {[w.number, w.title, w.startDate !== w.endDate ? `${f.dateTime(utc(w.startDate), { day: 'numeric', month: 'short', timeZone: 'UTC' })} – ${f.dateTime(utc(w.endDate), { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : '', w.responsible ? fullName(w.responsible) : t('noTechnician')].filter(Boolean).join(' · ')}
+                  </span>
+                </Link>
+                {w.leave && (
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-danger">
+                    <TriangleAlert className="size-3.5" aria-hidden />
+                    {t('workOrderLeaveWarning')}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {day.tasks.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {day.tasks.map((k) => (
+              <li key={k.id} data-kind="TASK" data-testid="calendar-task" className="rounded-lg border border-line p-2">
+                <Link href="/tasks" className="flex flex-col gap-0.5 hover:underline">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    <Dot kind="TASK" />
+                    {t('kind.TASK')} · {k.title}
+                  </span>
+                  <span className="text-muted">{[k.allDay ? '' : f.dateTime(new Date(k.dueAt), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' }), fullName(k.assignee)].filter(Boolean).join(' · ')}</span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -351,6 +409,8 @@ function CalendarView() {
             ? [
                 { key: 'm', label: t('band.maintenance'), value: c.maintenances.length, tone: 'brand' },
                 ...(c.inspections ? [{ key: 'i', label: t('band.inspection'), value: c.inspections.length, tone: 'neutral' as const }] : []),
+                ...(c.workOrders ? [{ key: 'w', label: t('band.workOrder'), value: c.workOrders.length, tone: 'neutral' as const }] : []),
+                ...(c.tasks ? [{ key: 'k', label: t('band.task'), value: c.tasks.length, tone: 'neutral' as const }] : []),
                 ...(c.leaves ? [{ key: 'l', label: t('band.leave'), value: c.leaves.length, tone: 'warning' as const }] : []),
                 { key: 'c', label: t('band.conflicts'), value: conflicts, tone: 'danger', alert: conflicts > 0 },
               ]

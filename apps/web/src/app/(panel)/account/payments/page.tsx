@@ -197,11 +197,12 @@ function Payments() {
                         <span className="font-mono text-xs text-muted">{p.number}</span>
                         <span className="truncate font-medium">{p.customer.name}</span>
                         <PaymentStatusBadge status={p.status} />
-                        {p.undelivered && <Badge tone="warning">{t('payments.atStaff', { days: p.daysAtStaff ?? 0 })}</Badge>}
+                        {p.undelivered && <Badge tone="warning">{(p.daysAtStaff ?? 0) > 0 ? t('payments.atStaff', { days: p.daysAtStaff ?? 0 }) : t('payments.atStaffToday')}</Badge>}
                         {p.cheque && <Badge>{t(`chequeStatus.${p.cheque.status}`)}</Badge>}
                       </span>
                       <span className="block truncate text-[13px] text-muted">
-                        {[day(p.paidOn), t(`method.${p.method}`), p.cashAccount.name, p.collectedBy ? fullName(p.collectedBy) : t(`source.${p.source}`)].join(' · ')}
+                        {/* Personel kasasının adı tahsil edenin adıyla aynıysa iki kez yazılmaz (ekran-masaustu-para-17). */}
+                        {[day(p.paidOn), t(`method.${p.method}`), p.cashAccount.name, p.collectedBy ? (fullName(p.collectedBy) === p.cashAccount.name ? null : fullName(p.collectedBy)) : t(`source.${p.source}`)].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <span className={`shrink-0 font-semibold tabular-nums ${p.status === 'REVERSED' ? 'text-muted line-through' : ''}`}>{money(p.amount)}</span>

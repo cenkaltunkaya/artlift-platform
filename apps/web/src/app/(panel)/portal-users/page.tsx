@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Search, UsersRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { CustomerUserList } from '@/components/portal/user-list';
 import { Input } from '@/components/ui/field';
@@ -16,7 +17,9 @@ const TABS = ['PENDING', 'ACTIVE', 'INACTIVE'] as const;
 /** Ofis: müşteri portalı kullanıcıları (onay bekleyen yöneticiler, yöneticisi olmayan binaların kayıtları). */
 export default function PortalUsersPage() {
   const t = useTranslations('portalUsers');
-  const [tab, setTab] = useState<(typeof TABS)[number]>('PENDING');
+  // Genel aramadan gelen bağlantı sekmeyi de taşır (?tab=ACTIVE&q=...); yoksa "Onay bekleyen" açılır.
+  const initialTab = useSearchParams().get('tab');
+  const [tab, setTab] = useState<(typeof TABS)[number]>(TABS.find((k) => k === initialTab) ?? 'PENDING');
   const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
   const key = ['customer-users', tab, query];

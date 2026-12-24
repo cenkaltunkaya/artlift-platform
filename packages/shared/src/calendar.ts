@@ -11,7 +11,7 @@ import { addDays, weekStartOf } from './workhours.js';
 export const CALENDAR_MAX_DAYS = 62;
 
 /** Takvimdeki öğe türleri; web renkleri ve açıklama bu sırayla. */
-export const CALENDAR_KINDS = ['MAINTENANCE', 'INSPECTION', 'LEAVE', 'ONCALL', 'HOLIDAY'] as const;
+export const CALENDAR_KINDS = ['MAINTENANCE', 'INSPECTION', 'WORKORDER', 'TASK', 'LEAVE', 'ONCALL', 'HOLIDAY'] as const;
 export type CalendarKind = (typeof CALENDAR_KINDS)[number];
 
 const day = z

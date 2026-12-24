@@ -358,7 +358,7 @@ export default function CashPage() {
       <PageHeader
         icon={<Landmark />}
         title={t('title')}
-        description={t('description')}
+        description={t('pageDescription')}
         actions={
           manage && (
             <>

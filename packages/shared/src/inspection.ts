@@ -26,9 +26,16 @@ export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 /** Açık (henüz sonuçlanmamış) randevu durumları. */
 export const ACTIVE_APPOINTMENT_STATUSES = ['PLANNED', 'POSTPONED'] as const;
 
-/** Etiket durumu (hesaplanan, saklanmaz): Geçerli / Yaklaşıyor / Süresi geçti / Etiket yok. */
-export const LABEL_STATUSES = ['VALID', 'DUE_SOON', 'EXPIRED', 'NONE'] as const;
+/**
+ * Etiket durumu (hesaplanan, saklanmaz): Geçerli / Yaklaşıyor / Süresi geçti / Tarihi girilmemiş / Etiket yok.
+ * `NO_DATE` (24.12.2026 denetim, ekran-masaustu-saha-01): rengi girilmiş ama geçerlilik tarihi boş etiket; eskiden
+ * "Etiket yok" sayılıyordu. `NONE` yalnız gerçekten etiketi olmayan asansördür.
+ */
+export const LABEL_STATUSES = ['VALID', 'DUE_SOON', 'EXPIRED', 'NO_DATE', 'NONE'] as const;
 export type LabelStatus = (typeof LABEL_STATUSES)[number];
+/** Müşteriye görünen yerlerde (portal, karne, aylık özet) "tarihi girilmemiş" ayrımı yapılmaz; eskisi gibi `NONE` döner. */
+export type PublicLabelStatus = Exclude<LabelStatus, 'NO_DATE'>;
+export const publicLabelStatus = (s: LabelStatus): PublicLabelStatus => (s === 'NO_DATE' ? 'NONE' : s);
 
 /** Sarı ve kırmızı etikette kusur giderme son tarihi ve takip denetimi. */
 export const FOLLOW_UP_COLORS: LabelColor[] = ['YELLOW', 'RED'];
@@ -47,7 +54,8 @@ const diffDays = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00
  * `dueSoonDays`: firma ayarındaki en büyük hatırlatma eşiği (varsayılan 60).
  */
 export function labelStatus(color: LabelColor | string, validUntil: string | null, today: string, dueSoonDays = 60): { status: LabelStatus; daysLeft: number | null } {
-  if (color === 'NONE' || !validUntil) return { status: 'NONE', daysLeft: null };
+  if (color === 'NONE') return { status: 'NONE', daysLeft: null };
+  if (!validUntil) return { status: 'NO_DATE', daysLeft: null };
   const daysLeft = diffDays(today, validUntil);
   if (daysLeft < 0) return { status: 'EXPIRED', daysLeft };
   return { status: daysLeft <= dueSoonDays ? 'DUE_SOON' : 'VALID', daysLeft };

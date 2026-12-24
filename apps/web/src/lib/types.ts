@@ -121,6 +121,8 @@ export type Customer = {
   id: string;
   /** guvenlik-04: kendi işi olmayan caride iletişim/vergi alanları boş döner. */
   limited?: boolean;
+  /** Yalnız listede ve cari hesabı görebilen role gelir (ekran-masaustu-saha-05). */
+  balance?: string;
   type: CustomerType;
   name: string;
   code: string | null;

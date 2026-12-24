@@ -1,9 +1,9 @@
 'use client';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { BellRing, ChevronRight, Search, Wallet } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, ChevronRight, Search, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Suspense, useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { BalanceText, useMoney } from '@/components/account/parts';
@@ -22,6 +22,9 @@ import { useSearchInUrl } from '@/lib/url-filters';
 
 const FILTERS = ['nonzero', 'debt', 'credit', 'all'] as const;
 const BUCKETS = ['d0_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
+/** 24.12.2026 denetim (ekran-masaustu-para-07): sütun başlığına tıklayınca sunucuda sıralama; genel toplam satırı. */
+const SORT_KEYS = ['name', 'balance', ...BUCKETS] as const;
+type BalanceTotals = { count: number; balance: string; aging: Record<(typeof BUCKETS)[number], string> };
 type ReminderResult = { sent: { id: string; name: string }[]; skipped: { id: string; name: string; reason: string }[] };
 type ReminderChannel = 'SMS' | 'EMAIL' | 'APP';
 type ReminderPreview = { customers: number; app: { users: number; customers: number; pushOn: number; providerConfigured: boolean } };
@@ -46,6 +49,18 @@ function AccountBalances() {
   const errorText = useErrorText();
   const [q, setQ] = useSearchInUrl();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>(initialFilter);
+  const [sort, setSort] = useState(() => {
+    const v = params.get('sort') ?? '';
+    return (SORT_KEYS as readonly string[]).includes(v.replace(/^-/, '')) ? v : '';
+  });
+  useEffect(() => {
+    const cur = new URLSearchParams(window.location.search);
+    if ((cur.get('sort') ?? '') === sort) return;
+    if (sort) cur.set('sort', sort);
+    else cur.delete('sort');
+    const qs = cur.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }, [sort]);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [repeat, setRepeat] = useState<{ days: number; names: string[] } | null>(null);
@@ -64,12 +79,13 @@ function AccountBalances() {
   const sendChannels = channels.filter((c) => c !== 'APP' || appReady);
   const query = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
-    queryKey: ['account', 'balances', filter, query],
+    queryKey: ['account', 'balances', filter, query, sort],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ filter, limit: '50' });
       if (query) p.set('q', query);
+      if (sort) p.set('sort', sort);
       if (pageParam) p.set('cursor', pageParam);
-      return fetchPage<BalanceRow>(`/account/customers?${p}`);
+      return fetchPage<BalanceRow>(`/account/customers?${p}`) as Promise<Awaited<ReturnType<typeof fetchPage<BalanceRow>>> & { totals?: BalanceTotals }>;
     },
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
@@ -81,6 +97,21 @@ function AccountBalances() {
     return p;
   };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const totals = list.data?.pages[0]?.totals;
+  /** Sıralama düğmesi: tutar sütunları ilk basışta büyükten küçüğe, ad A'dan Z'ye. */
+  const sortButton = (k: (typeof SORT_KEYS)[number], label: ReactNode, end = true) => {
+    const active = sort.replace(/^-/, '') === k || (!sort && k === 'name');
+    const desc = sort.startsWith('-');
+    const next = active ? (desc ? k : `-${k}`) : k === 'name' ? 'name' : `-${k}`;
+    return (
+      <span role="columnheader" aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'} className={end ? 'text-end' : undefined}>
+        <button type="button" onClick={() => setSort(next === 'name' ? '' : next)} className={`inline-flex items-center gap-1 rounded hover:text-ink ${active ? 'text-ink' : ''} ${end ? 'flex-row-reverse' : ''}`}>
+          {label}
+          {active ? desc ? <ArrowDown className="size-3.5" aria-hidden /> : <ArrowUp className="size-3.5" aria-hidden /> : <span className="size-3.5" />}
+        </button>
+      </span>
+    );
+  };
   const canRemind = can('account.manage');
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
@@ -149,11 +180,11 @@ function AccountBalances() {
           <>
             <div className="hidden grid-cols-[2rem_minmax(0,2fr)_repeat(5,minmax(0,1fr))_1.5rem] gap-3 border-b border-line px-4 py-2 text-xs font-medium text-muted lg:grid">
               <span />
-              <span>{t('balances.customer')}</span>
-              <span className="text-end">{t('balances.balance')}</span>
+              {sortButton('name', t('balances.customer'), false)}
+              {sortButton('balance', t('balances.balance'))}
               {BUCKETS.map((b) => (
-                <span key={b} className="text-end">
-                  {t(`aging.${b}`)}
+                <span key={b} className="contents">
+                  {sortButton(b, t(`aging.${b}`))}
                 </span>
               ))}
               <span />
@@ -194,6 +225,23 @@ function AccountBalances() {
                 </li>
               ))}
             </ul>
+            {totals && totals.count > 0 && (
+              <div data-testid="balance-totals" className="grid grid-cols-[2rem_minmax(0,1fr)_1.5rem] items-center gap-3 border-t-2 border-line bg-canvas/60 px-4 py-3 font-semibold lg:grid-cols-[2rem_minmax(0,2fr)_repeat(5,minmax(0,1fr))_1.5rem]">
+                <span />
+                <span className="min-w-0 lg:contents">
+                  <span className="block">{t('balances.total', { count: totals.count })}</span>
+                  <span className="mt-1 block lg:mt-0 lg:text-end">
+                    <BalanceText value={totals.balance} />
+                  </span>
+                  {BUCKETS.map((b) => (
+                    <span key={b} className="hidden text-end text-sm tabular-nums lg:block">
+                      {Number(totals.aging[b]) > 0 ? money(totals.aging[b]) : '—'}
+                    </span>
+                  ))}
+                </span>
+                <span />
+              </div>
+            )}
             {list.hasNextPage && (
               <div className="border-t border-line p-3 text-center">
                 <Button variant="ghost" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>

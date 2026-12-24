@@ -97,7 +97,8 @@
       "next": "Sonraki",
       "failed": "Dosya açılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "shareAgain": "Dosya hazır. Göndermek için Paylaş’a bir kez daha dokunun."
-    }
+    },
+    "requiredMark": "zorunlu"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -2159,7 +2160,7 @@
     "contact_no_phone": "Kişinin telefonu yok. Önce telefon numarası ekleyin.",
     "phone_taken_staff": "Bu telefon bir personel hesabında kayıtlı; portala eklenemez.",
     "already_in_portal": "Bu kişi bu yerde zaten portalda.",
-    "record_not_deletable": "Bu kayıt bu durumda tek başına silinemez. Bağlı kayıtları varsa üstteki \"Bağlı kayıtlar\" bandından \"Zincirle iptal et / sil\"i kullanın.",
+    "record_not_deletable": "Bu kayıt bu durumda tek başına silinemez. Bağlı kayıtları varsa üstteki \"Bağlı kayıtlar\" bandından \"Bağlı kayıtlarla birlikte iptal et\"i kullanın.",
     "record_already_deleted": "Bu kayıt zaten silinmiş.",
     "record_not_deleted": "Bu kayıt silinmemiş.",
     "maintenance_deleted": "Bu ayın bakımı ofiste silindi. Yeniden açılması için ofise haber verin.",
@@ -2234,7 +2235,8 @@
       "contact": "Yetkili",
       "phone": "Telefon",
       "buildings": "Bina",
-      "elevators": "Asansör"
+      "elevators": "Asansör",
+      "balance": "Bakiye"
     },
     "counts": "{buildings} bina · {elevators} asansör",
     "type": {
@@ -2691,7 +2693,16 @@
     "openFault": "Arıza aç",
     "installingInfo": "Bu asansör montajda: teslim edilene kadar bakım listesine, sözleşmeye ve portala girmez.",
     "warrantyInfo": "Garantide: {date} tarihine kadar ({days} gün kaldı).",
-    "warrantyOfferContract": "Bakım sözleşmesi teklif et"
+    "warrantyOfferContract": "Bakım sözleşmesi teklif et",
+    "summary": {
+      "status": "Durum",
+      "label": "Etiket",
+      "maintenance": "Bakım",
+      "fault": "Arıza teknisyeni",
+      "dayOfMonth": "her ayın {day}. günü",
+      "unassigned": "Atanmadı"
+    },
+    "editInfo": "Bilgileri düzenle"
   },
   "labels": {
     "title": "QR etiketleri",
@@ -4067,7 +4078,9 @@
       "pool": "Havuzda",
       "open": "Açık arıza",
       "maintenance": "Günün bakımı",
-      "overdue": "Geciken bakım"
+      "overdue": "Geciken bakım",
+      "maintenancePending": "Bugün bekleyen bakım",
+      "maintenanceDone": "Bugün yapılan bakım"
     },
     "faults": {
       "title": "Açık arızalar",
@@ -4157,7 +4170,7 @@
   },
   "calendar": {
     "title": "Takvim",
-    "description": "Bakım planı, denetim randevuları, izinler, nöbet ve resmi tatiller tek takvimde. Teknisyene göre süzülür.",
+    "description": "Bakım planı, denetim randevuları, iş emirleri, görevler, izinler, nöbet ve resmi tatiller tek takvimde. Teknisyene göre süzülür.",
     "selfNote": "Yalnız kendi bakımlarınızı, denetim randevularınızı, izninizi ve nöbetinizi görüyorsunuz.",
     "view": {
       "label": "Görünüm",
@@ -4182,13 +4195,16 @@
       "INSPECTION": "Denetim randevusu",
       "LEAVE": "İzin",
       "ONCALL": "Nöbet",
-      "HOLIDAY": "Resmi tatil"
+      "HOLIDAY": "Resmi tatil",
+      "WORKORDER": "İş emri (revizyon / montaj)",
+      "TASK": "Görev"
     },
     "legend": "Renk açıklaması",
     "legendConflict": "Teknisyen o gün izinde",
     "count": {
       "maintenance": "{count, plural, one {# bakım} other {# bakım}}",
-      "inspection": "{count, plural, one {# denetim} other {# denetim}}"
+      "inspection": "{count, plural, one {# denetim} other {# denetim}}",
+      "task": "{count, plural, one {# görev} other {# görev}}"
     },
     "more": "+{count} daha",
     "onCallLine": "Nöbetçi: {name}",
@@ -4210,8 +4226,15 @@
       "maintenance": "Bakım",
       "inspection": "Denetim",
       "leave": "İzin",
-      "conflicts": "İzinle çakışan"
-    }
+      "conflicts": "İzinle çakışan",
+      "workOrder": "İş emri",
+      "task": "Görev"
+    },
+    "workOrderType": {
+      "REVISION": "Revizyon",
+      "INSTALLATION": "Montaj"
+    },
+    "workOrderLeaveWarning": "Sorumlu teknisyen bu iş günlerinde izinli"
   },
   "register": {
     "phoneCode": "SMS ile gelen 6 haneli kod",
@@ -4767,7 +4790,10 @@
       "pickDepot": "Depo seçin",
       "needTarget": "Giren depoyu seçin",
       "fillReason": "Araç eksiklerini tamamlama",
-      "receivingOrder": "{number} siparişini teslim alıyorsunuz ({supplier}). Miktarları irsaliyeye göre düzeltin; eksik gelen kalem siparişte beklemeye devam eder."
+      "receivingOrder": "{number} siparişini teslim alıyorsunuz ({supplier}). Miktarları irsaliyeye göre düzeltin; eksik gelen kalem siparişte beklemeye devam eder.",
+      "updateCardPrice": "{count, plural, one {Değişen alış fiyatını malzeme kartına da yaz} other {Değişen # alış fiyatını malzeme kartlarına da yaz}}",
+      "updateCardPriceOn": "Kayıttan sonra stok değeri ve kârlılık yeni fiyattan hesaplanır.",
+      "updateCardPriceOff": "İşaretlemezseniz karttaki fiyat aynı kalır; bu fiyat yalnız bu girişe yazılır."
     },
     "movement": {
       "back": "Stok hareketleri",
@@ -5919,7 +5945,8 @@
       "emptySearch": "Aramanıza uyan asansör yok",
       "lastContract": "Son sözleşme {number}, bitiş {date}",
       "never": "Hiç sözleşmesi olmamış",
-      "quote": "Bakım teklifi"
+      "quote": "Bakım teklifi",
+      "draftContract": "Taslak sözleşme hazırlanıyor: {number} (henüz yürürlükte değil)"
     },
     "settings": {
       "title": "Sözleşme ayarları",
@@ -6535,7 +6562,8 @@
       "VALID": "Geçerli",
       "DUE_SOON": "Yaklaşıyor",
       "EXPIRED": "Süresi geçti",
-      "NONE": "Etiket yok"
+      "NONE": "Etiket yok",
+      "NO_DATE": "Tarihi girilmemiş"
     },
     "labelColor": {
       "GREEN": "Yeşil",
@@ -6630,7 +6658,12 @@
       "noAppointment": "Randevu yok",
       "record": "Denetim gir",
       "appointmentLink": "Randevuyu gör",
-      "empty": "Bu süzgece uyan asansör yok."
+      "empty": "Bu süzgece uyan asansör yok.",
+      "setValidUntil": "Tarih gir",
+      "setValidUntilTitle": "Etiketin geçerlilik tarihi",
+      "setValidUntilHint": "Etiket rengi girilmiş ama geçerlilik tarihi boş. Tarihi yazın; hatırlatmalar buna göre çalışır.",
+      "setValidUntilReason": "Geçerlilik tarihi sonradan girildi",
+      "setValidUntilDone": "Geçerlilik tarihi kaydedildi"
     },
     "records": {
       "empty": "Denetim kaydı yok.",
@@ -7066,7 +7099,8 @@
       "appCount": "{users, plural, one {# kişi} other {# kişi}} ({customers, plural, one {# cari} other {# cari}}) · {pushOn} telefonda bildirim açık",
       "appUnavailable": "Pasif: seçili carilerin ödeme yetkililerinden kimse telefon uygulamasına giriş yapmamış (uygulama kurulu değil).",
       "appNoProvider": "Telefon bildirim hesabı henüz açılmadı: hatırlatma uygulamanın Bildirimler bölümünde görünür, telefona bildirim sesi gelmez.",
-      "appChecking": "Uygulama durumu kontrol ediliyor…"
+      "appChecking": "Uygulama durumu kontrol ediliyor…",
+      "total": "Toplam ({count} cari)"
     },
     "summary": {
       "title": "Cari hesap",
@@ -7104,7 +7138,9 @@
       "paymentHint": "Tahsilat satırları tahsilat ekranından geri alınır.",
       "paymentsLink": "Bu carinin tahsilatları",
       "emailTitle": "Ekstre e-postayla gönderilsin mi?",
-      "emailText": "Seçili tarih aralığının ekstresi PDF olarak carinin e-posta adresine gider ve mesaj geçmişine yazılır."
+      "emailText": "Seçili tarih aralığının ekstresi PDF olarak carinin e-posta adresine gider ve mesaj geçmişine yazılır.",
+      "colRecord": "Tarih · Belge no · Açıklama",
+      "colActions": "İşlemler"
     },
     "manual": {
       "open": "Elle borç / alacak",
@@ -7213,7 +7249,16 @@
       "files": "Dekontlar",
       "fileN": "Dosya {n}",
       "pickAccount": "Hesap seçin",
-      "noAccountForMethod": "Bu tür için hesap yok (Kasa ve bankalar'dan ekleyin)"
+      "noAccountForMethod": "Bu tür için hesap yok (Kasa ve bankalar'dan ekleyin)",
+      "sendReceipt": "Müşteriye makbuz gönder",
+      "sendReceiptTo": "Kaydedince gider: {to}",
+      "sendReceiptNone": "Bu caride kayıtlı telefon ya da e-posta yok (ya da SMS kapalı); makbuz gönderilmez.",
+      "sendReceiptOff": "Bu tahsilat için müşteriye SMS ve e-posta gitmeyecek.",
+      "payerOptionalHint": "Havale ve kartta boş bırakılabilir.",
+      "willCollect": "{amount} tahsil edilecek",
+      "newAnother": "Yeni tahsilat",
+      "enterHint": "Enter ile kaydedilir",
+      "atStaffToday": "Personelde (bugün alındı)"
     },
     "cheque": {
       "title": "Çek",
@@ -7238,7 +7283,8 @@
       "confirm": "Onayla",
       "note": "Not",
       "changed": "Çek durumu güncellendi",
-      "bouncedWarning": "Karşılıksız işaretlenince tahsilat ters kaydedilir ve carinin borcu yeniden açılır."
+      "bouncedWarning": "Karşılıksız işaretlenince tahsilat ters kaydedilir ve carinin borcu yeniden açılır.",
+      "dueToday": "Vadesi bugün gelen veya geçmiş"
     },
     "cash": {
       "chequeSplit": "Nakit {cash} · tahsil edilmemiş çek {cheque}",
@@ -7291,7 +7337,8 @@
         "HANDOVER_OUT": "Teslim edildi",
         "HANDOVER_IN": "Teslim alındı",
         "REVERSAL": "Ters kayıt"
-      }
+      },
+      "pageDescription": "Kasa, banka ve personelde duran paralar; hesaplar arası aktarım (virman)."
     },
     "pending": {
       "chargeRemainingDone": "Kalan tutar borç yazıldı",
@@ -7671,7 +7718,8 @@
       "reversal": "Ters kaydını aç",
       "allocations": "Eşleştirmeler",
       "allocationsHint": "Bu satırı kapatan ya da bu satırın kapattığı hareketler."
-    }
+    },
+    "reasonMin": "Zorunlu, en az 3 harf."
   },
   "messageTemplates": {
     "sms": {
@@ -8489,13 +8537,20 @@
       "buildings": "Binalar",
       "staff": "Personel",
       "materials": "Malzemeler",
-      "recent": "Son açtıklarım"
+      "recent": "Son açtıklarım",
+      "contacts": "Rehber",
+      "portalUsers": "Portal kullanıcıları",
+      "maintenance": "Bakımlar",
+      "payments": "Tahsilatlar",
+      "inspections": "Denetimler",
+      "leaves": "İzinler"
     },
     "keys": {
       "move": "gezin",
       "open": "aç",
       "close": "kapat"
-    }
+    },
+    "managerOf": "Yönetici: {name}"
   },
   "staff": {
     "assetType": {
@@ -9102,7 +9157,10 @@
       "listHint": "Kişi başına sayılar; bir sayıya dokununca kayıtları açılır",
       "noAutoDecision": "Bu tablo otomatik karar için kullanılmaz; sayılar izin, nöbet ve bölge farkını hesaba katmaz.",
       "groupLabel": "Gösterge grubu",
-      "person": "Kişi"
+      "person": "Kişi",
+      "showIdle": "Bu dönemde saha işi olmayanları da göster ({count})",
+      "scrollHint": "Diğer sütunlar için sağa kaydırın",
+      "allIdle": "Bu dönemde saha işi olan kimse yok."
     },
     "metric": {
       "maintCompleted": "Tamamlanan bakım",
@@ -9155,7 +9213,8 @@
       "to": "Kime",
       "submit": "Devret",
       "done": "{count} bakım devredildi",
-      "onLeave": "izinde"
+      "onLeave": "izinde",
+      "otherStaff": "Saha dışı personel (yalnız üzerindeki bakımı almak için)"
     },
     "profile": {
       "hireDate": "İşe giriş tarihi",
@@ -9229,6 +9288,15 @@
         "documents": "Belgeler",
         "performance": "Performans",
         "offboarding": "Ayrılış"
+      },
+      "col": {
+        "name": "Ad soyad",
+        "title": "Unvan",
+        "phone": "Telefon",
+        "role": "Rol",
+        "leave": "Kalan izin (gün)",
+        "pending": "Bekleyen talep",
+        "assets": "Zimmet"
       }
     },
     "approvals": {
@@ -9308,7 +9376,9 @@
         "ATTENDANCE_NOT_PENDING": "Bu çıkış saati artık onay beklemiyor.",
         "other": "Talep onaylanamadı."
       },
-      "allLists": "Tüm kayıtlar"
+      "allLists": "Tüm kayıtlar",
+      "leaveOnCall": "Bu tarihlerde nöbetçi",
+      "leaveOthers": "Aynı günlerde izinli: {names}"
     },
     "settings": {
       "title": "Personel ayarları",
@@ -10219,7 +10289,8 @@
         "VALID": "Geçerli",
         "DUE_SOON": "Süresi yaklaşıyor",
         "EXPIRED": "Süresi geçmiş",
-        "NONE": "Etiket yok"
+        "NONE": "Etiket yok",
+        "NO_DATE": "Tarihi girilmemiş"
       },
       "definitions": "Tanımlar: Çalışma oranı, asansörün arıza nedeniyle durduğu (mahsur kalma, çalışmıyor bildirimi ya da çalışmıyor kapanışı) süre dışında kalan oranıdır; arıza kayıtlarından yaklaşık hesaplanır. Arızalar iptal edilen ve hatalı ihbarlar hariçtir. Varış süresi arızanın açılışından teknisyenin sahaya varışına kadardır. Hedef süreler: mahsur {trapped} dk, acil {urgent} dk, normal {normal} dk. Bakım kendi ayı içinde yapıldıysa zamanında sayılır; içinde bulunulan ayın bakımı bekleyen sayılır. Formlar tamamlanan bakımlar ve sahada kapatılan arızalardır.",
       "footer": "Bu karne arıza, bakım ve denetim kayıtlarından otomatik hazırlanmıştır.",
@@ -11817,7 +11888,7 @@
     "summaryBlocked": "Geri alınamayan bir bağlı kayıt var; sıraya bakın.",
     "summaryNone": "Bu kayda bağlı, önce geri alınması gereken kayıt yok.",
     "rootDeleted": "Bu kayıt silindi; bağlı kayıtlar aşağıda.",
-    "open": "Zincirle iptal et / sil",
+    "open": "Bağlı kayıtlarla birlikte iptal et",
     "showOrder": "Hangi sırayla geri alınır?",
     "hideOrder": "Sırayı gizle",
     "deleted": "Silindi",

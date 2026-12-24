@@ -4,26 +4,39 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Building2, Check, FileUp, Link2, ReceiptText, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useDeferredValue, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 import { BalanceText, MoneyInput, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
-import { Field, Input, Select, Textarea } from '@/components/ui/field';
-import { FormSteps } from '@/components/ui/accordion';
+import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { FormSteps, useWideScreen } from '@/components/ui/accordion';
 import { Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
 import { fieldCustomers, type CashAccount, type Entry, type FieldCustomer, type Payment } from '@/lib/account';
 import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { formatPhone } from '@/lib/format';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
 
 type Method = (typeof PAYMENT_METHODS)[number];
+type CollectContext = {
+  customer: { id: string; name: string };
+  balance: string;
+  receipt?: { phone: string | null; email: string | null; smsEnabled: boolean };
+  payerSuggestion?: string | null;
+};
 const OFFICE_METHODS = PAYMENT_METHODS.filter((m) => m !== 'ONLINE') as Exclude<Method, 'ONLINE'>[];
 
 function CustomerStep({ onPick }: { onPick: (c: FieldCustomer) => void }) {
   const t = useTranslations('account.collect');
+  // Bilgisayarda imleç cari aramada başlar (ekran-masaustu-para-05); telefonda klavye kendiliğinden açılmasın.
+  const wide = useWideScreen();
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (wide) ref.current?.focus();
+  }, [wide]);
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim());
   const res = useQuery({ queryKey: ['payments', 'customers', query], queryFn: () => fieldCustomers(query), staleTime: 15_000 });
@@ -31,7 +44,20 @@ function CustomerStep({ onPick }: { onPick: (c: FieldCustomer) => void }) {
     <div className="flex flex-col gap-2">
       <div className="relative">
         <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('searchCustomer')} placeholder={t('searchCustomer')} className="h-12 ps-9" />
+        <Input
+          ref={ref}
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter: listedeki ilk cariyi seçer (klavyeyle hızlı giriş).
+            const first = res.data?.[0];
+            if (e.key === 'Enter' && first) {
+              e.preventDefault();
+              onPick(first);
+            }
+          }}
+          aria-label={t('searchCustomer')} placeholder={t('searchCustomer')} className="h-12 ps-9" />
       </div>
       <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line">
         {(res.data ?? []).map((c) => (
@@ -62,17 +88,22 @@ function NewPayment() {
   const errorText = useErrorText();
   const preset = params.get('customer');
   const [customer, setCustomer] = useState<FieldCustomer | null>(null);
+  // Seçilen carinin bakiyesi + makbuzun kime gideceği + "ödeyen kişi" önerisi (ekran-masaustu-para-01/-03).
+  const ctxId = customer?.id ?? preset;
   const ctx = useQuery({
-    queryKey: ['payments', 'context', preset],
-    queryFn: () => api<{ customer: { id: string; name: string }; balance: string }>(`/payments/collect-context?customerId=${preset}`),
-    enabled: !!preset && !customer,
+    queryKey: ['payments', 'context', ctxId],
+    queryFn: () => api<CollectContext>(`/payments/collect-context?customerId=${ctxId}`),
+    enabled: !!ctxId,
   });
+  const receipt = ctx.data?.receipt;
+  const receiptTo = [receipt?.phone ? formatPhone(receipt.phone) : '', receipt?.email ?? ''].filter(Boolean).join(' · ');
+  const [sendReceipt, setSendReceipt] = useState(true);
   const current = customer ?? (ctx.data ? { ...ctx.data.customer, balance: ctx.data.balance } : null);
   const [method, setMethod] = useState<Exclude<Method, 'ONLINE'>>('CASH');
   const [amount, setAmount] = useState('');
   const [paidOn, setPaidOn] = useState(todayIso());
   const [accountId, setAccountId] = useState('');
-  const [payerName, setPayerName] = useState('');
+  const [payerTyped, setPayerName] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [cheque, setCheque] = useState({ chequeNo: '', dueOn: '', bank: '', drawer: '' });
   const [files, setFiles] = useState<File[]>([]);
@@ -80,6 +111,9 @@ function NewPayment() {
   const [alloc, setAlloc] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // "Ödeyen kişi" carinin yetkilisi / bina yöneticisi adıyla dolu gelir; kullanıcı yazınca onunki geçerlidir.
+  const payerName = payerTyped ?? ctx.data?.payerSuggestion ?? '';
+  const payerRequired = method === 'CASH' || method === 'CHEQUE';
 
   const accounts = useQuery({ queryKey: ['cash-accounts'], queryFn: () => api<CashAccount[]>('/cash-accounts'), enabled: can('payment.read') });
   const usable = (accounts.data ?? []).filter((a) => !a.archivedAt && (a.type === 'CASH' || a.type === 'BANK' || (a.type === 'STAFF' && a.user?.id === me.user.id)));
@@ -97,13 +131,35 @@ function NewPayment() {
   });
   const open = entries.data?.items ?? [];
 
+  // Cari seçilince imleç tutara geçer; tek satırlık alanlarda Enter (her yerde Ctrl+Enter) kaydeder (ekran-masaustu-para-05).
+  const wide = useWideScreen();
+  const amountRef = useRef<HTMLInputElement>(null);
+  const currentId = current?.id;
+  useEffect(() => {
+    if (wide && currentId) amountRef.current?.focus();
+  }, [wide, currentId]);
+  const saveRef = useRef<() => void>(() => {});
+  const onEnter = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    const el = e.target as HTMLElement;
+    const single = el instanceof HTMLInputElement && ['text', 'date', 'search', ''].includes(el.type) && !el.closest('[data-no-enter]');
+    if (e.ctrlKey || e.metaKey || single) {
+      e.preventDefault();
+      saveRef.current();
+    }
+  };
+  const amountValue = normDecimal(amount);
+  const amountOk = !!amountValue && !moneyInputError(amount);
+
   const save = async () => {
+    if (busy) return;
     if (!current) return setErrors({ customerId: 'errors.customer_required' });
     const local: Record<string, string> = {};
     const amountError = moneyInputError(amount);
     if (amountError) local.amount = amountError;
     // Nakit ve çekte hesap seçilmezse sunucu merkez kasaya yazar; havale/kartta banka seçimi zorunlu.
     if (!chosenAccount && (method === 'TRANSFER' || method === 'CARD')) local.cashAccountId = targets.length ? 'errors.required' : 'errors.payment_account_mismatch';
+    if (payerRequired && payerName.trim().length < 2) local.payerName = 'errors.required';
     for (const [entryId, v] of Object.entries(alloc)) {
       const err = moneyInputError(v);
       if (manual && err) local[`alloc_${entryId}`] = err;
@@ -120,6 +176,7 @@ function NewPayment() {
         cashAccountId: chosenAccount || undefined,
         payerName,
         note,
+        sendReceipt: sendReceipt && !!receiptTo,
         ...(method === 'CHEQUE' ? { cheque } : {}),
         allocations: manual
           ? Object.entries(alloc)
@@ -135,7 +192,7 @@ function NewPayment() {
       }
       void qc.invalidateQueries({ queryKey: ['account'] });
       void qc.invalidateQueries({ queryKey: ['cash-accounts'] });
-      toast.success(t('payments.saved', { number: p.number }));
+      toast.success(t('payments.saved', { number: p.number }), { action: { label: t('payments.newAnother'), onClick: () => router.push('/account/payments/new') } });
       router.push(`/account/payments/${p.id}`);
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) {
@@ -148,6 +205,7 @@ function NewPayment() {
     }
   };
 
+  saveRef.current = () => void save();
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -179,7 +237,7 @@ function NewPayment() {
                   {t('collect.balance')}: <BalanceText value={current.balance} />
                 </span>
               </span>
-              <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); router.replace('/account/payments/new'); setAlloc({}); }}>
+              <Button variant="ghost" size="sm" onClick={() => { setCustomer(null); router.replace('/account/payments/new'); setAlloc({}); setPayerName(null); }}>
                 <X className="size-4" aria-hidden />
                 {t('collect.change')}
               </Button>
@@ -193,7 +251,7 @@ function NewPayment() {
         </FormSection>
 
         <FormSection id="pay-amount" icon={<Banknote />} title={t('payments.sectionAmount')} description={t('payments.sectionAmountHint')}>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4" onKeyDown={onEnter}>
             <div role="radiogroup" aria-label={t('payments.method')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {OFFICE_METHODS.map((m) => (
                 <label key={m} className={cn('flex h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium', method === m ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line hover:border-muted/50')}>
@@ -202,14 +260,15 @@ function NewPayment() {
                 </label>
               ))}
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={t('payments.amount')} error={errors.amount}>
-                {(id, d) => <MoneyInput id={id} aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} />}
+            {/* 24.12.2026 denetim (ekran-masaustu-para-17): hesap adı kesilmesin diye üçüncü sütun daha geniş. */}
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)]">
+              <Field label={t('payments.amount')} required error={errors.amount}>
+                {(id, d) => <MoneyInput ref={amountRef} id={id} name="amount" aria-required aria-describedby={d} aria-invalid={!!errors.amount} value={amount} onChange={(e) => setAmount(e.target.value)} formatOnBlur={setAmount} />}
               </Field>
               <Field label={t('payments.date')} error={errors.paidOn}>
                 {(id, d) => <Input id={id} aria-describedby={d} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />}
               </Field>
-              <Field label={t('payments.account')} error={errors.cashAccountId}>
+              <Field label={t('payments.account')} required={method === 'TRANSFER' || method === 'CARD'} error={errors.cashAccountId}>
                 {(id, d) => (
                   <Select id={id} aria-describedby={d} aria-invalid={!!errors.cashAccountId} value={chosenAccount} onChange={(e) => setAccountId(e.target.value)}>
                     {!chosenAccount && <option value="">{targets.length ? t('payments.pickAccount') : t('payments.noAccountForMethod')}</option>}
@@ -223,8 +282,8 @@ function NewPayment() {
               </Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('payments.payerName')} error={errors.payerName}>
-                {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
+              <Field label={t('payments.payerName')} required={payerRequired} hint={payerRequired ? undefined : t('payments.payerOptionalHint')} error={errors.payerName}>
+                {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.payerName} aria-required={payerRequired} value={payerName} onChange={(e) => setPayerName(e.target.value)} />}
               </Field>
               <Field label={tc('notes')} error={errors.note}>
                 {(id, d) => <Textarea id={id} aria-describedby={d} rows={1} value={note} onChange={(e) => setNote(e.target.value)} />}
@@ -252,6 +311,18 @@ function NewPayment() {
                   </label>
                 )}
               </Field>
+            )}
+            {current && ctx.data?.receipt && (
+              <div data-testid="receipt-notice" className="rounded-lg border border-line bg-canvas/50 px-3 py-2.5">
+                {receiptTo ? (
+                  <>
+                    <Checkbox label={t('payments.sendReceipt')} checked={sendReceipt} onChange={(e) => setSendReceipt(e.target.checked)} />
+                    <p className="ms-7 mt-1 text-[13px] text-muted">{sendReceipt ? t('payments.sendReceiptTo', { to: receiptTo }) : t('payments.sendReceiptOff')}</p>
+                  </>
+                ) : (
+                  <p className="text-[13px] text-muted">{t('payments.sendReceiptNone')}</p>
+                )}
+              </div>
             )}
           </div>
         </FormSection>
@@ -298,7 +369,12 @@ function NewPayment() {
           </FormSection>
         )}
         <FormActions>
-          <Button onClick={save} loading={busy} disabled={!current}>
+          {amountOk && (
+            <span data-testid="will-collect" className="me-auto text-sm font-medium tabular-nums">
+              {t('payments.willCollect', { amount: money(amountValue!) })}
+            </span>
+          )}
+          <Button onClick={save} loading={busy} disabled={!current} title={t('payments.enterHint')}>
             <Check className="size-4" aria-hidden />
             {t('payments.save')}
           </Button>

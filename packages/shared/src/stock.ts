@@ -228,6 +228,11 @@ export const createMovementSchema = z
       /** Siparişten fazla gelen ya da siparişte olmayan malzeme için açık onay (yoksa sunucu 409 PURCHASE_ORDER_OVER_RECEIPT döner). */
       confirmOverReceipt: z.boolean().optional(),
       reason: z.string().trim().max(300, 'errors.too_long').default(''),
+      /**
+       * 24.12.2026 denetim (ekran-masaustu-para-08): işaretlenirse girişteki birim alış fiyatı, karttaki dolu fiyatı da
+       * günceller. Varsayılan kapalı (eski karar: dolu fiyat değişmez, yalnız boşsa doldurulur). Yalnızca stock.view_cost.
+       */
+      updatePurchasePrices: z.boolean().default(false),
       /** Birim alış fiyatı (iç bilgi; yalnızca stock.view_cost). */
       lines: lines(movementLine.extend({ unitCost: moneySchema })),
     }),

@@ -189,8 +189,20 @@ export class PaymentService {
       }
       if (!customerId) throw Errors.badRequest('CUSTOMER_REQUIRED');
       if (!q.maintenanceId && !q.faultId) await this.assertCustomerScope(tx, auth, customerId);
-      const c = await tx.customer.findUniqueOrThrow({ where: { id: customerId }, select: { id: true, name: true } });
-      return { customer: c, balance: money(await balanceOf(tx, customerId)) };
+      const c = await tx.customer.findUniqueOrThrow({
+        where: { id: customerId },
+        select: { id: true, name: true, phone: true, email: true, contactName: true, smsEnabled: true, emailEnabled: true, buildings: { where: { archivedAt: null }, select: { managerName: true, managerPhone: true, managerEmail: true }, take: 2 } },
+      });
+      const base = { customer: { id: c.id, name: c.name }, balance: money(await balanceOf(tx, customerId)) };
+      // Ofis formu: makbuzun kime gideceği kaydetmeden görünür ve "ödeyen kişi" yetkilinin adıyla dolu gelir
+      // (24.12.2026 denetim, ekran-masaustu-para-01/-03). Hedef kuralı queueReceipt ile aynıdır. Teknisyene dönmez.
+      if (!this.isOffice(auth)) return base;
+      const single = c.buildings.length === 1 ? c.buildings[0]! : null;
+      return {
+        ...base,
+        receipt: { phone: c.smsEnabled ? (c.phone ?? single?.managerPhone ?? null) : null, email: c.emailEnabled ? (c.email ?? single?.managerEmail ?? null) : null, smsEnabled: c.smsEnabled },
+        payerSuggestion: c.contactName ?? single?.managerName ?? null,
+      };
     });
   }
 
@@ -468,10 +480,11 @@ export class PaymentService {
           action: 'payment.create',
           entityType: 'payment',
           entityId: id,
-          after: { number, customerId: c.id, amount: input.amount, method: input.method, account: account.name, source: office ? 'OFFICE' : 'FIELD', clientId: input.clientId ?? null, allocations: input.allocations },
+          after: { number, customerId: c.id, amount: input.amount, method: input.method, account: account.name, source: office ? 'OFFICE' : 'FIELD', clientId: input.clientId ?? null, allocations: input.allocations, ...(input.sendReceipt === false ? { sendReceipt: false } : {}) },
           ip,
         });
-        const smsSent = await this.queueReceipt(tx, auth.tenantId, id);
+        // Ofis "makbuz gönder" kutucuğunu kapattıysa müşteriye SMS/e-posta gitmez (ekran-masaustu-para-01).
+        const smsSent = input.sendReceipt === false ? false : await this.queueReceipt(tx, auth.tenantId, id);
         return { id, smsSent };
       });
     } catch (e) {

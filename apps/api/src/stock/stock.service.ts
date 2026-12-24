@@ -192,7 +192,8 @@ export class StockService {
       });
       // Girişteki birim maliyet, alış fiyatı boş olan malzeme kartına yazılır (stok değeri "—" kalmasın).
       // Dolu alış fiyatı değiştirilmez (karar: yalnızca boşsa doldurulur).
-      if (input.type === 'IN') await this.fillEmptyPurchasePrices(tx, auth, lines, ip);
+      // 24.12.2026 (ekran-masaustu-para-08): kullanıcı açıkça işaretlediyse dolu fiyat da güncellenir (maliyet izni şart).
+      if (input.type === 'IN') await this.fillEmptyPurchasePrices(tx, auth, lines, ip, withCost && input.updatePurchasePrices);
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -232,7 +233,7 @@ export class StockService {
     return out;
   }
 
-  private async fillEmptyPurchasePrices(tx: Tx, auth: AuthContext, lines: LedgerLine[], ip: string) {
+  private async fillEmptyPurchasePrices(tx: Tx, auth: AuthContext, lines: LedgerLine[], ip: string, overwrite = false) {
     const costs = new Map<string, Dec>();
     for (const l of lines) if (l.unitCost && l.unitCost.greaterThan(0) && !costs.has(l.materialId)) costs.set(l.materialId, l.unitCost);
     if (!costs.size) return;
@@ -251,6 +252,23 @@ export class StockService {
           after: { purchasePrice: price.toFixed(2) },
           ip,
         });
+    }
+    if (!overwrite) return;
+    const filled = await tx.material.findMany({ where: { id: { in: [...costs.keys()] }, purchasePrice: { not: null } }, select: { id: true, purchasePrice: true } });
+    for (const m of filled) {
+      const price = costs.get(m.id)!;
+      if (m.purchasePrice!.equals(price)) continue;
+      await tx.material.update({ where: { id: m.id }, data: { purchasePrice: price, version: { increment: 1 } } });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'material.purchase_price_from_stock_in',
+        entityType: 'material',
+        entityId: m.id,
+        before: { purchasePrice: m.purchasePrice!.toFixed(2) },
+        after: { purchasePrice: price.toFixed(2) },
+        ip,
+      });
     }
   }
 

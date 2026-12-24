@@ -20,7 +20,9 @@ test('arıza iptali: hazır seçenekle açıklamasız iptal edilir, gerekçe se�
 
   // 1) Yalnız "Hatalı ihbar": açıklama yazmadan iptal edilebilir.
   await page.goto(`/faults/${f1.id}`);
-  await page.getByRole('button', { name: 'Arızayı iptal et' }).click();
+  // 24.12.2026 (ekran-masaustu-saha-16): bilgisayarda iptal "Diğer işlemler" menüsünün altında.
+  await page.getByTestId('fault-more').click();
+  await page.getByRole('menuitem', { name: 'Arızayı iptal et' }).click();
   const dlg = page.getByRole('dialog');
   const confirm = dlg.getByRole('button', { name: 'Arızayı iptal et' });
   await expect(confirm).toBeDisabled();
@@ -33,7 +35,8 @@ test('arıza iptali: hazır seçenekle açıklamasız iptal edilir, gerekçe se�
 
   // 2) "Asansör çalıştı" + açıklama birlikte yazılır.
   await page.goto(`/faults/${f2.id}`);
-  await page.getByRole('button', { name: 'Arızayı iptal et' }).click();
+  await page.getByTestId('fault-more').click();
+  await page.getByRole('menuitem', { name: 'Arızayı iptal et' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Asansör çalıştı' }).click();
   await page.getByRole('dialog').getByLabel('Açıklama (isteğe bağlı)').fill('Yönetici aradı');
   await page.getByRole('dialog').getByRole('button', { name: 'Arızayı iptal et' }).click();

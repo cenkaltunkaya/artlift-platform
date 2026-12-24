@@ -279,10 +279,16 @@ export const entryListSchema = z.object({
 
 export const statementQuerySchema = z.object({ from: isoDate.optional(), to: isoDate.optional() });
 
+export const BALANCE_SORTS = ['name', '-name', 'balance', '-balance', 'd0_30', '-d0_30', 'd31_60', '-d31_60', 'd61_90', '-d61_90', 'd90_plus', '-d90_plus', 'oldest'] as const;
 export const balanceListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   /** all: tüm cariler; debt: borçlu; credit: alacaklı; nonzero: bakiyesi olan */
   filter: z.enum(['all', 'debt', 'credit', 'nonzero']).default('nonzero'),
+  /**
+   * 24.12.2026 denetim (ekran-masaustu-para-07): sütuna göre sıralama. Verilmezse ada göre (eski davranış).
+   * "-" azalan. `oldest`: vadesi en eski açık borç en üstte.
+   */
+  sort: z.enum(BALANCE_SORTS).optional(),
   ...list,
 });
 
@@ -336,17 +342,24 @@ export const paymentCreateSchema = z
     method: z.enum(PAYMENT_METHODS),
     paidOn: moneyDate.optional(),
     cashAccountId: z.uuid().optional(),
-    payerName: z.string('errors.required').trim().min(2, 'errors.required').max(120, 'errors.too_long'),
+    /** Nakit ve çekte zorunlu (en az 2 harf); havale ve kartta boş bırakılabilir (24.12.2026 denetim, ekran-masaustu-para-03). */
+    payerName: z.string('errors.required').trim().max(120, 'errors.too_long').default(''),
     note: z.string().trim().max(500, 'errors.too_long').default(''),
     cheque: cheque.optional(),
     /** Elle eşleştirme; boşsa en eski açık borçtan başlar. */
     allocations: z.array(z.object({ entryId: z.uuid(), amount: moneyGtZero })).max(200).default([]),
     maintenanceId: z.uuid().optional(),
     faultId: z.uuid().optional(),
+    /**
+     * Müşteriye makbuz SMS'i/e-postası gitsin mi (24.12.2026 denetim, ekran-masaustu-para-01). Verilmezse eskisi gibi
+     * gider; ofis formundaki kutucuk kapatılırsa bu tahsilat için gönderilmez.
+     */
+    sendReceipt: z.boolean().default(true),
   })
   .superRefine((p, ctx) => {
     if (p.method === 'CHEQUE' && !p.cheque) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['cheque', 'chequeNo'] });
     if (p.method === 'ONLINE') ctx.addIssue({ code: 'custom', message: 'errors.invalid', path: ['method'] });
+    if (p.method !== 'TRANSFER' && p.method !== 'CARD' && p.payerName.length < 2) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['payerName'] });
   });
 export type PaymentCreateInput = z.input<typeof paymentCreateSchema>;
 

@@ -108,6 +108,49 @@ describe('Cari > Bina > Asansör', () => {
     expect((await tech.client.post('/import/registry/preview')).status).toBe(403);
   });
 
+  it('saha-05: cari listesinde bakiye yalnız cari hesabını görebilen role döner (teknisyen görmez)', async () => {
+    const { customer } = await seedTree(owner);
+    const d = await owner.post('/account/entries', { customerId: customer.id, direction: 'DEBIT', amount: '1250.50', vatRate: '0', description: 'Deneme', reason: 'Liste bakiyesi testi' });
+    expect(d.status).toBe(201);
+    const row = (await owner.get('/customers')).body.items.find((c: { id: string }) => c.id === customer.id);
+    expect(row.balance).toBe('1250.50');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    await owner.patch(`/elevators/${(await owner.get('/elevators')).body.items[0].id}`, { version: 1, maintenanceTechnicianId: tech.id });
+    const seen = (await tech.client.get('/customers?q=tofas')).body.items as Record<string, unknown>[];
+    expect(seen.length).toBe(1);
+    expect(seen[0]).not.toHaveProperty('balance');
+  });
+
+  it('saha-04: cari ve asansör listesi sütuna göre sıralanır; sayfalama sırayı bozmaz; bilinmeyen anahtar varsayılan sıra', async () => {
+    const mk = async (name: string, elevators: number, contactName?: string) => {
+      const c = (await owner.post('/customers', { name, contactName })).body;
+      const b = (await owner.post('/buildings', { customerId: c.id, name: `${name} Bina`, region: name.slice(0, 1) })).body;
+      for (let i = 0; i < elevators; i++) expect((await owner.post('/elevators', { buildingId: b.id, name: `${name} ${i + 1}` })).status).toBe(201);
+      return c as { id: string };
+    };
+    const a = await mk('Ada Sitesi', 1, 'Zeki');
+    const b = await mk('Bahar Sitesi', 3, 'Ali');
+    const c = await mk('Ceylan Sitesi', 2);
+    const names = async (url: string) => ((await owner.get(url)).body.items as { name: string }[]).map((x) => x.name);
+    expect(await names('/customers')).toEqual(['Ada Sitesi', 'Bahar Sitesi', 'Ceylan Sitesi']);
+    expect(await names('/customers?sort=-name')).toEqual(['Ceylan Sitesi', 'Bahar Sitesi', 'Ada Sitesi']);
+    expect(await names('/customers?sort=contact')).toEqual(['Bahar Sitesi', 'Ada Sitesi', 'Ceylan Sitesi']);
+    expect(await names('/customers?sort=-elevators')).toEqual(['Bahar Sitesi', 'Ceylan Sitesi', 'Ada Sitesi']);
+    expect(await names('/customers?sort=bilinmeyen')).toEqual(['Ada Sitesi', 'Bahar Sitesi', 'Ceylan Sitesi']);
+    // Sayfalama: en çok asansörlüden başlayarak birer birer.
+    const p1 = (await owner.get('/customers?sort=-elevators&limit=1')).body;
+    expect(p1.items.map((x: { id: string }) => x.id)).toEqual([b.id]);
+    const p2 = (await owner.get(`/customers?sort=-elevators&limit=1&cursor=${p1.nextCursor}`)).body;
+    expect(p2.items.map((x: { id: string }) => x.id)).toEqual([c.id]);
+    const p3 = (await owner.get(`/customers?sort=-elevators&limit=1&cursor=${p2.nextCursor}`)).body;
+    expect(p3.items.map((x: { id: string }) => x.id)).toEqual([a.id]);
+    expect(p3.nextCursor).toBeNull();
+    // Asansörler: ada göre azalan; bölgeye göre artan.
+    expect((await names('/elevators?sort=-name'))[0]).toBe('Ceylan Sitesi 2');
+    expect((await names('/elevators?sort=region')).at(-1)).toMatch(/^Ceylan/);
+    expect((await owner.get('/customers?sort=name;drop')).status).toBe(422);
+  });
+
   it('bakım teknisyeni atanır; başka firmanın personeli atanamaz', async () => {
     const { building } = await seedTree(owner);
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');

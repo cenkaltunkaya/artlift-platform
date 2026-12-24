@@ -10,9 +10,11 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/registry/list-toolbar';
+import { BalanceText } from '@/components/account/parts';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
+import { SortTh } from '@/components/ui/sort-th';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile, ActionsTh } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
@@ -41,18 +43,22 @@ function CustomersList() {
   const [archived, setArchived] = useState<ArchiveFilter>(() => pickParam(params, 'archived', ARCHIVE_FILTERS) || 'false');
   const [q, setQ] = useState(params.get('q') ?? '');
   const [cstatus, setCstatus] = useState<'ACTIVE' | 'PROSPECT' | 'all'>(() => pickParam(params, 'status', CSTATUS) || 'ACTIVE');
+  // Sütun başlığına tıklayınca sıralama (24.12.2026 denetim, ekran-masaustu-saha-04); adreste tutulur.
+  const [sort, setSort] = useState(() => (/^-?[a-zA-Z]{1,20}$/.test(params.get('sort') ?? '') ? params.get('sort')! : ''));
   const query = useDeferredValue(q.trim());
   const urlFilters = new URLSearchParams();
   if (archived !== 'false') urlFilters.set('archived', archived);
   if (cstatus !== 'ACTIVE') urlFilters.set('status', cstatus);
   if (query) urlFilters.set('q', query);
+  if (sort) urlFilters.set('sort', sort);
   useFiltersInUrl(urlFilters);
 
   const list = useInfiniteQuery({
-    queryKey: ['customers', archived, query, cstatus],
+    queryKey: ['customers', archived, query, cstatus, sort],
     queryFn: ({ pageParam }) => {
       const p = new URLSearchParams({ archived, limit: '50', customerStatus: cstatus });
       if (query) p.set('q', query);
+      if (sort) p.set('sort', sort);
       if (pageParam) p.set('cursor', pageParam);
       return api<Page<Customer>>(`/customers?${p}`);
     },
@@ -60,6 +66,7 @@ function CustomersList() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const showBalance = can('account.read') && rows.some((c) => c.balance !== undefined);
   const ta = useTranslations('account');
   const tm = useTranslations('recordMenu');
   const qc = useQueryClient();
@@ -162,12 +169,12 @@ function CustomersList() {
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.code')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.contact')}</th>
+                  <SortTh k="name" sort={sort || 'name'} onSort={setSort}>{t('col.name')}</SortTh>
+                  <SortTh k="contact" sort={sort} onSort={setSort}>{t('col.contact')}</SortTh>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.phone')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.buildings')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.elevators')}</th>
+                  <SortTh k="buildings" sort={sort} onSort={setSort} end firstDesc>{t('col.buildings')}</SortTh>
+                  <SortTh k="elevators" sort={sort} onSort={setSort} end firstDesc>{t('col.elevators')}</SortTh>
+                  {showBalance && <th className="px-4 py-2.5 text-end font-medium">{t('col.balance')}</th>}
                   <ActionsTh className="w-8" />
                 </tr>
               </thead>
@@ -177,22 +184,26 @@ function CustomersList() {
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <InitialsTile name={c.name} />
+                        {/* Uzun ad tek satırda kısalır (üzerine gelince tamamı); diğer sütunları daraltmaz. Cari kodu adın altında. */}
                         <div className="min-w-0">
-                          <Link href={`/customers/${c.id}`} className="font-medium after:absolute after:inset-0">
-                            {c.name}
-                          </Link>
-                          <ProspectBadge status={c.status} className="ms-2" />
-                          {c.archivedAt && <Badge className="ms-2">{tc('archived')}</Badge>}
+                          <span className="flex min-w-0 items-center">
+                            <Link href={`/customers/${c.id}`} title={c.name} className="max-w-[26rem] truncate font-medium after:absolute after:inset-0 min-[1700px]:max-w-[44rem]">
+                              {c.name}
+                            </Link>
+                            <ProspectBadge status={c.status} className="ms-2 shrink-0" />
+                            {c.archivedAt && <Badge className="ms-2 shrink-0">{tc('archived')}</Badge>}
+                          </span>
+                          {c.code && <span className="block font-mono text-xs text-muted">{c.code}</span>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-muted">{c.code ?? '—'}</td>
-                    <td className="px-4 py-3 text-muted">{c.contactName ?? '—'}</td>
-                    <td className="px-4 py-3 text-muted">
+                    <td className="px-4 py-3 whitespace-nowrap text-muted">{c.contactName ?? '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-muted">
                       <span className="ltr-nums">{c.phone ? formatPhone(c.phone) : '—'}</span>
                     </td>
                     <td className="px-4 py-3 text-end tabular-nums">{c.buildingCount}</td>
                     <td className="px-4 py-3 text-end tabular-nums">{c.elevatorCount}</td>
+                    {showBalance && <td className="px-4 py-3 text-end whitespace-nowrap">{c.balance !== undefined && c.status !== 'PROSPECT' ? <BalanceText value={c.balance} /> : <span className="text-muted">—</span>}</td>}
                     <td className="pe-2 text-muted">{menu.button(c)}</td>
                   </tr>
                 ))}

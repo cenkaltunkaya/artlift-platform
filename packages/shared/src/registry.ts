@@ -311,6 +311,12 @@ export const registryListSchema = z.object({
   customerStatus: z.enum(['ACTIVE', 'PROSPECT', 'all']).optional(),
   /** Ar-Ge tur 11: "Garantisi bitenler (60 gün)" — garanti bitişi bugünden itibaren 60 gün içinde olanlar. */
   warranty: z.enum(['EXPIRING']).optional(),
+  /**
+   * Sütuna göre sıralama (24.12.2026 denetim, ekran-masaustu-saha-04): anahtar, başında "-" varsa azalan. Bilinmeyen
+   * anahtar varsayılan sıraya düşer. Cari: name, contact, buildings, elevators. Asansör: name, building, region, label,
+   * technician.
+   */
+  sort: z.string().regex(/^-?[a-zA-Z]{1,20}$/).optional(),
 });
 export type RegistryListQuery = z.input<typeof registryListSchema>;
 

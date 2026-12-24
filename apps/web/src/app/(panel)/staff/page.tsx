@@ -4,13 +4,14 @@ import { CalendarClock, CalendarOff, FileWarning, IdCard, MessageCircle, Phone, 
 import { whatsappLink } from '@artlift/shared';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useCan } from '@/lib/session';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Input } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
-import { fullName } from '@/lib/format';
+import { formatPhone, fullName } from '@/lib/format';
+import { SortTh } from '@/components/ui/sort-th';
 import { Avatar } from '@/components/ui/avatar';
 import type { StaffListRow } from '@/lib/staff';
 import { StaffTabs } from '@/components/section-tabs';
@@ -25,9 +26,37 @@ export default function StaffListPage() {
     queryKey: ['staff', 'list', archived],
     queryFn: () => api<StaffListRow[]>(`/staff?archived=${archived}`),
   });
-  const rows = (list.data ?? []).filter(
-    (r) => !q.trim() || fullName(r).toLocaleLowerCase('tr').includes(q.trim().toLocaleLowerCase('tr')),
-  );
+  // 24.12.2026 denetim (ekran-masaustu-para-10): bilgisayarda tablo; başlığa tıklayınca sıralanır (liste tek seferde gelir).
+  const [sort, setSort] = useState('name');
+  const f = useFormatter();
+  const needle = q.trim().toLocaleLowerCase('tr');
+  const digits = q.replace(/\D/g, '');
+  const sortValue = (r: StaffListRow): string | number => {
+    switch (sort.replace(/^-/, '')) {
+      case 'title':
+        return r.profile?.jobTitle ?? '';
+      case 'role':
+        return (r.roles ?? []).join(', ');
+      case 'leave':
+        return Number(r.leaveBalance ?? 0);
+      case 'pending':
+        return r.pendingRequests ?? 0;
+      case 'assets':
+        return r.openAssets ?? 0;
+      default:
+        return fullName(r);
+    }
+  };
+  const rows = (list.data ?? [])
+    .filter((r) => !needle || fullName(r).toLocaleLowerCase('tr').includes(needle) || (digits.length >= 3 && r.phone.replace(/\D/g, '').includes(digits.replace(/^0/, ''))))
+    .sort((a, b) => {
+      const [x, y] = [sortValue(a), sortValue(b)];
+      const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'tr');
+      return (sort.startsWith('-') ? -c : c) || fullName(a).localeCompare(fullName(b), 'tr');
+    });
+  const first = list.data?.[0];
+  const cols = { leave: first?.leaveBalance !== undefined, pending: first?.pendingRequests !== undefined, assets: first?.openAssets !== undefined };
+  const dayCount = (v: string | null | undefined) => (v === null || v === undefined ? '—' : f.number(Number(v), { maximumFractionDigits: 1 }));
   const can = useCan();
   const tt = useTranslations('hr.staff.tab');
   const tm = useTranslations('recordMenu');
@@ -100,7 +129,59 @@ export default function StaffListPage() {
         ) : !rows.length ? (
           <EmptyState icon={<Users />} title={t('empty')} />
         ) : (
-          <ul className="divide-y divide-line">
+          <>
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full text-sm" data-testid="staff-table">
+              <thead className="border-b border-line text-xs">
+                <tr>
+                  <SortTh k="name" sort={sort} onSort={setSort}>{t('col.name')}</SortTh>
+                  <SortTh k="title" sort={sort} onSort={setSort}>{t('col.title')}</SortTh>
+                  <th scope="col" className="px-4 py-2.5 text-start font-medium text-muted">{t('col.phone')}</th>
+                  <SortTh k="role" sort={sort} onSort={setSort}>{t('col.role')}</SortTh>
+                  {cols.leave && <SortTh k="leave" sort={sort} onSort={setSort} end firstDesc>{t('col.leave')}</SortTh>}
+                  {cols.pending && <SortTh k="pending" sort={sort} onSort={setSort} end firstDesc>{t('col.pending')}</SortTh>}
+                  {cols.assets && <SortTh k="assets" sort={sort} onSort={setSort} end firstDesc>{t('col.assets')}</SortTh>}
+                  <th scope="col" className="w-10">
+                    <span className="sr-only">{tm('more', { name: '' })}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((r) => (
+                  <tr key={r.id} {...menu.bind(r)} className="relative hover:bg-canvas/60">
+                    <td className="px-4 py-2.5">
+                      <Link href={`/staff/${r.id}`} className="flex items-center gap-3 font-medium after:absolute after:inset-0">
+                        <Avatar user={r} size="md" />
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <span className="truncate">{fullName(r)}</span>
+                          {r.onLeaveToday && <Badge tone="warning">{t('onLeaveBadge')}</Badge>}
+                          {r.expiredDocuments > 0 && <Badge tone="danger">{t('expiredBadge', { count: r.expiredDocuments })}</Badge>}
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="px-4 py-2.5 text-muted">{r.profile?.jobTitle || (r.profile ? '—' : t('noProfile'))}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">
+                      {r.phone ? (
+                        <a href={`tel:${r.phone}`} className="relative z-10 hover:underline">
+                          {formatPhone(r.phone)}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5 text-muted">{(r.roles ?? []).join(', ') || '—'}</td>
+                    {cols.leave && <td className="px-4 py-2.5 text-end tabular-nums">{dayCount(r.leaveBalance)}</td>}
+                    {cols.pending && (
+                      <td className="px-4 py-2.5 text-end tabular-nums">{r.pendingRequests ? <Badge tone="warning">{r.pendingRequests}</Badge> : <span className="text-muted">—</span>}</td>
+                    )}
+                    {cols.assets && <td className="px-4 py-2.5 text-end tabular-nums">{r.openAssets ? r.openAssets : <span className="text-muted">—</span>}</td>}
+                    <td className="pe-2 text-muted">{menu.button(r)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="divide-y divide-line lg:hidden">
             {rows.map((r) => (
               <li key={r.id} {...menu.bind(r)} className="flex items-center pe-2 hover:bg-canvas">
                 <Link href={`/staff/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
@@ -122,6 +203,7 @@ export default function StaffListPage() {
               </li>
             ))}
           </ul>
+          </>
         )}
       </Card>
     </div>

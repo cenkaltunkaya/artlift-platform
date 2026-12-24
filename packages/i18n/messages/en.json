@@ -4417,7 +4417,15 @@
     "statementTitle": "{year} account statement",
     "reversed": "Reversed",
     "monthlyTitle": "{month} monthly maintenance summary",
-    "scorecardThisYear": "The performance scorecard is prepared for this year only; for past years the monthly maintenance summaries are listed."
+    "scorecardThisYear": "The performance scorecard is prepared for this year only; for past years the monthly maintenance summaries are listed.",
+    "docTitle": {
+      "contract": "Contract {number}",
+      "maintenance": "Maintenance form {number}",
+      "fault": "Service form {number}",
+      "receipt": "Receipt {number}"
+    },
+    "overdue": "overdue, not done yet (planned for {date})",
+    "overdueMonth": "the {month} service is overdue, not done yet"
   },
   "portalUsers": {
     "title": "Portal users",

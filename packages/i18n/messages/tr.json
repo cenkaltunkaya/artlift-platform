@@ -4417,7 +4417,15 @@
     "statementTitle": "{year} hesap ekstresi",
     "reversed": "Ters kaydedildi",
     "monthlyTitle": "{month} aylık bakım özeti",
-    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir."
+    "scorecardThisYear": "Performans karnesi yalnız bu yıl için hazırlanır; geçmiş yıllarda aylık bakım özetleri listelenir.",
+    "docTitle": {
+      "contract": "{number} sözleşmesi",
+      "maintenance": "{number} bakım formu",
+      "fault": "{number} servis formu",
+      "receipt": "{number} makbuzu"
+    },
+    "overdue": "gecikti, henüz yapılmadı (planlanan gün: {date})",
+    "overdueMonth": "{month} bakımı gecikti, henüz yapılmadı"
   },
   "portalUsers": {
     "title": "Portal kullanıcıları",

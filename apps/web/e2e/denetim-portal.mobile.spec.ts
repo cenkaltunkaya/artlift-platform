@@ -13,8 +13,10 @@ const states: Record<string, Awaited<ReturnType<BrowserContext['storageState']>>
 test.describe.configure({ mode: 'serial' });
 
 /** Portal kullanıcısı olarak sayfa (oturum bir kez açılır, sonraki testlerde çerezle sürer: giriş sınırı dakikada 10). */
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 async function as(browser: Browser, who: 'manager' | 'caretaker' | 'resident'): Promise<Page> {
-  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', ...(states[who] ? { storageState: states[who] } : {}) });
+  // iPhone kimliği: Android'de PDF yeni sekmede açılır; müşterilerin çoğu gibi sayfa içi önizleme denenir.
+  const ctx = await browser.newContext({ userAgent: IPHONE, locale: 'tr-TR', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', ...(states[who] ? { storageState: states[who] } : {}) });
   const p = await ctx.newPage();
   if (!states[who]) {
     await p.goto('/login');
@@ -128,5 +130,49 @@ test('ekran-portal-20: hesap hareketlerinde tarih kutuları başlıklı, hazır 
   await p.getByRole('button', { name: 'Tümü' }).click();
   await expect(p.getByLabel('Başlangıç')).toHaveValue('');
   expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await p.context().close();
+});
+
+/** Belgelerim yanıtına gecikmiş bir bakım planı ve bir bakım formu ekler (gerçek bakım kurmadan ekranı denemek için). */
+async function withDocuments(p: Page) {
+  await p.route('**/api/v1/portal/documents?*', async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    const el = body.header.elevators[0];
+    const ref = { id: el.id, name: el.name, code: el.code, building: el.building };
+    await route.fulfill({
+      response: r,
+      json: {
+        ...body,
+        header: { elevators: [{ ...el, nextMaintenance: { date: '2026-01-08', period: '2026-01' } }] },
+        maintenance: [{ id: '00000000-0000-7000-8000-000000000001', number: 'BK-2026-0001', period: '2026-01', completedAt: '2026-01-05T09:00:00.000Z', elevator: ref }],
+      },
+    });
+  });
+  // Tek sayfalık en küçük PDF: önizleme penceresi açık kalsın.
+  const pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF';
+  await p.route('**/api/v1/portal/maintenance/*/pdf', (route) => route.fulfill({ status: 200, contentType: 'application/pdf', body: pdf }));
+}
+
+test('ekran-portal-07: Belgelerim geçmiş tarihi "sonraki bakım" diye göstermez, gecikmeyi söyler', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await withDocuments(p);
+  await p.goto('/portal/documents?year=2026');
+  await expect(p.getByTestId('maintenance-overdue')).toHaveText(/gecikti, henüz yapılmadı \(planlanan gün: 8 Oca 2026\)/);
+  await p.context().close();
+});
+
+test('ekran-portal-12: belge satırına dokununca ara menü olmadan belge açılır, başlık düzgün', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  await withDocuments(p);
+  await p.goto('/portal/documents?year=2026&tab=maintenance');
+  // Satırın yazısına (düğmeye değil) dokunulur.
+  await p.getByRole('listitem').filter({ hasText: /Ocak 2026 bakım formu/ }).click({ position: { x: 60, y: 24 } });
+  const viewer = p.getByTestId('pdf-viewer');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole('heading', { name: 'BK-2026-0001 bakım formu' })).toBeVisible();
+  await expect(p.getByRole('button', { name: 'Görüntüle' })).toHaveCount(0);
+  await viewer.getByRole('button', { name: 'Kapat' }).click();
+  await expect(viewer).toHaveCount(0);
   await p.context().close();
 });

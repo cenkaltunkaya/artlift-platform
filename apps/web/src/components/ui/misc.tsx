@@ -288,7 +288,7 @@ export function PageHeader({
           </div>
         )}
       </div>
-      {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 h-9 sm:mt-3 sm:h-11" />}
+      {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 h-9 sm:mt-3" />}
       {hasStats && !reserve && (
         <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-3 sm:px-0 max-md:sm:flex-wrap max-md:sm:overflow-visible max-md:sm:[mask-image:none] xl:flex-wrap xl:overflow-visible xl:[mask-image:none]">
           {stats!.map((s) => (

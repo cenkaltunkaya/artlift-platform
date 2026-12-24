@@ -355,10 +355,11 @@ test('hiz-erisilebilirlik-12: form yazılırken oturum düşerse giriş sayfası
   await page.goto('/customers/new');
   const name = page.locator('main input[type=text], main input:not([type])').first();
   await name.fill('Oturum Düşen Cari');
-  // Oturum başka yerden kapatılmış gibi: çerezler silinir, sonraki sorgu 401 alır.
+  // Yoldaki istekler bitsin: sonradan gelen bir yanıt silinen çerezi geri yazmasın.
+  await page.waitForLoadState('networkidle');
+  // Oturum başka yerden kapatılmış gibi: çerezler silinir; yazmaya devam edince mükerrer sorgusu 401 alır.
   await context.clearCookies();
-  await page.evaluate(() => fetch('/api/v1/me', { headers: { 'x-requested-with': 'artlift' } }));
-  await page.evaluate(() => window.dispatchEvent(new Event('artlift-write')));
+  await name.pressSequentially(' 2');
   const dialog = page.getByRole('dialog', { name: 'Oturumunuz kapandı' });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/customers\/new/);
@@ -366,7 +367,7 @@ test('hiz-erisilebilirlik-12: form yazılırken oturum düşerse giriş sayfası
   await dialog.getByRole('button', { name: 'Giriş yap' }).click();
   await expect(dialog).toHaveCount(0, { timeout: 30_000 });
   await expect(page).toHaveURL(/\/customers\/new/);
-  await expect(name).toHaveValue('Oturum Düşen Cari');
+  await expect(name).toHaveValue('Oturum Düşen Cari 2');
   // Oturum gerçekten açıldı.
   expect(await page.evaluate(() => fetch('/api/v1/me', { headers: { 'x-requested-with': 'artlift' } }).then((r) => r.status))).toBe(200);
 });

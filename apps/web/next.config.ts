@@ -29,7 +29,12 @@ const config: NextConfig = {
   },
   // Service worker her zaman güncel sürümüyle yüklensin (anlık bildirim ve çevrimdışı önbellek için).
   async headers() {
+    // Logo, simge gibi sabit dosyalar 1 gün tarayıcıda saklanır (hiz-erisilebilirlik-15): eskiden her sayfa açılışında
+    // sunucuya yeniden soruluyordu. Bir hafta boyunca arka planda tazelenerek eski kopya kullanılabilir.
+    const STATIC_CACHE = [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }];
     return [
+      { source: '/:file(logo[^/]*\\.svg|icon[^/]*\\.(?:svg|png)|apple-touch-icon\\.png|badge-96\\.png|favicon\\.ico)', headers: STATIC_CACHE },
+      { source: '/manifest.webmanifest', headers: STATIC_CACHE },
       {
         source: '/sw.js',
         headers: [

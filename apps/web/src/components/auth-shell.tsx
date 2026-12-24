@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { api } from '@/lib/api';
 import type { Branding } from '@/lib/types';
+import { ShaftMotif } from './art/shaft-motif';
 import { LocaleSwitcher } from './locale-switcher';
 
 const FEATURES = [
@@ -24,7 +25,23 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
   const { data: b } = useBranding();
   useBrandColor(b?.primaryColor);
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1">
+      {/* Tablet ve telefonda koyu marka bandı (denetim 24.12.2026, gorsel-05): bilgisayardaki tanıtım alanı burada kısa
+          bir şerit olur; ekran "bomboş beyaz sayfa" kalmaz. Telefonda 120 px (logo + tek satır), tablette 240 px. */}
+      <header data-testid="auth-band" className="relative flex h-[120px] flex-col justify-between overflow-hidden bg-night px-5 py-5 text-white sm:h-60 sm:px-10 sm:py-8 lg:hidden dark:border-b dark:border-white/10">
+        <ShaftMotif className="absolute inset-y-0 end-4 h-full w-24 text-white sm:end-10 sm:w-40" />
+        {b?.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={b.logoUrl} alt={b.name} className="relative h-10 w-auto max-w-44 self-start rounded-lg bg-white px-2.5 py-1.5 sm:h-14 sm:max-w-64 sm:rounded-xl sm:px-4 sm:py-2.5" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/logo-white.svg" alt="Artlift" className="relative h-9 w-auto self-start sm:h-12" />
+        )}
+        <div className="relative max-w-[62%] sm:max-w-md">
+          <p className="line-clamp-2 text-[13px] leading-snug font-medium text-white/75 sm:text-2xl sm:leading-tight sm:font-semibold sm:tracking-tight sm:whitespace-normal sm:text-white">{t('tagline')}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-white/65 max-sm:hidden">{t('taglineSub')}</p>
+        </div>
+      </header>
       <aside className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 size-[28rem] rounded-full bg-brand/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-16 w-px bg-white/10" />
@@ -53,11 +70,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
         <p className="relative text-sm text-white/45">{b?.name}</p>
       </aside>
       <main className="flex flex-col bg-surface px-5 py-6 sm:px-10">
-        <div className="flex items-center justify-between lg:justify-end">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={b?.logoUrl ?? '/logo.svg'} alt={b?.name ?? 'Artlift'} className="h-9 w-auto lg:hidden dark:h-11 dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
-        </div>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10 sm:max-lg:justify-start sm:max-lg:pt-14">
           <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1.5 text-[15px] text-muted">{subtitle}</p>}
           <div className="mt-8">{children}</div>

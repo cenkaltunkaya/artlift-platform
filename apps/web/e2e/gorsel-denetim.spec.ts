@@ -41,3 +41,25 @@ test('gorsel-01: kaynaklardan yalnız biri (etiketler) alınamazsa da "iş yok" 
   await expect(card.getByTestId('load-error-inline')).toBeVisible({ timeout: 40_000 });
   await expect(page.getByText('Şu an dikkat isteyen bir iş yok.')).toHaveCount(0);
 });
+
+test('gorsel-05: giriş ekranında tablet ve telefonda koyu marka bandı var; bilgisayarda yan panel kalır', async ({ page }) => {
+  for (const [w, h, bandH] of [
+    [390, 844, 120],
+    [820, 1180, 240],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/login');
+    const band = page.getByTestId('auth-band');
+    await expect(band).toBeVisible();
+    expect(Math.round((await band.boundingBox())!.height)).toBe(bandH);
+    await expect(band.getByRole('img')).toBeVisible();
+    await expect(band.getByText('Bakım, arıza ve montaj işleriniz tek yerde.')).toBeVisible();
+    // Form ilk ekranda kalır, sayfa yana taşmaz.
+    await expect(page.getByRole('button', { name: 'Giriş yap' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/login');
+  await expect(page.getByTestId('auth-band')).toBeHidden();
+  await expect(page.getByRole('complementary').getByText('Bakım, arıza ve montaj işleriniz tek yerde.')).toBeVisible();
+});

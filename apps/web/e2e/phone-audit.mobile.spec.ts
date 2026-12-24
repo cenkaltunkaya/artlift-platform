@@ -57,3 +57,25 @@ test('ekran-telefon-09: Onaylar satırında uzun cari adı en çok iki satır, d
   expect(badge.y).toBeGreaterThan(tb.y + tb.height - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test('ekran-telefon-05: form doldurulurken alt menü çubuğu gizlenir, listeye dönünce geri gelir', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  const bar = page.locator('nav.fixed.bottom-0');
+  await page.goto('/customers');
+  await expect(bar).toBeVisible();
+  // Adımlı form: alt çubuk yok, İleri çubuğu ekranın en altında.
+  await page.getByRole('link', { name: /Yeni cari/ }).first().click();
+  await page.waitForURL(/\/customers\/new/);
+  await expect(bar).toHaveCount(0);
+  const next = (await page.getByRole('button', { name: /^İleri/ }).boundingBox())!;
+  expect(next.y + next.height).toBeGreaterThan(640 - 40);
+  // Çıkış üst çubuktaki geri ile; listede çubuk yeniden görünür.
+  await page.getByTestId('header-back').click();
+  await expect(page).toHaveURL(/\/customers$/);
+  await expect(bar).toBeVisible();
+  // Teklif formu: toplam + Kaydet çubuğu en altta, alt menü yok.
+  await page.goto('/quotes/new');
+  await expect(page.getByTestId('grand-total')).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});

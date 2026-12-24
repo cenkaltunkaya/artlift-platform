@@ -1,4 +1,5 @@
 'use client';
+import { useHideTabBar } from '@/lib/immersive';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Camera, CheckCircle2, Minus, PencilLine, Phone, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -374,10 +375,12 @@ export const managerReady = (d: Draft) => d.managerInformed && (!d.signature || 
 /** Ekranın altına sabit "Tamamla" çubuğu. */
 export function CompleteBar({ ready, busy, hint, onComplete, label }: { ready: boolean; busy: boolean; hint: string; onComplete: () => void; label?: string }) {
   const t = useTranslations('field.form');
+  // Form doldurulurken telefonun alt menü çubuğu gizlenir; açıklama tek satır (ekran-telefon-05).
+  useHideTabBar();
   return (
     <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
       <div className="flex flex-col gap-1.5">
-        {!ready && <p className="text-center text-[13px] text-muted">{hint}</p>}
+        {!ready && <p className="truncate text-center text-[13px] text-muted" title={hint}>{hint}</p>}
         <Button className="h-12 w-full text-base" disabled={!ready} loading={busy} onClick={onComplete}>
           <CheckCircle2 className="size-5" aria-hidden />
           {label ?? t('complete')}

@@ -1,4 +1,5 @@
 'use client';
+import { useHideTabBar } from '@/lib/immersive';
 import { calculateQuoteTotals, formatDecimalInput, moneyInputError, QUOTE_TYPES, QUOTE_UNITS, WITHHOLDING_TENTHS, type DiscountType, type QuoteType, type QuoteUnit } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpDown, Calculator, ChevronDown, Clock, Copy, FileText, ListOrdered, Lock, PenLine, Percent, ReceiptText, Send, Trash2 } from 'lucide-react';
@@ -83,6 +84,8 @@ function fromDetail(q: QuoteDetail, locale: string): LineState[] {
 
 /** Teklif taslağı: yeni (initial yok) veya kayıtlı taslağın düzenlenmesi. Toplamlar sunucuyla aynı fonksiyonla anında hesaplanır. */
 export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset?: { customer?: PickedCustomer | null; type?: QuoteType; elevatorId?: string; buildingId?: string } }) {
+  // Teklif yazılırken telefonun alt menü çubuğu gizlenir: toplam + Kaydet çubuğu en altta kalır (ekran-telefon-05).
+  useHideTabBar();
   const t = useTranslations('quotes.editor');
   const tt = useTranslations('quotes.type');
   const tw = useTranslations('quotes.withholding');

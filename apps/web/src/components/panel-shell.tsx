@@ -34,6 +34,7 @@ import { useTheme, type ThemePref } from '@/lib/theme';
 import { BackNavProvider, useBackClose, useBackNav, useBackTarget, type BackTarget } from '@/lib/back-nav';
 import { useEdgeSwipeBack } from '@/lib/no-swipe-nav';
 import { useScrollRestore } from '@/lib/scroll-restore';
+import { useTabBarHidden } from '@/lib/immersive';
 
 function matches(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
@@ -504,7 +505,10 @@ function Shell({ children }: { children: ReactNode }) {
   const allTabs = useMobileTabs();
   const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
   useEdgeSwipeBack();
-  const showTabs = !!mobileTabs && mobileTabs.length >= 2;
+  const hasTabs = !!mobileTabs && mobileTabs.length >= 2;
+  // Form doldurulurken (alta sabit Kaydet/Tamamla çubuğu olan sayfa) telefonun alt menü çubuğu çizilmez.
+  const tabBarHidden = useTabBarHidden();
+  const showTabs = hasTabs && !tabBarHidden;
 
   const theme = useTheme();
   useLocaleSync();
@@ -550,7 +554,7 @@ function Shell({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
         {back && <HeaderBack back={back} />}
-        {!(back && showTabs) && (
+        {!(back && hasTabs) && (
           <button
             className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas md:hidden"
             onClick={() => setOpen(true)}
@@ -560,7 +564,7 @@ function Shell({ children }: { children: ReactNode }) {
           </button>
         )}
         {!isCustomerUser && <GlobalSearch />}
-        {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={showTabs} />}
+        {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={hasTabs} />}
         <div className="flex-1" />
         <NotificationBell />
         <Menu>

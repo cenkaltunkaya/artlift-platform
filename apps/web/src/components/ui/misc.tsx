@@ -1,3 +1,4 @@
+import { useHideTabBar } from '@/lib/immersive';
 import Link from 'next/link';
 import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -555,6 +556,8 @@ export function FormSection({
 export function FormActions({ children }: { children: ReactNode }) {
   const steps = useFormSteps();
   const tc = useTranslations('common');
+  // Telefonda adım adım formda alt menü çubuğu gizlenir: forma yer kalır (ekran-telefon-05).
+  useHideTabBar(!!steps && steps.steps.length > 1);
   if (steps && steps.steps.length > 1) {
     const last = steps.index >= steps.steps.length - 1;
     const upNext = steps.steps[steps.index + 1];

@@ -19,23 +19,60 @@ async function registry(page: Page, name: string, extra: { customer?: object; bu
   return { c, b, e } as { c: { id: string; name: string }; b: { id: string; name: string }; e: { id: string; code: string; name: string } };
 }
 
-test('saha-09: asansör kartı bilgisayarda önce özet ve geçmişi gösterir; "Düzenle" forma götürür', async ({ page }) => {
+test('saha-09: kartlar bilgisayarda yalnız bilgi gösterir; "Düzenle" formu ayrı pencerede açar', async ({ page }) => {
   await loginOwner(page);
-  const { e } = await registry(page, `E2E Kart Düzeni ${tag()}`);
+  const { c, b, e } = await registry(page, `E2E Kart Düzeni ${tag()}`, { elevator: { brand: 'Artkumanda' } });
   await page.goto(`/elevators/${e.id}`);
-  const jump = page.getByTestId('elevator-edit-jump');
-  await expect(jump).toBeVisible();
-  const history = page.getByRole('heading', { name: 'Arıza geçmişi' });
-  const form = page.locator('#duzenle');
-  await expect(history).toBeVisible();
-  const top = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!.y;
-  expect(await top(history)).toBeLessThan(await top(form));
-  // Form hâlâ sayfada ve kaydedilebilir (Düzenle yalnız oraya kaydırır).
-  await jump.click();
-  await expect(page.getByLabel('Asansör adı')).toBeInViewport();
-  await page.getByLabel('Asansör adı').fill('Yolcu 2');
-  await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Arıza geçmişi' })).toBeVisible();
+  await expect(page.getByTestId('record-info')).toContainText('Artkumanda');
+  await expect(page.getByLabel('Asansör adı')).toHaveCount(0);
+  await page.getByTestId('elevator-edit').click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('Asansör adı').fill('Yolcu 2');
+  // Kaydedilmemiş değişiklik: kapatınca sorulur, vazgeçilirse yazılan durur.
+  page.once('dialog', (d) => void d.dismiss());
+  await dlg.getByRole('button', { name: 'Kapat' }).click();
+  await expect(dlg.getByLabel('Asansör adı')).toHaveValue('Yolcu 2');
+  await dlg.getByRole('button', { name: 'Kaydet', exact: true }).click();
+  await expect(dlg).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1, name: /Yolcu 2/ })).toBeVisible();
+  for (const [path, label, next] of [
+    [`/customers/${c.id}`, 'Notlar', 'Cari notu'],
+    [`/buildings/${b.id}`, 'Notlar', 'Bina notu'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByTestId('record-info')).toBeVisible();
+    await expect(page.getByLabel(label)).toHaveCount(0);
+    await page.getByTestId('record-edit').click();
+    await dlg.getByLabel(label).fill(next);
+    await dlg.getByRole('button', { name: 'Kaydet', exact: true }).click();
+    await expect(dlg).toHaveCount(0);
+    await expect(page.getByTestId('record-info')).toContainText(next);
+  }
+  // Telefon genişliğinde form eskisi gibi sayfada.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId('record-info')).toHaveCount(0);
+  await expect(page.locator('main').getByLabel('Notlar')).toHaveCount(1);
+});
+
+test('saha-17: Arıza ve Rehber listesi bilgisayarda tablo, tablette kart satırı', async ({ page }) => {
+  await loginOwner(page);
+  const name = `E2E Tablo ${tag()}`;
+  const { e } = await registry(page, name);
+  await mk(page, '/faults', { elevatorId: e.id, description: `${name} kapı` });
+  await mk(page, '/contacts', { name: `${name} Kişi`, phone: '0532 420 30 09', kind: 'OTHER' });
+  await page.goto(`/faults?q=${encodeURIComponent(name)}`);
+  const table = page.getByTestId('fault-table');
+  await expect(table.getByRole('columnheader', { name: 'Şikâyet' })).toBeVisible();
+  await expect(table.getByRole('row').filter({ hasText: `${name} kapı` })).toContainText('Havuzda');
+  await page.goto(`/contacts?q=${encodeURIComponent(name)}`);
+  const row = page.getByTestId('contact-list').getByRole('row').filter({ hasText: `${name} Kişi` });
+  await expect(row).toContainText('+90 532 420 30 09');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByTestId('contact-list').getByRole('listitem')).toHaveCount(1);
+  await page.goto(`/faults?q=${encodeURIComponent(name)}`);
+  await expect(page.locator('main li', { hasText: `${name} kapı` })).toBeVisible();
+  await expect(table).toHaveCount(0);
 });
 
 test('para-01/03/05/12: tahsilat formu klavyeyle girilir; ödeyen dolu gelir, tutar biçimlenir, makbuz kutucuğu görünür, Enter kaydeder', async ({ page }) => {

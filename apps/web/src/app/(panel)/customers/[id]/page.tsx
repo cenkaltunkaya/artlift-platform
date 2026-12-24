@@ -20,7 +20,8 @@ import { ContactActions } from '@/components/contacts/contact-actions';
 import { CustomerCallsCard } from '@/components/calls/customer-calls-card';
 import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { CustomerConversationsCard } from '@/components/conversations/customer-conversations-card';
-import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
+import { EditRecordDialog, RecordInfoCard } from '@/components/registry/record-info';
+import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
@@ -29,6 +30,7 @@ import { CustomerOpenFaultsCard } from '@/components/faults/history-card';
 import { CustomerScorecardCard } from '@/components/reports/scorecard';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
+import { formatPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { useQuoteFormat } from '@/lib/quotes';
 import type { Building, Customer, Page } from '@/lib/types';
@@ -41,6 +43,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const tc = useTranslations('common');
   const can = useCan();
   const qc = useQueryClient();
+  // 24.12.2026 denetim (ekran-masaustu-saha-09): geniş ekranda bilgi okunur, form ayrı pencerede; telefonda form sayfada.
+  const wide = useWideScreen();
+  const [editing, setEditing] = useState(false);
   const errorText = useErrorText();
   const [dups, setDups] = useState<{ id: string; name: string; code: string | null }[]>([]);
   const [converting, setConverting] = useState(false);
@@ -109,6 +114,34 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     }
   };
 
+  const canEdit = can('customer.update') && !archived;
+  const form = (
+    <CustomerForm
+      key={c.version}
+      excludeId={c.id}
+      linkedContact={c.contact ?? null}
+      disabled={archived || !can('customer.update')}
+      defaultValues={customerToForm(c)}
+      submitLabel={tc('save')}
+      onSubmit={async (v) => {
+        try {
+          const next = await patch<Customer>(`/customers/${id}`, { ...v, version: c.version });
+          qc.setQueryData(key, { ...c, ...next });
+          void qc.invalidateQueries({ queryKey: ['customers'] });
+          setEditing(false);
+          toast.success(tc('saved'));
+        } catch (e) {
+          if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') {
+            toast.error(errorText(e));
+            void customer.refetch();
+            return;
+          }
+          throw e;
+        }
+      }}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -157,7 +190,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           )}
           {/* 24.12.2026 denetim (ekran-masaustu-saha-09): kart önce bilgi gösterir; "Düzenle" forma götürür. */}
           {can('customer.update') && !archived && (
-              <Button variant="secondary" className="hidden lg:inline-flex" onClick={() => document.getElementById('duzenle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              <Button variant="secondary" className="hidden lg:inline-flex" data-testid="record-edit" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" aria-hidden />
                 {tc('edit')}
               </Button>
@@ -302,33 +335,30 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         </AccordionItem>
       )}
 
-      <Card id="duzenle" className="scroll-mt-20">
-        <div>
-          <CustomerForm
-            key={c.version}
-            excludeId={c.id}
-            linkedContact={c.contact ?? null}
-            disabled={archived || !can('customer.update')}
-            defaultValues={customerToForm(c)}
-            submitLabel={tc('save')}
-            onSubmit={async (v) => {
-              try {
-                const next = await patch<Customer>(`/customers/${id}`, { ...v, version: c.version });
-                qc.setQueryData(key, { ...c, ...next });
-                void qc.invalidateQueries({ queryKey: ['customers'] });
-                toast.success(tc('saved'));
-              } catch (e) {
-                if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') {
-                  toast.error(errorText(e));
-                  void customer.refetch();
-                  return;
-                }
-                throw e;
-              }
-            }}
-          />
-        </div>
-      </Card>
+      {wide ? (
+        <RecordInfoCard
+          onEdit={canEdit ? () => setEditing(true) : undefined}
+          items={[
+            { label: t('form.type'), value: t(`type.${c.type}`) },
+            { label: t('form.code'), value: c.code },
+            { label: t('form.phone'), value: (c.contact?.phone ?? c.phone) && <span className="ltr-nums">{formatPhone((c.contact?.phone ?? c.phone)!)}</span> },
+            { label: t('form.email'), value: c.contact?.email ?? c.email },
+            { label: t('form.address'), value: [c.address, c.district, c.city].filter(Boolean).join(', '), wide: true },
+            { label: c.type === 'INDIVIDUAL' ? t('form.taxNumberIndividual') : t('form.taxNumber'), value: c.taxNumber },
+            { label: t('form.taxOffice'), value: c.taxOffice },
+            { label: t('form.paymentTermDays'), value: c.paymentTermDays || null },
+            { label: t('form.defaultWithholding'), value: c.defaultWithholdingTenths ? `${c.defaultWithholdingTenths}/10` : null },
+            {
+              label: t('form.preferences'),
+              value: !c.limited && [c.smsEnabled && t('form.smsEnabled'), c.emailEnabled && t('form.emailEnabled'), c.eInvoice && t('form.eInvoice'), c.addVat && t('form.addVat')].filter(Boolean).join(' · '),
+              wide: true,
+            },
+            { label: tc('notes'), value: c.notes, wide: true },
+          ]}
+        />
+      ) : (
+        <Card>{!editing && form}</Card>
+      )}
       {can('quote.read') && (
         <AccordionItem id="quotes">
           <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />
@@ -349,6 +379,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         </AccordionItem>
       )}
       </AccordionGroup>
+      <EditRecordDialog open={editing} onClose={() => setEditing(false)} title={tc('recordInfoEdit')}>
+        {form}
+      </EditRecordDialog>
     </div>
   );
 }

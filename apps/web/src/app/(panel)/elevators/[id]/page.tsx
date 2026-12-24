@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
-import { use } from 'react';
+import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { RunStateBadge } from '@/components/faults/badges';
 import { FaultHistoryCard } from '@/components/faults/history-card';
@@ -18,6 +18,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { ElevatorForm, elevatorToForm } from '@/components/registry/elevator-form';
 import { LabelBadge } from '@/components/registry/label-badge';
 import { directionsUrl } from '@/components/registry/location-picker';
+import { EditRecordDialog, RecordInfoCard } from '@/components/registry/record-info';
 import { PartWarrantyCard } from '@/components/registry/part-warranty-card';
 import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
@@ -43,9 +44,11 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
   const router = useRouter();
   const errorText = useErrorText();
   const day = useDay();
-  // 24.12.2026 denetim (ekran-masaustu-saha-09): bilgisayarda kart önce bilgi gösterir (özet + geçmiş); düzenleme formu
-  // altta "Bilgileri düzenle" başlığıyla durur, üstteki "Düzenle" düğmesi oraya götürür. Telefonda düzen değişmez.
+  // 24.12.2026 denetim (ekran-masaustu-saha-09): geniş ekranda kart yalnız bilgi gösterir (özet, geçmiş, bilgiler);
+  // düzenleme formu "Düzenle" ile ayrı pencerede açılır. Telefonda form sayfada kalır.
   const wide = useWideScreen();
+  const [editing, setEditing] = useState(false);
+  const tw = useTranslations('workOrders');
 
   const key = ['elevator', id];
   const elevator = useQuery({ queryKey: key, queryFn: () => api<Elevator>(`/elevators/${id}`) });
@@ -56,35 +59,34 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
   const b = e.building;
   const qrUrl = typeof window === 'undefined' ? '' : `${window.location.origin}/q/${e.code}`;
 
-  const formBlock = (
-    <div id="duzenle" className="grid scroll-mt-20 gap-6 lg:grid-cols-[1fr_260px]">
-        <Card>
-          <div>
-            <ElevatorForm
-              key={e.version}
-              excludeId={e.id}
-              disabled={archived || !can('elevator.update')}
-              defaultValues={elevatorToForm(e)}
-              submitLabel={tc('save')}
-              onSubmit={async (v) => {
-                try {
-                  const next = await patch<Elevator>(`/elevators/${id}`, { ...v, version: e.version });
-                  qc.setQueryData(key, next);
-                  void qc.invalidateQueries({ queryKey: ['elevators'] });
-                  toast.success(tc('saved'));
-                } catch (err) {
-                  if (err instanceof ApiError && err.code === 'VERSION_CONFLICT') {
-                    toast.error(errorText(err));
-                    void elevator.refetch();
-                    return;
-                  }
-                  throw err;
-                }
-              }}
-            />
-          </div>
-        </Card>
-        <div className="flex flex-col gap-6">
+  const canEdit = can('elevator.update') && !archived;
+  const form = (
+    <ElevatorForm
+      key={e.version}
+      excludeId={e.id}
+      disabled={archived || !can('elevator.update')}
+      defaultValues={elevatorToForm(e)}
+      submitLabel={tc('save')}
+      onSubmit={async (v) => {
+        try {
+          const next = await patch<Elevator>(`/elevators/${id}`, { ...v, version: e.version });
+          qc.setQueryData(key, next);
+          void qc.invalidateQueries({ queryKey: ['elevators'] });
+          setEditing(false);
+          toast.success(tc('saved'));
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'VERSION_CONFLICT') {
+            toast.error(errorText(err));
+            void elevator.refetch();
+            return;
+          }
+          throw err;
+        }
+      }}
+    />
+  );
+  const sideColumn = (
+    <div className="flex flex-col gap-6">
         {can('contract.read') && <ElevatorContractCard elevatorId={e.id} customerId={b.customer.id} buildingId={b.id} />}
         <Card className="h-fit p-5">
           <p className="text-sm font-medium">{t('code')}</p>
@@ -109,8 +111,37 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             </Button>
           )}
         </Card>
-        </div>
+    </div>
+  );
+  const formBlock = (
+    <div className="grid gap-6">
+      <Card>{!editing && form}</Card>
+      {sideColumn}
+    </div>
+  );
+  const infoBlock = (
+    <div className="@container">
+      <div className="grid gap-6 lg:@3xl:grid-cols-[minmax(0,1fr)_260px]">
+        <RecordInfoCard
+          onEdit={canEdit ? () => setEditing(true) : undefined}
+          items={[
+            { label: t('type._label'), value: t(`type.${e.type}`) },
+            { label: t('form.identityNo'), value: e.identityNo },
+            { label: t('form.brand'), value: e.brand },
+            { label: t('form.installYear'), value: e.installYear },
+            { label: t('form.installerCompany'), value: e.installerCompany },
+            { label: t('form.driveType'), value: e.driveType && tw(`driveType.${e.driveType}`) },
+            { label: t('form.capacityKg'), value: e.capacityKg },
+            { label: t('form.stopCount'), value: e.stopCount },
+            { label: t('warranty._label'), value: e.warrantyStatus !== 'UNKNOWN' && t(`warranty.${e.warrantyStatus}`) },
+            { label: t('form.warrantyUntil'), value: e.warrantyUntil && day(e.warrantyUntil) },
+            { label: t('form.handoverDate'), value: e.handoverDate && day(e.handoverDate) },
+            { label: tc('notes'), value: e.notes, wide: true },
+          ]}
+        />
+        {sideColumn}
       </div>
+    </div>
   );
   const historyBlock = (
     <>
@@ -168,8 +199,8 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
-            {wide && can('elevator.update') && !archived && (
-              <Button variant="secondary" data-testid="elevator-edit-jump" onClick={() => document.getElementById('duzenle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            {wide && canEdit && (
+              <Button variant="secondary" data-testid="elevator-edit" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" aria-hidden />
                 {tc('edit')}
               </Button>
@@ -240,9 +271,11 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         />
       )}
       {wide ? historyBlock : formBlock}
-      {wide && <h2 className="-mb-3 text-[15px] font-semibold">{t('editInfo')}</h2>}
-      {wide ? formBlock : historyBlock}
+      {wide ? infoBlock : historyBlock}
       </AccordionGroup>
+      <EditRecordDialog open={editing} onClose={() => setEditing(false)} title={t('editInfo')}>
+        {form}
+      </EditRecordDialog>
     </div>
   );
 }

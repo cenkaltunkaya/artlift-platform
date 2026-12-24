@@ -229,6 +229,65 @@ export class ExpenseService {
     }
   }
 
+  /**
+   * Onayı geri al (denetim 24.12.2026, backend-para-14; expense.approve, gerekçeli): yanlış onaylanan harcama yeniden
+   * "onay bekliyor" olur. Personel hesabındaki alacak satırı ters kayıtla kapanır; tahsilat parasından düşülen tutar
+   * personel kasasına geri yazılır ve düşüldüğü tahsilatlara (en yeniden eskiye) iade edilir. Hiçbir satır silinmez.
+   * Alacak bu arada personele ödenmiş/mahsup edilmişse ya da para düşülen tahsilat teslim alınmışsa geri alınmaz (409).
+   */
+  async unapprove(auth: AuthContext, id: string, reason: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM expense WHERE id = ${id}::uuid FOR UPDATE`;
+      const e = await tx.expense.findUnique({ where: { id } });
+      if (!e) throw Errors.notFound();
+      assertNotOwnRequest(auth, e.userId);
+      if (e.status !== 'APPROVED' || e.deletedAt) throw Errors.conflict('EXPENSE_NOT_APPROVED');
+      const today = toDay(todayIso());
+      const ownPart = e.ownPart ?? ZERO;
+      const cashPart = e.cashPart ?? ZERO;
+      if (ownPart.gt(ZERO)) {
+        await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${e.userId}::uuid FOR UPDATE`;
+        const row = await tx.staffLedger.findFirst({ where: { kind: 'EXPENSE_OWED', refType: 'EXPENSE', refId: e.id, reversedById: null } });
+        if (row) {
+          // Firmanın personele harcama borcu (geçerli satırlar): alacaklar − ödenen/mahsup edilen. Bu harcama çıkınca eksiye düşmemeli.
+          const sum = await tx.staffLedger.aggregate({
+            where: { userId: e.userId, reversedById: null, OR: [{ kind: { in: ['EXPENSE_OWED', 'REIMBURSED'] } }, { kind: 'OFFSET', refType: 'EXPENSE_OFFSET' }] },
+            _sum: { amount: true },
+          });
+          const owed = (sum._sum.amount ?? ZERO).negated();
+          if (owed.lt(ownPart)) throw new AppError(HttpStatus.CONFLICT, 'EXPENSE_ALREADY_REIMBURSED', { meta: { owed: money(owed.lt(ZERO) ? ZERO : owed), ownPart: money(ownPart) } });
+          const rev = await tx.staffLedger.create({ data: { tenantId: auth.tenantId, userId: e.userId, kind: 'REVERSAL', amount: row.amount.negated(), entryDate: today, refType: 'EXPENSE', refId: e.id, reason, createdById: auth.userId } });
+          await tx.staffLedger.update({ where: { id: row.id }, data: { reversedById: rev.id } });
+        }
+      }
+      if (cashPart.gt(ZERO)) {
+        const acc = await this.payments.ensureStaffAccount(tx, auth.tenantId, e.userId);
+        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM payment WHERE cash_account_id = ${acc.id}::uuid AND spent_amount > 0 ORDER BY id FOR UPDATE`;
+        // Harcamaya giden para: teslim edilmemiş ya da tamamı harcandığı için "teslim edildi" sayılmış tahsilatlar.
+        const pays = await tx.payment.findMany({
+          where: { cashAccountId: acc.id, reversedAt: null, spentAmount: { gt: 0 }, OR: [{ handedOverAt: null }, { handoverAccountId: null }] },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { id: true, spentAmount: true, handedOverAt: true, handoverAccountId: true },
+        });
+        let left = cashPart;
+        for (const p of pays) {
+          if (left.lte(ZERO)) break;
+          const take = Prisma.Decimal.min(p.spentAmount, left);
+          const reopen = Boolean(p.handedOverAt) && !p.handoverAccountId;
+          await tx.payment.update({ where: { id: p.id }, data: { spentAmount: p.spentAmount.minus(take), ...(reopen ? { handedOverAt: null, handedOverById: null } : {}), version: { increment: 1 } } });
+          left = left.minus(take);
+        }
+        // Kalan varsa para düşülen tahsilat ofise teslim edilmiş: kasaya geri yazılacak para bir tahsilata bağlanamaz.
+        if (left.gt(ZERO)) throw Errors.conflict('EXPENSE_CASH_HANDED_OVER');
+        await tx.cashMovement.create({ data: { tenantId: auth.tenantId, cashAccountId: acc.id, amount: cashPart, kind: 'REVERSAL', refType: 'EXPENSE', refId: e.id, movedOn: today, description: `${e.number} – ${reason}`.slice(0, 300), createdById: auth.userId } });
+      }
+      await tx.expense.update({ where: { id }, data: { status: 'SUBMITTED', decidedById: null, decidedAt: null, decisionNote: '', cashPart: null, ownPart: null, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'expense.unapprove', entityType: 'expense', entityId: id, before: { number: e.number, status: 'APPROVED', cashPart: money(cashPart), ownPart: money(ownPart) }, after: { status: 'SUBMITTED', reason }, ip });
+    });
+    return this.get(auth, id);
+  }
+
   /** Ret: tahsilat parasından düşülmez; teknisyen gerekçeyi görür. */
   async reject(auth: AuthContext, id: string, note: string, ip: string) {
     await this.prisma.tx(auth.tenantId, async (tx) => {

@@ -266,6 +266,34 @@ export class StaffAccountService {
     return this.get(auth, id);
   }
 
+  /**
+   * Ödemeyi geri al (denetim 24.12.2026, backend-para-14; advance.manage, gerekçeli): yanlış ödenen avans (tutar, kişi ya
+   * da kasa yanlış) yeniden "onaylandı" olur. Para ödendiği kasaya/bankaya geri yazılır, personel hesabındaki borç satırı
+   * ters kayıtla kapanır. Avansa kesinti, nakit iade ya da mahsup işlendiyse önce onlar geri alınmalıdır (409).
+   */
+  async unpay(auth: AuthContext, id: string, reason: string, ip: string) {
+    await this.prisma.tx(auth.tenantId, (tx) => this.unpayTx(tx, auth, id, reason, ip));
+    return this.get(auth, id);
+  }
+
+  private async unpayTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string) {
+    await tx.$queryRaw`SELECT id FROM advance WHERE id = ${id}::uuid FOR UPDATE`;
+    const a = await tx.advance.findUnique({ where: { id } });
+    if (!a) throw Errors.notFound();
+    if (a.status !== 'PAID' || !a.paidFromAccountId) throw Errors.conflict('ADVANCE_NOT_PAID');
+    const rows = await tx.staffLedger.findMany({ where: { refType: 'ADVANCE', refId: id, reversedById: null, kind: { not: 'REVERSAL' } } });
+    const paid = rows.find((r) => r.kind === 'ADVANCE');
+    if (!paid) throw Errors.conflict('ADVANCE_NOT_PAID');
+    if (rows.some((r) => r.kind !== 'ADVANCE')) throw Errors.conflict('ADVANCE_HAS_MOVEMENTS');
+    const today = toDay(todayIso());
+    const rev = await tx.staffLedger.create({ data: { tenantId: auth.tenantId, userId: a.userId, kind: 'REVERSAL', amount: paid.amount.negated(), entryDate: today, refType: 'ADVANCE', refId: id, reason, createdById: auth.userId } });
+    await tx.staffLedger.update({ where: { id: paid.id }, data: { reversedById: rev.id } });
+    const mv = await tx.cashMovement.create({ data: { tenantId: auth.tenantId, cashAccountId: a.paidFromAccountId, amount: a.amount, kind: 'REVERSAL', refType: 'ADVANCE', refId: id, movedOn: today, description: `${a.number} – ${reason}`.slice(0, 300), createdById: auth.userId } });
+    await tx.advance.update({ where: { id }, data: { status: 'APPROVED', paidFromAccountId: null, paidById: null, paidAt: null, paidOn: null, firstDeductionMonth: null, version: { increment: 1 } } });
+    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'advance.unpay', entityType: 'advance', entityId: id, before: { number: a.number, status: 'PAID', amount: money(a.amount), cashAccountId: a.paidFromAccountId }, after: { status: 'APPROVED', reason, reversal: rev.id, cashMovementId: mv.id }, ip });
+    return { id: rev.id };
+  }
+
   private async closeIfPaidOff(tx: Tx, advanceId: string) {
     const out = await this.outstanding(tx, advanceId);
     if (out.lte(ZERO)) await tx.advance.updateMany({ where: { id: advanceId, status: 'PAID' }, data: { status: 'CLOSED', closedAt: new Date(), version: { increment: 1 } } });
@@ -453,17 +481,39 @@ export class StaffAccountService {
     });
   }
 
-  /** Ters kayıt (advance.manage): maaş kesintisi, hasar bedeli ve düzeltme satırları. Kasa satırları ters kaydedilmez. */
+  /**
+   * Ters kayıt (advance.manage): maaş kesintisi, hasar bedeli ve düzeltme satırları. Denetim backend-para-14 ile kasa
+   * satırları da geri alınır: harcama iadesi (REIMBURSED) → para ödendiği kasaya geri yazılır; avansın nakit iadesi
+   * (CASH_REPAY) → para kasadan geri çıkar (kasa eksiye düşmez); ödenmiş avans (ADVANCE) → "ödemeyi geri al".
+   * Onaylı harcamanın alacak satırı (EXPENSE_OWED) harcamanın kendi "onayı geri al" işlemiyle düzeltilir.
+   */
   async reverse(auth: AuthContext, id: string, reason: string, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM staff_ledger WHERE id = ${id}::uuid FOR UPDATE`;
       const row = await tx.staffLedger.findUnique({ where: { id } });
       if (!row) throw Errors.notFound();
       if (row.reversedById) throw Errors.conflict('STAFF_LEDGER_REVERSED');
-      if (!['DEDUCTION', 'ASSET_DAMAGE', 'ADJUSTMENT'].includes(row.kind)) throw Errors.conflict('STAFF_LEDGER_NOT_REVERSIBLE');
+      if (row.kind === 'ADVANCE' && row.refType === 'ADVANCE' && row.refId) return this.unpayTx(tx, auth, row.refId, reason, ip);
+      if (!['DEDUCTION', 'ASSET_DAMAGE', 'ADJUSTMENT', 'REIMBURSED', 'CASH_REPAY'].includes(row.kind)) throw Errors.conflict('STAFF_LEDGER_NOT_REVERSIBLE');
+      let cashMovementId: string | null = null;
+      if (row.kind === 'REIMBURSED' || row.kind === 'CASH_REPAY') {
+        const orig = row.cashMovementId ? await tx.cashMovement.findUnique({ where: { id: row.cashMovementId } }) : null;
+        if (!orig) throw Errors.conflict('STAFF_LEDGER_NOT_REVERSIBLE');
+        if (row.refType === 'ADVANCE' && row.refId) await tx.$queryRaw`SELECT id FROM advance WHERE id = ${row.refId}::uuid FOR UPDATE`;
+        const acc = await tx.cashAccount.findUniqueOrThrow({ where: { id: orig.cashAccountId } });
+        // Nakit iadenin geri alınması kasadan çıkıştır: kasa (CASH) eksiye düşmez.
+        if (orig.amount.gt(ZERO) && acc.type === 'CASH') {
+          await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR UPDATE`;
+          const bal = (await tx.cashMovement.aggregate({ where: { cashAccountId: acc.id }, _sum: { amount: true } }))._sum.amount ?? ZERO;
+          if (bal.lt(orig.amount)) throw new AppError(HttpStatus.CONFLICT, 'CASH_ACCOUNT_INSUFFICIENT', { meta: { balance: money(bal) } });
+        }
+        const mv = await tx.cashMovement.create({ data: { tenantId: auth.tenantId, cashAccountId: acc.id, amount: orig.amount.negated(), kind: 'REVERSAL', refType: 'STAFF_LEDGER', refId: row.id, movedOn: toDay(todayIso()), description: reason.slice(0, 300), createdById: auth.userId } });
+        cashMovementId = mv.id;
+      }
       const rev = await tx.staffLedger.create({ data: { tenantId: auth.tenantId, userId: row.userId, kind: 'REVERSAL', amount: row.amount.negated(), entryDate: toDay(todayIso()), refType: row.refType, refId: row.refId, reason, createdById: auth.userId } });
       await tx.staffLedger.update({ where: { id }, data: { reversedById: rev.id } });
       if (row.refType === 'ADVANCE' && row.refId) await this.closeIfPaidOff(tx, row.refId);
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'staff_account.reverse', entityType: 'staff_ledger', entityId: id, after: { reversal: rev.id, reason }, ip });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'staff_account.reverse', entityType: 'staff_ledger', entityId: id, before: { kind: row.kind, amount: money(row.amount) }, after: { reversal: rev.id, reason, ...(cashMovementId ? { cashMovementId } : {}) }, ip });
       return { id: rev.id };
     });
   }

@@ -2,13 +2,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { ReceiptText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { use } from 'react';
+import { use, useState } from 'react';
+import { toast } from 'sonner';
+import { ReasonDialog } from '@/components/account/parts';
+import { Button } from '@/components/ui/button';
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { ExpenseDecision } from '@/components/staff/expense';
 import { ExpenseStatusBadge, InfoRow, useCategoryText } from '@/components/staff/parts';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
-import { api } from '@/lib/api';
+import { api, post } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
@@ -32,6 +35,7 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
     retry: false,
   });
   const office = can('expense.approve');
+  const [undo, setUndo] = useState(false);
   if (q.isLoading) return <Skeleton className="h-64" />;
   if (!q.data) return <EmptyState title={t('notFound')} />;
   const e = q.data as Expense & DeletedFields;
@@ -105,6 +109,26 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
         </Card>
       )}
       {office && !deleted && <ExpenseDecision expense={e} onChanged={() => void q.refetch()} />}
+      {/* Denetim backend-para-14: yanlış onaylanan harcama gerekçeyle geri alınır (yeniden "onay bekliyor"). */}
+      {office && !deleted && e.status === 'APPROVED' && (
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={() => setUndo(true)}>
+            {t('unapprove')}
+          </Button>
+          <ReasonDialog
+            open={undo}
+            onOpenChange={setUndo}
+            title={t('unapproveTitle', { number: e.number })}
+            description={t('unapproveText')}
+            confirmLabel={t('unapprove')}
+            onSubmit={async (reason) => {
+              await post(`/expenses/${e.id}/unapprove`, { reason });
+              toast.success(t('unapproved'));
+              void q.refetch();
+            }}
+          />
+        </div>
+      )}
       {/* "Sil": bekleyen (reddedilerek) veya reddedilmiş harcama; onaylanan harcama silinmez. */}
       {office && !deleted && e.status !== 'APPROVED' && (
         <div className="flex justify-end">

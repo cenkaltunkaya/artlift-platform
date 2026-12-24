@@ -1377,6 +1377,7 @@
         "restore": "Cari hareketi geri getirildi"
       },
       "advance": {
+        "unpay": "Avans ödemesi geri alındı",
         "approve": "Avans talebi onaylandı",
         "cancel": "Avans talebi iptal edildi",
         "deduct": "Avans maaştan düşüldü",
@@ -1435,6 +1436,7 @@
         "targets": "Araçta bulunması gerekenler listesi değişti"
       },
       "expense": {
+        "unapprove": "Harcama onayı geri alındı",
         "approve": "Harcama onaylandı",
         "create": "Harcama girildi",
         "reject": "Harcama reddedildi",
@@ -1726,6 +1728,10 @@
     }
   },
   "errors": {
+    "advance_has_movements": "Bu avansa kesinti, nakit iade ya da mahsup işlenmiş. Önce onları geri alın.",
+    "expense_cash_handed_over": "Harcamanın düşüldüğü tahsilat ofise teslim edilmiş; onay kendiliğinden geri alınamaz. Personel hesabına elle düzeltme yazın.",
+    "expense_already_reimbursed": "Bu harcamanın tutarı personele ödenmiş ya da avanstan mahsup edilmiş. Önce o ödemeyi (personel hesabından) geri alın.",
+    "expense_not_approved": "Bu harcama onaylı değil; onayı geri alınamaz.",
     "date_too_old": "Tarih 5 yıldan eski olamaz. Yılı kontrol edin.",
     "date_too_future": "Tarih bugünden en çok 31 gün ileri olabilir. Yılı kontrol edin.",
     "work_order_already_charged": "Bu iş emrinin borcu zaten yazılmış; kalan tutar yok.",
@@ -8599,6 +8605,10 @@
       "onCall": "Nöbetçi: {name}"
     },
     "expense": {
+      "unapproved": "Onay geri alındı",
+      "unapproveText": "Harcama yeniden \"onay bekliyor\" olur. Kasadan düşülen tutar kasaya, personelin alacağı personel hesabına ters kayıtla geri yazılır; hiçbir kayıt silinmez.",
+      "unapproveTitle": "{number} harcamasının onayı geri alınsın mı?",
+      "unapprove": "Onayı geri al",
       "mineTitle": "Harcamalarım",
       "newTitle": "Harcama gir",
       "newHint": "Fişin fotoğrafını çekin, tutarı ve kategoriyi seçin.",

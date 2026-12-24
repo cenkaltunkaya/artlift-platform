@@ -415,6 +415,13 @@ export class AdvanceController {
     return this.accounts.pay(auth, id, body, requestMeta(req).ip);
   }
 
+  /** Ödemeyi geri al (gerekçeli; backend-para-14): para kasaya döner, avans yeniden "onaylandı" olur. */
+  @Post(':id/unpay')
+  @RequirePermission('advance.manage')
+  unpay(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(staffLedgerReverseSchema)) body: z.output<typeof staffLedgerReverseSchema>, @Req() req: AppRequest) {
+    return this.accounts.unpay(auth, id, body.reason, requestMeta(req).ip);
+  }
+
   /** "Kesildi" işareti (ay başına bir kez). */
   @Post(':id/deduct')
   @RequirePermission('advance.manage')
@@ -520,6 +527,13 @@ export class ExpenseController {
   @RequirePermission('expense.approve')
   reject(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(expenseDecisionSchema)) body: z.output<typeof expenseDecisionSchema>, @Req() req: AppRequest) {
     return this.expenses.reject(auth, id, body.note, requestMeta(req).ip);
+  }
+
+  /** Onayı geri al (gerekçeli; backend-para-14): kasa ve personel hesabı etkisi ters kayıtla kapanır. */
+  @Post(':id/unapprove')
+  @RequirePermission('expense.approve')
+  unapprove(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(staffLedgerReverseSchema)) body: z.output<typeof staffLedgerReverseSchema>, @Req() req: AppRequest) {
+    return this.expenses.unapprove(auth, id, body.reason, requestMeta(req).ip);
   }
 
   /** "Sil": izin ret ile aynı (expense.approve). */

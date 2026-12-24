@@ -21,8 +21,8 @@ export function faultStage(f: Progressish): FaultStage {
 }
 
 const STAGE_TONE: Record<FaultStage, string> = {
-  REPORTED: 'text-danger',
-  ASSIGNED: 'text-warning',
+  REPORTED: 'text-warning',
+  ASSIGNED: 'text-brand',
   ON_THE_WAY: 'text-brand',
   ON_SITE: 'text-brand',
   RESOLVED: 'text-success',

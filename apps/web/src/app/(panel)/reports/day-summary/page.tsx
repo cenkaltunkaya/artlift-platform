@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import { useReportFormat } from '@/lib/reports';
 import { useCan, useMe } from '@/lib/session';
+import { FAULT_STATUS_TONE } from '@/lib/status-tones';
 
 type DaySummary = {
   date: string;
@@ -46,7 +47,7 @@ type DaySummary = {
   calls: { logged: number; callbackOpen: number; callbackDone: number } | null;
 };
 
-const STATUS_TONE = { OPEN: 'warning', ASSIGNED: 'brand', IN_PROGRESS: 'brand', RESOLVED: 'success', CANCELLED: 'neutral' } as const;
+const STATUS_TONE = FAULT_STATUS_TONE;
 
 /**
  * Ofis gün sonu özeti (kullanıcı denemesi, ofis): seçilen günün arıza, bakım, teklif, tahsilat ve stok sayıları tek sayfada.

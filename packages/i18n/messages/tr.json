@@ -1580,7 +1580,8 @@
         "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı",
         "delete": "İş emri silindi",
         "restore": "İş emri geri getirildi",
-        "postpone": "Şantiye ertelendi"
+        "postpone": "Şantiye ertelendi",
+        "backfill_approved": "Eski onaylı tekliflerden iş emirleri açıldı"
       },
       "purchase_order": {
         "create": "Satın alma siparişi verildi",
@@ -2175,6 +2176,7 @@
         "revisions": "Tamamlanan revizyonlar",
         "installations": "Tamamlanan montajlar",
         "repairs": "Tamirat işleri",
+        "faults": "Arızalar",
         "parts": "Parça değişimleri",
         "partSales": "Yedek parça satışları"
       },
@@ -2190,7 +2192,8 @@
       "approvedOn": "Onay: {date}",
       "faultRef": "Arıza {number}",
       "fromFault": "Arıza {number}",
-      "fromMaintenance": "Bakım {number}"
+      "fromMaintenance": "Bakım {number}",
+      "resolvedBy": "Gideren: {name}"
     }
   },
   "contacts": {
@@ -3646,7 +3649,6 @@
       },
       "closedBy": "Ofisten kapatan: {name}"
     },
-    "customerHistory": "Geçmiş arızalar",
     "internalNote": {
       "title": "İç not",
       "hint": "Yalnız firma içinde görünür; müşteri (yönetici, görevli, sakin) görmez, forma ve SMS'e girmez.",
@@ -3744,7 +3746,6 @@
       "resultQuiet": "Sessiz saat: SMS sabah {time}'da gidecek.",
       "resultSkipped": "SMS gönderilmedi: {reason}"
     },
-    "customerHistoryEmpty": "Bu caride giderilmiş arıza kaydı yok.",
     "target": {
       "remaining": "Kalan {duration}",
       "overdue": "Gecikti {duration}",

@@ -1580,7 +1580,8 @@
         "steps_office_done": "Remaining work order steps marked done by the office",
         "delete": "Work order deleted",
         "restore": "Work order restored",
-        "postpone": "Site postponed"
+        "postpone": "Site postponed",
+        "backfill_approved": "Work orders opened from earlier approved quotes"
       },
       "purchase_order": {
         "create": "Purchase order placed",
@@ -2175,6 +2176,7 @@
         "revisions": "Completed revisions",
         "installations": "Completed installations",
         "repairs": "Repair jobs",
+        "faults": "Faults",
         "parts": "Part replacements",
         "partSales": "Spare part sales"
       },
@@ -2190,7 +2192,8 @@
       "approvedOn": "Approved: {date}",
       "faultRef": "Fault {number}",
       "fromFault": "Fault {number}",
-      "fromMaintenance": "Maintenance {number}"
+      "fromMaintenance": "Maintenance {number}",
+      "resolvedBy": "Fixed by: {name}"
     }
   },
   "contacts": {
@@ -3646,7 +3649,6 @@
       },
       "closedBy": "Closed from the office by {name}"
     },
-    "customerHistory": "Past faults",
     "internalNote": {
       "title": "Internal note",
       "hint": "Visible only inside the company; the customer (manager, caretaker, resident) never sees it, and it is not on the form or in SMS.",
@@ -3744,7 +3746,6 @@
       "resultQuiet": "Quiet hours: the SMS will go in the morning at {time}.",
       "resultSkipped": "SMS not sent: {reason}"
     },
-    "customerHistoryEmpty": "No resolved faults for this customer.",
     "target": {
       "remaining": "{duration} left",
       "overdue": "Overdue {duration}",

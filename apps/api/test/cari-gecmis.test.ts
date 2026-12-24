@@ -56,14 +56,21 @@ async function setup() {
   // Arıza kapanışında takılan parça (malzeme alış fiyatı iç bilgi).
   const m = (await owner.post('/materials', { name: 'Kapı kontağı', purchasePrice: '777.77', salePrice: '1500' })).body;
   const f = (await owner.post('/faults', { elevatorId: e.id, description: 'Kapı kapanmıyor' })).body as { id: string; number: string };
-  await sql(`UPDATE fault SET status = 'RESOLVED', resolved_at = now() - interval '3 hour', assignee_id = $2, parts = $3::jsonb WHERE id = $1`, [
+  await sql(`UPDATE fault SET status = 'RESOLVED', resolved_at = now() - interval '3 hour', assignee_id = $2, run_state = 'WORKING', parts = $3::jsonb WHERE id = $1`, [
     f.id,
     tech.id,
     JSON.stringify([{ materialId: m.id, name: 'Kapı kontağı', quantity: 2, unit: 'PIECE' }]),
   ]);
   // Parçasız kapanan arıza ve başka carinin parçalı arızası listede yok.
   const f2 = (await owner.post('/faults', { elevatorId: e.id, description: 'Ses' })).body as { id: string };
-  await sql(`UPDATE fault SET status = 'RESOLVED', resolved_at = now() WHERE id = $1`, [f2.id]);
+  // Ofisten kapatılan (teknisyensiz) arıza: "kim giderdi" ofisten kapatan.
+  await sql(`UPDATE fault SET status = 'RESOLVED', resolved_at = now(), run_state = 'WAITING_PARTS', office_closed_by_id = (SELECT id FROM app_user WHERE phone = $2 LIMIT 1) WHERE id = $1`, [f2.id, '+905321111111']);
+  // Açık, iptal edilen ve silinen arızalar "Arızalar" grubunda yok.
+  await owner.post('/faults', { elevatorId: e.id, description: 'Hâlâ açık' });
+  const fc = (await owner.post('/faults', { elevatorId: e.id, description: 'İptal' })).body as { id: string };
+  await sql(`UPDATE fault SET status = 'CANCELLED' WHERE id = $1`, [fc.id]);
+  const fd = (await owner.post('/faults', { elevatorId: e.id, description: 'Silinen' })).body as { id: string };
+  await sql(`UPDATE fault SET status = 'RESOLVED', resolved_at = now(), deleted_at = now() WHERE id = $1`, [fd.id]);
   const f3 = (await owner.post('/faults', { elevatorId: e2.id, description: 'Komşu' })).body as { id: string };
   await sql(`UPDATE fault SET status = 'RESOLVED', resolved_at = now(), parts = '[{"name":"Halat","quantity":1}]'::jsonb WHERE id = $1`, [f3.id]);
   // Bakımda değişen parça.
@@ -86,7 +93,7 @@ async function setup() {
   const ps = await approved({ type: 'PARTS', customerId: c.id, buildingId: b.id, title: 'Buton satışı', lines: [{ name: 'Kat butonu', quantity: '4', unitPrice: '50', unitCost: '20' }] });
   await sql(`UPDATE quote SET status = 'CONVERTED', work_done_at = now() - interval '1 day' WHERE id = $1`, [ps.id]);
   const ps2 = await approved({ type: 'PARTS', customerId: c.id, buildingId: b.id, title: 'Bekleyen parça', lines: [{ name: 'Lamba', unitPrice: '10' }] });
-  return { tech, c, e, active, done, f, rep, rep2, ps, ps2 };
+  return { tech, c, e, active, done, f, f2, rep, rep2, ps, ps2 };
 }
 
 describe('Cari kartı iş geçmişi', () => {
@@ -95,11 +102,17 @@ describe('Cari kartı iş geçmişi', () => {
     const r = await owner.get(`/customers/${s.c.id}/history`);
     expect(r.status).toBe(200);
     const h = r.body;
-    expect(Object.keys(h).sort()).toEqual(['active', 'installations', 'partSales', 'parts', 'repairs', 'revisions']);
+    expect(Object.keys(h).sort()).toEqual(['active', 'faults', 'installations', 'partSales', 'parts', 'repairs', 'revisions']);
     expect(h.active).toMatchObject({ total: 1, items: [{ id: s.active.id, status: 'TO_PLAN', priority: 'NORMAL', type: 'REVISION', title: 'Kabin revizyonu' }] });
     expect(h.revisions).toMatchObject({ total: 1, items: [{ id: s.done.id, status: 'DELIVERED', warrantyUntil: '2028-12-24', elevators: [{ id: s.e.id, name: 'A Asansör' }] }] });
     expect(h.installations).toEqual({ total: 0, items: [] });
 
+    // Arızalar (eski "Geçmiş arızalar" kartı): giderilmişler, en yeni üstte; asansör, son durum, açıklama, kim giderdi.
+    expect(h.faults.total).toBe(2);
+    expect(h.faults.items).toMatchObject([
+      { id: s.f2.id, description: 'Ses', runState: 'WAITING_PARTS', resolvedBy: 'Ali Yetkili', elevator: { name: 'A Asansör', building: 'A Blok' } },
+      { id: s.f.id, number: s.f.number, description: 'Kapı kapanmıyor', runState: 'WORKING', resolvedBy: 'Test Teknisyen', resolvedAt: expect.any(String), createdAt: expect.any(String) },
+    ]);
     expect(h.parts.total).toBe(2);
     expect(h.parts.items).toMatchObject([
       { source: 'FAULT', id: s.f.id, number: s.f.number, technician: 'Test Teknisyen', elevator: { name: 'A Asansör', building: 'A Blok' }, parts: [{ name: 'Kapı kontağı', quantity: 2, unit: 'PIECE' }] },
@@ -121,12 +134,13 @@ describe('Cari kartı iş geçmişi', () => {
     expect(text).not.toContain('Halat');
   });
 
-  it('gruplar izne bağlı: yalnız arıza okuyan rol yalnız parça değişimlerini görür, tutar görmez; grup izni olmayan rol 403', async () => {
+  it('gruplar izne bağlı: yalnız arıza okuyan rol arızaları ve parça değişimlerini görür, tutar görmez; arıza izni olmayan Arızalar grubunu görmez; grup izni olmayan rol 403', async () => {
     const s = await setup();
     expect((await owner.post('/roles', { name: 'Arıza okur', side: 'COMPANY', permissions: ['customer.read', 'fault.read'] })).status).toBe(201);
     const fr = await createStaff(app, owner, 'Arıza okur', '0533 700 00 01');
     const h = (await fr.client.get(`/customers/${s.c.id}/history`)).body;
-    expect(Object.keys(h)).toEqual(['parts']);
+    expect(Object.keys(h)).toEqual(['faults', 'parts']);
+    expect(h.faults.total).toBe(2);
     // Bakım parçası maintenance.read ister.
     expect(h.parts.items.map((p: { source: string }) => p.source)).toEqual(['FAULT']);
     expect(JSON.stringify(h)).not.toContain('grandTotal');
@@ -135,6 +149,9 @@ describe('Cari kartı iş geçmişi', () => {
     const qr = await createStaff(app, owner, 'Teklif okur', '0533 700 00 02');
     const hq = (await qr.client.get(`/customers/${s.c.id}/history`)).body;
     expect(Object.keys(hq).sort()).toEqual(['partSales', 'repairs']);
+    // fault.read yok: Arızalar grubu ve arıza açıklamaları yanıtta yok.
+    expect(hq.faults).toBeUndefined();
+    expect(JSON.stringify(hq)).not.toContain('Kapı kapanmıyor');
     // Arıza izni yoksa tamiratın bağlı arızası gösterilmez.
     expect(hq.repairs.items.find((i: { id: string }) => i.id === s.rep.id).fault).toBeNull();
 

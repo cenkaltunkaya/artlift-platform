@@ -1,4 +1,4 @@
-import type { FaultStatus, StockUnit, WorkOrderStatus, WorkOrderType } from '@artlift/shared';
+import type { FaultStatus, RunState, StockUnit, WorkOrderStatus, WorkOrderType } from '@artlift/shared';
 import type { SiteRowItem } from '@/components/work-orders/site-cards';
 
 /**
@@ -20,6 +20,17 @@ export type CustomerHistory = {
   active?: Group<HistorySite>;
   revisions?: Group<HistorySite>;
   installations?: Group<HistorySite>;
+  /** Giderilmiş arızalar (fault.read; eski "Geçmiş arızalar" kartının yerine) */
+  faults?: Group<{
+    id: string;
+    number: string;
+    elevator: HistoryElevator | null;
+    description: string;
+    runState: RunState | null;
+    createdAt: string;
+    resolvedAt: string | null;
+    resolvedBy: string | null;
+  }>;
   parts?: Group<{
     source: 'FAULT' | 'MAINTENANCE';
     id: string;

@@ -8,7 +8,8 @@ import { assignedElevatorIds, customerScopeWhere, isAssignedScope } from '../fie
 
 /**
  * Cari kartı "İş geçmişi" (24.12.2026, Cenk; docs/01 "Cari kartı — İş geçmişi"): carinin aktif ve tamamlanan
- * şantiyeleri, tamirat işleri, parça değişimleri ve yedek parça satışları tek uçta, gruplar halinde.
+ * şantiyeleri, tamirat işleri, giderilmiş arızaları (eski ayrı "Geçmiş arızalar" kartı), parça değişimleri ve yedek
+ * parça satışları tek uçta, gruplar halinde.
  * Her grup kendi okuma iznine bağlıdır; izni olmayan grubun anahtarı yanıtta hiç yer almaz. Hiçbir grup izni yoksa 403.
  * İç maliyet (alış fiyatı, maliyet toplamı, stok hareket maliyeti) hiçbir grupta yoktur; satış tutarı yalnız teklif
  * gruplarında (quote.read). Kapsamlı kişi (ASSIGNED) yalnız kapsamındaki asansörlerin kayıtlarını görür.
@@ -23,6 +24,7 @@ const partsOf = (v: Prisma.JsonValue): Part[] =>
     ? v.flatMap((p) => (p && typeof p === 'object' && !Array.isArray(p) && typeof p.name === 'string' ? [{ name: p.name, quantity: Number(p.quantity ?? 0), unit: typeof p.unit === 'string' ? p.unit : null }] : []))
     : [];
 const fullName = (u: { firstName: string; lastName: string } | null | undefined) => (u ? `${u.firstName} ${u.lastName}`.trim() : null);
+const DESCRIPTION_MAX = 200;
 const NOT_EMPTY_PARTS = { NOT: { parts: { equals: [] } } } as const;
 
 @Injectable()
@@ -52,6 +54,7 @@ export class CustomerHistoryService {
         out.revisions = await this.sites(tx, customerId, [...DONE], 'REVISION', scoped, elevatorMap);
         out.installations = await this.sites(tx, customerId, [...DONE], 'INSTALLATION', scoped, elevatorMap);
       }
+      if (faults) out.faults = await this.faults(tx, elevatorIds, elevatorMap);
       if (faults || maint) out.parts = await this.parts(tx, elevatorIds, elevatorMap, faults, maint);
       if (quotes) {
         const where = (type: 'REPAIR' | 'PARTS'): Prisma.QuoteWhereInput => ({
@@ -119,6 +122,43 @@ export class CustomerHistoryService {
       warrantyUntil: dayOrNull(w.warrantyUntil),
     }));
     return { total, items };
+  }
+
+  /** Giderilmiş arızalar (en yeni üstte): asansör, kapanıştaki asansör durumu, kısa açıklama, kim giderdi. */
+  private async faults(tx: Tx, elevatorIds: string[], elevators: Map<string, Elevator>) {
+    const where: Prisma.FaultWhereInput = { elevatorId: { in: elevatorIds }, status: 'RESOLVED', deletedAt: null };
+    const [rows, total] = await Promise.all([
+      tx.fault.findMany({
+        where,
+        select: {
+          id: true,
+          number: true,
+          elevatorId: true,
+          description: true,
+          runState: true,
+          createdAt: true,
+          resolvedAt: true,
+          assignee: { select: { firstName: true, lastName: true } },
+          officeClosedBy: { select: { firstName: true, lastName: true } },
+        },
+        orderBy: [{ resolvedAt: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
+        take: LIMIT,
+      }),
+      tx.fault.count({ where }),
+    ]);
+    return {
+      total,
+      items: rows.map((f) => ({
+        id: f.id,
+        number: f.number,
+        elevator: elevators.get(f.elevatorId) ?? null,
+        description: f.description.slice(0, DESCRIPTION_MAX),
+        runState: f.runState,
+        createdAt: f.createdAt,
+        resolvedAt: f.resolvedAt,
+        resolvedBy: fullName(f.assignee) ?? fullName(f.officeClosedBy),
+      })),
+    };
   }
 
   /** Arıza kapanışında ve bakımda takılan parçalar (kapanıştaki anlık görüntü; fiyatsız). */

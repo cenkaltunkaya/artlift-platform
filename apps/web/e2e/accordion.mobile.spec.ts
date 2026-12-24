@@ -37,7 +37,8 @@ test.describe('telefon (390 px)', () => {
 
     const account = page.getByRole('button', { name: 'Cari hesap', exact: true });
     const buildings = page.getByRole('button', { name: 'Binalar', exact: true });
-    const faults = page.getByRole('button', { name: 'Geçmiş arızalar', exact: true });
+    // 24.12.2026: giderilmiş arızalar "İş geçmişi"ne taşındı; ayrı kart olarak "Açık arızalar" kaldı.
+    const faults = page.getByRole('button', { name: 'Açık arızalar', exact: true });
     const buildingLink = page.getByRole('link', { name: new RegExp(`E2E Akordeon Blok`) });
 
     // Açılışta yalnız cari hesap açık; binalar kapalı ama özetinde bina sayısı görünür.

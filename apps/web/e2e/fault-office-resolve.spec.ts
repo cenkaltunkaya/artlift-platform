@@ -3,7 +3,7 @@ import { loginOwner } from './helpers';
 
 /**
  * 18.12.2026 (Cenk): arıza ayrıntısında "Arızayı gider" (çalışıyor / servis dışı / yedek parça bekleniyor); parça
- * bekleyen asansör ana sayfada kartta, cari kartında "Geçmiş arızalar".
+ * bekleyen asansör ana sayfada kartta, cari kartında "İş geçmişi > Arızalar" (24.12.2026'dan beri; eski ayrı kart kalktı).
  */
 const H = { 'x-requested-with': 'artlift' };
 
@@ -36,8 +36,13 @@ test('ofisten arızayı gider: parça bekleniyor → ana sayfa kartı ve cari ge
   await expect(card.getByRole('link', { name: new RegExp(`E2E Giderme Blok ${tag}`) })).toHaveAttribute('href', `/elevators/${e.id}`);
 
   await page.goto(`/customers/${c.id}`);
-  await expect(page.getByRole('heading', { name: 'Geçmiş arızalar' })).toBeVisible();
-  await expect(page.getByRole('link', { name: new RegExp(`E2E buton ışığı ${tag}`) })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Geçmiş arızalar' })).toHaveCount(0);
+  const faults = page.getByTestId('customer-history').getByTestId('history-faults');
+  // Tek dolu grup olduğu için açık gelir; satırda asansörün son durumu ve ofisten kapatan.
+  const row = faults.getByRole('link', { name: new RegExp(`E2E buton ışığı ${tag}`) });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('Parça bekliyor');
+  await expect(row).toContainText(`E2E Giderme Blok ${tag} – Yolcu`);
 
   // Asansör yeniden çalışınca karttan düşer.
   const f2 = await post('/api/v1/faults', { elevatorId: e.id, description: `E2E parça takıldı ${tag}` });

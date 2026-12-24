@@ -3,7 +3,8 @@ import { loginOwner, randomPhone } from './helpers';
 
 /**
  * Cari kartı "İş geçmişi" (24.12.2026, Cenk): onaylanan revizyon teklifi carinin kartında "Aktif şantiyeler"de
- * Planlanacak olarak durur; teknisyenin arıza kapanışında taktığı parça "Parça değişimleri" grubunda görünür.
+ * Planlanacak olarak durur; teknisyenin arıza kapanışında taktığı parça "Parça değişimleri" grubunda, giderilen arıza
+ * "Arızalar" grubunda (eski ayrı "Geçmiş arızalar" kartının yerine) görünür.
  * Telefon (390 px) ve masaüstü aynı akışı kullanır.
  */
 const H = { 'x-requested-with': 'artlift' };
@@ -100,6 +101,23 @@ export async function customerHistoryFlow(page: Page, browser: Browser, { mobile
     if (mobile) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await hist.scrollIntoViewIfNeeded();
     await shot('cari-gecmis');
+
+    // Arızalar: giderilen arıza; numara, açıklama, asansör ve son durumu, kim giderdi. Ayrı "Geçmiş arızalar" kartı yok.
+    await expect(page.getByRole('button', { name: 'Geçmiş arızalar' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Geçmiş arızalar' })).toHaveCount(0);
+    const faults = hist.getByTestId('history-faults');
+    const fHead = faults.getByRole('button', { name: /^Arızalar/ });
+    await expect(fHead).toHaveAttribute('aria-expanded', 'false');
+    await fHead.click();
+    const fRow = faults.getByRole('link').filter({ hasText: fault.number });
+    await expect(fRow).toContainText('Kapı kapanmıyor');
+    await expect(fRow).toContainText(`${b.name} – ${e.name}`);
+    await expect(fRow).toContainText('Çalışıyor');
+    await expect(fRow).toContainText(`Gideren: Usta${tag} E2E`);
+    if (mobile) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await faults.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400); // ok dönüşü bitsin
+    await shot('cari-gecmis-arizalar');
     await row.click();
     await expect(page).toHaveURL(new RegExp(`/faults/${fault.id}$`));
   } finally {

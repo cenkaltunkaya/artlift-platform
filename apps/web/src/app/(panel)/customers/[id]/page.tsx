@@ -25,7 +25,7 @@ import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
-import { CustomerOpenFaultsCard, FaultHistoryCard } from '@/components/faults/history-card';
+import { CustomerOpenFaultsCard } from '@/components/faults/history-card';
 import { CustomerScorecardCard } from '@/components/reports/scorecard';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -258,7 +258,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       </AccordionItem>
 
       {/* 24.12.2026 (Cenk): onaylanan teklif carinin içine "aktif şantiye" olarak düşer; aynı kartta carinin tüm iş
-          geçmişi (tamamlanan şantiyeler, tamirat, parça değişimleri, yedek parça satışları) açılır-kapanır gruplarla.
+          geçmişi (tamamlanan şantiyeler, tamirat, giderilmiş arızalar, parça değişimleri, yedek parça satışları) açılır-kapanır gruplarla.
           Gruplar sunucuda kendi okuma iznine bağlı; hiçbir grup izni yoksa kart hiç çizilmez. */}
       {!prospect && (can('workorder.read') || can('workorder.manage') || can('fault.read') || can('maintenance.read') || can('quote.read')) && (
         <AccordionItem id="history">
@@ -279,15 +279,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         </AccordionItem>
       )}
 
+      {/* Giderilmiş arızalar 24.12.2026'dan beri "İş geçmişi > Arızalar" grubunda; açık arızalar ayrı kartta kalır. */}
       {!prospect && can('fault.read') && (
-        <>
-          <AccordionItem id="openFaults">
-            <CustomerOpenFaultsCard customerId={id} />
-          </AccordionItem>
-          <AccordionItem id="faults">
-            <FaultHistoryCard customerId={id} />
-          </AccordionItem>
-        </>
+        <AccordionItem id="openFaults">
+          <CustomerOpenFaultsCard customerId={id} />
+        </AccordionItem>
       )}
 
       {/* Ar-Ge tur 9: müşteriye performans karnesi (cari + rapor okuma; teknisyende yok) */}

@@ -7668,7 +7668,12 @@
       "accountHolder": "Account holder",
       "iban": "IBAN",
       "save": "Save",
-      "saved": "Account settings saved"
+      "saved": "Account settings saved",
+      "autoReminderTitle": "Automatic payment reminders",
+      "autoReminderEnabled": "Remind overdue debts automatically",
+      "autoReminderHint": "When off, reminders are sent only when you send them from the balances list. When on, the system sends an SMS and app notification every day (10:00–18:00) to customers with overdue debt. Each SMS is charged.",
+      "autoReminderDays": "Days past due",
+      "autoReminderMax": "Max per customer per month"
     },
     "online": {
       "title": "Online payment",

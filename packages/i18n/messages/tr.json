@@ -7668,7 +7668,12 @@
       "accountHolder": "Hesap sahibi",
       "iban": "IBAN",
       "save": "Kaydet",
-      "saved": "Cari ayarları kaydedildi"
+      "saved": "Cari ayarları kaydedildi",
+      "autoReminderTitle": "Kendiliğinden ödeme hatırlatması",
+      "autoReminderEnabled": "Vadesi geçen borca kendiliğinden hatırlat",
+      "autoReminderHint": "Kapalıyken hatırlatma yalnız siz Cari bakiyeleri listesinden gönderince gider. Açarsanız program her gün (10:00–18:00) vadesi geçmiş borcu olan carilere SMS ve uygulama bildirimi gönderir. Her SMS ücretlidir.",
+      "autoReminderDays": "Vadesi kaç gün geçince",
+      "autoReminderMax": "Cari başına ayda en çok"
     },
     "online": {
       "title": "Online ödeme",

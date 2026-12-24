@@ -253,3 +253,48 @@ describe('urun-04: malzeme fiyatları topluca güncellenir', () => {
     expect((await get(m.a.id)).salePrice).toBe('1000.00');
   });
 });
+
+describe('urun-05: vadesi geçen borca kendiliğinden hatırlatma (varsayılan kapalı)', () => {
+  const NOON = new Date(`${new Date().toISOString().slice(0, 10)}T09:00:00Z`); // İstanbul 12:00
+  async function debtor(name: string, phone: string, daysAgo: number) {
+    const c = (await owner.post('/customers', { name, phone })).body;
+    const d = new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+    const r = await owner.post('/account/entries', { customerId: c.id, direction: 'DEBIT', amount: '1000', vatRate: '0', entryDate: d, dueDate: d, description: 'Parça', reason: 'Test' });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return c as { id: string };
+  }
+  it('ayar kapalıyken hiçbir mesaj gitmez; açılınca yalnız vadesi yeterince geçmiş cariye, günde bir kez ve ayda en çok N kez gider', async () => {
+    const { ReminderService } = await import('../src/account/reminder.service.js');
+    const { sms, flush } = await import('./helpers.js');
+    const svc = app.get(ReminderService);
+    const late = await debtor('Geciken Site', '0532 111 00 01', 30);
+    await debtor('Yeni Borçlu', '0532 111 00 02', 2);
+    sms(app).outbox.length = 0;
+    expect((await owner.get('/account/settings')).body.autoReminder).toEqual({ enabled: false, overdueDays: 7, maxPerMonth: 1 });
+    expect(await svc.autoScan(NOON)).toEqual({ tenants: 0, sent: 0, skipped: 0 });
+    await flush(app);
+    expect(sms(app).outbox).toHaveLength(0);
+
+    expect((await owner.put('/account/settings', { autoReminder: { enabled: true, overdueDays: 7, maxPerMonth: 1 } })).status).toBe(200);
+    // Mesai dışı saatte çalışmaz
+    expect((await svc.autoScan(new Date(`${NOON.toISOString().slice(0, 10)}T20:00:00Z`))).tenants).toBe(0);
+    expect(await svc.autoScan(NOON)).toMatchObject({ tenants: 1, sent: 1 });
+    await flush(app);
+    expect(sms(app).outbox.map((m) => m.phone)).toEqual(['+905321110001']);
+    // Aynı gün ikinci tarama göndermez
+    expect((await svc.autoScan(NOON)).sent).toBe(0);
+    // Ertesi gün: aralık ve aylık sınır yüzünden yine gitmez
+    await sql(`DELETE FROM account_reminder WHERE kind = 'AUTO_REMINDER_RUN'`);
+    expect(await svc.autoScan(NOON)).toMatchObject({ tenants: 1, sent: 0 });
+    await flush(app);
+    expect(sms(app).outbox).toHaveLength(1);
+    const audit = await sql(`SELECT after FROM audit_log WHERE action = 'account.reminder_sms' AND entity_id = $1`, [late.id]);
+    expect(audit[0].after).toMatchObject({ auto: true });
+  });
+
+  it('yetki: teknisyen ayarı açamaz', async () => {
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    expect((await tech.client.put('/account/settings', { autoReminder: { enabled: true, overdueDays: 7, maxPerMonth: 1 } })).status).toBe(403);
+    expect((await owner.get('/account/settings')).body.autoReminder.enabled).toBe(false);
+  });
+});

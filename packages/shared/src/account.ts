@@ -496,6 +496,19 @@ export const accountSettingsSchema = z.object({
    * Açılış Fişiyle gelir). Açılış Fişi olan caride carinin açılış tarihi geçerlidir. Boşsa sınır yok.
    */
   startDate: isoDate.nullable().default(null),
+  /**
+   * Denetim 24.12.2026 (urun-05): vadesi geçen borca kendiliğinden hatırlatma. VARSAYILAN KAPALI (her SMS ücretli;
+   * açmak firma kararıdır). Açıkken günde bir kez, vadesi `overdueDays` günden fazla geçmiş açık borcu olan carilere
+   * elle hatırlatmayla aynı mesaj gider; cari başına takvim ayında en çok `maxPerMonth` kez ve
+   * `reminderIntervalDays` aralığından sık olmamak üzere.
+   */
+  autoReminder: z
+    .object({
+      enabled: z.boolean().default(false),
+      overdueDays: z.coerce.number().int().min(1).max(180).default(7),
+      maxPerMonth: z.coerce.number().int().min(1).max(4).default(1),
+    })
+    .default({ enabled: false, overdueDays: 7, maxPerMonth: 1 }),
   /** Online ödeme kapalıyken portalda gösterilen banka bilgisi */
   bankName: z.string().trim().max(120, 'errors.too_long').default(''),
   accountHolder: z.string().trim().max(160, 'errors.too_long').default(''),

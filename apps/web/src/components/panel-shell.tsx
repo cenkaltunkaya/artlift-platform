@@ -348,7 +348,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
 }
 
 /**
- * Tablet dar kenar şeridi (denetim 24.12.2026, ekran-tablet-01/02/13): telefondaki alt sekme çubuğunun
+ * Tablet (768-1279 px) dar kenar şeridi (denetim 24.12.2026, ekran-tablet-01/02/13): telefondaki alt sekme çubuğunun
  * dikey hali. En üstte "Menü" (tam menüyü çekmece olarak açar), altında kişinin kısa yolları. Dokunma alanları 56 px.
  * Telefonda alt çubuk, 1280 px ve üstünde tam yan menü kullanılır.
  */
@@ -362,7 +362,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
   const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10.5px] leading-tight transition-colors';
   const badge = menuBadge + menuPending;
   return (
-    <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex lg:hidden print:hidden">
+    <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex xl:hidden print:hidden">
       <div className="flex h-16 shrink-0 items-center justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icon.svg" alt="Artlift" className="size-9 rounded-lg" />
@@ -517,19 +517,19 @@ function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className={cn('min-h-dvh md:ps-18 md:[--side-w:4.5rem] lg:ps-64 lg:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
+    <div className={cn('min-h-dvh md:ps-18 md:[--side-w:4.5rem] xl:ps-64 xl:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-night lg:block print:hidden">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-night xl:block print:hidden">
         <SidebarContent />
       </aside>
       <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />
 
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
-          <D.Overlay className="fixed inset-0 z-40 bg-night/60 lg:hidden" />
-          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-xl lg:hidden">
+          <D.Overlay className="fixed inset-0 z-40 bg-night/60 xl:hidden" />
+          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-xl xl:hidden">
             <D.Title className="sr-only">{t('nav.main')}</D.Title>
             <D.Description className="sr-only">{t('nav.main')}</D.Description>
             <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>

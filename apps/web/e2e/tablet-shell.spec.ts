@@ -42,3 +42,23 @@ test('telefonda alt çubuk, bilgisayarda tam yan menü aynen durur', async ({ pa
   await expect(page.locator('nav.fixed.bottom-0')).toBeHidden();
   await expect(page.locator('aside').filter({ has: page.getByRole('navigation', { name: 'Ana menü' }) })).toBeVisible();
 });
+
+test('ekran-tablet-02: yatay tablette yan menü dar şerit, içerik dikeydekinden geniş', async ({ page }) => {
+  await loginOwner(page);
+  const contentWidth = async () => (await page.locator('#main > div').boundingBox())!.width;
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/customers');
+  await expect(page.getByTestId('tablet-rail')).toBeVisible();
+  const portrait = await contentWidth();
+  for (const width of [1024, 1180]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect(page.getByTestId('tablet-rail')).toBeVisible();
+    // Tam (256 px) yan menü bu genişlikte yok.
+    await expect(page.locator('aside').filter({ has: page.getByRole('navigation', { name: 'Ana menü' }) })).toBeHidden();
+    expect(await contentWidth()).toBeGreaterThan(portrait);
+    await noOverflow(page);
+  }
+  // 1024'te içerik en az 880 px (eskiden 704).
+  await page.setViewportSize({ width: 1024, height: 768 });
+  expect(await contentWidth()).toBeGreaterThanOrEqual(880);
+});

@@ -2598,7 +2598,16 @@
     "openFault": "Arıza aç",
     "installingInfo": "Bu asansör montajda: teslim edilene kadar bakım listesine, sözleşmeye ve portala girmez.",
     "warrantyInfo": "Garantide: {date} tarihine kadar ({days} gün kaldı).",
-    "warrantyOfferContract": "Bakım sözleşmesi teklif et"
+    "warrantyOfferContract": "Bakım sözleşmesi teklif et",
+    "summary": {
+      "status": "Durum",
+      "label": "Etiket",
+      "maintenance": "Bakım",
+      "fault": "Arıza teknisyeni",
+      "dayOfMonth": "her ayın {day}. günü",
+      "unassigned": "Atanmadı"
+    },
+    "editInfo": "Bilgileri düzenle"
   },
   "labels": {
     "title": "QR etiketleri",

@@ -4,7 +4,7 @@ import { CustomerMessagesCard, EmailStatusAlert } from '@/components/messages/cu
 import { BalanceSummaryCard } from '@/components/account/customer-cards';
 import { useConfirm } from '@/components/confirm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, MapPin, Plus, Building as BuildingIcon, PauseCircle, PlayCircle } from 'lucide-react';
+import { Building2, ChevronRight, MapPin, Plus, Building as BuildingIcon, PauseCircle, Pencil, PlayCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -155,6 +155,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           {can('customer.archive') && archived && (
             <ArchiveButton path={`/customers/${id}`} archived title={t('archiveTitle')} text="" doneArchive={t('archived')} doneRestore={t('restored')} onDone={refresh} />
           )}
+          {/* 24.12.2026 denetim (ekran-masaustu-saha-09): kart önce bilgi gösterir; "Düzenle" forma götürür. */}
+          {can('customer.update') && !archived && (
+              <Button variant="secondary" className="hidden lg:inline-flex" onClick={() => document.getElementById('duzenle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                <Pencil className="size-4" aria-hidden />
+                {tc('edit')}
+              </Button>
+            )}
           <DangerActions>
             {can('customer.archive') && !archived && !prospect && !inactive && (
               <Button variant="dangerOutline" onClick={() => askDeactivate()}>
@@ -293,7 +300,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         </AccordionItem>
       )}
 
-      <Card>
+      <Card id="duzenle" className="scroll-mt-20">
         <div>
           <CustomerForm
             key={c.version}

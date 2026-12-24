@@ -1,7 +1,7 @@
 'use client';
 import { InviteCard } from '@/components/portal/invite-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, ChevronRight, MapPinOff, Navigation, Plus, QrCode, Building2 } from 'lucide-react';
+import { CalendarCheck, ChevronRight, MapPinOff, Navigation, Pencil, Plus, QrCode, Building2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -76,6 +76,12 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {can('building.update') && !archived && (
+              <Button variant="secondary" className="hidden lg:inline-flex" onClick={() => document.getElementById('duzenle')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+                <Pencil className="size-4" aria-hidden />
+                {tc('edit')}
+              </Button>
+            )}
             {b.latitude !== null && b.longitude !== null && (
               <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className={buttonClass({ variant: 'secondary' })}>
                 <Navigation className="size-4" aria-hidden />
@@ -206,7 +212,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
       </Card>
       </AccordionItem>
 
-      <Card>
+      <Card id="duzenle" className="scroll-mt-20">
         <div>
           <BuildingForm
             key={b.version}

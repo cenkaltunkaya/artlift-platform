@@ -2598,7 +2598,16 @@
     "openFault": "Open fault",
     "installingInfo": "This elevator is being installed: until delivery it is not in the maintenance list, contracts or the portal.",
     "warrantyInfo": "Under warranty until {date} ({days} days left).",
-    "warrantyOfferContract": "Offer a maintenance contract"
+    "warrantyOfferContract": "Offer a maintenance contract",
+    "summary": {
+      "status": "Status",
+      "label": "Label",
+      "maintenance": "Maintenance",
+      "fault": "Fault technician",
+      "dayOfMonth": "day {day} of each month",
+      "unassigned": "Unassigned"
+    },
+    "editInfo": "Edit details"
   },
   "labels": {
     "title": "QR labels",

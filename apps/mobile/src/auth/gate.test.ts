@@ -47,6 +47,9 @@ describe('kapı yönlendirmesi', () => {
     expect(go(signedIn('field'), ['field', '(tabs)'], true)).toBe('/update');
     expect(go({ status: 'signedOut', reason: null }, ['login'], true)).toBe('/update');
     expect(go(signedIn('field'), ['update'], true)).toBeNull();
+    // mobil-20: oturum yokken de güncelleme ekranında kalınır (login ile update arasında gidip gelme yok).
+    expect(go({ status: 'signedOut', reason: null }, ['update'], true)).toBeNull();
+    expect(go({ status: 'signedOut', reason: 'expired' }, ['update'], true)).toBeNull();
     expect(go(signedIn('field'), ['field', '(tabs)', 'outbox'], true)).toBeNull();
   });
 });

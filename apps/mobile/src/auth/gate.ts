@@ -25,6 +25,9 @@ export function gateRedirect({ session, update, segments }: GateInput): string |
   const last = segments[segments.length - 1] ?? '';
   if (session.status === 'loading') return null;
   if (update && !ALLOWED_WHEN_OUTDATED.has(last)) return '/update';
+  // mobil-20: zorunlu güncellemede oturum yoksa da güncelleme ekranında KALINIR (eskiden /update ile /login arasında
+  // sonsuz yönlendirme olup ekran boş kalıyordu).
+  if (update && last === 'update') return null;
   if (session.status === 'signedOut') return first === 'login' ? null : '/login';
   if (!session.side) return first === 'choose-side' ? null : '/choose-side';
   // Taraf seçiliyken `choose-side` açık kalabilir ("Ben > Ekranları değiştir"); seçimden sonraki geçişi `afterSidePick` verir.

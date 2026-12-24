@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { FormSteps } from '@/components/ui/accordion';
 import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
+import { allowLeave, useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError } from '@/lib/api';
 import { isNetworkError, packageElevators, submitAction } from '@/lib/field-actions';
 import { cn } from '@/lib/cn';
@@ -54,6 +55,8 @@ function NewFault() {
   const [assigneeId, setAssigneeId] = useState('');
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // Yazılan arıza varken sayfadan çıkışta sorulur (denetim 24.12, web-kod-07).
+  useUnsavedGuard(!busy && (description !== '' || internalNote !== '' || reporterName !== '' || reporterPhone !== ''));
 
   const selected = useQuery({ queryKey: ['elevator', elevatorId], queryFn: () =>
       // Çekim yokken asansör telefondaki saha paketinden gelir (kişinin kendi asansörleri).
@@ -102,6 +105,7 @@ function NewFault() {
         label: [selected.data ? elevatorLabel(selected.data) : '', description.trim().slice(0, 80)].filter(Boolean).join(' · '),
         refId: elevatorId,
       });
+      allowLeave();
       if (res.queued) {
         offlineToast(to('faultQueued'));
         router.replace(officeView ? '/faults' : '/field/faults');

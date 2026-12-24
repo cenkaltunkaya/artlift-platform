@@ -93,3 +93,58 @@ test('web-kod-08: beklenmedik hatada çevrilmiş hata ekranı ve Tekrar dene ç�
   await expect(page.getByTestId('error-screen')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+test('web-kod-07: değişiklik varken başka sayfaya geçişte sorulur; vazgeçince form yerinde kalır', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  await page.goto('/customers/new');
+  const name = page.locator('main input[type=text], main input:not([type])').first();
+  await name.fill('Yarım Kalan Cari');
+  let asked = 0;
+  page.once('dialog', (d) => {
+    asked++;
+    expect(d.message()).toContain('Kaydedilmemiş değişiklikler var');
+    void d.dismiss();
+  });
+  await page.locator('nav a[href^="/"]:visible').first().click();
+  await expect.poll(() => asked).toBe(1);
+  await expect(page).toHaveURL(/\/customers\/new/);
+  await expect(name).toHaveValue('Yarım Kalan Cari');
+  // Onaylanınca çıkılır.
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('nav a[href^="/"]:visible').first().click();
+  await expect(page).not.toHaveURL(/\/customers\/new/);
+});
+
+test('web-kod-07: değişiklik yokken soru sorulmaz', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/customers/new');
+  let asked = 0;
+  page.on('dialog', (d) => {
+    asked++;
+    void d.dismiss();
+  });
+  await page.locator('nav a[href^="/"]:visible').first().click();
+  await expect(page).not.toHaveURL(/\/customers\/new/);
+  expect(asked).toBe(0);
+});
+
+test('web-kod-07: yarım kalan yeni teklif cihazda saklanır, sayfa yenilenince geri gelir', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  await page.goto('/quotes/new');
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('artlift.quote-draft.')).forEach((k) => localStorage.removeItem(k)));
+  await page.reload();
+  await page.getByRole('button', { name: 'Serbest kalem' }).click();
+  const lineName = page.getByLabel('Kalem 1 adı');
+  await lineName.fill('Halat değişimi (taslak testi)');
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('artlift.quote-draft.'))), { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(1200);
+  page.once('dialog', (d) => void d.accept()); // sekme yenileme uyarısı
+  await page.reload();
+  const banner = page.getByTestId('quote-draft');
+  await expect(banner).toBeVisible({ timeout: 30_000 });
+  await banner.getByRole('button', { name: 'Kaldığım yerden devam et' }).click();
+  await expect(page.getByLabel('Kalem 1 adı')).toHaveValue('Halat değişimi (taslak testi)');
+  await expect(page.getByTestId('quote-draft')).toHaveCount(0);
+});

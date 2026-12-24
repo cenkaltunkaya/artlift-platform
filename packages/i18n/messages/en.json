@@ -72,6 +72,7 @@
       "short": "Could not load this information."
     },
     "stepOf": "Step {n} of {total}",
+    "unsavedLeave": "You have unsaved changes. If you leave this page, what you typed will be lost. Leave anyway?",
     "crashTitle": "Something went wrong",
     "crashText": "Something unexpected went wrong. Try again first; if it does not help, go back to the home page. If it keeps happening, tell your administrator.",
     "crashRetry": "Try again",
@@ -5068,6 +5069,9 @@
     "editor": {
       "back": "Quotes",
       "newTitle": "New quote",
+      "draftFound": "You have an unfinished quote ({when}). What you typed was kept on this device.",
+      "draftRestore": "Continue where I left off",
+      "draftDiscard": "Discard draft",
       "newDescription": "Choose the customer and add items; totals are calculated instantly.",
       "needCustomer": "Choose a customer first",
       "needLineFix": "Fix the item marked in red",

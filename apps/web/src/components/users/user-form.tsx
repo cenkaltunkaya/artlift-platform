@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { Badge, FormActions, FormSection } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import type { Role } from '@/lib/types';
@@ -44,6 +45,7 @@ export function UserForm({
     resolver: zodResolver(userFormSchema),
     defaultValues,
   });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   const selected = form.watch('roleAssignments').map((r) => r.roleId);

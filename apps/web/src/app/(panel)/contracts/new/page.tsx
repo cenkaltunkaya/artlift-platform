@@ -11,6 +11,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Card, CardHeader, FormSection, PageHeader } from '@/components/ui/misc';
+import { allowLeave, useUnsavedGuard } from '@/lib/unsaved';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, type ContractDetail, type ContractSettingsView } from '@/lib/quotes';
@@ -31,6 +32,8 @@ export default function NewContractPage() {
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Yazılan sözleşme varken sayfadan çıkışta sorulur (denetim 24.12, web-kod-07).
+  useUnsavedGuard(!busy && (!!customer || paymentNote !== '' || Object.keys(prices).length > 0));
   const settings = useQuery({ queryKey: ['contract-settings'], queryFn: () => api<ContractSettingsView>('/settings/contracts'), staleTime: 60_000 });
   const elevators = useQuery({
     queryKey: ['elevators', 'of', customer?.id, 'contract'],
@@ -55,6 +58,7 @@ export default function NewContractPage() {
         terms: (terms ?? settings.data?.defaultTerms ?? '').trim(),
         elevators: chosen.map(([elevatorId, v]) => ({ elevatorId, monthlyPrice: normDecimal(v) })),
       });
+      allowLeave();
       void qc.invalidateQueries({ queryKey: ['contracts'] });
       toast.success(t('saved', { number: c.number }));
       router.replace(`/contracts/${c.id}`);

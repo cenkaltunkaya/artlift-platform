@@ -72,6 +72,7 @@
       "short": "Bilgi yüklenemedi."
     },
     "stepOf": "Adım {n} / {total}",
+    "unsavedLeave": "Kaydedilmemiş değişiklikler var. Sayfadan çıkarsanız yazdıklarınız silinir. Çıkılsın mı?",
     "crashTitle": "Bir sorun oluştu",
     "crashText": "Beklenmeyen bir hata oluştu. Önce tekrar deneyin; düzelmezse ana sayfaya dönün. Sorun sürerse firmanızın yöneticisine haber verin.",
     "crashRetry": "Tekrar dene",
@@ -5068,6 +5069,9 @@
     "editor": {
       "back": "Teklifler",
       "newTitle": "Yeni teklif",
+      "draftFound": "Yarım kalmış bir teklifiniz var ({when}). Yazdıklarınız bu cihazda saklandı.",
+      "draftRestore": "Kaldığım yerden devam et",
+      "draftDiscard": "Taslağı sil",
       "newDescription": "Cariyi seçin, kalemleri ekleyin; toplamlar anında hesaplanır.",
       "needCustomer": "Önce cari seçin",
       "needLineFix": "Kırmızı işaretli kalemi düzeltin",

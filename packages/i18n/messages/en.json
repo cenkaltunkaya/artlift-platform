@@ -1292,7 +1292,8 @@
         "price": "Maintenance fee entered",
         "reassign": "Maintenance given to another technician",
         "delete": "Maintenance deleted",
-        "restore": "Maintenance restored"
+        "restore": "Maintenance restored",
+        "skip": "Maintenance closed as \"not done\""
       },
       "fault": {
         "create": "Fault opened",
@@ -3236,6 +3237,18 @@
       "saveTech": "Assign",
       "selectedShort": "{count} selected",
       "carriedOver": "{month} maintenance, not done"
+    },
+    "skip": {
+      "button": "Not done",
+      "title": "Close as not done",
+      "description": "Of the {count} selected maintenance visits, those left over from earlier months and never started are closed as \"not done\": they leave the technician's list and the QR queue, and nothing is charged to the customer. This month's visits and started visits are not closed. A closed visit can be restored from Management > Deleted.",
+      "reason": "Reason",
+      "reasonPlaceholder": "E.g. building was under renovation, customer declined",
+      "submit": "Close as not done",
+      "back": "Back",
+      "done": "{skipped} maintenance visit(s) closed as not done.",
+      "doneIgnored": "{skipped} maintenance visit(s) closed as not done; {ignored} were left because they belong to this month or have been started.",
+      "none": "None of the selected visits can be closed (only never-started visits left over from earlier months)."
     }
   },
   "field": {

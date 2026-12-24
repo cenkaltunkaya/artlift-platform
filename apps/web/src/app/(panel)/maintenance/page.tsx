@@ -1,7 +1,7 @@
 'use client';
 import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, ClipboardCheck, Search, UserRoundCog, Wrench, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -11,6 +11,7 @@ import { ReassignButton } from '@/components/staff/reassign-dialog';
 import { useCan } from '@/lib/session';
 import { MaintenanceFlags, MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog';
+import { SkipDialog } from '@/components/maintenance/skip-dialog';
 import { WorkloadCard } from '@/components/maintenance/workload';
 import { useMaintenanceMenu } from '@/components/maintenance/maintenance-menu';
 import { Button } from '@/components/ui/button';
@@ -91,6 +92,7 @@ function MaintenanceList() {
   const query = useDeferredValue(q.trim());
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dialog, setDialog] = useState<PlanMode | null>(null);
+  const [skipOpen, setSkipOpen] = useState(false);
   const planner = can('maintenance.manage');
   const menu = useMaintenanceMenu();
 
@@ -434,12 +436,20 @@ function MaintenanceList() {
             <UserRoundCog className="size-4" aria-hidden />
             {t('plan.giveTech')}
           </Button>
+          {/* Denetim 24.12.2026 (backend-saha-14): seçilenler arasında önceki aylardan kalan bakım varsa "yapılmadı olarak kapat". */}
+          {rows.some((m) => selected.has(m.id) && m.status === 'PLANNED' && m.period < current) && (
+            <Button size="sm" variant="secondary" onClick={() => setSkipOpen(true)}>
+              <CircleOff className="size-4" aria-hidden />
+              {t('skip.button')}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" className="text-white hover:bg-white/10" aria-label={t('plan.clearSelection')} onClick={() => setSelected(new Set())}>
             <X className="size-4" aria-hidden />
           </Button>
         </div>
       )}
       {menu.element}
+      <SkipDialog open={skipOpen} onOpenChange={setSkipOpen} ids={[...selected]} onDone={() => setSelected(new Set())} />
       <PlanDialog
         open={dialog !== null}
         onOpenChange={(v) => !v && setDialog(null)}

@@ -10,6 +10,7 @@ import {
   type MaintenanceWhen,
   maintenanceListSchema,
   maintenancePlanSchema,
+  maintenanceSkipSchema,
   maintenanceReassignSchema,
   periodOf,
   searchKey,
@@ -545,6 +546,35 @@ export class MaintenanceService {
     });
   }
 
+  /**
+   * Denetim 24.12.2026 (backend-saha-14): yapılmayan eski ay bakımlarını toplu "yapılmadı olarak kapat" (ofis,
+   * `maintenance.manage`). Yalnız bekleyen (PLANNED) ve içinde bulunulan aydan ÖNCEKİ ayın bakımları kapanır; bu ayın,
+   * başlamış ya da tamamlanmış bakımlar atlanır. Borç yazılmaz (borç yalnız tamamlanan bakımda yazılır). Kayıt silinmez:
+   * "Sil" ile aynı şekilde gizlenir (teknisyenin listesinden ve QR sırasından çıkar, Yönetim > Silinenler'den geri
+   * getirilebilir) ve ayrıca "yapılmadı" olarak işaretlenir; gerekçe kayda ve işlem geçmişine yazılır.
+   */
+  async skip(auth: AuthContext, input: z.output<typeof maintenanceSkipSchema>, ip: string) {
+    const current = periodDate(periodOf(new Date()));
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const rows = await tx.maintenance.findMany({
+        where: { id: { in: input.ids }, status: 'PLANNED', deletedAt: null, period: { lt: current } },
+        select: { id: true, period: true, elevator: { select: { code: true } } },
+        orderBy: { id: 'asc' },
+      });
+      if (!rows.length) return { skipped: 0, ignored: input.ids.length };
+      const now = new Date();
+      // Koşullu yazım: tarama ile aynı anda sahada başlatılan bakım kapanmaz.
+      const { count } = await tx.maintenance.updateMany({
+        where: { id: { in: rows.map((r) => r.id) }, status: 'PLANNED', deletedAt: null },
+        data: { ...deleteStamp(auth.userId), skippedAt: now, skipReason: input.reason, version: { increment: 1 } },
+      });
+      const done = count === rows.length ? rows : await tx.maintenance.findMany({ where: { id: { in: rows.map((r) => r.id) }, skippedAt: now }, select: { id: true, period: true, elevator: { select: { code: true } } } });
+      for (const r of done)
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.skip', entityType: 'maintenance', entityId: r.id, before: { status: 'PLANNED', elevator: r.elevator.code, period: periodText(r.period) }, after: { reason: input.reason }, ip });
+      return { skipped: done.length, ignored: input.ids.length - done.length };
+    });
+  }
+
   /** Sahada başlatma: QR (veya yetkiyle kod), konum zorunlu; kontrol listesi o anki şablondan kopyalanır. */
   async start(auth: AuthContext, input: StartInput, ip: string) {
     const cfg = await this.settings.maintenanceSettings(auth.tenantId);
@@ -756,7 +786,7 @@ export class MaintenanceService {
       if (!m) throw Errors.notFound();
       if (!auth.permissions.has('maintenance.manage')) throw Errors.forbidden();
       if (!m.deletedAt) throw notDeleted();
-      await tx.maintenance.update({ where: { id }, data: { ...RESTORE_STAMP, version: { increment: 1 } } });
+      await tx.maintenance.update({ where: { id }, data: { ...RESTORE_STAMP, skippedAt: null, skipReason: '', version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'maintenance.restore', entityType: 'maintenance', entityId: id, after: { elevator: m.elevator.code, period: periodText(m.period) }, ip });
     });
     return this.get(auth, id);

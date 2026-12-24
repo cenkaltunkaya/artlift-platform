@@ -325,3 +325,65 @@ describe('backend-saha-13: nöbet bildirimi ve boş nöbet haftası uyarısı', 
     expect(await sentSms(app)).toHaveLength(0);
   });
 });
+
+describe('backend-saha-14: yapılmayan eski bakımlar', () => {
+  const shift = (p: string, n: number) => {
+    const d = new Date(`${p}-01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() + n);
+    return d.toISOString().slice(0, 7);
+  };
+  const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
+  async function oldMaintenance(elevatorId: string, monthsAgo: number, status = 'PLANNED') {
+    const tenant = (await sql(`SELECT id FROM tenant WHERE slug = 'artlift'`))[0].id as string;
+    const id = randomUUID();
+    await sql(`INSERT INTO maintenance (id, tenant_id, elevator_id, period, status, updated_at) VALUES ($1, $2, $3, $4::date, $5::"MaintenanceStatus", now())`, [id, tenant, elevatorId, `${shift(thisMonth(), -monthsAgo)}-01`, status]);
+    return id;
+  }
+
+  it('ofis eski ay bakımlarını gerekçeyle toplu "yapılmadı" kapatır: borç yazılmaz, teknisyen bu ayın bakımına başlar', async () => {
+    const s = await setup();
+    await owner.patch(`/elevators/${s.e.id}`, { version: s.e.version, maintenanceTechnicianId: s.t1.id });
+    const old2 = await oldMaintenance(s.e.id, 2);
+    const old1 = await oldMaintenance(s.e.id, 1);
+    const list = (await owner.get('/maintenance?limit=100')).body.items as { id: string; period: string; elevator: { id: string } }[];
+    const current = list.find((m) => m.elevator.id === s.e.id && m.period === thisMonth())!;
+    expect(list.map((m) => m.id)).toEqual(expect.arrayContaining([old1, old2, current.id]));
+
+    // Yetki ve doğrulama: teknisyen kapatamaz; gerekçesiz olmaz.
+    expect((await s.t1.client.post('/maintenance/skip', { ids: [old1], reason: 'Bina tadilattaydı' })).status).toBe(403);
+    expect((await owner.post('/maintenance/skip', { ids: [old1], reason: '' })).status).toBe(422);
+
+    // Bu ayın bakımı seçilse de kapanmaz.
+    const r = await owner.post('/maintenance/skip', { ids: [old1, old2, current.id], reason: 'Bina tadilattaydı' });
+    expect(r.status).toBe(201);
+    expect(r.body).toEqual({ skipped: 2, ignored: 1 });
+    const rows = await sql(`SELECT id, deleted_at, skipped_at, skip_reason, status, price FROM maintenance WHERE id = ANY($1::uuid[])`, [[old1, old2]]);
+    for (const row of rows) expect(row).toMatchObject({ status: 'PLANNED', skip_reason: 'Bina tadilattaydı', price: null });
+    expect(rows.every((x) => x.deleted_at && x.skipped_at)).toBe(true);
+    expect(await sql(`SELECT id FROM account_entry`)).toHaveLength(0);
+    expect(await sql(`SELECT id FROM audit_log WHERE action = 'maintenance.skip'`)).toHaveLength(2);
+    // İkinci basış bir şey kapatmaz.
+    expect((await owner.post('/maintenance/skip', { ids: [old1, old2], reason: 'Bina tadilattaydı' })).body).toEqual({ skipped: 0, ignored: 2 });
+
+    // Teknisyen QR okutunca artık bu ayın bakımı başlar (eskiden en eski ay başlıyordu).
+    const start = await s.t1.client.post('/maintenance/start', { code: s.e.code, method: 'QR', location: HERE });
+    expect(start.status).toBe(201);
+    expect(start.body.id).toBe(current.id);
+
+    // Geri getirilirse "yapılmadı" işareti de kalkar.
+    expect((await owner.post(`/maintenance/${old1}/restore`)).status).toBe(201);
+    expect((await sql(`SELECT skipped_at, skip_reason, deleted_at FROM maintenance WHERE id = $1`, [old1]))[0]).toMatchObject({ skipped_at: null, skip_reason: '', deleted_at: null });
+  });
+
+  it('başka firmanın bakımı kapatılamaz; başlanmış eski bakım kapanmaz', async () => {
+    const { OTHER_OWNER } = await import('./helpers.js');
+    const s = await setup();
+    const old = await oldMaintenance(s.e.id, 1);
+    const started = await oldMaintenance(s.e2.id, 1, 'IN_PROGRESS');
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.post('/maintenance/skip', { ids: [old], reason: 'Deneme' })).body).toEqual({ skipped: 0, ignored: 1 });
+    expect((await owner.post('/maintenance/skip', { ids: [started], reason: 'Deneme' })).body).toEqual({ skipped: 0, ignored: 1 });
+    expect((await sql(`SELECT deleted_at FROM maintenance WHERE id = $1`, [old]))[0].deleted_at).toBeNull();
+  });
+
+});

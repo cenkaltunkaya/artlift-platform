@@ -744,6 +744,9 @@ model Maintenance {
   version                Int               @default(1)
   createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  /// Denetim 24.12.2026 (backend-saha-14): ofis eski ay bakımını "yapılmadı" diye kapattı (deleted_at ile birlikte yazılır).
+  skippedAt              DateTime?         @map("skipped_at") @db.Timestamptz(3)
+  skipReason             String            @default("") @map("skip_reason")
   deletedAt              DateTime?         @map("deleted_at") @db.Timestamptz(3)
   deletedById            String?           @map("deleted_by_id") @db.Uuid
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)

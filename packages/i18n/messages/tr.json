@@ -1292,7 +1292,8 @@
         "price": "Bakım ücreti girildi",
         "reassign": "Bakım başka teknisyene verildi",
         "delete": "Bakım silindi",
-        "restore": "Bakım geri getirildi"
+        "restore": "Bakım geri getirildi",
+        "skip": "Bakım \"yapılmadı\" olarak kapatıldı"
       },
       "fault": {
         "create": "Arıza açıldı",
@@ -3236,6 +3237,18 @@
       "saveTech": "Teknisyene ver",
       "selectedShort": "{count} seçili",
       "carriedOver": "{month} bakımı, yapılmadı"
+    },
+    "skip": {
+      "button": "Yapılmadı",
+      "title": "Yapılmadı olarak kapat",
+      "description": "Seçili {count} bakımdan önceki aylardan kalıp hiç başlanmamış olanlar \"yapılmadı\" olarak kapanır: teknisyenin listesinden ve QR sırasından çıkar, müşteriye borç yazılmaz. Bu ayın bakımları ve başlanmış bakımlar kapanmaz. Kapatılan bakım Yönetim > Silinenler'den geri getirilebilir.",
+      "reason": "Gerekçe",
+      "reasonPlaceholder": "Örn. bina tadilattaydı, müşteri istemedi",
+      "submit": "Yapılmadı olarak kapat",
+      "back": "Vazgeç",
+      "done": "{skipped} bakım yapılmadı olarak kapatıldı.",
+      "doneIgnored": "{skipped} bakım yapılmadı olarak kapatıldı; {ignored} bakım bu aya ait ya da başlanmış olduğu için kapatılmadı.",
+      "none": "Seçilenler arasında kapatılabilecek eski ay bakımı yok (yalnız önceki aylardan kalan, başlanmamış bakımlar kapatılır)."
     }
   },
   "field": {

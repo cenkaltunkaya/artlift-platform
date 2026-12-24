@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { loginOwner } from './helpers';
 import { cleanupTasks, openTasks, seedTasks } from './tasks-todoist-flow';
+import { touchAndHold } from './touch';
 
 const SHOTS = process.env.SHOTS_DIR;
 
@@ -23,15 +24,15 @@ test('telefonda görevler: basılı tutup sürükleyince alt görev olur; dokunu
   await row(`${tag} Buton siparişi`).scrollIntoViewIfNeeded();
   const src = await row(`${tag} Kapı kontağı`).getByTestId('task-open').boundingBox();
   const dst = await row(`${tag} Buton siparişi`).getByTestId('task-open').boundingBox();
-  const cdp = await page.context().newCDPSession(page);
   const p0 = { x: src!.x + 40, y: src!.y + src!.height / 2 };
   const p1 = { x: dst!.x + 60, y: dst!.y + dst!.height / 2 };
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p0] });
-  await page.waitForTimeout(650);
-  for (let i = 1; i <= 8; i++)
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p0.x + ((p1.x - p0.x) * i) / 8, y: p0.y + ((p1.y - p0.y) * i) / 8 }] });
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/telefon-2-surukle.png` });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touchAndHold(page, p0, {
+    holdMs: 650,
+    path: Array.from({ length: 8 }, (_, i) => ({ x: p0.x + ((p1.x - p0.x) * (i + 1)) / 8, y: p0.y + ((p1.y - p0.y) * (i + 1)) / 8 })),
+    beforeLift: async () => {
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/telefon-2-surukle.png` });
+    },
+  });
   await expect(page.getByText(/alt görevi oldu/)).toBeVisible();
   await expect(row(`${tag} Kapı kontağı`)).toHaveCount(0);
 

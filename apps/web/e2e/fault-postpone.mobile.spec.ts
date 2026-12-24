@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
+import { longPress } from './touch';
 
 /**
  * Arıza erteleme (Cenk 23.12.2026: "Popup takvim açılsın, tarihi seçeyim"). Telefonda (390 px) listede basılı tut →
@@ -18,14 +19,7 @@ async function mk(page: Page, url: string, data: object) {
 
 async function press(page: Page, target: Locator, ms = 700) {
   await target.scrollIntoViewIfNeeded();
-  const box = (await target.boundingBox())!;
-  const x = box.x + Math.min(60, box.width / 2);
-  const y = box.y + box.height / 2;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await page.waitForTimeout(ms);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
+  await longPress(page, target, ms);
 }
 
 /** Bugünden `n` gün sonrası (Türkiye günü). */

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
+import { swipeX } from './touch';
 
 /**
  * Geri düğmesi gelinen yere döner (Cenk 22.12 videosu: cari pasife alındıktan sonra geri Tekliflere atıyordu).
@@ -12,16 +13,7 @@ const headerBack = (page: Page) => page.getByTestId('header-back');
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 
 /** Sol kenardan sağa çekme; `nativeBack` iPhone'un kendi kenar hareketinin de bir geri adımı attığı durumu taklit eder. */
-const swipe = (page: Page, nativeBack = false) =>
-  page.evaluate((native) => {
-    const mk = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
-    const fire = (type: string, x: number) =>
-      document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], cancelable: true, bubbles: true }));
-    fire('touchstart', 5);
-    for (let i = 1; i <= 10; i++) fire('touchmove', 5 + 29.5 * i);
-    if (native) history.back();
-    fire('touchend', 300);
-  }, nativeBack);
+const swipe = (page: Page, nativeBack = false) => swipeX(page, 5, 300, nativeBack);
 
 /** Uygulama içinden (bağlantı tıklar gibi) başka sayfaya geçiş. */
 const appPush = (page: Page, href: string) =>

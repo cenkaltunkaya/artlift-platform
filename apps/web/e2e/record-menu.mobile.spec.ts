@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loginOwner, randomPhone, withOpenHours } from './helpers';
+import { longPress } from './touch';
 
 /**
  * Basılı tutma menüsü (Cenk 22.12, iPhone ana ekran uygulaması): kayda basılı tutunca telefonun "Aç / Paylaş" menüsü
@@ -24,18 +25,7 @@ async function press(page: Page, target: Locator, ms = 700, moveY = 0) {
     const tab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbar-h')) || bar || 72;
     window.scrollBy(0, el.getBoundingClientRect().bottom - (window.innerHeight - tab) + 8);
   });
-  const box = (await target.boundingBox())!;
-  const x = box.x + Math.min(60, box.width / 2);
-  const y = box.y + box.height / 2;
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  if (moveY) {
-    await page.waitForTimeout(80);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + moveY }] });
-  }
-  await page.waitForTimeout(ms);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
+  await longPress(page, target, ms, moveY);
 }
 
 test('arıza satırına basılı tutunca menü açılır, "Acil yap" çalışır; kaydırınca açılmaz', async ({ page }) => {

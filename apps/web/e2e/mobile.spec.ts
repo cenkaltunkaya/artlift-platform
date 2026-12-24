@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { loginOwner } from './helpers';
+import { swipeX } from './touch';
 
 const H = { 'x-requested-with': 'artlift' };
 
@@ -111,18 +112,7 @@ test('telefonda soldan çekince gelinen sayfaya döner, menü sayfasında durur,
   await page.waitForTimeout(300);
   await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="/faults/new"]')?.click());
   await expect(page).toHaveURL(/\/faults\/new$/);
-  const swipe = (fromX: number, toX: number) =>
-    page.evaluate(
-      ([a, b]) => {
-        const mk = (x: number) => new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 });
-        const fire = (type: string, x: number) =>
-          document.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [mk(x)], changedTouches: [mk(x)], cancelable: true, bubbles: true }));
-        fire('touchstart', a);
-        for (let i = 1; i <= 10; i++) fire('touchmove', a + ((b - a) * i) / 10);
-        fire('touchend', b);
-      },
-      [fromX, toX],
-    );
+  const swipe = (fromX: number, toX: number) => swipeX(page, fromX, toX);
   // Sağ kenardan sola çekme: sayfa değişmez.
   await swipe(385, 100);
   await page.waitForTimeout(600);

@@ -41,7 +41,8 @@ const stubShare = (page: Page) =>
     });
   });
 
-test.describe('bilgisayar', () => {
+// Bilgisayar düzeninin testi (indirme olayı, yeni sekme, klavye): iPhone projesine alınmaz (playwright.config.ts).
+test.describe('bilgisayar', { tag: '@masaustu' }, () => {
   test('teklif PDF menüsü: seçenekler, indir (dosya adı), görüntüle yeni sekme', async ({ page }) => {
     await loginOwner(page);
     const q = await quote(page);

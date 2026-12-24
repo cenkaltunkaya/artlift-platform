@@ -1,8 +1,11 @@
+import { noteNetwork } from './offline';
 import { noteServerDate } from './server-clock';
 
 /**
  * API istemcisi. Oturum httpOnly çerezlerde durur; erişim süresi dolunca
  * bir kez sessizce yenilenir, yenilenemezse giriş ekranına dönülür.
+ * İnternet yokken (24.12.2026): oturum yenilenemese de giriş ekranına ATILMAZ; okuma istekleri telefondaki son
+ * bilinen yanıtla (service worker önbelleği) karşılanır, yazma istekleri `NETWORK` hatası verir (kuyruğa girer).
  */
 export type ApiErrorBody = {
   code: string;
@@ -24,23 +27,27 @@ export class ApiError extends Error {
 }
 
 const BASE = '/api/v1';
-let refreshing: Promise<boolean> | null = null;
+/** ok: yenilendi · denied: sunucu oturumu reddetti (giriş gerekir) · offline: sunucuya ulaşılamadı (oturum durur). */
+type RefreshResult = 'ok' | 'denied' | 'offline';
+let refreshing: Promise<RefreshResult> | null = null;
 
-async function refreshOnce(): Promise<boolean> {
+async function refreshOnce(): Promise<RefreshResult> {
   refreshing ??= fetch(`${BASE}/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'x-requested-with': 'artlift' },
   })
-    .then((r) => r.ok)
-    .catch(() => false)
+    .then((r): RefreshResult => (r.ok ? 'ok' : r.status === 401 || r.status === 403 ? 'denied' : 'offline'))
+    .catch((): RefreshResult => 'offline')
     .finally(() => {
       setTimeout(() => (refreshing = null), 0);
     });
   return refreshing;
 }
 
-type Options = { method?: string; body?: unknown; form?: FormData; retry?: boolean };
+const NETWORK_ERROR = () => new ApiError(0, { code: 'NETWORK', messageKey: 'errors.network' });
+
+type Options = { method?: string; body?: unknown; form?: FormData; retry?: boolean; /** Çevrimdışı ısıtma: yanıt hangi sayfadan istenirse istensin telefonda saklanır. */ warm?: boolean; /** Yalnız telefondaki kopya (oturum yenilenemedi). */ cachedOnly?: boolean };
 
 export async function api<T = unknown>(path: string, opts: Options = {}): Promise<T> {
   const headers: Record<string, string> = { 'x-requested-with': 'artlift' };
@@ -50,18 +57,33 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     headers['content-type'] = 'application/json';
     body = JSON.stringify(opts.body);
   }
+  const method = opts.method ?? 'GET';
+  if (opts.warm) headers['x-artlift-warm'] = '1';
+  if (opts.cachedOnly) headers['x-artlift-offline'] = '1';
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { method: opts.method ?? 'GET', credentials: 'include', headers, body });
+    res = await fetch(`${BASE}${path}`, { method, credentials: 'include', headers, body });
   } catch {
-    throw new ApiError(0, { code: 'NETWORK', messageKey: 'errors.network' });
+    noteNetwork(false);
+    throw NETWORK_ERROR();
   }
+  // Yanıt telefondaki kopyadan geldiyse sunucuya ulaşılamamıştır ("internet yok" şeridi).
+  const cached = res.headers.get('x-artlift-cached') === '1';
+  noteNetwork(!cached);
   const isAuthCall = path.startsWith('/auth/');
   if (res.status === 401 && !isAuthCall && opts.retry !== false) {
-    if (await refreshOnce()) return api<T>(path, { ...opts, retry: false });
+    const r = await refreshOnce();
+    if (r === 'ok') return api<T>(path, { ...opts, retry: false });
+    if (r === 'offline') {
+      // Oturum yenilenemedi çünkü sunucuya ulaşılamıyor: kullanıcı giriş ekranına atılmaz.
+      noteNetwork(false);
+      if (method === 'GET' && !opts.cachedOnly) return api<T>(path, { ...opts, retry: false, cachedOnly: true });
+      throw NETWORK_ERROR();
+    }
     onSessionExpired();
   }
-  noteServerDate(res.headers.get('date'));
+  // Sunucu saati yalnız gerçek yanıttan okunur (telefondaki kopyanın tarihi eskidir).
+  if (!cached) noteServerDate(res.headers.get('date'));
   if (res.status === 204) return undefined as T;
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
   if (!res.ok) {
@@ -79,7 +101,7 @@ export async function fetchFile(url: string): Promise<Response> {
   let res: Response;
   try {
     res = await go();
-    if (res.status === 401 && (await refreshOnce())) res = await go();
+    if (res.status === 401 && (await refreshOnce()) === 'ok') res = await go();
   } catch {
     throw new ApiError(0, { code: 'NETWORK', messageKey: 'errors.network' });
   }

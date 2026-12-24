@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { offlineToast } from '@/lib/offline';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
 import { FirstLocationDialog, firstLocationFromError, type FirstLocationRequest } from '@/components/field/first-location-dialog';
 import { BackLink } from '@/components/registry/back-link';
@@ -15,9 +16,11 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
-import { currentPosition } from '@/lib/maintenance';
+import { arriveFaultOffline } from '@/lib/faults';
+import { isNetworkError } from '@/lib/field-actions';
+import { currentPosition, startMaintenanceOffline } from '@/lib/maintenance';
 import { submitField } from '@/lib/work-orders';
-import { useCan } from '@/lib/session';
+import { useCan, useMe } from '@/lib/session';
 import { QrPermissionRequest } from '@/components/field/qr-permission-request';
 
 type StartResult = { id: string; resumed: boolean; created?: boolean; locationStatus: string; distanceM: number | null };
@@ -42,6 +45,8 @@ function Scanner() {
   const t = useTranslations('field.scan');
   const tw = useTranslations('workOrders');
   const tl = useTranslations('firstLocation');
+  const to = useTranslations('offline');
+  const me = useMe();
   const router = useRouter();
   const params = useSearchParams();
   const can = useCan();
@@ -113,8 +118,30 @@ function Scanner() {
       if (r.created) toast.info(t('faultCreated'));
       router.replace(`/field/faults/${r.id}`);
     } catch (e) {
+      // Çekim yok: arıza telefondaysa yerelde "sahada" sayılır, varış kaydı (anıyla) internet gelince gider.
+      if (isNetworkError(e) && fid) {
+        const r = await arriveFaultOffline({ faultId: fid, code: s.code, method: s.method, qrSkipReason: s.reason, location });
+        if (r === 'ok') {
+          offlineToast(to('startedOffline'));
+          router.replace(`/field/faults/${fid}`);
+          return;
+        }
+        setBusy(null);
+        setError(to(r === 'wrong' ? 'wrongElevator' : 'needsInternet'));
+        return;
+      }
       fail(e, () => void arriveFault(s, fid, false));
     }
+  };
+
+  /** Çekim yok: asansör kişinin listesindeyse bakım yerelde başlar, başlatma kaydı (anıyla) internet gelince gider. */
+  const startOffline = async (s: Scan, location: Awaited<ReturnType<typeof currentPosition>>, confirmOpenFault = false) => {
+    const u = me.user;
+    const r = await startMaintenanceOffline({ code: s.code, method: s.method, qrSkipReason: s.reason, location, confirmOpenFault }, { id: u.id, firstName: u.firstName, lastName: u.lastName }).catch(() => null);
+    if (!r) return false;
+    if (!r.resumed) offlineToast(to('startedOffline'));
+    router.replace(`/field/${r.id}`);
+    return true;
   };
 
   const startMaintenance = async (s: Scan, confirmOpenFault: boolean, c: ScanContext | null = ctx) => {
@@ -134,6 +161,7 @@ function Scanner() {
       if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
       router.replace(`/field/${r.id}`);
     } catch (e) {
+      if (isNetworkError(e) && (await startOffline(s, location, confirmOpenFault))) return;
       // Bu asansörde kişiye atanmış açık arıza var: önce sorulur, onaylanırsa confirmOpenFault ile yeniden gönderilir.
       if (e instanceof ApiError && e.code === 'FAULT_ASSIGNED_ON_ELEVATOR' && typeof e.body.meta?.faultId === 'string') {
         setBusy(null);
@@ -163,6 +191,15 @@ function Scanner() {
     try {
       c = await api<ScanContext>(`/maintenance/scan/${encodeURIComponent(s.code)}`);
     } catch (e) {
+      if (isNetworkError(e)) {
+        // Çekim yok: sunucuya sorulamaz; asansör telefondaki listede varsa bakım yerelde başlatılır.
+        setBusy('location');
+        const location = await currentPosition();
+        if (await startOffline(s, location)) return;
+        setBusy(null);
+        setError(to('needsInternet'));
+        return;
+      }
       return fail(e);
     }
     setBusy(null);

@@ -23,6 +23,7 @@ export default function NewLeavePage() {
             void qc.invalidateQueries({ queryKey: ['leave'] });
             router.replace('/me/leave');
           }}
+          onQueued={() => router.replace('/me/leave')}
         />
       </Card>
     </div>

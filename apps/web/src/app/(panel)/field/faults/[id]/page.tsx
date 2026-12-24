@@ -30,8 +30,11 @@ import { api, ApiError, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone, useDate } from '@/lib/format';
-import type { FaultDetail } from '@/lib/faults';
-import { completeOrQueue, elevatorLabel, loadDraft, saveDraft, type Draft } from '@/lib/maintenance';
+import { fetchFault, type FaultDetail } from '@/lib/faults';
+import { completeOrQueue, elevatorLabel, useFieldDraft, type Draft } from '@/lib/maintenance';
+import { isNetworkError, submitAction } from '@/lib/field-actions';
+import { offlineToast, useOffline } from '@/lib/offline';
+import { NeedsInternet } from '@/components/offline-hint';
 import { PENDING_REQUEST } from '@/lib/part-requests';
 import { useCan, useMe } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
@@ -80,7 +83,7 @@ function Form({ f }: { f: FaultDetail }) {
       approvedPrefill: [...done, ...new Set(fresh.map((p) => p.partRequestId))],
     };
   };
-  const [draft, setDraft] = useState<Draft>(() => withApproved(loadDraft(f.id, 'fault')));
+  const { draft, setDraft, storageFull } = useFieldDraft(f.id, 'fault', withApproved);
   // Form açıkken onay gelirse (ekran yenilenince) yeni onaylı parçalar da eklenir.
   useEffect(() => {
     setDraft((d) => withApproved(d));
@@ -91,13 +94,9 @@ function Form({ f }: { f: FaultDetail }) {
   const pending = requests.some((r) => PENDING_REQUEST.includes(r.status));
   // Müşteri reddettiyse (onaylı talep yoksa) parçasız kapatılır ve not zorunludur (sunucu da denetler).
   const rejected = requests.some((r) => r.status === 'REJECTED') && !requests.some((r) => r.status === 'APPROVED' || r.status === 'INSTALLED');
-  const [storageFull, setStorageFull] = useState(false);
   const [busy, setBusy] = useState(false);
   const items = ((f.checklist ?? []) as Checklist).flatMap((g) => g.items);
 
-  useEffect(() => {
-    setStorageFull(!saveDraft(f.id, draft, 'fault'));
-  }, [f.id, draft]);
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const toggle = (id: string) => update({ faultyItems: draft.faultyItems.includes(id) ? draft.faultyItems.filter((x) => x !== id) : [...draft.faultyItems, id] });
   const noteMissing = rejected && draft.note.trim().length < 3;
@@ -108,7 +107,7 @@ function Form({ f }: { f: FaultDetail }) {
     try {
       const r = await completeOrQueue(f.id, { ...draft, closeWithPendingParts }, elevatorLabel(f.elevator), 'fault');
       void qc.invalidateQueries({ queryKey: ['faults'] });
-      if (r.queued) toast.warning(tform('queued'));
+      if (r.queued) offlineToast(tform('queued'));
       else toast.success(t('done', { number: r.number ?? '' }));
       router.replace(r.queued ? '/field/faults' : `/field/faults/${f.id}`);
     } catch (e) {
@@ -178,6 +177,8 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const tp = useTranslations('partRequests.field');
+  const to = useTranslations('offline');
+  const offline = useOffline();
   const [composing, setComposing] = useState(false);
   // Talep durumu canlı görünsün: onay beklerken sık yenilenir.
   const tm = useTranslations('mobile.field.mobileFault');
@@ -185,7 +186,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const mineQ = useQuery({ queryKey: ['faults', 'mine'], queryFn: () => api<{ active: { id: string; number: string; awaitingParts?: boolean } | null }>('/faults/mine') });
   const q = useQuery({
     queryKey: ['faults', id],
-    queryFn: () => api<FaultDetail>(`/faults/${id}`),
+    queryFn: () => fetchFault(id),
     refetchInterval: (query) => ((query.state.data?.partRequests ?? []).some((r) => PENDING_REQUEST.includes(r.status)) ? 15_000 : false),
   });
   if (q.isLoading) return <Skeleton className="h-96" />;
@@ -201,6 +202,18 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       await post(path);
       void qc.invalidateQueries({ queryKey: ['faults'] });
       after?.();
+    } catch (e) {
+      // Bu işlemler (üstlenme, gördüm, yola çıktım, varışı geri alma) çekim ister.
+      toast.error(isNetworkError(e) ? to('needsInternet') : errorText(e));
+    }
+  };
+  /** Sahadan ayrılma: çekim yoksa kuyruğa girer (tekil kimlikle), internet gelince gider. */
+  const leaveSite = async (faultId: string, label: string, after: () => void) => {
+    try {
+      const r = await submitAction({ kind: 'leaveSite', path: `/faults/${faultId}/leave-site`, body: { at: new Date().toISOString() }, label, refId: faultId });
+      void qc.invalidateQueries({ queryKey: ['faults'] });
+      if (r.queued) toast.warning(to('queued'));
+      else after();
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -252,7 +265,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
         </div>
       </Card>
       {/* Ar-Ge tur 6 kalanları: mahsur arızada en önemli bilgi; yalnız atanan teknisyen işaretler. */}
-      {mine && canMarkRescued(f) && <RescueButton faultId={f.id} big />}
+      {mine && canMarkRescued(f) && <RescueButton faultId={f.id} big label={f.number} />}
       {f.trapped && f.rescuedAt && <RescuedNote at={f.rescuedAt} />}
       {f.locationStatus === 'FAR' && <Alert tone="warning">{t('far', { distance: f.distanceM ?? 0 })}</Alert>}
       {can('payment.collect') && mine && (f.status === 'IN_PROGRESS' || f.status === 'RESOLVED') && (
@@ -263,11 +276,12 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       )}
 
       {f.status === 'OPEN' && (
-        <Button className="h-12" onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
+        <Button className="h-12" disabled={offline} title={offline ? to('needsInternet') : undefined} onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
           <Hand className="size-5" aria-hidden />
           {t('claim')}
         </Button>
       )}
+      {f.status === 'OPEN' && <NeedsInternet />}
       {/* 19.12.2026: "Gördüm" ve "Yola çıktım" — ofis, teknisyenin işi görüp görmediğini buradan bilir. */}
       {f.status === 'ASSIGNED' && mine && !f.departedAt && (
         <div className="grid grid-cols-2 gap-2">
@@ -301,7 +315,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
           <p className="mt-1 text-sm">{other.awaitingParts ? tm('switchHint', { number: other.number }) : tm('mustCloseOther', { number: other.number })}</p>
           <div className="mt-3 flex flex-col gap-2">
             {other.awaitingParts && (
-              <Button className="h-12 w-full" onClick={() => void act(`/faults/${other.id}/leave-site`, () => toast.success(tm('leftOther', { number: other.number })))}>
+              <Button className="h-12 w-full" onClick={() => void leaveSite(other.id, other.number, () => toast.success(tm('leftOther', { number: other.number })))}>
                 {tm('switchHere', { number: other.number })}
               </Button>
             )}

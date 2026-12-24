@@ -11,7 +11,8 @@ import { Field, Input, Textarea } from '@/components/ui/field';
 import { toast } from 'sonner';
 import { useErrorText } from '@/lib/errors';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { api, post } from '@/lib/api';
+import { api } from '@/lib/api';
+import { submitAction } from '@/lib/field-actions';
 import { useStockFormat, type MyStock } from '@/lib/stock';
 import { useSearchInUrl } from '@/lib/url-filters';
 
@@ -90,6 +91,7 @@ export default function MyStockPage() {
 function RestockRequest({ count }: { count: number }) {
   const t = useTranslations('stock.my');
   const tc = useTranslations('common');
+  const to = useTranslations('offline');
   const errorText = useErrorText();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
@@ -97,8 +99,9 @@ function RestockRequest({ count }: { count: number }) {
   const send = async () => {
     setBusy(true);
     try {
-      await post('/stock/my/restock-request', { note: note.trim() || null });
-      toast.success(t('sent'));
+      // Çekim yoksa talep telefonda bekler (tekil kimlikle), internet gelince depoya ulaşır.
+      const r = await submitAction({ kind: 'restock', path: '/stock/my/restock-request', body: { note: note.trim() || null }, label: note.trim() });
+      toast[r.queued ? 'warning' : 'success'](r.queued ? to('queued') : t('sent'));
       setOpen(false);
       setNote('');
     } catch (e) {

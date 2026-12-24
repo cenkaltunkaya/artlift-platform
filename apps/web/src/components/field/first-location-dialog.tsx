@@ -8,7 +8,8 @@ import { MapPreview, mapsUrl } from '@/components/registry/location-picker';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert } from '@/components/ui/misc';
-import { ApiError, post } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { submitAction } from '@/lib/field-actions';
 import { useErrorText } from '@/lib/errors';
 
 export type FirstLocationRequest = {
@@ -35,6 +36,7 @@ export function firstLocationFromError(e: unknown): FirstLocationRequest | null 
  */
 export function FirstLocationDialog({ request, onSaved, onCancel }: { request: FirstLocationRequest | null; onSaved: () => void; onCancel: () => void }) {
   const t = useTranslations('firstLocation');
+  const to = useTranslations('offline');
   const locale = useLocale();
   const errorText = useErrorText();
   const [fix, setFix] = useState<Fix | null>(null);
@@ -84,15 +86,15 @@ export function FirstLocationDialog({ request, onSaved, onCancel }: { request: F
     setSaving(true);
     setError(null);
     try {
-      await post(`/field/buildings/${request.building.id}/location`, {
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        accuracy: fix.accuracy,
-        source: 'LIVE',
-        capturedAt: fix.capturedAt,
-        ref: request.ref,
+      // Çekim yoksa konum kaydı telefonda bekler (tekil kimlikle); işlem beklemeden sürer.
+      const r = await submitAction({
+        kind: 'firstLocation',
+        path: `/field/buildings/${request.building.id}/location`,
+        body: { latitude: fix.latitude, longitude: fix.longitude, accuracy: fix.accuracy, source: 'LIVE', capturedAt: fix.capturedAt, ref: request.ref },
+        label: request.building.name,
+        refId: request.building.id,
       });
-      toast.success(t('saved'));
+      toast[r.queued ? 'warning' : 'success'](r.queued ? to('queued') : t('saved'));
       onSaved();
     } catch (e) {
       // Başkası az önce kaydettiyse binanın konumu artık var: işlem devam eder.

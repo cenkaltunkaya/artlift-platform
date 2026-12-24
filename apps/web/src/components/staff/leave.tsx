@@ -10,6 +10,8 @@ import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
+import { submitAction } from '@/lib/field-actions';
+import { offlineToast, useOffline } from '@/lib/offline';
 import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { todayIso, useDay } from '@/lib/quotes';
@@ -51,7 +53,9 @@ export function LeaveWarnings({ ev }: { ev: LeaveEvaluation }) {
  * İzin talebi formu. Sistem düşülecek iş gününü ve kalan bakiyeyi anında gösterir; bakiye yetmese de gönderilebilir
  * (önden izin). `userId` verilirse ofis personel adına girer.
  */
-export function LeaveForm({ userId, onDone }: { userId?: string; onDone: (l: LeaveRequest) => void }) {
+export function LeaveForm({ userId, onDone, onQueued }: { userId?: string; onDone: (l: LeaveRequest) => void; /** Çekim yoktu: talep telefonda bekliyor (yalnız kişinin kendi talebi). */ onQueued?: () => void }) {
+  const to = useTranslations('offline');
+  const offline = useOffline();
   const t = useTranslations('hr.leave');
   const tt = useTranslations('staff.leaveType');
   const ts = useTranslations('hr.excuseSubtype');
@@ -89,19 +93,20 @@ export function LeaveForm({ userId, onDone }: { userId?: string; onDone: (l: Lea
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await post<LeaveRequest>('/leave', {
-        userId,
-        type,
-        subtype,
-        startDate: start,
-        endDate: end,
-        startHalf,
-        endHalf,
-        note,
-        clientId,
-      });
-      toast.success(t('sent', { number: r.number }));
-      onDone(r);
+      const body = { userId, type, subtype, startDate: start, endDate: end, startHalf, endHalf, note };
+      // Kişinin kendi talebi çekim yoksa telefonda bekler (aynı tekil kimlikle bir kez yazılır); ofis işlemi çekim ister.
+      if (!onQueued) {
+        const r = await post<LeaveRequest>('/leave', { ...body, clientId });
+        toast.success(t('sent', { number: r.number }));
+        return onDone(r);
+      }
+      const res = await submitAction<LeaveRequest>({ clientId, kind: 'leave', path: '/leave', body, label: `${tt(type)} · ${start} – ${end}` });
+      if (res.queued) {
+        offlineToast(to('queued'));
+        return onQueued();
+      }
+      toast.success(t('sent', { number: res.result.number }));
+      onDone(res.result);
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -210,6 +215,7 @@ export function LeaveForm({ userId, onDone }: { userId?: string; onDone: (l: Lea
         </div>
       )}
       {ev && <LeaveWarnings ev={ev} />}
+      {!ev && offline && valid && <Alert tone="warning">{to('leaveNoPreview')}</Alert>}
       <Button
         className="h-12 w-full text-base"
         loading={busy}

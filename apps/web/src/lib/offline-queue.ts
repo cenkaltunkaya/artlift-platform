@@ -116,6 +116,58 @@ async function idbSet<T>(key: string, list: T[]): Promise<boolean> {
   });
 }
 
+/**
+ * Büyük kayıtlar için genel anahtar-değer deposu (IndexedDB): fotoğraflı form taslakları burada durur
+ * (`localStorage` birkaç fotoğrafta dolar). Depo yoksa (gizli sekme) `kvSet` false döner.
+ */
+export async function kvGet<T>(key: string): Promise<T | null> {
+  const db = await openDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve((req.result as T | undefined) ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+export async function kvSet(key: string, value: unknown | null): Promise<boolean> {
+  const db = await openDb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      if (value === null) tx.objectStore(IDB_STORE).delete(key);
+      else tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    } finally {
+      db.close();
+    }
+  });
+}
+
+/** Telefonda kalan yer (tarayıcı bildirirse). low: boş yer az; fotoğraflı kayıtlar sığmayabilir. */
+export async function storageStatus(): Promise<{ state: 'ok' | 'low' | 'unknown'; persisted: boolean }> {
+  try {
+    const persisted = (await navigator.storage?.persisted?.()) ?? false;
+    const est = await navigator.storage?.estimate?.();
+    if (!est?.quota) return { state: 'unknown', persisted };
+    const free = est.quota - (est.usage ?? 0);
+    return { state: free < 50 * 1024 * 1024 || (est.usage ?? 0) / est.quota > 0.8 ? 'low' : 'ok', persisted };
+  } catch {
+    return { state: 'unknown', persisted: false };
+  }
+}
+
 // ---------------------------------------------------------------- Kuyruk
 
 export type FlushResult<Op, R> = {

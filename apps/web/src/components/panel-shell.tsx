@@ -22,7 +22,9 @@ import { useLocaleSync } from './locale-switcher';
 import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
+import { OfflineWarm } from './offline-boot';
 import { PendingNotice, PendingSync } from './pending-ops';
+import { clearOfflineData } from '@/lib/offline';
 import { usePendingOps } from '@/lib/pending-ops';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
@@ -451,6 +453,8 @@ function Shell({ children }: { children: ReactNode }) {
   useBrandColor(me.tenant.primaryColor);
   const logout = async () => {
     await post('/auth/logout').catch(() => undefined);
+    // Ortak telefon: kişiye bağlı çevrimdışı veri önbelleği çıkışta silinir (bekleyen kayıtlar sahibinin adına durur).
+    await clearOfflineData();
     qc.clear();
     router.replace('/login');
   };
@@ -553,6 +557,7 @@ function Shell({ children }: { children: ReactNode }) {
       <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
+        {!isCustomerUser && <OfflineWarm />}
         {!isCustomerUser && <PendingSync />}
         {!isCustomerUser && <PendingNotice />}
         {!isCustomerUser && <PartRequestAlert />}

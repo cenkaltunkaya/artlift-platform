@@ -1,6 +1,6 @@
 import { normalizePhone } from '@artlift/shared';
 import { useState } from 'react';
-import { Alert, Image, Platform, Text, View } from 'react-native';
+import { Alert, Image, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../src/api/client';
 import { useApp } from '../src/app-state';

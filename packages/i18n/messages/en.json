@@ -10713,7 +10713,10 @@
       "required": "Required",
       "webNeedsInternet": "This opens on the website and needs internet. Try again when you are back online. Maintenance, faults, collections and start/end day work without internet.",
       "staleHours": "The list on this phone is {count, plural, one {# hour} other {# hours}} old. It will refresh by itself when internet is back.",
-      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\"."
+      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\".",
+      "qrLinkTitle": "Elevator QR",
+      "qrOpenedInWeb": "The elevator page was opened in the browser.",
+      "home": "Back to home"
     },
     "auth": {
       "title": "Sign in",

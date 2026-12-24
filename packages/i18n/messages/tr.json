@@ -10713,7 +10713,10 @@
       "required": "Zorunlu",
       "webNeedsInternet": "Bu işlem web sayfasında açılır ve internet ister. İnternet gelince yeniden deneyin. Bakım, arıza, tahsilat ve günü başlat/bitir internetsiz de çalışır.",
       "staleHours": "Telefondaki liste {count} saat önceki. İnternet gelince kendiliğinden güncellenecek.",
-      "staleDays": "Telefondaki liste {count} gün önceki. İnternet olan bir yerde uygulamayı açıp \"Yenile\"ye dokunun."
+      "staleDays": "Telefondaki liste {count} gün önceki. İnternet olan bir yerde uygulamayı açıp \"Yenile\"ye dokunun.",
+      "qrLinkTitle": "Asansör QR",
+      "qrOpenedInWeb": "Asansör sayfası tarayıcıda açıldı.",
+      "home": "Ana ekrana dön"
     },
     "auth": {
       "title": "Giriş yap",

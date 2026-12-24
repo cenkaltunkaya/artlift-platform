@@ -1,13 +1,13 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
-import { router, Stack, useSegments } from 'expo-router';
+import { router, Stack, usePathname, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { AppProvider, useApp } from '../src/app-state';
-import { gateRedirect } from '../src/auth/gate';
+import { deepLinkToKeep, gateRedirect, resumeDeepLink } from '../src/auth/gate';
 import type { Side } from '../src/auth/session';
 import { openWeb } from '../src/components/web-link';
 import { I18nProvider } from '../src/i18n';
@@ -22,12 +22,23 @@ function Gate() {
   const { session, update } = useApp();
   const segments = useSegments() as string[];
   const path = segments.join('/');
+  const pathname = usePathname();
+  // mobil-08: giriş yokken açılan QR bağlantısı saklanır; girişten sonra o asansöre devam edilir.
+  const pendingLink = useRef<string | null>(null);
 
   // Nereye gidileceğine saf işlev karar verir (src/auth/gate.ts; birim testi yanında).
   useEffect(() => {
-    const to = gateRedirect({ session, update: !!update, segments: path ? path.split('/') : [] });
-    if (to) router.replace(to as never);
-  }, [session, update, path]);
+    const segs = path ? path.split('/') : [];
+    const keep = deepLinkToKeep(session, pathname);
+    if (keep) pendingLink.current = keep;
+    const to = gateRedirect({ session, update: !!update, segments: segs });
+    if (to) return router.replace(to as never);
+    const resume = resumeDeepLink({ session, pending: pendingLink.current, segments: segs });
+    if (resume) {
+      pendingLink.current = null;
+      router.push(resume as never);
+    }
+  }, [session, update, path, pathname]);
 
   // Bildirime dokunulunca ilgili ekran (uygulamada yoksa web). Web ön izlemesinde bildirim modülü yok.
   const side = session.status === 'signedIn' ? session.side : null;
@@ -102,6 +113,7 @@ function BiometricLock() {
 
 function Shell() {
   const c = useColors();
+  const tc = useTranslations('mobile.common');
   return (
     <>
       <StatusBar style="auto" />
@@ -121,6 +133,8 @@ function Shell() {
         <Stack.Screen name="field" options={{ headerShown: false }} />
         <Stack.Screen name="office" options={{ headerShown: false }} />
         <Stack.Screen name="portal" options={{ headerShown: false }} />
+        {/* mobil-08: QR bağlantısı ekranı düzgün başlık alır ("q/[code]" yazmaz). */}
+        <Stack.Screen name="q/[code]" options={{ title: tc('qrLinkTitle') }} />
       </Stack>
       <BiometricLock />
     </>

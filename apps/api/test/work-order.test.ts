@@ -733,7 +733,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
   it('denetim 24.12 (backend-saha-07): iptalde ekibe, ekipten çıkarılana bildirim gider; işlemi yapana ve ilgisize gitmez', async () => {
     const s = await setup();
     const q = await revisionQuote(s);
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id, [s.t2.id]);
     // t2 ekipten çıkarıldı: yalnız ona "ekibinden çıkarıldınız".
     await plan(w.id, s.t1.id, []);

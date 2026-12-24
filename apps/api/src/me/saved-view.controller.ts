@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import type { z } from 'zod';
 import { SAVED_VIEW_MAX_PER_PATH, savedViewListSchema, savedViewSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
-import { Errors } from '../common/errors.js';
+import { AppError, Errors } from '../common/errors.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, type AuthContext } from '../common/request.js';
 
@@ -32,7 +32,7 @@ export class SavedViewController {
     return this.prisma.tx(a.tenantId, async (tx) => {
       const existing = await this.rows(tx, a, body.path);
       if (existing.some((v) => v.name.toLocaleLowerCase('tr') === body.name.toLocaleLowerCase('tr'))) throw Errors.conflict('SAVED_VIEW_NAME_TAKEN');
-      if (existing.length >= SAVED_VIEW_MAX_PER_PATH) throw Errors.conflict('SAVED_VIEW_LIMIT', { max: SAVED_VIEW_MAX_PER_PATH });
+      if (existing.length >= SAVED_VIEW_MAX_PER_PATH) throw new AppError(HttpStatus.CONFLICT, 'SAVED_VIEW_LIMIT', { meta: { max: SAVED_VIEW_MAX_PER_PATH } });
       await tx.savedView.create({ data: { tenantId: a.tenantId, userId: a.userId, name: body.name, path: body.path, query: body.query } });
       return this.rows(tx, a, body.path);
     });

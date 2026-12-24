@@ -148,7 +148,7 @@ export default function FieldFaultsPage() {
           </ul>
         )}
       </Card>
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div>
           <LinkButton href="/field/scan?mode=fault" className="h-12 w-full text-base">
             <QrCode className="size-5" aria-hidden />

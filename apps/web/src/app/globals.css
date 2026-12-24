@@ -74,6 +74,8 @@ html[data-theme='dark'] {
   :root {
     /* Telefonda alt sekme çubuğu varken sabit alt çubuklar onun üstüne oturur (bkz. panel-shell). */
     --tabbar-h: 0px;
+    /* Kenar menüsünün genişliği: telefonda 0, tablette dar şerit, bilgisayarda tam menü (bkz. panel-shell). */
+    --side-w: 0px;
   }
   html {
     -webkit-text-size-adjust: 100%;

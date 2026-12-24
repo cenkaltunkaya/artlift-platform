@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+import { loginOwner } from './helpers';
+
+/**
+ * Tablet çerçevesi (denetim 24.12.2026): telefon < 768 alt sekme çubuğu; tablet 768-1279 dar kenar şeridi;
+ * bilgisayar ≥ 1280 tam yan menü. Hiçbir genişlikte iki menü birden görünmez, sayfa yana taşmaz.
+ */
+const noOverflow = async (page: import('@playwright/test').Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+test('ekran-tablet-13: dikey tablette alt çubuk yok, tek menü kenar şeridinde', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/customers');
+  const rail = page.getByTestId('tablet-rail');
+  await expect(rail).toBeVisible();
+  expect((await rail.boundingBox())!.width).toBe(72);
+  // Telefonun alt sekme çubuğu ve üstteki ikinci menü düğmesi yok.
+  await expect(page.locator('nav.fixed.bottom-0')).toBeHidden();
+  await expect(page.locator('header').getByRole('button', { name: 'Menüyü aç' })).toBeHidden();
+  // Dokunma alanları en az 44 px.
+  for (const el of await rail.locator('a, button').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await noOverflow(page);
+  // Menü: tam menü çekmece olarak açılır, seçince kapanır.
+  await rail.getByRole('button', { name: 'Menüyü aç' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Ana menü' });
+  await expect(drawer).toBeVisible();
+  await drawer.getByRole('link', { name: 'Ana sayfa' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('telefonda alt çubuk, bilgisayarda tam yan menü aynen durur', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/customers');
+  await expect(page.getByTestId('tablet-rail')).toBeHidden();
+  await expect(page.locator('nav.fixed.bottom-0')).toBeVisible();
+  await noOverflow(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByTestId('tablet-rail')).toBeHidden();
+  await expect(page.locator('nav.fixed.bottom-0')).toBeHidden();
+  await expect(page.locator('aside').filter({ has: page.getByRole('navigation', { name: 'Ana menü' }) })).toBeVisible();
+});

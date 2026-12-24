@@ -922,7 +922,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       {freeMaintenance && prospect && <Alert tone="brand">{t('prospectFreeLines')}</Alert>}
       {error && <Alert>{error}</Alert>}
 
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex items-center gap-3">
           <div className="me-auto min-w-0">
             <p className="text-xs text-muted">{t('grandTotal')}</p>

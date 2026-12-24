@@ -290,7 +290,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
     <nav
       aria-label={t('label')}
       // Hızlı oluştur açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa "+" düğmesinin arkasından çıkar.
-      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white lg:hidden print:hidden', createOpen ? 'pointer-events-auto z-[60]' : 'z-30')}
+      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white md:hidden print:hidden', createOpen ? 'pointer-events-auto z-[60]' : 'z-30')}
     >
       {tabs.map((x, i) => {
         const active = x.href === current;
@@ -344,6 +344,63 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
         {menuPending > 0 && <span className="sr-only">, {t('menuPending', { count: menuPending })}</span>}
       </button>
     </nav>
+  );
+}
+
+/**
+ * Tablet dar kenar şeridi (denetim 24.12.2026, ekran-tablet-01/02/13): telefondaki alt sekme çubuğunun
+ * dikey hali. En üstte "Menü" (tam menüyü çekmece olarak açar), altında kişinin kısa yolları. Dokunma alanları 56 px.
+ * Telefonda alt çubuk, 1280 px ve üstünde tam yan menü kullanılır.
+ */
+function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; menuBadge?: number; menuPending?: number }) {
+  const t = useTranslations('nav.tab');
+  const tNav = useTranslations('nav');
+  const pathname = usePathname();
+  const direct = activeHref(pathname, tabs.map((x) => x.href));
+  const home = tabs[0]?.href;
+  const current = direct && direct !== home ? direct : (tabs.find((x) => x.also?.some((a) => matches(pathname, a)))?.href ?? direct);
+  const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-[10.5px] leading-tight transition-colors';
+  const badge = menuBadge + menuPending;
+  return (
+    <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex lg:hidden print:hidden">
+      <div className="flex h-16 shrink-0 items-center justify-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icon.svg" alt="Artlift" className="size-9 rounded-lg" />
+      </div>
+      <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
+        <button type="button" onClick={onMenu} aria-label={tNav('openMenu')} className={cn(cell, 'font-medium text-white/70 hover:bg-white/5 hover:text-white active:bg-white/10')}>
+          <span className="relative flex h-8 w-12 items-center justify-center">
+            <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
+            {badge > 0 && (
+              <span aria-hidden data-testid="rail-menu-badge" className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                {badge > 99 ? '99+' : badge}
+              </span>
+            )}
+          </span>
+          <span aria-hidden>{t('menu')}</span>
+          {menuBadge > 0 && <span className="sr-only">, {t('menuBadge', { count: menuBadge })}</span>}
+          {menuPending > 0 && <span className="sr-only">, {t('menuPending', { count: menuPending })}</span>}
+        </button>
+        <span aria-hidden className="mx-3 my-1 h-px shrink-0 bg-white/10" />
+        {tabs.map((x) => {
+          const active = x.href === current;
+          return (
+            <Link key={x.href} href={x.href} aria-current={active ? 'page' : undefined} aria-label={x.label} className={cn(cell, active ? 'font-semibold text-white' : 'font-medium text-white/60 hover:bg-white/5 hover:text-white active:bg-white/10')}>
+              <span className={cn('relative flex h-8 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand text-on-brand shadow-sm shadow-brand/40')}>
+                <x.icon className="size-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                {!!x.badge && (
+                  <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                    {x.badge > 99 ? '99+' : x.badge}
+                    <span className="sr-only"> {t('badge')}</span>
+                  </span>
+                )}
+              </span>
+              <span aria-hidden className="line-clamp-2 max-w-full">{x.short ?? x.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
   );
 }
 
@@ -460,13 +517,14 @@ function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className={cn('min-h-dvh lg:ps-64 print:ps-0', showTabs && 'max-lg:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
+    <div className={cn('min-h-dvh md:ps-18 md:[--side-w:4.5rem] lg:ps-64 lg:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-night lg:block print:hidden">
         <SidebarContent />
       </aside>
+      <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />
 
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
@@ -492,7 +550,7 @@ function Shell({ children }: { children: ReactNode }) {
         {back && <HeaderBack back={back} />}
         {!(back && showTabs) && (
           <button
-            className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
+            className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas md:hidden"
             onClick={() => setOpen(true)}
             aria-label={t('nav.openMenu')}
           >

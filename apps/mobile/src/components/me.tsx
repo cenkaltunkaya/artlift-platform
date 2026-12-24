@@ -12,6 +12,7 @@ import { kv, KV } from '../lib/kv';
 import { T } from '../ui/theme';
 import { Badge, Banner, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
 import { StatusBanners } from './banners';
+import { LegalLinks } from './legal-links';
 import { ProfilePhoto } from './profile-photo';
 import { useOpenWeb } from './use-open-web';
 
@@ -150,6 +151,8 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
       <View style={{ gap: T.space.sm, marginTop: T.space.lg }}>
         <Button variant="danger" title={t('field.me.logout')} onPress={() => void logout()} testID="logout" />
         <P small muted>{t('field.me.version', { version: APP_VERSION })}</P>
+        {/* mobil-23: Apple 5.1.1 — gizlilik politikası ve destek uygulamanın içinde kolay bulunur yerde. */}
+        <LegalLinks />
         {/* Hesap silme "Çıkış yap"ın yanında değil, en altta ve küçük (yanlışlıkla basılmasın). */}
         <View style={{ marginTop: T.space.lg }}>
           <Button small variant="ghost" title={t('field.me.deleteAccount')} onPress={() => router.push('/account/delete')} testID="delete-account" />

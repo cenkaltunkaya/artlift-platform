@@ -7,6 +7,7 @@ import { useApp } from '../src/app-state';
 import { openWeb } from '../src/components/web-link';
 import { useErrorText } from '../src/i18n';
 import { T, useColors } from '../src/ui/theme';
+import { LegalLinks } from '../src/components/legal-links';
 import { Banner, Button, Card, Field, H1, P, Screen } from '../src/ui/kit';
 
 /** Giriş: telefon + şifre; iki adımlı doğrulama açıksa ikinci adımda 6 haneli kod (mimari M.2). */
@@ -82,6 +83,7 @@ export default function Login() {
           <Button testID="login-submit" title={t('login')} loading={busy} disabled={!phone || !password || (needTotp && totp.trim().length !== 6)} onPress={() => void submit()} />
           <Button variant="ghost" title={t('forgot')} onPress={() => void openWeb('/forgot-password')} />
         </Card>
+        <LegalLinks />
       </Screen>
     </>
   );

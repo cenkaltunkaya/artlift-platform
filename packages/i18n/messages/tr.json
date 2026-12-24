@@ -11315,6 +11315,10 @@
       "invalid": "Tarihi gün.ay.yıl olarak yazın (ör. 24.12.2026) ya da takvimden seçin.",
       "today": "Bugün",
       "close": "Kapat"
+    },
+    "legal": {
+      "privacy": "Gizlilik politikası",
+      "support": "Destek"
     }
   },
   "quickCreate": {

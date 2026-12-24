@@ -11315,6 +11315,10 @@
       "invalid": "Type the date as day.month.year (e.g. 24.12.2026) or pick it from the calendar.",
       "today": "Today",
       "close": "Close"
+    },
+    "legal": {
+      "privacy": "Privacy policy",
+      "support": "Support"
     }
   },
   "quickCreate": {

@@ -26,6 +26,7 @@ import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field'
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
 import { SetupReopen } from '@/components/dashboard/setup-card';
+import { CompanyDocumentsCard } from '@/components/settings/company-documents-card';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
 import { useUnsavedGuard } from '@/lib/unsaved';
 import { trimImageMargins } from '@/lib/trim-image';
@@ -306,6 +307,7 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-3">
             <SettingsForm initial={settings.data} roles={roles.data} />
             <AccordionItem id="logo"><LogoCard logoFileId={settings.data.logoFileId} /></AccordionItem>
+            <AccordionItem id="company-documents"><CompanyDocumentsCard /></AccordionItem>
             <AccordionItem id="work-hours"><WorkHoursCard /></AccordionItem>
             <AccordionItem id="maintenance"><MaintenanceSettingsCard /></AccordionItem>
             <AccordionItem id="faults"><FaultSettingsCard /></AccordionItem>

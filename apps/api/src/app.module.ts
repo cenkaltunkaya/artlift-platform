@@ -163,6 +163,8 @@ import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
 import { SetupController } from './system/setup.controller.js';
+import { CompanyDocumentController } from './settings/company-document.controller.js';
+import { CompanyDocumentService } from './settings/company-document.service.js';
 import { SetupService } from './system/setup.service.js';
 import { DiagnosticsService } from './system/diagnostics.service.js';
 import { ChainController, DataCleanupRunController } from './chain/chain.controller.js';
@@ -266,6 +268,7 @@ import { ChainService } from './chain/chain.service.js';
     BackupController,
     DiagnosticsController,
     SetupController,
+    CompanyDocumentController,
     // Aşama 15: test verisi tarama listesi (yalnız okur)
     DataCleanupController,
     DataCleanupRunController,
@@ -388,6 +391,7 @@ import { ChainService } from './chain/chain.service.js';
     DataCleanupService,
     DiagnosticsService,
     SetupService,
+    CompanyDocumentService,
     ChainService,
     BackupMonitorService,
     RetentionService,

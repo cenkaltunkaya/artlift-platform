@@ -881,6 +881,36 @@
     }
   },
   "settings": {
+    "companyDocs": {
+      "title": "Company documents",
+      "description": "Service qualification certificate, liability insurance, authorisations. You get a reminder task 60 and 30 days before expiry.",
+      "summary": "{count} documents",
+      "empty": "No documents yet.",
+      "add": "Add document",
+      "addTitle": "Company document",
+      "editTitle": "Edit document",
+      "name": "Document name",
+      "namePlaceholder": "E.g. TSE service qualification certificate",
+      "docNo": "Document number",
+      "validUntil": "Valid until",
+      "validUntilHint": "Leave empty for documents without expiry.",
+      "note": "Note",
+      "remind": "Remind me with a task 60 and 30 days before expiry",
+      "saved": "Document saved.",
+      "until": "Valid until {date}",
+      "no": "No. {no}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete this document?",
+      "deleteText": "The document is removed from the list but stays in the history. Open reminder tasks are cancelled.",
+      "deleted": "Document deleted.",
+      "state": {
+        "NO_DATE": "No expiry",
+        "VALID": "Valid",
+        "DUE_SOON": "Expiring soon",
+        "EXPIRED": "Expired"
+      }
+    },
     "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
     "retentionMessageMonths": "Message texts (months)",
     "retentionSessionHint": "Device details and IP address of ended sessions are cleared after this many months. 0 = indefinitely.",
@@ -1270,6 +1300,9 @@
   "audit": {
     "action": {
       "settings": {
+        "company_document_create": "Company document added",
+        "company_document_update": "Company document updated",
+        "company_document_delete": "Company document deleted",
         "setup_dismiss": "Setup steps card dismissed",
         "setup_reopen": "Setup steps card reopened"
       },

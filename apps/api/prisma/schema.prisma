@@ -592,6 +592,27 @@ model Building {
   @@map("building")
 }
 
+/// 24.12.2026 denetim (urun-18): firmanın kendi belgeleri (hizmet yeterlilik belgesi, sorumluluk sigortası...).
+model CompanyDocument {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  name        String
+  docNo       String    @default("") @map("doc_no")
+  validUntil  DateTime? @map("valid_until") @db.Date
+  note        String    @default("")
+  /// Açılan hatırlatma görevleri (60 ve 30 gün kala)
+  taskIds     String[]  @default([]) @map("task_ids") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+
+  @@index([tenantId, validUntil])
+  @@map("company_document")
+}
+
 /// 24.12.2026 denetim (urun-17): bina görevlisine verilen kurtarma eğitimi kaydı (yönetmelik: yılda en az bir kez).
 /// Kayıt düzeltilmez; yanlış girilen "Sil" ile gizlenir (deleted_at), işlem geçmişinde kalır.
 model RescueTraining {

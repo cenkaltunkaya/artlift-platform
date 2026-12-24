@@ -881,6 +881,36 @@
     }
   },
   "settings": {
+    "companyDocs": {
+      "title": "Firma belgeleri",
+      "description": "Hizmet yeterlilik belgesi, sorumluluk sigortası, yetki belgeleri. Bitişe 60 ve 30 gün kala size görev olarak hatırlatılır.",
+      "summary": "{count} belge",
+      "empty": "Henüz belge eklenmedi.",
+      "add": "Belge ekle",
+      "addTitle": "Firma belgesi",
+      "editTitle": "Belgeyi düzenle",
+      "name": "Belge adı",
+      "namePlaceholder": "Örn. TSE Hizmet Yeterlilik Belgesi",
+      "docNo": "Belge numarası",
+      "validUntil": "Bitiş tarihi",
+      "validUntilHint": "Süresiz belgede boş bırakın.",
+      "note": "Not",
+      "remind": "Bitişe 60 ve 30 gün kala bana görev olarak hatırlat",
+      "saved": "Belge kaydedildi.",
+      "until": "Bitiş: {date}",
+      "no": "No: {no}",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "deleteTitle": "Belge silinsin mi?",
+      "deleteText": "Belge listeden kalkar, işlem geçmişinde kalır. Açık hatırlatma görevleri iptal edilir.",
+      "deleted": "Belge silindi.",
+      "state": {
+        "NO_DATE": "Süresiz",
+        "VALID": "Geçerli",
+        "DUE_SOON": "Yakında bitiyor",
+        "EXPIRED": "Süresi doldu"
+      }
+    },
     "retentionMessageHint": "Gönderilmiş SMS ve e-postaların metni ve alıcı numarası/adresi bu kadar ay sonra gizlenir; tarih, tür ve sayılar kalır. 0 = süresiz.",
     "retentionMessageMonths": "Mesaj metinleri (ay)",
     "retentionSessionHint": "Bitmiş oturumların cihaz bilgisi ve internet adresi bu kadar ay sonra boşaltılır. 0 = süresiz.",
@@ -1270,6 +1300,9 @@
   "audit": {
     "action": {
       "settings": {
+        "company_document_create": "Firma belgesi eklendi",
+        "company_document_update": "Firma belgesi güncellendi",
+        "company_document_delete": "Firma belgesi silindi",
         "setup_dismiss": "Kurulum adımları kartı kapatıldı",
         "setup_reopen": "Kurulum adımları kartı yeniden açıldı"
       },

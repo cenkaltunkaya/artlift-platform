@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_WORK_HOURS } from '@artlift/shared';
+import { addDays, DEFAULT_WORK_HOURS, istanbulDate } from '@artlift/shared';
 import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client } from './helpers.js';
 
 /** Denetim 24.12.2026 (urun-21): ilk kurulum adımları kartı. */
@@ -76,5 +76,58 @@ describe('Kurulum adımları', () => {
     expect(step(p, 'staff').count).toBe(0);
     await owner.post('/setup/dismiss');
     expect((await other.get('/setup/progress')).body.dismissed).toBe(false);
+  });
+});
+
+/** Denetim 24.12.2026 (urun-18): firma belgeleri. */
+describe('Firma belgeleri', () => {
+  it('belge eklenir, durum bitiş tarihine göre hesaplanır; 60 ve 30 gün kala hatırlatma görevi; düzenleme ve silme', async () => {
+    const today = istanbulDate();
+    expect((await owner.get('/company-documents')).body).toEqual([]);
+    expect((await owner.post('/company-documents', { name: '' })).status).toBe(422);
+    const far = await owner.post('/company-documents', { name: 'TSE Hizmet Yeterlilik Belgesi', docNo: 'HYB-16-123', validUntil: addDays(today, 200) });
+    expect(far.status).toBe(201);
+    expect(far.body[0]).toMatchObject({ name: 'TSE Hizmet Yeterlilik Belgesi', docNo: 'HYB-16-123', validUntil: addDays(today, 200), state: 'VALID', reminderCount: 2 });
+    const mine = async () => ((await owner.get('/tasks?view=mine')).body.items as { title: string; dueAt: string; status: string }[]).filter((t) => t.title.startsWith('Firma belgesi') && t.status === 'OPEN');
+    expect((await mine()).map((t) => istanbulDate(new Date(t.dueAt))).sort()).toEqual([addDays(today, 140), addDays(today, 170)]);
+
+    // 45 gün kalan belge: "yakında bitiyor", yalnız 30 gün hatırlatması açılır; süresi geçmiş: EXPIRED, görev yok; tarihsiz: NO_DATE
+    await owner.post('/company-documents', { name: 'Sorumluluk sigortası', validUntil: addDays(today, 45) });
+    await owner.post('/company-documents', { name: 'Eski yetki belgesi', validUntil: addDays(today, -3) });
+    const list = (await owner.post('/company-documents', { name: 'Süresiz belge' })).body as { id: string; name: string; state: string; reminderCount: number; version: number }[];
+    const by = (n: string) => list.find((d) => d.name === n)!;
+    expect(by('Sorumluluk sigortası')).toMatchObject({ state: 'DUE_SOON', reminderCount: 1 });
+    expect(by('Eski yetki belgesi')).toMatchObject({ state: 'EXPIRED', reminderCount: 0 });
+    expect(by('Süresiz belge')).toMatchObject({ state: 'NO_DATE', reminderCount: 0 });
+    expect(await mine()).toHaveLength(3);
+
+    // Tarih değişince eski görevler iptal, yenileri açılır; eski sürüm reddedilir
+    const doc = by('TSE Hizmet Yeterlilik Belgesi');
+    const upd = await owner.put(`/company-documents/${doc.id}`, { name: doc.name, docNo: 'HYB-16-123', validUntil: addDays(today, 400), version: doc.version });
+    expect(upd.status).toBe(200);
+    expect((await mine()).map((t) => istanbulDate(new Date(t.dueAt))).sort()).toEqual([addDays(today, 15), addDays(today, 340), addDays(today, 370)].sort());
+    expect((await owner.put(`/company-documents/${doc.id}`, { name: 'X', version: doc.version })).body.code).toBe('VERSION_CONFLICT');
+
+    const del = await owner.post(`/company-documents/${doc.id}/delete`);
+    expect(del.status).toBe(200);
+    expect((del.body as { id: string }[]).some((d) => d.id === doc.id)).toBe(false);
+    expect(await mine()).toHaveLength(1);
+    expect((await owner.post(`/company-documents/${doc.id}/delete`)).status).toBe(404);
+  });
+
+  it('yetki: ofis görür ama ekleyemez, düzenleyemez, silemez; teknisyen göremez; başka firma göremez ve değiştiremez', async () => {
+    const docs = (await owner.post('/company-documents', { name: 'TSE HYB' })).body as { id: string; version: number }[];
+    const id = docs[0]!.id;
+    const office = await createStaff(app, owner, 'Ofis Personeli', '0533 444 44 44');
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    expect((await office.client.get('/company-documents')).body).toHaveLength(1);
+    expect((await office.client.post('/company-documents', { name: 'X' })).status).toBe(403);
+    expect((await office.client.put(`/company-documents/${id}`, { name: 'X', version: 1 })).status).toBe(403);
+    expect((await office.client.post(`/company-documents/${id}/delete`)).status).toBe(403);
+    expect((await tech.client.get('/company-documents')).status).toBe(403);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get('/company-documents')).body).toEqual([]);
+    expect((await other.put(`/company-documents/${id}`, { name: 'Sızma', version: 1 })).status).toBe(404);
+    expect((await other.post(`/company-documents/${id}/delete`)).status).toBe(404);
   });
 });

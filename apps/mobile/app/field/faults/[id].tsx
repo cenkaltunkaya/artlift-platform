@@ -5,6 +5,7 @@ import { Linking, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { FaultyItemsEditor } from '../../../src/components/checklist';
+import { MissingRecord } from '../../../src/components/missing-record';
 import { PartsEditor } from '../../../src/components/parts-editor';
 import { PhotoStrip } from '../../../src/components/photo-strip';
 import { SignaturePad } from '../../../src/components/signature-pad';
@@ -114,7 +115,7 @@ export default function FaultScreen() {
     return (
       <Screen>
         <RejectionBanner refId={id} />
-        {p.isLoading ? null : <Empty text={t('field.fault.notInPackage')} />}
+        <MissingRecord text={t('field.fault.notInPackage')} loading={p.isLoading} />
       </Screen>
     );
   }

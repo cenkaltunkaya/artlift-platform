@@ -33,6 +33,7 @@ function Gate() {
 }
 
 function NotificationRouter({ side }: { side: Side }) {
+  const { syncNow } = useApp();
   const lastResponse = Notifications.useLastNotificationResponse();
   const handled = useRef<string | null>(null);
   useEffect(() => {
@@ -42,9 +43,11 @@ function NotificationRouter({ side }: { side: Side }) {
     handled.current = id;
     const url = (lastResponse.notification.request.content.data as { url?: string } | undefined)?.url;
     const to = appRouteForUrl(url, side);
+    // mobil-02: bildirime dokununca işler de yenilenir (açılan arıza telefonda hazır olsun).
+    void syncNow();
     if (to) router.push(to as never);
     else if (url) void openWeb(url);
-  }, [lastResponse, side]);
+  }, [lastResponse, side, syncNow]);
 
   return null;
 }

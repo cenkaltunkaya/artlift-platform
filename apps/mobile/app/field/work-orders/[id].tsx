@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
+import { MissingRecord } from '../../../src/components/missing-record';
 import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner } from '../../../src/components/submit-feedback';
 import { arriveWorkOrder, markStep, workOrderNote } from '../../../src/field/actions';
 import { addressOf, useOutbox, usePackage } from '../../../src/field/data';
 import type { SyncWorkOrderStep } from '../../../src/field/types';
 import { T } from '../../../src/ui/theme';
-import { Badge, Banner, Button, Card, Empty, Field, H2, P, Row, Screen } from '../../../src/ui/kit';
+import { Badge, Banner, Button, Card, Field, H2, P, Row, Screen } from '../../../src/ui/kit';
 
 /** İş emri: varış + adımlar (yapıldı / gerek yok + gerekçe) + not. Kayıtlar istemci kimliğiyle tekilleşir. */
 export default function WorkOrderScreen() {
@@ -24,7 +25,7 @@ export default function WorkOrderScreen() {
   const [error, setError] = useState<string | null>(null);
   const v = p.data;
   const w = v?.pkg?.workOrders.find((x) => x.id === id);
-  if (!v || !w) return <Screen><Empty text={tc('notInPackage')} /></Screen>;
+  if (!v || !w) return <Screen><MissingRecord text={tc('notInPackage')} loading={p.isLoading} /></Screen>;
   const b = v.building(w.buildingId);
   const queued = (ob.data ?? []).filter((o) => o.refId === id && o.status !== 'UNPROCESSED');
   const arrived = queued.some((o) => o.path.endsWith('/arrive')) || !!w.startedAt;

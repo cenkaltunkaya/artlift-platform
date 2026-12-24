@@ -10,7 +10,7 @@ import { heartbeat } from './device/device';
 import { versionState, type MobileConfig } from './lib/version';
 import type { ResendResult } from './offline/outbox';
 import { SYNC_INTERVAL_MS } from './offline/sync';
-import { pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
+import { onNotificationReceived, pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
 import { initServices, setServiceListeners, type Services } from './services';
 import { OUTBOX_REMINDER_HOURS } from '@artlift/shared';
 
@@ -181,6 +181,15 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       setSyncing(false);
     }
   }, [svc, side]);
+
+  // mobil-02: uygulama açıkken bildirim gelince işler hemen yenilenir (yeni atanan arıza 15 dk'yı beklemez).
+  useEffect(() => {
+    if (!svc || !signedIn) return;
+    return onNotificationReceived(() => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      void syncNow();
+    });
+  }, [svc, signedIn, syncNow]);
 
   // Giriş sonrası: bildirim kanalları + izin (saha kişisine ilk açılışta sorulur) + cihaz kaydı.
   useEffect(() => {

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../src/app-state';
 import { ChecklistEditor } from '../../src/components/checklist';
+import { MissingRecord } from '../../src/components/missing-record';
 import { PartsEditor } from '../../src/components/parts-editor';
 import { PhotoStrip } from '../../src/components/photo-strip';
 import { SignaturePad } from '../../src/components/signature-pad';
@@ -83,7 +84,7 @@ export default function MaintenanceScreen() {
 
   const v = p.data;
   const m = v?.pkg?.maintenances.find((x) => x.id === id);
-  if (!v || !m || !draft) return <Screen>{p.isLoading ? null : <Empty text={t('common.notInPackage')} />}</Screen>;
+  if (!v || !m || !draft) return <Screen>{!v || m ? null : <MissingRecord text={t('common.notInPackage')} loading={p.isLoading} />}</Screen>;
   const pkg = v.pkg!;
   const e = v.elevator(m.elevatorId);
   const b = e ? v.building(e.buildingId) : undefined;

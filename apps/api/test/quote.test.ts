@@ -365,6 +365,21 @@ describe('Portal: bina yöneticisinin teklifleri', () => {
     expect(paperOf(pdf.body as Buffer)).toBe('A4');
     expect(pdf.headers['content-type']).toBe('application/pdf');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    // mobil-18: uygulamaya verilen kısa ömürlü PDF adresi yalnız bu teklifi açar; kapsam dışı / yetkisiz kişi adres alamaz.
+    const link = await manager.post(`/portal/quotes/${qa.id}/pdf-link`);
+    expect(link.status).toBe(201);
+    const path = link.body.path as string;
+    const anon = client(app);
+    const opened = await getPdf(anon, path);
+    expect(opened.status).toBe(200);
+    expect(opened.headers['cache-control']).toBe('private, no-store');
+    expect((opened.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    expect((await anon.get(path.replace(qa.id, qb.id))).status).toBe(404);
+    expect((await anon.get(path.replace(/e=\d+/, 'e=99999999999'))).status).toBe(404);
+    expect((await anon.get(`/public/quote-pdf/${qa.id}`)).status).toBe(404);
+    expect((await manager.post(`/portal/quotes/${qb.id}/pdf-link`)).status).toBe(404);
+    const caretaker = await portalUser('BUILDING', b1.id, 'building_staff', '0532 700 00 77');
+    expect((await caretaker.post(`/portal/quotes/${qa.id}/pdf-link`)).status).toBe(403);
     // PDF'e giden veride iç maliyet ve kâr yok.
     const data = await app.get(QuotePdfService).data(tenantId, qa.id);
     expect(hasKey(data, COST_KEYS)).toBeNull();

@@ -207,6 +207,7 @@ export class WorkOrderController {
     return this.wo.startInspection(auth, id, body, requestMeta(req).ip);
   }
 
+@AllowOutdatedApp()
   @Put(':id/inspection')
   answerInspection(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(inspectionAnswersSchema)) body: z.output<typeof inspectionAnswersSchema>, @Req() req: AppRequest) {
     return this.wo.answerInspection(auth, id, body, requestMeta(req).ip);

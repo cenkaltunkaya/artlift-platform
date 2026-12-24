@@ -42,7 +42,7 @@ describe('zil bildirimi → açılacak yer', () => {
     expect(notificationTarget(n, 'portal', none)).toEqual({ app: `/portal/quotes/${id}` });
   });
   it('müşteri kayıt onayı portal onay sayfasına, asansör bildirimi uygulamadaki asansör ekranına gider', () => {
-    expect(notificationTarget({ type: 'portal.pending', data: {} }, 'portal', none)).toEqual({ web: '/portal/approvals' });
+    expect(notificationTarget({ type: 'portal.pending', data: {} }, 'portal', none)).toEqual({ app: '/portal/approvals' });
     expect(notificationTarget({ type: 'portal.label_due', data: { url: `/portal/elevators/${id}` } }, 'portal', none)).toEqual({ app: `/portal/elevators/${id}` });
   });
   it('ödeme hatırlatması ve makbuz uygulamadaki Hesabım ekranını açar (22.12.2026)', () => {

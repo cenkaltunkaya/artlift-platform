@@ -345,7 +345,7 @@ export default function FaultScreen() {
               <P small muted>
                 {t('field.fault.partRequestHint')}
               </P>
-              <PartsEditor parts={pr.lines} onChange={(lines) => setPr({ ...pr, lines })} catalog={v.catalog?.items ?? []} />
+              <PartsEditor parts={pr.lines} onChange={(lines) => setPr({ ...pr, lines })} catalog={v.catalog?.items ?? []} elevatorId={f.elevatorId} />
               <Field label={t('field.fault.partRequestNote')} multiline value={pr.note} onChangeText={(note) => setPr({ ...pr, note })} />
               <PhotoStrip
                 photos={pr.photos}
@@ -389,7 +389,7 @@ export default function FaultScreen() {
 
           <H2>{t('field.maintenance.parts')}</H2>
           {(f.approvedParts ?? []).length > 0 && <P small tone="success">{tm('approvedPrefilled', { count: (f.approvedParts ?? []).length })}</P>}
-          <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} />
+          <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} elevatorId={f.elevatorId} />
           {rejected && <Banner tone="warning" text={tp('rejectedNote')} />}
           <Field label={t('field.maintenance.note')} multiline value={draft.note} onChangeText={(note) => set({ note })} />
           <PhotoStrip

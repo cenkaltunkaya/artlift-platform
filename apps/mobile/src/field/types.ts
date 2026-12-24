@@ -2,6 +2,7 @@ import type {
   Checklist,
   DriveType,
   FaultStatus,
+  InspectionResult,
   MaintenanceStatus,
   PartRequestStatus,
   RunState,
@@ -81,7 +82,14 @@ export type SyncWorkOrder = {
   plannedEnd: string | null;
   startedAt: string | null;
   steps: SyncWorkOrderStep[];
+  /** mobil-06: müşteri işleri ve başlatılmış son muayene formu (eski sunucu göndermezse yok). */
+  customerTasks?: SyncCustomerTask[];
+  inspectionRequired?: boolean;
+  inspection?: SyncInspection | null;
 };
+export type SyncCustomerTask = { id: string; title: string; status: 'PENDING' | 'DONE' };
+export type SyncInspectionItem = { id: string; section: 'common' | DriveType; title: string; unit: string | null; result: InspectionResult | null; value: string };
+export type SyncInspection = { elevatorId: string; driveType: DriveType; items: SyncInspectionItem[] };
 export type SyncAppointment = {
   id: string;
   elevatorId: string;

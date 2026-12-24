@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../../src/ui/text';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { useErrorText, useLocale } from '../../../src/i18n';

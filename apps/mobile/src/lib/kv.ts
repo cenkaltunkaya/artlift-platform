@@ -24,12 +24,4 @@ export const kv = {
   },
 };
 
-export const KV = {
-  refresh: 'artlift.refresh',
-  installationId: 'artlift.installation',
-  locale: 'artlift.locale',
-  /** mobil-24: dil bu telefonda değişti, hesaba henüz yazılamadı ('1'). */
-  localeDirty: 'artlift.localeDirty',
-  biometric: 'artlift.biometric',
-  colorScheme: 'artlift.colorScheme',
-} as const;
+export { KV } from './kv-keys';

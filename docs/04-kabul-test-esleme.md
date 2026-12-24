@@ -85,8 +85,12 @@ gidiyor. 6. Uçak modunda "Üstlen": işlem yapılmıyor, açıklama görünüyo
 bildirim geliyor, dokununca arıza açılıyor (madde 1). 8. Bildirim iznini kapat → üstte kalıcı uyarı (madde 20).
 9. Gönderilmemiş kayıt varken çıkış → uyarı (madde 8). 10. Çekilen fotoğraf telefonun galerisinde yok (madde 22).
 
-## Uygulama ekran testleri (test-07, açık iş)
+## Uygulama ekran testleri (test-07)
 
-Uygulamanın ekranlarını gerçek cihazda deneyen otomatik test yok. Bunun için bir telefon öykünücüsü (Android emülatörü /
-iOS simülatörü) ve derlenmiş uygulama gerekir; mevcut test ortamında yoktur. Yapılacak ilk altı akış yukarıdaki
-listenin 1–6. maddeleridir.
+`apps/mobile/e2e/duman.spec.ts` uygulamanın web çıktısını telefon boyutunda, gerçek API ile dener (CI'da "Ekran testleri
+1/4" içinde): giriş, bugünkü işler, bakım formu ve imza, çekimsiz arıza, çekimsiz iş emri kayıtları, müşteri kayıt onayı ve
+teklif PDF'i. Yerelde: `pnpm --filter mobile export:web` (`EXPO_PUBLIC_API_URL=/api/v1`), `node e2e/sunucu.mjs dist 8081
+<API adresi>`, `pnpm --filter mobile e2e`.
+
+Bunlar tarayıcıda çalışır; kamera, QR okuma, konum, bildirim, uçak modunda uygulamanın baştan açılması ve şifreli yerel
+veritabanı gerçek telefon ister. Bu yüzden yukarıdaki elle kontrol listesi geçerliliğini korur.

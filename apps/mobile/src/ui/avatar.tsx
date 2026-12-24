@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Platform, Text, View, type ViewStyle } from 'react-native';
+import { Image, Platform, View, type ViewStyle } from 'react-native';
+import { Text } from './text';
 import { useApp } from '../app-state';
 import { API_URL } from '../config';
 import { absolutePhotoUrl, avatarFor, type AvatarPerson, type AvatarUser } from '../lib/avatar';

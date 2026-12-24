@@ -875,7 +875,7 @@ apps/mobile/src/api/client.ts  istek sarmalayıcı (ayrı `packages/api-client` 
 #### M.3 Çevrimdışı veri ve gönderim kuyruğu
 
 **İndirilen paket (yalnız teknisyen):**
-- `GET /field/sync` → kişinin bugünkü saha paketi; `ETag` ile (değişmemişse 304). İçerik: bu ayın bakımları (`maintenance.assigned_technician_id` = kişi veya kişinin başlattığı), kişiye atanmış açık arızalar, ekibinde olduğu açık iş emirleri ve adımları, denetim randevuları, bu kayıtların asansör özetleri (kod, ad, bina adı, adres, konum, tahrik tipi, bina yöneticisinin adı ve telefonu), firma kontrol listesi şablonları (bakım, arıza, iş emri adım ve denetim şablonları), kişinin araç stoğu (fiyatsız), `payment.collect` varsa paketteki carilerin açık bakiyesi (`balanceAsOf` zamanıyla). Havuzdaki arızalar pakete **girmez** (çekim ister).
+- `GET /field/sync` → kişinin bugünkü saha paketi; `ETag` ile (değişmemişse 304). İçerik: bu ayın bakımları (`maintenance.assigned_technician_id` = kişi veya kişinin başlattığı), kişiye atanmış açık arızalar, ekibinde olduğu açık iş emirleri ve adımları (mobil-06: müşteri işleri ve başlatılmış son muayene formu da; kimin cevapladığı girmez), denetim randevuları, bu kayıtların asansör özetleri (kod, ad, bina adı, adres, konum, tahrik tipi, bina yöneticisinin adı ve telefonu), firma kontrol listesi şablonları (bakım, arıza, iş emri adım ve denetim şablonları), kişinin araç stoğu (fiyatsız), `payment.collect` varsa paketteki carilerin açık bakiyesi (`balanceAsOf` zamanıyla). Havuzdaki arızalar pakete **girmez** (çekim ister).
 - `GET /field/sync/catalog` → malzeme kataloğu (kod, ad, birim; **fiyat ve maliyet yok**), ayrı ETag (seyrek değişir, büyük olabilir).
 - Paket görünümleri ayrı dosyadadır (`apps/api/src/field/sync.views.ts`); mevcut görünüm fonksiyonları yeniden kullanılmaz, alanlar tek tek seçilir. İçerik testi: yanıt JSON'unda hiçbir düzeyde `price`, `cost`, `amount`, `unitCost`, `note` (iç not) anahtarı yoktur (bakiye hariç, o da yalnız `payment.collect` ile).
 - Kapsamdan çıkan kayıt bir sonraki pakette yoktur; uygulama paketi bütün olarak değiştirdiği için ayrı "silinenler" listesi gerekmez (ADR-0006).
@@ -987,6 +987,8 @@ apps/mobile/src/api/client.ts  istek sarmalayıcı (ayrı `packages/api-client` 
 | `PUT /mobile/devices/:installationId` | Giriş yapmış herkes (kendi cihazı) | Kayıt + nabız (bildirim durumu, sürüm, bekleyen kayıt) |
 | `POST /mobile/devices/:installationId/unregister` | Kendi cihazı | Çıkışta |
 | `GET /field/sync` | `maintenance.perform` veya `fault.claim` veya `workorder.perform` veya `inspection.record` | Saha paketi, ETag, fiyatsız |
+| `POST /portal/quotes/:id/pdf-link` | `portal.quote` + kapsam | mobil-18: 5 dk geçerli imzalı PDF adresi (yalnız o teklif) |
+| `GET /public/quote-pdf/:id` | Oturumsuz; imza zorunlu | İmza yanlış / süresi dolmuş: 404 |
 | `GET /field/sync/catalog` | Aynı | Fiyatsız malzeme kataloğu, ETag |
 | `POST /field/unprocessed` | Saha izni olan personel (kendi kaydı) | Çok parçalı, `clientId` tekil |
 | `GET /field/unprocessed` | `field.unprocessed`; `?mine=1` ile kişinin kendisi | Liste |

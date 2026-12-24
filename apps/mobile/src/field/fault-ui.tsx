@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, Linking, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, View } from 'react-native';
+import { Text } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../i18n';
 import { dateTime } from '../lib/time';

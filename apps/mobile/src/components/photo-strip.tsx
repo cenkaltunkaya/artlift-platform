@@ -1,4 +1,5 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
+import { Text } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import type { OutboxFile } from '../offline/types';
 import { T, useColors } from '../ui/theme';

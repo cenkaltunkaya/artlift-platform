@@ -8,6 +8,7 @@ import { LocationService } from './location/location';
 import { MemoryDb } from './offline/memory-db';
 import { MemoryFileStore } from './offline/memory-files';
 import { Outbox } from './offline/outbox';
+import { SealedDb } from './offline/sealed-db';
 import { FieldSync } from './offline/sync';
 import { ApiOutboxTransport, nativeAppendFile, type AppendFile } from './offline/transport';
 import type { FileStore, LocalDb } from './offline/types';
@@ -62,8 +63,12 @@ export async function initServices(): Promise<Services> {
     });
     files = new MemoryFileStore();
   } else {
-    const [{ SqliteDb }, { ExpoFileStore }] = await Promise.all([import('./offline/sqlite-db'), import('./offline/files')]);
-    db = await SqliteDb.open();
+    const [{ SqliteDb }, { ExpoFileStore }, { ExpoSealer }] = await Promise.all([import('./offline/sqlite-db'), import('./offline/files'), import('./offline/expo-sealer')]);
+    const sqlite = await SqliteDb.open();
+    // guvenlik-27: saha paketi (müşteri bilgileri) şifreli durur; eski şifresiz kopya ilk açılışta yerinde şifrelenir.
+    const sealed = new SealedDb(sqlite, new ExpoSealer(kv));
+    if (await sealed.migrate()) await sqlite.scrub().catch(() => undefined);
+    db = sealed;
     files = new ExpoFileStore();
   }
 

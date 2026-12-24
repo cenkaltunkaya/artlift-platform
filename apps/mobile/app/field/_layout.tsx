@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTranslations } from 'use-intl';
 import { HeaderBack } from '../../src/field/header-back';
+import { headerTitleStyle } from '../../src/ui/font';
 import { useColors } from '../../src/ui/theme';
 
 export default function FieldLayout() {
@@ -11,6 +12,7 @@ export default function FieldLayout() {
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: c.night },
+        headerTitleStyle: headerTitleStyle(),
         headerTintColor: '#ffffff',
         contentStyle: { backgroundColor: c.canvas },
         // Geri oku en az 44x44 (eldiven).

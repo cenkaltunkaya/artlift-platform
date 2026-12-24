@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
-import { useOpenWeb } from '../../../src/components/use-open-web';
+import { openWeb } from '../../../src/components/web-link';
+import { API_URL } from '../../../src/config';
 import { confirmThen } from '../../../src/field/fault-ui';
 import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime, day } from '../../../src/lib/time';
@@ -14,7 +15,8 @@ import { Badge, Banner, Button, Card, Divider, Empty, Field, H2, P, Row, Screen 
 
 /**
  * mobil-18 — müşteri teklifi inceler, onaylar ya da reddeder (web portalıyla aynı uçlar ve aynı onay metni; kural ve
- * yetki sunucuda, iç maliyet bu yanıtta yok). PDF ve iş kalemi ayrıntıları için "web'de aç" durur.
+ * yetki sunucuda, iç maliyet bu yanıtta yok). PDF, yalnız bu teklifi açan 5 dakikalık adresle telefonun
+ * tarayıcı penceresinde açılır; yeniden giriş istenmez.
  */
 export default function PortalQuoteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,14 +27,13 @@ export default function PortalQuoteScreen() {
   const ts = useTranslations('quotes.status');
   const tt = useTranslations('quotes.type');
   const errorText = useErrorText();
-  const openWeb = useOpenWeb();
   const { locale } = useLocale();
   const qc = useQueryClient();
   const key = ['portal', 'quote', id];
   const q = useQuery({ queryKey: key, retry: false, queryFn: () => services.api.get<PortalQuote>(`/portal/quotes/${id}`) });
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
+  const [busy, setBusy] = useState<'approve' | 'reject' | 'pdf' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const x = q.data;
   if (!x)
@@ -53,6 +54,19 @@ export default function PortalQuoteScreen() {
       void qc.invalidateQueries({ queryKey: ['notifications'] });
       setRejecting(false);
       if (Platform.OS !== 'web') Alert.alert(x.displayNumber, approve ? tm('approvedAlert') : tm('rejectedAlert'));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const openPdf = async () => {
+    setBusy('pdf');
+    setError(null);
+    try {
+      const { path } = await services.api.post<{ path: string }>(`/portal/quotes/${id}/pdf-link`);
+      await openWeb(`${API_URL}${path}`);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -109,7 +123,7 @@ export default function PortalQuoteScreen() {
           ) : null}
         </Card>
       )}
-      <Button variant="ghost" title={`${tm('openPdf')} ↗`} disabled={!online} onPress={() => openWeb(`/portal/quotes/${id}`)} testID="portal-quote-web" />
+      <Button variant="ghost" title={tm('openPdf')} loading={busy === 'pdf'} disabled={!online || !!busy} onPress={() => void openPdf()} testID="portal-quote-pdf" />
 
       {error && <Banner tone="danger" text={error} testID="portal-quote-error" />}
       {x.canDecide && !rejecting && (

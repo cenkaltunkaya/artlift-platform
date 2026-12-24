@@ -133,8 +133,9 @@ test('urun-30: Personel tek listedir; son giriş aynı satırda, giriş/rol sayf
   // İki listeyi ayıran sekmeler yok; kişi buradan eklenir.
   await expect(page.getByRole('link', { name: 'Giriş ve rol', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Yeni personel' })).toBeVisible();
-  await expect(page.getByTestId('staff-table').getByRole('columnheader', { name: 'Son giriş' })).toBeVisible();
-  await expect(page.getByTestId('staff-last-login').first()).not.toBeEmpty();
+  await expect(page.getByTestId('staff-last-login').first()).toContainText(/Son giriş|Henüz giriş yapmadı/);
+  // Tablo 1280 piksellik ekrana sığar: satır menüsü yana kaydırmadan görünür.
+  expect(await page.getByTestId('staff-table').evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
   await page.getByTestId('staff-table').getByRole('row').nth(1).getByRole('button').click();
   await page.getByRole('menuitem', { name: 'Giriş ve rol' }).click();
   await expect(page).toHaveURL(/\/users\/[0-9a-f-]{36}$/);

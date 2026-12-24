@@ -343,6 +343,8 @@ model Notification {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([tenantId, userId, readAt])
+  /// mimari-11: zil listesi (kişinin son bildirimleri, id sırasıyla)
+  @@index([tenantId, userId, id(sort: Desc)])
   @@map("notification")
 }
 

@@ -855,6 +855,8 @@
   "settings": {
     "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
     "retentionMessageMonths": "Message texts (months)",
+    "retentionNotificationMonths": "Read notifications (months)",
+    "retentionNotificationHint": "Read bell notifications are deleted after this many months; the records themselves and the activity log remain, unread notifications are untouched. 0 = indefinitely.",
     "retentionSessionHint": "Device details and IP address of ended sessions are cleared after this many months. 0 = indefinitely.",
     "retentionSessionMonths": "Sign-in records (months)",
     "retentionText": "Under data protection law personal data is kept only as long as needed. When the period entered here passes the record is not deleted; the personal details in it are hidden permanently and cannot be brought back. 0 means keep indefinitely. Decide the periods with your lawyer.",

@@ -855,6 +855,8 @@
   "settings": {
     "retentionMessageHint": "Gönderilmiş SMS ve e-postaların metni ve alıcı numarası/adresi bu kadar ay sonra gizlenir; tarih, tür ve sayılar kalır. 0 = süresiz.",
     "retentionMessageMonths": "Mesaj metinleri (ay)",
+    "retentionNotificationMonths": "Okunmuş bildirimler (ay)",
+    "retentionNotificationHint": "Zildeki okunmuş bildirimler bu kadar ay sonra silinir; asıl kayıtlar ve işlem geçmişi durur, okunmamış bildirime dokunulmaz. 0 = süresiz.",
     "retentionSessionHint": "Bitmiş oturumların cihaz bilgisi ve internet adresi bu kadar ay sonra boşaltılır. 0 = süresiz.",
     "retentionSessionMonths": "Oturum kayıtları (ay)",
     "retentionText": "KVKK gereği kişisel veriler gerektiği kadar saklanır. Buraya yazılan süre dolunca kayıt silinmez; içindeki kişisel bilgi kalıcı olarak gizlenir ve geri getirilemez. 0 yazılıysa süresiz saklanır. Süreleri avukatınızla belirleyin.",

@@ -111,6 +111,7 @@ export type TenantSettingsView = {
   /** Denetim guvenlik-07: kişisel veri saklama süreleri (ay; 0 = süresiz). */
   retentionSessionMonths?: number;
   retentionMessageMonths?: number;
+  retentionNotificationMonths?: number;
   logoFileId: string | null;
 };
 

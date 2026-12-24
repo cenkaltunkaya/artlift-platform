@@ -11,6 +11,7 @@ import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { TodayWork } from '@/components/field/today-work';
 import { TodayTasks } from '@/components/tasks/today-tasks';
+import { EndingSitesCard } from '@/components/work-orders/site-cards';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -156,6 +157,8 @@ export default function DashboardPage() {
               </div>
             ) : undefined
           } />}
+      {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). Telefonda sayı kutularını aşağı itmesin diye onların altında. */}
+      {!isCustomer && can('workorder.read') && <EndingSitesCard />}
       {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
         <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
       )}

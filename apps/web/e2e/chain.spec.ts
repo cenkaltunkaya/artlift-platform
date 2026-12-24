@@ -27,7 +27,9 @@ test('teklif → iş emri: bantta bağlı iş emri görünür, zincirle iptal te
   const b = await api(page, 'post', '/api/v1/buildings', { customerId: c.id, name: `E2E Zincir Blok ${tag}`, managerName: 'Ceren', managerPhone: '0532 999 88 77' });
   const e = await api(page, 'post', '/api/v1/elevators', { buildingId: b.id, name: 'A Asansör' });
   const q = await approvedQuote(page, { type: 'REVISION', customerId: c.id, buildingId: b.id, elevatorIds: [e.id], title: `E2E revizyon ${tag}`, lines: [{ name: 'İşçilik', unit: 'HOUR', quantity: '2', unitPrice: '1000' }] });
-  const w = await api(page, 'post', `/api/v1/work-orders/from-quote/${q.id}`, {});
+  // 24.12.2026: onaylanan revizyon teklifi kendiliğinden iş emri açar.
+  const src = (await (await page.request.get(`/api/v1/quotes/${q.id}`, { headers: { 'x-requested-with': 'artlift' } })).json()).sourceOfWorkOrder as { id: string };
+  const w = (await (await page.request.get(`/api/v1/work-orders/${src.id}`, { headers: { 'x-requested-with': 'artlift' } })).json()) as { id: string; number: string };
 
   await page.goto(`/quotes/${q.id}`);
   const band = page.getByTestId('linked-records');

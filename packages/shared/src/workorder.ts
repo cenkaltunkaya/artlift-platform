@@ -17,6 +17,19 @@ export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
 /** Açık (bitmemiş) durumlar: liste ve "planlanan bitiş geçti" denetimi. */
 export const OPEN_WORK_ORDER_STATUSES = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'] as const;
 
+/**
+ * Aktif şantiye önceliği (24.12.2026, Cenk): Acil (kırmızı) / Önemli (turuncu) / Normal (varsayılan). Yalnız sıralama
+ * ve rozet; bildirim kurallarını değiştirmez. Sıra bu dizidekiyle aynıdır (veritabanı enum sırası).
+ */
+export const WORK_ORDER_PRIORITIES = ['URGENT', 'IMPORTANT', 'NORMAL'] as const;
+export type WorkOrderPriority = (typeof WORK_ORDER_PRIORITIES)[number];
+
+/** "Bitişi yaklaşanlar": planlanan bitişine bu kadar günden az kalan (ve geçmiş) açık işler. */
+export const WORK_ORDER_ENDING_DAYS = 10;
+/** Aktif şantiyeler ekranının bölümleri (liste süzgeci `section`). */
+export const WORK_ORDER_SECTIONS = ['ending', 'started', 'to_plan', 'upcoming'] as const;
+export type WorkOrderSection = (typeof WORK_ORDER_SECTIONS)[number];
+
 /** Beklemede sebebi: müşteri bekleniyor / malzeme bekleniyor / diğer. */
 export const HOLD_REASONS = ['CUSTOMER', 'MATERIAL', 'OTHER'] as const;
 export type HoldReason = (typeof HOLD_REASONS)[number];
@@ -323,6 +336,8 @@ export const planWorkOrderSchema = z
     helperIds: z.array(z.uuid()).max(20).default([]),
     plannedStart: isoDate,
     plannedEnd: isoDate.nullish(),
+    /** Boş bırakılırsa mevcut öncelik korunur (eski istemciler). */
+    priority: z.enum(WORK_ORDER_PRIORITIES).optional(),
     version: z.number().int(),
   })
   .superRefine((p, ctx) => {
@@ -332,8 +347,15 @@ export const planWorkOrderSchema = z
 export const workOrderListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(WORK_ORDER_STATUSES).optional(),
-  /** open: bitmemiş işler (varsayılan liste) */
-  view: z.enum(['open', 'all']).default('open'),
+  /** open: bitmemiş işler (varsayılan liste; tamamlanıp teslim bekleyenler dahil); active: açık durumlar; done: tamamlanan + teslim edilen */
+  view: z.enum(['open', 'all', 'active', 'done']).default('open'),
+  /**
+   * Aktif şantiyeler bölümleri (24.12.2026): ending = bitişine 10 günden az kalan/geçmiş açık işler (bitişe göre);
+   * started = başlangıcı gelmiş işler; to_plan = planlanacaklar; upcoming = başlangıcı ileride olanlar. Bölüm verilince
+   * sıralama önce önceliğe göredir (ending hariç).
+   */
+  section: z.enum(WORK_ORDER_SECTIONS).optional(),
+  priority: z.enum(WORK_ORDER_PRIORITIES).optional(),
   type: z.enum(WORK_ORDER_TYPES).optional(),
   responsibleId: z.uuid().optional(),
   holdReason: z.enum(HOLD_REASONS).optional(),
@@ -387,6 +409,18 @@ export const holdSchema = z
     if (h.reason === 'OTHER' && h.note.length < 3) ctx.addIssue({ code: 'custom', message: 'errors.reason_required', path: ['note'] });
   });
 export const cancelWorkOrderSchema = z.object({ reason });
+
+/** En çok kaç gün ileri ertelenir (arıza ertelemesiyle aynı). */
+export const WORK_ORDER_POSTPONE_MAX_DAYS = 90;
+/**
+ * Şantiyeyi ertele (24.12.2026): seçilen gün yeni başlangıç olur, bitiş aynı gün sayısı kadar kayar. Yalnız planlanmış ve
+ * başlamamış iş; gün yarından itibaren en çok 90 gün (sunucu denetler).
+ */
+export const postponeWorkOrderSchema = z.object({
+  start: isoDate,
+  reason: z.string().trim().max(500, 'errors.too_long').default(''),
+  version: z.number().int(),
+});
 
 /**
  * 19.12.2026: ofisten kapatma. `markRemainingDone`: kalan (TODO) zorunlu adımlar kapatanın adıyla "yapıldı" sayılır

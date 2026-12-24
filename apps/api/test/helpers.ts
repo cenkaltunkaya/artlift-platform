@@ -156,3 +156,14 @@ export function paperOf(buf: Buffer): string {
   const set = [...new Set(names)];
   return sizes.length && set.length === 1 ? set[0]! : names.join(',') || 'boş';
 }
+
+/**
+ * 24.12.2026 (Aktif şantiyeler): onaylanan revizyon/montaj teklifi onayla birlikte kendiliğinden "Planlanacak" iş emri
+ * açar. Eskiden "İş emri aç" (`/work-orders/from-quote`) ile alınan iş emri artık buradan okunur.
+ */
+export async function workOrderOf(c: Client, quoteId: string) {
+  const q = await c.get(`/quotes/${quoteId}`);
+  const id = q.body?.sourceOfWorkOrder?.id as string | undefined;
+  if (!id) throw new Error(`Teklifin iş emri yok: ${q.status} ${JSON.stringify({ status: q.body?.status, code: q.body?.code })}`);
+  return c.get(`/work-orders/${id}`);
+}

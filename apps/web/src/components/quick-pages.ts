@@ -33,7 +33,7 @@ const ACTIONS: { key: QuickPageKey; href: string; icon: LucideIcon; group: strin
   { key: 'newElevator', href: '/elevators/new', icon: ArrowUpDown, group: 'customers', need: ['elevator.read', 'elevator.create'] },
   { key: 'newAnnouncement', href: '/announcements/new', icon: Megaphone, group: 'customers', need: ['announcement.manage'] },
   { key: 'newInspection', href: '/inspections/new', icon: BadgeCheck, group: 'field', need: ['inspection.read', 'inspection.manage'] },
-  { key: 'newContract', href: '/contracts/new', icon: FileSignature, group: 'sales', need: ['contract.read', 'contract.manage'] },
+  { key: 'newContract', href: '/contracts/new', icon: FileSignature, group: 'admin', need: ['contract.read', 'contract.manage'] },
   { key: 'newMaterial', href: '/stock/materials/new', icon: Package, group: 'stock', need: ['stock.read', 'stock.manage'] },
   { key: 'newPurchaseOrder', href: '/stock/purchase-orders/new', icon: ShoppingCart, group: 'stock', need: ['stock.read', 'stock.manage'] },
 ];

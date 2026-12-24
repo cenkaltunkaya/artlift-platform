@@ -33,22 +33,22 @@ export const QUICK_ITEM_KEYS = QUICK_ITEMS.map((i) => i.key);
  * karşılaştırılır (quick-menu.test.ts); menüye yeni sayfa eklenince buraya da eklenir.
  */
 export const QUICK_PAGE_KEYS = [
-  // Genel
-  'dashboard', 'staffApprovals', 'me', 'tasks', 'fieldUnprocessed', 'accountDeletionRequests', 'notifications', 'profile', 'notificationPrefs',
+  // Genel (24.12.2026: Aktif şantiyeler = workOrders)
+  'dashboard', 'workOrders', 'me', 'tasks', 'notifications', 'profile', 'notificationPrefs',
+  // İdari işler (24.12.2026: Onaylar, Satış ve Raporlar buraya taşındı; Teklif takip yeni)
+  'staffApprovals', 'fieldUnprocessed', 'accountDeletionRequests', 'quotes', 'quoteTracking', 'contracts', 'uncoveredElevators', 'reports', 'reportsDashboard', 'myExports', 'onCall', 'partRequests',
   // Saha işleri
-  'fieldScan', 'fieldFaults', 'field', 'fieldWorkOrders', 'fieldInspections', 'faults', 'dispatch', 'maintenance', 'calendar', 'workOrders', 'inspections', 'partRequests', 'onCall',
+  'fieldScan', 'fieldFaults', 'field', 'fieldWorkOrders', 'fieldInspections', 'faults', 'dispatch', 'maintenance', 'calendar', 'inspections',
   // Müşteriler
   'customers', 'contacts', 'calls', 'customerMessages', 'elevators', 'portalUsers', 'announcements', 'labelPrint',
-  // Satış
-  'quotes', 'contracts', 'uncoveredElevators',
   // Finans
   'fieldPayments', 'accountBalances', 'payments', 'cashAccounts', 'cheques', 'monthEnd', 'pendingCharges', 'invoicing',
   // Stok
   'myStock', 'materials', 'purchaseOrders', 'depots', 'movements', 'stockCount',
   // Personel
   'users', 'staffCards', 'leaveList', 'timesheets', 'advancesExpenses', 'advances', 'expenses', 'assets', 'performance',
-  // Raporlar ve Ayarlar
-  'reports', 'reportsDashboard', 'myExports', 'settings', 'roles', 'import', 'opening', 'backups', 'dataCleanup', 'diagnostics', 'messages', 'quickMenu', 'messageTemplates', 'audit', 'deleted',
+  // Ayarlar
+  'settings', 'roles', 'import', 'opening', 'backups', 'dataCleanup', 'diagnostics', 'messages', 'quickMenu', 'messageTemplates', 'audit', 'deleted',
   // "Yeni kayıt" eylemleri (sabit oluştur maddelerinde olmayanlar)
   'newUser', 'newElevator', 'newContract', 'newInspection', 'newMaterial', 'newPurchaseOrder', 'newAnnouncement',
 ] as const;

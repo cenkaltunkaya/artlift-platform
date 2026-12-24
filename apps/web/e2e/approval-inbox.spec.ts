@@ -36,7 +36,7 @@ test('onaylar kutusu portal kaydını ve personel talebini tek listede gösterir
   await expect(portal.getByRole('heading', { name: /Portal kaydı/ })).toBeVisible();
   await expect(portal.getByRole('link').first()).toHaveAttribute('href', '/portal-users');
 
-  // Menüde Onaylar "Genel" grubunda ve sayılı.
+  // Menüde Onaylar "İdari işler" grubunda (bulunulan sayfanın grubu açık gelir) ve sayılı.
   const side = page.locator('aside').first();
   await expect(side.getByRole('link', { name: /^Onaylar/ })).toBeVisible();
 });

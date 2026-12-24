@@ -1,5 +1,5 @@
 'use client';
-import { formatDecimalInput, HOLD_REASONS, type HoldReason } from '@artlift/shared';
+import { formatDecimalInput, HOLD_REASONS, WORK_ORDER_PRIORITIES, type HoldReason, type WorkOrderPriority } from '@artlift/shared';
 import { Lock, PackageMinus, PackagePlus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -41,6 +41,8 @@ export function PlanDialog({
   );
   const [start, setStart] = useState(w.plannedStart ?? todayIso());
   const [end, setEnd] = useState(w.plannedEnd ?? '');
+  const [priority, setPriority] = useState<WorkOrderPriority>(w.priority ?? 'NORMAL');
+  const tp = useTranslations('workOrders.priority');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = !!responsibleId && /^\d{4}-\d{2}-\d{2}$/.test(start) && (!end || end >= start);
@@ -73,6 +75,7 @@ export function PlanDialog({
                   helperIds: helperIds.filter((x) => x !== responsibleId),
                   plannedStart: start,
                   plannedEnd: end || null,
+                  priority,
                   version: w.version,
                 });
                 if (r?.leaveConflicts?.length) toast.warning(t('savedOnLeave', { count: r.leaveConflicts.length }));
@@ -110,6 +113,34 @@ export function PlanDialog({
               />
             )}
           </Field>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span id={`wo-priority-${w.id}`} className="text-sm font-medium">
+            {t('priority')}
+          </span>
+          <div role="radiogroup" aria-labelledby={`wo-priority-${w.id}`} className="grid grid-cols-3 gap-2">
+            {WORK_ORDER_PRIORITIES.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={priority === k}
+                onClick={() => setPriority(k)}
+                className={cn(
+                  'min-h-11 rounded-lg border px-2 text-sm font-medium',
+                  priority === k
+                    ? k === 'URGENT'
+                      ? 'border-danger bg-danger-soft text-danger'
+                      : k === 'IMPORTANT'
+                        ? 'border-warning bg-warning-soft text-warning'
+                        : 'border-brand bg-brand-soft text-brand-strong'
+                    : 'border-line text-muted',
+                )}
+              >
+                {tp(k)}
+              </button>
+            ))}
+          </div>
         </div>
         <Field label={t('responsible')} hint={t('responsibleHint')}>
           {(id, d) => (

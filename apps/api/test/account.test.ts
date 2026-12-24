@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, paperOf, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, flush, sms, startApp, paperOf, type Client, workOrderOf } from './helpers.js';
 import { AccountService } from '../src/account/account.service.js';
 import { AccountPdfService } from '../src/account/account-pdf.service.js';
 import { PAYMENT_GATEWAY, type FakePaymentProvider, type PaymentGateway } from '../src/account/payment-provider.js';
@@ -765,7 +765,7 @@ describe('İş emri borcu ve BAYT aktarımı', () => {
     const q = (await owner.post('/quotes', { type: 'REVISION', customerId: s.c.id, buildingId: s.b.id, elevatorIds: [s.e.id], title: 'Kabin revizyonu', lines: [{ name: 'Revizyon işçiliği', unitPrice: '500000' }] })).body;
     await owner.post(`/quotes/${q.id}/send`);
     await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     expect((await s.tech.client.post(`/account/work-orders/${w.id}/partial`, { netAmount: '1000', description: 'Avans' })).status).toBe(403);
     const adv = await owner.post(`/account/work-orders/${w.id}/partial`, { netAmount: '200000', description: 'Avans' });
     expect(adv.status).toBe(201);

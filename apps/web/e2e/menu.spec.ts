@@ -15,10 +15,13 @@ async function mk(page: Page, url: string, data: object) {
  * Hiçbir sayfa kaybolmaz: menüden kalkan sayfalar adresle ve aramayla açılır.
  */
 
-/** Katlanan grup başlıkları (Genel katlanmaz; tek maddeli Raporlar da katlanmaz, başlık olarak durur). */
-const GROUPS = ['Saha işleri', 'Müşteriler', 'Satış', 'Finans', 'Stok', 'Personel', 'Ayarlar'];
+/**
+ * Katlanan grup başlıkları (Genel katlanmaz). 24.12.2026 Cenk: Saha işleri'nin üstünde "İdari işler"; Satış ve Raporlar
+ * grupları buraya katıldı.
+ */
+const GROUPS = ['İdari işler', 'Saha işleri', 'Müşteriler', 'Finans', 'Stok', 'Personel', 'Ayarlar'];
 /** Bütün grup başlıklarının sırası (katlanan düğmeler ve düz başlıklar birlikte). */
-const ALL_GROUPS = ['Genel', 'Saha işleri', 'Müşteriler', 'Satış', 'Finans', 'Stok', 'Personel', 'Raporlar', 'Ayarlar'];
+const ALL_GROUPS = ['Genel', ...GROUPS];
 const groupTitles = (nav: ReturnType<Page['getByRole']>) => nav.locator('button[aria-expanded] > span:first-child, :scope > div > p');
 
 async function staffPage(owner: Page, browser: Browser, roleName: string, firstName: string, phone = true) {
@@ -41,7 +44,7 @@ async function staffPage(owner: Page, browser: Browser, roleName: string, firstN
   return { page: p, ctx };
 }
 
-test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listeleri Benim işlerim içinde', async ({ page }) => {
+test('yetkilinin menüsü: 8 grup, yeni adlar, saha kopyaları yok; saha listeleri Benim işlerim içinde', async ({ page }) => {
   await loginOwner(page);
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
@@ -49,15 +52,16 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(groupTitles(nav)).toHaveText(ALL_GROUPS);
   await expect(nav.locator('button[aria-expanded] > span:first-child')).toHaveText(GROUPS);
   await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: /^Onaylar/ })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Benim işlerim' })).toBeVisible();
-  // Ar-Ge tur 11: Görevler Genel'de, Benim işlerim'in altında.
+  // Genel (katlanmaz): Ana sayfa → Aktif şantiyeler (24.12.2026) → Benim işlerim → Görevler.
+  const general = nav.locator(':scope > div').first().getByRole('link');
+  await expect(general).toHaveText(['Ana sayfa', 'Aktif şantiyeler', 'Benim işlerim', 'Görevler']);
+  await expect(nav.getByRole('link', { name: 'Aktif şantiyeler' })).toHaveAttribute('href', '/work-orders');
   await expect(nav.getByRole('link', { name: 'Görevler', exact: true })).toHaveAttribute('href', '/tasks');
 
   const items: Record<string, string[]> = {
-    'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'Takvim', 'İş emirleri', 'Denetim ve etiketler', 'Parça talepleri', 'Nöbet takvimi'],
+    'İdari işler': ['Onaylar', 'Parça talepleri', 'Teklif takip', 'Teklifler', 'Sözleşmeler', 'Nöbet takvimi', 'Raporlar'],
+    'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'Takvim', 'Denetim ve etiketler'],
     Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Müşteri mesajları', 'Asansörler', 'Portal kullanıcıları', 'Duyurular'],
-    Satış: ['Teklifler', 'Sözleşmeler'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
     Stok: ['Malzemeler', 'Satın alma', 'Depolar', 'Stok hareketleri', 'Stok sayımı'],
     Personel: ['Personel', 'İzin takvimi', 'Puantaj', 'Avans ve harcamalar', 'Demirbaş ve zimmet', 'Performans'],
@@ -72,13 +76,18 @@ test('yetkilinin menüsü: 9 grup, yeni adlar, saha kopyaları yok; saha listele
     const list = nav.locator(`#${await head.getAttribute('aria-controls')}`);
     // Maddenin yanında okunmamış sayısı olabilir ("Müşteri mesajları 3 açık kayıt").
     await expect(list.getByRole('link')).toHaveText(names.map((n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d|$)`)));
+    if (group === 'İdari işler') {
+      // Raporlar'ın ilk sekmesi Yönetim paneli olduğu için madde oraya gider; Teklif takip yeni sayfa.
+      await expect(list.getByRole('link', { name: 'Raporlar', exact: true })).toHaveAttribute('href', '/reports/dashboard');
+      await expect(list.getByRole('link', { name: 'Teklif takip' })).toHaveAttribute('href', '/quotes/tracking');
+    }
   }
-  // Raporlar tek maddeli grup: Yönetim paneli ilk sekme olduğu için madde oraya gider.
-  await expect(nav.getByRole('link', { name: 'Raporlar', exact: true })).toHaveAttribute('href', '/reports/dashboard');
   // Kaldırılan ve taşınan maddeler menüde yok.
   for (const gone of ['Arızalarım', 'Bakımlarım', 'Denetimlerim', 'Aracımdaki stok', 'İşlenemeyen saha kayıtları', 'Hesap silme talepleri', 'Roller ve yetkiler', 'Veri aktarımı', 'Açılış Fişi yükle', 'Yedekler', 'Veri temizliği', 'Yönetim paneli', 'Personel kartları', 'Borç yazılacaklar']) {
     await expect(nav.getByRole('link', { name: gone, exact: true })).toHaveCount(0);
   }
+  // "İş emirleri" maddesi kalktı (aynı sayfa Genel'de "Aktif şantiyeler").
+  await expect(nav.getByRole('link', { name: 'İş emirleri', exact: true })).toHaveCount(0);
 
   // Sahaya çıkınca: Benim işlerim → Saha işlerim.
   await nav.getByRole('link', { name: 'Benim işlerim' }).click();
@@ -110,6 +119,10 @@ test('eski adresler açılır ve doğru madde ile sekme seçili gelir', async ({
     { path: '/system/data-cleanup', item: 'Ayarlar' },
     { path: '/field-unprocessed', item: 'Onaylar' },
     { path: '/account-deletion-requests', item: 'Onaylar' },
+    // 24.12.2026: Teklif takip kendi maddesiyle seçili (Teklifler değil); iş emirleri Genel'de Aktif şantiyeler.
+    { path: '/quotes/tracking', item: 'Teklif takip' },
+    { path: '/quotes', item: 'Teklifler' },
+    { path: '/work-orders', item: 'Aktif şantiyeler' },
   ];
   for (const c of cases) {
     await page.goto(c.path);
@@ -119,7 +132,7 @@ test('eski adresler açılır ve doğru madde ile sekme seçili gelir', async ({
     await expect(current, c.path).toHaveCount(1);
     await expect(current, c.path).toHaveText(new RegExp(`^${c.item}`));
     // Bulunulan sayfanın grubu açık gelir (tek açık grup).
-    await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(c.item === 'Onaylar' || c.item === 'Raporlar' ? 0 : 1);
+    await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(c.item === 'Aktif şantiyeler' ? 0 : 1);
     if (c.tab) {
       const tabs = page.getByRole('main').getByRole('navigation', { name: c.tab[0], exact: true });
       await expect(tabs.locator('a[aria-current=page]'), c.path).toHaveText(c.tab[1]);
@@ -156,9 +169,16 @@ test('Ctrl+K eski adlarla ve menüde olmayan sayfaları da bulur', async ({ page
   await search('Arızalarım');
   await expect(page.getByRole('option', { name: /^Arızalarım/ })).toBeVisible();
   await page.keyboard.press('Escape');
+  // 24.12.2026: Teklif takip ve eski adıyla Aktif şantiyeler.
+  await search('Teklif takip');
+  await page.getByRole('option', { name: /^Teklif takip/ }).click();
+  await expect(page).toHaveURL(/\/quotes\/tracking$/);
+  await search('İş emirleri');
+  await page.getByRole('option', { name: /^Aktif şantiyeler/ }).click();
+  await expect(page).toHaveURL(/\/work-orders$/);
 });
 
-test('ofis telefonda: çekmecede 9 grup, Harcamalar, Profilim, Bildirim tercihlerim ve Çıkış', async ({ page, browser }) => {
+test('ofis telefonda: çekmecede 8 grup, Harcamalar, Profilim, Bildirim tercihlerim ve Çıkış', async ({ page, browser }) => {
   await loginOwner(page);
   const office = await staffPage(page, browser, 'Ofis Personeli', `Menu${Date.now().toString(36).slice(-4)}`);
   const o = office.page;

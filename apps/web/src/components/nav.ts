@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Zap, FolderOpen, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -58,7 +58,7 @@ const officeInspections = (can: Can) => can('inspection.read') && (can('inspecti
 
 /**
  * Yan menü (menü sadeleştirme, 19.12.2026 Cenk onayı; docs/01 ve docs/02'deki bölüm).
- * Gruplar: Genel, Saha işleri, Müşteriler, Satış, Finans, Stok, Personel, Raporlar, Ayarlar.
+ * Gruplar (24.12.2026): Genel, İdari işler, Saha işleri, Müşteriler, Finans, Stok, Personel, Ayarlar.
  * Kullanıcının izni olmayan madde gösterilmez; sunucu yine de her isteği ayrıca denetler.
  * Menüden kalkan hiçbir sayfa silinmez: adresi, araması ve sayfa izni bu listede durur.
  */
@@ -85,20 +85,42 @@ export const NAV: NavGroup[] = [
     key: 'general',
     items: [
       { href: '/', key: 'dashboard', icon: LayoutDashboard },
-      // Tek Onaylar kutusu. İşlenemeyen saha kayıtları ve Hesap silme talepleri menüden buraya taşındı (sayfaları duruyor).
-      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals', also: ['/field-unprocessed', '/account-deletion-requests'] },
-      // 18.12 Cenk: "Benim işlerim" Ana sayfa ve Onaylar'ın altında. Yetkili saha listelerine buradan gider.
+      // 24.12.2026 Cenk: "Aktif şantiyeler" Ana sayfa'nın hemen altında (iş emirleri sayfası; eski ad Ctrl+K'da bulunur).
+      { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read', alias: ['workOrders'] },
+      // 18.12 Cenk: "Benim işlerim" Ana sayfa'nın altında. Yetkili saha listelerine buradan gider.
       { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') || FIELD_SHORTCUT_PERMS.some((p) => can(p)) },
       // Ar-Ge tur 11: görevler (bana atanan / açtıklarım / tümü); teknisyen yalnız kendisine atananları görür.
       { href: '/tasks', key: 'tasks', icon: ListTodo, permission: 'task.read' },
-      // Menüde yok: Onaylar kutusundan açılır.
-      { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
-      { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
       // Ar-Ge tur 7 (aşağıdaki ek kayıtlar): izin `when` ile verilir; yalnız aramayı süzer, sayfanın kendi yetki ekranı değişmez.
       // Menüde durmayan kişisel sayfalar Ctrl+K ile de bulunur (zil ve profil menüsünden açılırlar).
       { href: '/notifications', key: 'notifications', icon: Bell, audience: 'all', menu: false },
       { href: '/profile', key: 'profile', icon: UserCog, audience: 'all', menu: false },
       { href: '/profile/notifications', key: 'notificationPrefs', icon: BellRing, audience: 'all', menu: false, under: 'profile' },
+    ],
+  },
+  {
+    // 24.12.2026 Cenk: "Saha işlerinin hemen üstüne İdari işler": onaylar, teklifler, teklif takip, sözleşmeler, raporlar,
+    // nöbet takvimi, parça talepleri. Satış ve Raporlar grupları buraya katıldı.
+    key: 'admin',
+    items: [
+      // Tek Onaylar kutusu. İşlenemeyen saha kayıtları ve Hesap silme talepleri menüden buraya taşındı (sayfaları duruyor).
+      { href: '/staff/approvals', key: 'staffApprovals', icon: Inbox, when: (can) => APPROVAL_PERMS.some((p) => can(p)), count: 'approvals', also: ['/field-unprocessed', '/account-deletion-requests'] },
+      // Menüde yok: Onaylar kutusundan açılır.
+      { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
+      { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
+      // 24.12.2026 01:50 Cenk sırası: Onaylar, Parça talepleri, Teklif takip, Teklifler, Sözleşmeler, Nöbet takvimi, Raporlar.
+      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
+      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create', alias: ['partRequests'] },
+      // 24.12.2026 Cenk: bütün türlerin teklifleri tek tabloda, satırdan durum değiştirme (docs/01 "Teklif takip").
+      { href: '/quotes/tracking', key: 'quoteTracking', icon: Table2, permission: 'quote.read' },
+      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
+      // Sözleşmesiz asansörler Sözleşmeler'in ikinci sekmesi.
+      { href: '/contracts', key: 'contracts', icon: FileSignature, pages: [{ href: '/contracts', key: 'contracts', permission: 'contract.read' }, { href: '/contracts/uncovered', key: 'uncoveredElevators', permission: 'contract.read' }] },
+      { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
+      // Raporlar'ın ilk sekmesi Yönetim paneli (izni olana).
+      { href: '/reports', key: 'reports', icon: PieChart, pages: [{ href: '/reports/dashboard', key: 'reportsDashboard', permission: 'report.dashboard' }, { href: '/reports', key: 'reports', when: reportsAllowed }] },
+      // Ar-Ge tur 7: arka planda hazırlanan Excel dosyaları (Excel penceresinden de açılır).
+      { href: '/reports/exports', key: 'myExports', icon: FolderDown, when: (can) => can('report.export'), menu: false, under: 'reports' },
     ],
   },
   {
@@ -117,11 +139,7 @@ export const NAV: NavGroup[] = [
       // Ar-Ge tur 11: tek takvim (bakım, denetim randevusu, izin, nöbet, tatil). Menüde yalnız ofiste; teknisyen kendi
       // takvimini adresle ve Ctrl+K aramasıyla açar (düz menüsü değişmedi).
       { href: '/calendar', key: 'calendar', icon: CalendarRange, when: (can) => can('maintenance.read') || can('maintenance.perform') },
-      { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read' },
       { href: '/inspections', key: 'inspections', icon: BadgeCheck, permission: 'inspection.read', when: officeInspections, alias: ['inspections'] },
-      // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
-      { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create', alias: ['partRequests'] },
-      { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },
     ],
   },
   {
@@ -139,14 +157,6 @@ export const NAV: NavGroup[] = [
       { href: '/announcements', key: 'announcements', icon: Megaphone, permission: 'announcement.manage', alias: ['announcements'] },
       // Ar-Ge tur 7: QR etiketi asansör listesinden seçilerek yazdırılır; aramada "etiket yazdır" buraya götürür.
       { href: '/elevators', key: 'labelPrint', icon: Tags, when: (can) => can('elevator.print_label'), menu: false, under: 'elevators' },
-    ],
-  },
-  {
-    key: 'sales',
-    items: [
-      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
-      // Sözleşmesiz asansörler Sözleşmeler'in ikinci sekmesi.
-      { href: '/contracts', key: 'contracts', icon: FileSignature, pages: [{ href: '/contracts', key: 'contracts', permission: 'contract.read' }, { href: '/contracts/uncovered', key: 'uncoveredElevators', permission: 'contract.read' }] },
     ],
   },
   {
@@ -184,15 +194,6 @@ export const NAV: NavGroup[] = [
       { href: '/staff/advances', key: 'advancesExpenses', icon: HandCoins, pages: [{ href: '/staff/advances', key: 'advances', permission: 'advance.manage', solo: true }, { href: '/staff/expenses', key: 'expenses', permission: 'expense.approve', solo: true }] },
       { href: '/staff/assets', key: 'assets', icon: Package, permission: 'asset.read' },
       { href: '/staff/performance', key: 'performance', icon: BarChart3, permission: 'performance.read' },
-    ],
-  },
-  {
-    key: 'reports',
-    items: [
-      // Raporlar'ın ilk sekmesi Yönetim paneli (izni olana).
-      { href: '/reports', key: 'reports', icon: PieChart, pages: [{ href: '/reports/dashboard', key: 'reportsDashboard', permission: 'report.dashboard' }, { href: '/reports', key: 'reports', when: reportsAllowed }] },
-      // Ar-Ge tur 7: arka planda hazırlanan Excel dosyaları (Excel penceresinden de açılır).
-      { href: '/reports/exports', key: 'myExports', icon: FolderDown, when: (can) => can('report.export'), menu: false, under: 'reports' },
     ],
   },
   {

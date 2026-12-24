@@ -1,5 +1,5 @@
 'use client';
-import type { En81Color, HoldReason, WorkOrderStatus, WorkOrderType } from '@artlift/shared';
+import type { En81Color, HoldReason, WorkOrderPriority, WorkOrderStatus, WorkOrderType } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
@@ -25,6 +25,24 @@ export function WorkOrderStatusBadge({
 export function WorkOrderTypeBadge({ type }: { type: WorkOrderType }) {
   const t = useTranslations('workOrders.type');
   return <Badge tone={type === 'INSTALLATION' ? 'brand' : 'neutral'}>{t(type)}</Badge>;
+}
+
+/** Öncelik rozeti (24.12.2026): Acil kırmızı, Önemli turuncu; Normal'de rozet yok. */
+export function WorkOrderPriorityBadge({ priority }: { priority: WorkOrderPriority }) {
+  const t = useTranslations('workOrders.priority');
+  if (priority === 'NORMAL') return null;
+  return (
+    <Badge tone={priority === 'URGENT' ? 'danger' : 'warning'} className="font-semibold">
+      {t(priority)}
+    </Badge>
+  );
+}
+
+/** Planlanan bitişe kalan gün: "5 gün kaldı", "bugün bitiyor", "3 gün geçti" (10 günden azsa renkli). */
+export function DaysLeftBadge({ days }: { days: number | null }) {
+  const t = useTranslations('workOrders.daysLeft');
+  if (days === null) return null;
+  return <Badge tone={days < 0 ? 'danger' : days <= 3 ? 'warning' : 'neutral'}>{days < 0 ? t('late', { days: -days }) : days === 0 ? t('today') : t('left', { days })}</Badge>;
 }
 
 /** EN 81-20 renk noktası; renk adı ekran okuyucuya da söylenir. */

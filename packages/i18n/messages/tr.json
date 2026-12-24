@@ -101,13 +101,12 @@
     "openMenu": "Menüyü aç",
     "group": {
       "general": "Genel",
+      "admin": "İdari işler",
       "field": "Saha işleri",
       "customers": "Müşteriler",
-      "sales": "Satış",
       "finance": "Finans",
       "stock": "Stok",
       "staff": "Personel",
-      "reports": "Raporlar",
       "settings": "Ayarlar",
       "portal": "Portal"
     },
@@ -140,10 +139,11 @@
     "movements": "Stok hareketleri",
     "stockCount": "Stok sayımı",
     "quotes": "Teklifler",
+    "quoteTracking": "Teklif takip",
     "contracts": "Sözleşmeler",
     "portalQuotes": "Teklifler",
     "fieldWorkOrders": "İş emirlerim",
-    "workOrders": "İş emirleri",
+    "workOrders": "Aktif şantiyeler",
     "portalWorkOrders": "İşler",
     "tab": {
       "label": "Hızlı geçiş",
@@ -202,7 +202,8 @@
       "settings": "Firma ayarları",
       "fieldWorkOrders": "İşlerim",
       "announcements": "Müşterilere duyuru",
-      "customerMessages": "Müşteri yazışmaları gelen kutusu"
+      "customerMessages": "Müşteri yazışmaları gelen kutusu",
+      "workOrders": "İş emirleri"
     },
     "tabsLabel": "Bu bölümün sekmeleri",
     "notifications": "Tüm bildirimler",
@@ -1007,7 +1008,8 @@
       "overdue": "Planlanan bitiş geçti: {number} ({building}), bitiş {plannedEnd}",
       "quote_pending": "Onaylı teklif {days} gündür iş emrine dönüşmedi: {number} ({customer})",
       "material_missing": "Malzeme eksik: {number} ({building}) — {material}",
-      "extra_work": "Ek iş gerekiyor: {number} ({building}) — {text}"
+      "extra_work": "Ek iş gerekiyor: {number} ({building}) — {text}",
+      "rescheduled": "Şantiye ertelendi: {number} ({building}), yeni başlangıç {plannedStart}"
     },
     "inspection": {
       "label_due": "{count, plural, one {# asansörün} other {# asansörün}} etiket süresi yaklaşıyor veya doldu",
@@ -1510,7 +1512,8 @@
         "ordered": "Yedek parça siparişi işaretlendi",
         "copy": "Teklif kopyalanarak yeni taslak açıldı",
         "delete": "Teklif silindi",
-        "restore": "Teklif geri getirildi"
+        "restore": "Teklif geri getirildi",
+        "mark_sent": "Teklif elle gönderildi olarak işaretlendi (mesaj gitmedi)"
       },
       "report": {
         "export": "Rapor Excel'e aktarıldı",
@@ -1576,7 +1579,8 @@
         "usage": "İş emrinde malzeme kullanıldı",
         "steps_office_done": "İş emrinin kalan adımları ofisten yapıldı sayıldı",
         "delete": "İş emri silindi",
-        "restore": "İş emri geri getirildi"
+        "restore": "İş emri geri getirildi",
+        "postpone": "Şantiye ertelendi"
       },
       "purchase_order": {
         "create": "Satın alma siparişi verildi",
@@ -2075,7 +2079,10 @@
     "fault_not_trapped": "Bu arızada mahsur kalan yok.",
     "qr_permission_invalid": "QR izni geçerli değil (kullanılmış, süresi dolmuş ya da bu iş için değil). QR okutun ya da yeniden izin isteyin.",
     "qr_permission_not_needed": "QR izni gerekmiyor: bu işi kodla başlatabilirsiniz.",
-    "qr_permission_decided": "Bu isteğe zaten karar verildi."
+    "qr_permission_decided": "Bu isteğe zaten karar verildi.",
+    "work_order_postpone_range": "Yeni başlangıç yarından başlayıp en çok 90 gün sonrası olabilir.",
+    "work_order_postpone_started": "Yalnız planlanmış ve henüz başlamamış şantiye ertelenebilir. Başlamış işin bitişini \"Tarihi değiştir\" ile uzatın.",
+    "work_order_postpone_not_later": "Yeni başlangıç bugünkü planlanan başlangıçtan sonra olmalı."
   },
   "customers": {
     "title": "Cariler",
@@ -2156,7 +2163,35 @@
     "converted": "Cari artık müşteri",
     "prospectBanner": "Bu cari aday. Teklif hazırlanabilir; bakım, portal ve QR etiketi müşteriye dönüştürülünce açılır.",
     "convertDuplicates": "Benzer cari kayıtları var, mükerrer olmasın:",
-    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz."
+    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz.",
+    "history": {
+      "title": "İş geçmişi",
+      "description": "Aktif şantiyeler ve bu cariye yapılan bütün işler",
+      "summary": "{active, plural, =0 {Aktif şantiye yok} one {1 aktif şantiye} other {# aktif şantiye}} · {done, plural, =0 {geçmiş iş yok} one {1 geçmiş iş} other {# geçmiş iş}}",
+      "empty": "Bu cariye henüz yapılmış bir iş yok.",
+      "loadError": "İş geçmişi yüklenemedi.",
+      "groups": {
+        "active": "Aktif şantiyeler",
+        "revisions": "Tamamlanan revizyonlar",
+        "installations": "Tamamlanan montajlar",
+        "repairs": "Tamirat işleri",
+        "parts": "Parça değişimleri",
+        "partSales": "Yedek parça satışları"
+      },
+      "showAll": "Tümünü göster ({count})",
+      "showLess": "Daha az göster",
+      "latestOnly": "En yeni {count} kayıt gösteriliyor.",
+      "deliveredOn": "Teslim: {date}",
+      "completedOn": "Tamamlandı: {date}",
+      "warrantyUntil": "Garanti: {date}",
+      "repairDone": "Yapıldı",
+      "repairPending": "Yapılacak",
+      "doneOn": "Yapıldı: {date}",
+      "approvedOn": "Onay: {date}",
+      "faultRef": "Arıza {number}",
+      "fromFault": "Arıza {number}",
+      "fromMaintenance": "Bakım {number}"
+    }
   },
   "contacts": {
     "title": "Rehber",
@@ -5139,7 +5174,11 @@
       "phone": "Aranan numara (isteğe bağlı)",
       "phoneHint": "Telefonla aradığınız numara; kayda geçer.",
       "personRequired": "Telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı zorunludur.",
-      "total": "Teklif tutarı"
+      "total": "Teklif tutarı",
+      "titleApproved": "Müşteri onayladı",
+      "titleRejected": "Müşteri reddetti",
+      "rejectReason": "Red gerekçesi",
+      "rejectReasonHint": "Zorunlu; arşivde satırda görünür."
     },
     "detail": {
       "notFound": "Teklif bulunamadı",
@@ -5336,6 +5375,84 @@
       "orderedUndo": "Geri al",
       "orderedSaved": "Sipariş verildi olarak işaretlendi.",
       "orderedUndone": "Sipariş işareti kaldırıldı."
+    },
+    "tracking": {
+      "title": "Teklif takip",
+      "description": "Bütün türlerin teklifleri tek tabloda. Durumu satırdan değiştirin; onaylananlar iş tarafına geçer.",
+      "tabs": "Durum",
+      "search": "Cari, bina veya teklif no ara",
+      "searchAll": "Arama bütün durumlarda yapılıyor (onaylananlar dahil).",
+      "sort": "Sıralama",
+      "sortBy": {
+        "date_desc": "Tarih (yeni → eski)",
+        "date_asc": "Tarih (eski → yeni)",
+        "total_desc": "Tutar (büyükten küçüğe)",
+        "total_asc": "Tutar (küçükten büyüğe)"
+      },
+      "tab": {
+        "pending": "Beklemede",
+        "sent": "Gönderildi",
+        "rejected": "Reddedilenler",
+        "cancelled": "İptal edilenler"
+      },
+      "hint": {
+        "pending": "Hazırlanmış, henüz müşteriye gönderilmemiş teklifler.",
+        "sent": "Müşteriye gönderilmiş, cevap bekleyen teklifler (süresi dolanlar dahil).",
+        "rejected": "Arşiv: müşterinin reddettiği teklifler.",
+        "cancelled": "Arşiv: iptal edilen teklifler."
+      },
+      "empty": {
+        "pending": "Bekleyen teklif yok.",
+        "sent": "Cevap bekleyen teklif yok.",
+        "rejected": "Reddedilen teklif yok.",
+        "cancelled": "İptal edilen teklif yok."
+      },
+      "col": {
+        "customer": "Cari",
+        "date": "Teklif tarihi",
+        "type": "Tür",
+        "elevators": "Asansör",
+        "stops": "Durak",
+        "capacity": "Kapasite",
+        "number": "Teklif no",
+        "total": "Tutar (KDV dahil)",
+        "status": "Durum"
+      },
+      "kg": "{kg} kg",
+      "elevatorCount": "{count, plural, one {# asansör} other {# asansör}}",
+      "stopsShort": "{stops} durak",
+      "capacityShort": "{kg} kg",
+      "sentWaiting": "Gönderim {date} · {days, plural, =0 {bugün} other {# gündür bekliyor}}",
+      "reason": "Gerekçe: {reason}",
+      "picker": "{number} durumu: {status}. Değiştir",
+      "state": {
+        "DRAFT": "Beklemede",
+        "SENT": "Gönderildi",
+        "EXPIRED": "Süresi doldu",
+        "APPROVED": "Onaylandı",
+        "REJECTED": "Reddedildi",
+        "CANCELLED": "İptal edildi",
+        "CONVERTED": "İşe dönüştü",
+        "SUPERSEDED": "Eski revizyon"
+      },
+      "action": {
+        "markSent": "Gönderildi olarak işaretle",
+        "send": "Müşteriye gönder (SMS / portal)",
+        "approve": "Onaylandı",
+        "reject": "Reddedildi",
+        "cancel": "İptal edildi"
+      },
+      "actionHint": {
+        "markSent": "Elden, WhatsApp veya e-postayla verdiyseniz; mesaj gitmez",
+        "send": "Teklif sayfasındaki olağan gönderim"
+      },
+      "markSentTitle": "Gönderildi olarak işaretlensin mi?",
+      "markSentText": "{number} ({customer}) \"Gönderildi\" sekmesine geçer.",
+      "markSentNoMessage": "Müşteriye SMS, e-posta veya portal bildirimi gitmez.",
+      "markSentValidity": "Geçerlilik bugünden itibaren {days} gün.",
+      "markSentConfirm": "Gönderildi olarak işaretle",
+      "markedSent": "{number} gönderildi olarak işaretlendi",
+      "cancelTitle": "{number} iptal edilsin mi?"
     }
   },
   "contracts": {
@@ -5680,9 +5797,9 @@
     "callManager": "Yöneticiyi ara",
     "noManagerPhone": "Bina yöneticisinin telefonu kayıtlı değil.",
     "list": {
-      "title": "İş emirleri",
-      "description": "Revizyon ve montaj işleri: planlama, ekip, malzeme ve teslim.",
-      "new": "Teklifsiz iş emri",
+      "title": "Aktif şantiyeler",
+      "description": "Onaylanan revizyon ve montaj işleri: planlama, ekip, öncelik, malzeme ve teslim.",
+      "new": "Teklifsiz şantiye",
       "tabs": "İş emri görünümü",
       "tab": {
         "open": "Açık",
@@ -5694,7 +5811,9 @@
         "COMPLETED": "Tamamlandı",
         "DELIVERED": "Teslim edildi",
         "all": "Tümü",
-        "quotes": "İş emri bekleyen teklifler"
+        "quotes": "İş emri bekleyen teklifler",
+        "board": "Genel bakış",
+        "ending": "Bitişi yaklaşanlar"
       },
       "type": "Tip",
       "allTypes": "Tüm tipler",
@@ -5702,9 +5821,9 @@
       "allResponsible": "Tüm sorumlular",
       "holdReason": "Bekleme sebebi",
       "allHoldReasons": "Tüm sebepler",
-      "search": "İş emri no, cari, bina…",
-      "empty": "Bu görünümde iş emri yok",
-      "emptySearch": "Aramaya uyan iş emri yok",
+      "search": "Şantiye no, cari, bina…",
+      "empty": "Bu görünümde şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye yok",
       "noTeam": "Ekip atanmadı",
       "notPlanned": "Planlanmadı",
       "planned": "{start} – {end}",
@@ -5714,7 +5833,14 @@
       "pendingQuotesHint": "Onaylanan revizyon ve montaj teklifleri. \"İş emri aç\" ile adımlar, malzemeler ve müşteri işleri tekliften gelir.",
       "openWorkOrder": "İş emri aç",
       "approvedOn": "onay {date}",
-      "materialMissing": "Malzeme eksik"
+      "materialMissing": "Malzeme eksik",
+      "kinds": "Şantiye türü",
+      "kind": {
+        "all": "Tümü",
+        "REVISION": "Revizyon",
+        "INSTALLATION": "Montaj",
+        "REPAIR_PARTS": "Tamirat / Parça"
+      }
     },
     "open": {
       "fromQuoteTitle": "{number} için iş emri",
@@ -5743,7 +5869,7 @@
       "reasonHint": "Neden teklifsiz açıldığını yazın (en az 3 harf)."
     },
     "detail": {
-      "back": "İş emirleri",
+      "back": "Aktif şantiyeler",
       "notFound": "İş emri bulunamadı",
       "plan": "Planla",
       "replan": "Ekip ve tarihler",
@@ -5796,8 +5922,8 @@
       }
     },
     "plan": {
-      "title": "Ekip ve tarihler",
-      "text": "Sorumlu teknisyen tamamlar ve teslim eder; ekipteki herkes adım, fotoğraf ve malzeme girer.",
+      "title": "İşi planla",
+      "text": "Tarihler, ekip ve öncelik. Sorumlu teknisyen tamamlar ve teslim eder; ekipteki herkes adım, fotoğraf ve malzeme girer.",
       "responsible": "Sorumlu teknisyen",
       "responsibleHint": "Ekibe eklenen herkese bildirim gider.",
       "choose": "Seçin",
@@ -5808,7 +5934,8 @@
       "confirm": "Kaydet",
       "saved": "Plan kaydedildi",
       "savedOnLeave": "Plan kaydedildi. Ekipten {count} kişi bu günlerde izinde.",
-      "onLeaveWarning": "Bu günlerde izinde: {names}. Yine de kaydedebilirsiniz."
+      "onLeaveWarning": "Bu günlerde izinde: {names}. Yine de kaydedebilirsiniz.",
+      "priority": "Öncelik"
     },
     "holdDialog": {
       "title": "Beklemeye al",
@@ -6096,6 +6223,65 @@
       "down": "{title} aşağı",
       "remove": "{title} sil",
       "save": "Kaydet"
+    },
+    "board": {
+      "ending": {
+        "title": "Bitişi yaklaşanlar",
+        "hint": "Bitişine 10 günden az kalan ya da bitişi geçen işler"
+      },
+      "started": {
+        "title": "Başlamış işler",
+        "hint": "Başlangıç günü gelmiş işler, önce acil olanlar"
+      },
+      "to_plan": {
+        "title": "Planlanacaklar",
+        "hint": "Tarih ve ekip bekleyen işler"
+      },
+      "upcoming": {
+        "title": "İleri tarihli",
+        "hint": "Başlangıcı ileride olan planlanmış işler"
+      },
+      "showAll": "Tümünü göster ({count})",
+      "empty": "Aktif şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptyHint": "Onaylanan revizyon ve montaj teklifleri burada \"Planlanacak\" olarak görünür."
+    },
+    "repairParts": {
+      "empty": "Planlanacak tamirat / parça işi yok",
+      "hint": "Arızaya bağlı olmayan onaylı tamirat ve yedek parça teklifleri. \"İşi planla\" arıza kaydı açıp teknisyene verir; parça teslimi teklifin sayfasından yapılır.",
+      "ordered": "Sipariş verildi: {date}",
+      "approvedOn": "onay {date}",
+      "schedule": "İşi planla"
+    },
+    "priority": {
+      "URGENT": "Acil",
+      "IMPORTANT": "Önemli",
+      "NORMAL": "Normal"
+    },
+    "daysLeft": {
+      "late": "{days, plural, one {1 gün geçti} other {# gün geçti}}",
+      "today": "bugün bitiyor",
+      "left": "{days, plural, one {1 gün kaldı} other {# gün kaldı}}"
+    },
+    "menu": {
+      "assign": "Personele ata",
+      "dates": "Tarihi değiştir",
+      "postpone": "Ertele",
+      "delete": "Sil"
+    },
+    "postpone": {
+      "title": "Şantiyeyi ertele",
+      "confirm": "Ertele",
+      "description": "Seçilen gün yeni başlangıç olur. Ekibe bildirim gider.",
+      "descriptionEnd": "Seçilen gün yeni başlangıç olur; bitiş de aynı gün sayısı kadar ileri kayar. Ekibe bildirim gider.",
+      "done": "Şantiye {date} gününe ertelendi"
+    },
+    "endingCard": {
+      "title": "Bitişi yaklaşan şantiyeler",
+      "seeAll": "Tümünü göster ({count})"
+    },
+    "customerSites": {
+      "plan": "İşi planla"
     }
   },
   "inspections": {
@@ -9487,7 +9673,10 @@
       "auditModule": "Bölüm",
       "recordNumber": "Kayıt no",
       "ipAddress": "IP adresi",
-      "onOrder": "Siparişte"
+      "onOrder": "Siparişte",
+      "quoteDate": "Teklif tarihi",
+      "stops": "Durak",
+      "capacityKg": "Kapasite (kg)"
     },
     "exports": {
       "faults": "Arızalar",
@@ -9515,7 +9704,8 @@
       "quote-conversion": "Teklif dönüşümü",
       "profit": "Kârlılık",
       "materialsOrder": "Sipariş listesi",
-      "audit": "İşlem geçmişi"
+      "audit": "İşlem geçmişi",
+      "quote-tracking": "Teklif takip"
     },
     "info": {
       "sheet": "Bilgi",
@@ -9654,7 +9844,8 @@
       "year": "Yıl",
       "number": "Kayıt no",
       "entityType": "Kayıt türü",
-      "entityId": "Kayıt"
+      "entityId": "Kayıt",
+      "tab": "Sekme"
     },
     "monthOverview": {
       "title": "Ay özeti",

@@ -1399,6 +1399,13 @@ enum WorkOrderType {
   INSTALLATION
 }
 
+/// Aktif şantiye önceliği (24.12.2026): Acil / Önemli / Normal. Sıralama bu sırayla (URGENT önce).
+enum WorkOrderPriority {
+  URGENT
+  IMPORTANT
+  NORMAL
+}
+
 enum WorkOrderStatus {
   TO_PLAN
   PLANNED
@@ -1416,6 +1423,7 @@ model WorkOrder {
   number                 String
   type                   WorkOrderType
   status                 WorkOrderStatus @default(TO_PLAN)
+  priority               WorkOrderPriority @default(NORMAL)
   /// CUSTOMER / MATERIAL / OTHER (yalnızca ON_HOLD iken)
   holdReason             String?         @map("hold_reason")
   holdNote               String          @default("") @map("hold_note")

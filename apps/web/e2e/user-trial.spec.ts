@@ -259,7 +259,9 @@ test('tekliften açılan iş emrinde borç kartı teklif tutarını gösterir; t
   });
   await mk(page, `/api/v1/quotes/${q.id}/send`, {});
   await mk(page, `/api/v1/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
-  const w = await mk(page, `/api/v1/work-orders/from-quote/${q.id}`, {});
+  // 24.12.2026: onaylanan revizyon teklifi kendiliğinden iş emri açar.
+  const src = (await (await page.request.get(`/api/v1/quotes/${q.id}`, { headers: { 'x-requested-with': 'artlift' } })).json()).sourceOfWorkOrder as { id: string };
+  const w = (await (await page.request.get(`/api/v1/work-orders/${src.id}`, { headers: { 'x-requested-with': 'artlift' } })).json()) as { id: string; number: string };
 
   await page.goto(`/work-orders/${w.id}`);
   const card = page.locator('dl').filter({ hasText: 'Teklif + ek teklif' });

@@ -23,6 +23,7 @@ import {
   notifiedBodySchema,
   noteSchema,
   planWorkOrderSchema,
+  postponeWorkOrderSchema,
   startInspectionSchema,
   STEP_PHOTO_MAX,
   workOrderListSchema,
@@ -88,6 +89,13 @@ export class WorkOrderController {
   @RequirePermission('workorder.manage')
   plan(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(planWorkOrderSchema)) body: z.output<typeof planWorkOrderSchema>, @Req() req: AppRequest) {
     return this.wo.plan(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** Şantiyeyi ertele (24.12.2026): yeni başlangıç günü; bitiş aynı gün sayısı kadar kayar. */
+  @Post(':id/postpone')
+  @RequirePermission('workorder.manage')
+  postpone(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(postponeWorkOrderSchema)) body: z.output<typeof postponeWorkOrderSchema>, @Req() req: AppRequest) {
+    return this.wo.postpone(auth, id, body, requestMeta(req).ip);
   }
 
   /** Çok parçalı: "data" (JSON, markStepSchema) + "photos" (en fazla 5). */

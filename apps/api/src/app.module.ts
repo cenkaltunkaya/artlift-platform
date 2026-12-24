@@ -42,6 +42,7 @@ import { CallNotesService } from './calls/call-notes.service.js';
 import { TasksController } from './tasks/tasks.controller.js';
 import { TasksService } from './tasks/tasks.service.js';
 import { CustomersService } from './registry/customers.service.js';
+import { CustomerHistoryService } from './registry/customer-history.service.js';
 import { BuildingsService } from './registry/buildings.service.js';
 import { ElevatorsService } from './registry/elevators.service.js';
 import { ImportController } from './import/import.controller.js';
@@ -282,6 +283,7 @@ import { ChainService } from './chain/chain.service.js';
     UserPhotoService,
     StaffPhotoUrls,
     CustomersService,
+    CustomerHistoryService,
     ContactsService,
     CallNotesService,
     AnnouncementService,

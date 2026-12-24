@@ -6,7 +6,7 @@ import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
 import { WorkOrderPdfService } from '../src/work-orders/work-order-pdf.service.js';
 import { WorkOrderService } from '../src/work-orders/work-order.service.js';
-import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, paperOf, type Client } from './helpers.js';
+import { client, createStaff, loginAs, OTHER_OWNER, OWNER, resetData, sentSms, sms, startApp, paperOf, type Client, workOrderOf } from './helpers.js';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const HERE = { latitude: 40.2219, longitude: 28.9667, accuracy: 10 };
@@ -209,8 +209,10 @@ describe('Teklif ekleri: EN 81-20 maddeleri ve müşteriye ait işler', () => {
     expect(pq.body.customerTasks).toHaveLength(2);
 
     // Onaylı revizyon teklifi doğrudan "dönüştür" ile değil, iş emriyle işe döner.
+    // 24.12.2026: onayla birlikte iş emri kendiliğinden açılır; teklif "İşe dönüştü" olur.
     await owner.post(`/quotes/${res.body.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
-    expect((await owner.post(`/quotes/${res.body.id}/convert`)).body.code).toBe('QUOTE_USE_WORK_ORDER');
+    expect((await owner.get(`/quotes/${res.body.id}`)).body.status).toBe('CONVERTED');
+    expect((await owner.post(`/quotes/${res.body.id}/convert`)).status).toBe(409);
   });
 
   it('iş emri ayarları: herkes okur, yalnızca settings.manage değiştirir; yeni şablon yeni iş emirlerine uygulanır', async () => {
@@ -222,7 +224,7 @@ describe('Teklif ekleri: EN 81-20 maddeleri ve müşteriye ait işler', () => {
     expect((await owner.put('/settings/work-orders', { ...next, warrantyMonths: -1 })).status).toBe(422);
     expect((await owner.put('/settings/work-orders', next)).status).toBe(200);
     const q = await revisionQuote(s, { en81Items: [] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     expect(w.steps.map((x: { title: string }) => x.title)).toEqual(['Tek adım']);
   });
 });
@@ -231,13 +233,14 @@ describe('İş emri açma, numara, ekip ve görünürlük', () => {
   it('K1, K2, K4: onaylı revizyon teklifinden RVZ numaralı iş emri; aday cari önce dönüştürülür; ekipte olmayan teknisyen 404, fiyat görmez', async () => {
     const s = await setup();
     const q = await revisionQuote(s);
-    expect((await owner.get('/quotes?view=work_order_pending')).body.items.map((i: { id: string }) => i.id)).toEqual([q.id]);
+    // 24.12.2026 (Aktif şantiyeler): onayla birlikte "Planlanacak" iş emri açılır; "İş emri bekliyor" listesine düşmez.
+    expect((await owner.get('/quotes?view=work_order_pending')).body.items).toHaveLength(0);
 
     // Teknisyen ve yetkisiz roller iş emri açamaz.
     expect((await s.t1.client.post(`/work-orders/from-quote/${q.id}`, {})).status).toBe(403);
 
-    const res = await s.office.client.post(`/work-orders/from-quote/${q.id}`, {});
-    expect(res.status).toBe(201);
+    const res = await workOrderOf(s.office.client, q.id);
+    expect(res.status).toBe(200);
     const w = res.body;
     expect(w).toMatchObject({ number: `RVZ-${YEAR}-0001`, type: 'REVISION', status: 'TO_PLAN', quote: { id: q.id }, elevators: [{ id: s.e.id }] });
     const template = DEFAULT_WORK_ORDER_SETTINGS.stepTemplates.REVISION;
@@ -251,10 +254,12 @@ describe('İş emri açma, numara, ekip ve görünürlük', () => {
     expect((await owner.post(`/work-orders/from-quote/${q.id}`, {})).body.code).toBe('QUOTE_ALREADY_CONVERTED');
     const audit = await sql(`SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY created_at`, [w.id]);
     expect(audit.map((a) => a.action)).toContain('workorder.create');
+    const created = await sql(`SELECT after FROM audit_log WHERE entity_id = $1 AND action = 'workorder.create'`, [w.id]);
+    expect(created[0].after).toMatchObject({ autoOnApproval: 'OFFICE' });
 
     // Belge numarası değiştirilemez (veritabanı) ve ikinci revizyon ayrı sıradan devam eder.
     const q2 = await revisionQuote(s, { en81Items: [] });
-    expect((await owner.post(`/work-orders/from-quote/${q2.id}`, {})).body.number).toBe(`RVZ-${YEAR}-0002`);
+    expect((await workOrderOf(owner, q2.id)).body.number).toBe(`RVZ-${YEAR}-0002`);
 
     // K4: ekipte olmayan teknisyen kaydı göremez; listede de yoktur.
     expect((await s.t1.client.get(`/work-orders/${w.id}`)).status).toBe(404);
@@ -322,13 +327,14 @@ describe('Montaj: asansör yaşam döngüsü, son muayene, teslim', () => {
   it('K3, K11, K14: montajda asansör "Montajda" açılır, bakım listesine girmez; "Uygun değil" madde tamamlamayı durdurur; teslimde aktif olur', async () => {
     const s = await setup();
     const q = await approve({ type: 'INSTALLATION', customerId: s.c.id, buildingId: s.b.id, title: 'C Blok asansörü', lines: [{ name: 'Montaj', unitPrice: '750000' }], customerTasks: [{ templateId: 'mt-1' }] });
-    const res = await owner.post(`/work-orders/from-quote/${q.id}`, { elevatorName: 'C Blok Asansör', driveType: 'HYDRAULIC' });
-    expect(res.status).toBe(201);
+    // 24.12.2026: onayla birlikte açılır; asansörün adı teklifin konusundan gelir, tahrik tipi son muayeneden önce sorulur.
+    const res = await workOrderOf(owner, q.id);
+    expect(res.status).toBe(200);
     const w = res.body;
     expect(w.steps).toHaveLength(DEFAULT_WORK_ORDER_SETTINGS.stepTemplates.INSTALLATION.length);
     expect(w.createdElevatorId).toBeTruthy();
     const el = (await owner.get(`/elevators/${w.createdElevatorId}`)).body;
-    expect(el).toMatchObject({ name: 'C Blok Asansör', lifecycle: 'INSTALLING', driveType: 'HYDRAULIC' });
+    expect(el).toMatchObject({ name: 'C Blok asansörü', lifecycle: 'INSTALLING', driveType: null });
     expect(el.code).toMatch(/^[A-Z0-9-]+$/);
 
     // K3: bu ayın bakım listesine girmez; bakım başlatılamaz; sözleşmeye eklenemez.
@@ -349,7 +355,7 @@ describe('Montaj: asansör yaşam döngüsü, son muayene, teslim', () => {
     await finishSteps(s.t1.client, w.id);
     expect((await s.t1.client.post(`/work-orders/${w.id}/complete`)).body.code).toBe('WORK_ORDER_INSPECTION_REQUIRED');
 
-    const ins = await s.t1.client.post(`/work-orders/${w.id}/inspection/start`, {});
+    const ins = await s.t1.client.post(`/work-orders/${w.id}/inspection/start`, { driveType: 'HYDRAULIC' });
     expect(ins.status).toBe(201);
     const items = ins.body.inspection.items as { id: string; section: string; unit: string | null }[];
     expect(items).toHaveLength(DEFAULT_WORK_ORDER_SETTINGS.inspectionTemplates.common.length + DEFAULT_WORK_ORDER_SETTINGS.inspectionTemplates.HYDRAULIC.length);
@@ -427,7 +433,7 @@ describe('Saha: çevrimdışı kuyruk, fotoğraf, durum', () => {
   it('K5: aynı istemci kimliğiyle tekrar gelen adım işareti ikinci kez yazılmaz; ilk işaret işi "Devam ediyor" yapar', async () => {
     const s = await setup();
     const q = await revisionQuote(s, { en81Items: [] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id, [s.t2.id]);
     const ids = [uuid(), uuid(), uuid()];
     // Çevrimdışı işaretin zamanı (iş emri açılışından sonra, gönderimden önce) korunur.
@@ -483,7 +489,7 @@ describe('Malzeme: ihtiyaç listesi, sevk, iade, araçtan kullanım, ek iş', ()
     const central = ((await owner.get('/depots')).body as { id: string; isDefault: boolean }[]).find((d) => d.isDefault)!.id;
     expect((await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'Tedarikçi', documentNo: 'F-1', lines: [{ materialId: s.motor.id, quantity: 1, unitCost: 3000 }] })).status).toBe(201);
     const q = await revisionQuote(s, { en81Items: [] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     expect(w.materials[0]).toMatchObject({ quoted: 2, centralAvailable: 1, toDispatch: 2, missing: 1 });
     expect(w.materialMissing).toBe(true);
 
@@ -532,7 +538,7 @@ describe('Malzeme: ihtiyaç listesi, sevk, iade, araçtan kullanım, ek iş', ()
     const sarf = (await owner.post('/materials', { name: 'Kablo bağı', unit: 'PIECE', purchasePrice: 2 })).body;
     const v = (await owner.post('/depots', { type: 'VEHICLE', name: '16 ABC 123 Araç', userId: s.t1.id, plate: '16 ABC 123' })).body;
     const q = await revisionQuote(s, { en81Items: [] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id);
     const clientId = uuid();
     const body = { clientId, parts: [{ materialId: sarf.id, name: 'Kablo bağı', quantity: 30 }, { name: 'Kayıtsız vida', quantity: 4 }] };
@@ -553,7 +559,7 @@ describe('Malzeme: ihtiyaç listesi, sevk, iade, araçtan kullanım, ek iş', ()
     const s = await setup();
     const valve = (await owner.post('/materials', { name: 'Paraşüt fren', unit: 'PIECE', salePrice: 9000, vatRate: 20, purchasePrice: 6000 })).body;
     const q = await revisionQuote(s, { en81Items: [] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id);
     const ex = await multipart(s.t1.client, `/work-orders/${w.id}/extra-work`, { clientId: uuid(), text: 'Paraşüt fren aşınmış, değişmeli' }, { field: 'photos', count: 2 });
     expect(ex.status).toBe(201);
@@ -583,7 +589,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
   it('K10: "Müşteri bekleniyor"da carinin SMS ayarı açıksa yöneticiye bekleyen işler SMS ile gider; kapalıysa gitmez', async () => {
     const s = await setup();
     const q = await revisionQuote(s, { en81Items: [], customerTasks: [{ templateId: 'mt-1' }, { title: 'Kuyu boyası' }] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id, [s.t2.id]);
     // Görev tamamlanınca listeden düşer.
     const task2 = w.customerTasks[1].id;
@@ -616,7 +622,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
     const central = ((await owner.get('/depots')).body as { id: string; isDefault: boolean }[]).find((d) => d.isDefault)!.id;
     await owner.post('/stock/movements', { type: 'IN', targetDepotId: central, supplier: 'T', documentNo: 'F-1', lines: [{ materialId: s.motor.id, quantity: 5, unitCost: 3000 }] });
     const q = await revisionQuote(s);
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id);
     await owner.post(`/work-orders/${w.id}/dispatch`, { lines: [{ materialId: s.motor.id, quantity: '2' }] });
     expect((await s.t1.client.post(`/work-orders/${w.id}/notes`, { text: 'GİZLİ İÇ NOT: müşteri ödemede zorluyor' })).status).toBe(201);
@@ -714,7 +720,7 @@ describe('Beklemede, teslim, portal, değişmezlik', () => {
   it('iptal: montajla açılan asansör arşivlenir; iptal edilen işte işlem yapılamaz', async () => {
     const s = await setup();
     const q = await approve({ type: 'INSTALLATION', customerId: s.c.id, buildingId: s.b.id, lines: [{ name: 'Montaj', unitPrice: '1' }] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     expect((await s.office.client.post(`/work-orders/${w.id}/cancel`, { reason: '' })).status).toBe(422);
     const c = await s.office.client.post(`/work-orders/${w.id}/cancel`, { reason: 'Müşteri vazgeçti' });
     expect(c.body).toMatchObject({ status: 'CANCELLED', cancelReason: 'Müşteri vazgeçti' });
@@ -729,7 +735,7 @@ describe('Tarama: hatırlatma ve uyarılar', () => {
   it('başlangıçtan 1 gün önce ekibe hatırlatma; planlanan bitiş geçince ofise uyarı; 3 gün dönüşmeyen onaylı teklif için hatırlatma (bir kez)', async () => {
     const s = await setup();
     const q = await revisionQuote(s, { en81Items: [] });
-    const w = (await owner.post(`/work-orders/from-quote/${q.id}`, {})).body;
+    const w = (await workOrderOf(owner, q.id)).body;
     await plan(w.id, s.t1.id, [], addDays(TODAY, 1), addDays(TODAY, 5));
     const svc = app.get(WorkOrderService);
     expect((await svc.scan()).startReminders).toBe(1);
@@ -744,7 +750,11 @@ describe('Tarama: hatırlatma ve uyarılar', () => {
     expect(list.items).toMatchObject([{ id: w.id, overdue: true, daysOverdue: 1 }]);
     expect(list.counts.OVERDUE).toBe(1);
 
-    const q2 = await revisionQuote(s, { en81Items: [] });
+    // 24.12.2026: müşteri teklifi onayla iş emrine döner; hatırlatma yalnız açılamayan (ör. aday cari) teklif içindir.
+    const p = (await owner.post('/customers', { name: 'Aday Site', status: 'PROSPECT', phone: '0532 555 00 12' })).body;
+    const pb = (await owner.post('/buildings', { customerId: p.id, name: 'Aday Blok' })).body;
+    const q2 = await approve({ type: 'INSTALLATION', customerId: p.id, buildingId: pb.id, lines: [{ name: 'Montaj', unitPrice: '1000' }] });
+    expect((await owner.get(`/quotes/${q2.id}`)).body.status).toBe('APPROVED');
     expect((await svc.scan()).quoteReminders).toBe(0);
     // Karar zamanı tetikleyiciyle korunur (Ek istekler 1); zamanı geriye almak için test tetikleyiciyi geçici kapatır.
     await sql(`ALTER TABLE quote DISABLE TRIGGER quote_decision_immutable`);

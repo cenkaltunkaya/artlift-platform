@@ -132,7 +132,9 @@ describe('onaylı tekliften kendiliğinden portala ekleme', () => {
     const q = (await owner.post('/quotes', { type, customerId, buildingId, lines })).body;
     expect((await owner.post(`/quotes/${q.id}/send`)).status).toBe(201);
     const d = await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'PHONE', byName: 'Ayşe Yılmaz', byRole: 'BUILDING_MANAGER' });
-    expect(d.body.status).toBe('APPROVED');
+    // 24.12.2026: binalı revizyon/montaj teklifi onayla birlikte iş emrine döner ("İşe dönüştü").
+    expect(['APPROVED', 'CONVERTED']).toContain(d.body.status);
+    if (d.body.status === 'CONVERTED') expect(['REVISION', 'INSTALLATION']).toContain(type);
     return q;
   }
   const portalUsers = async (customerId: string) => (await owner.get(`/customer-users?customerId=${customerId}`)).body as { phone: string; status: string; roleAssignments: { scopeType: string }[] }[];

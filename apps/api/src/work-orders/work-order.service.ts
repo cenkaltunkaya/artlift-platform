@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   addDays,
   addendumSchema,
+  daysBetween,
   addStepSchema,
   completeWorkOrderSchema,
   arrivalSchema,
@@ -29,7 +30,11 @@ import {
   WORK_ORDER_SEQUENCE,
   workOrderListSchema,
   workOrderUsageSchema,
+  postponeRange,
+  postponeWorkOrderSchema,
+  WORK_ORDER_ENDING_DAYS,
   type DriveType,
+  type WorkOrderSection,
   type WorkOrderType,
 } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
@@ -114,6 +119,33 @@ function assertPhotos(files: UploadedFile[], max = STEP_PHOTO_MAX) {
   }
 }
 
+/**
+ * Aktif şantiyeler bölümleri (docs/01 "Aktif şantiyeler"): bitişi yaklaşanlar (bitişine 10 günden az kalan ya da geçmiş açık
+ * işler), başlamış (başlangıç günü gelmiş; tamamlanıp teslim bekleyen dahil), planlanacak ve ileri tarihli işler.
+ */
+export function sectionWhere(section: WorkOrderSection, day: string): Prisma.WorkOrderWhereInput {
+  const endingLimit = toDay(addDays(day, WORK_ORDER_ENDING_DAYS));
+  // Bir iş genel bakışta tek bölümde görünür: bitişi yaklaşan açık iş diğer bölümlerde tekrar edilmez.
+  const notEnding: Prisma.WorkOrderWhereInput = { OR: [{ status: 'COMPLETED' }, { plannedEnd: null }, { plannedEnd: { gte: endingLimit } }] };
+  switch (section) {
+    case 'ending':
+      return { status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: endingLimit } };
+    case 'started':
+      return { status: { in: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED'] }, plannedStart: { lte: toDay(day) }, ...notEnding };
+    case 'to_plan':
+      return { status: 'TO_PLAN', ...notEnding };
+    case 'upcoming':
+      return { status: { in: ['PLANNED', 'ON_HOLD'] }, plannedStart: { gt: toDay(day) }, ...notEnding };
+  }
+}
+
+function sectionOrder(section: WorkOrderSection | undefined): Prisma.WorkOrderOrderByWithRelationInput[] {
+  const tail: Prisma.WorkOrderOrderByWithRelationInput[] = [{ createdAt: 'asc' }, { id: 'asc' }];
+  if (section === 'ending') return [{ plannedEnd: 'asc' }, { priority: 'asc' }, ...tail];
+  if (section) return [{ priority: 'asc' }, { plannedStart: { sort: 'asc', nulls: 'last' } }, ...tail];
+  return [{ plannedStart: { sort: 'asc', nulls: 'last' } }, ...tail];
+}
+
 interface Access {
   /** Ofis okuma (workorder.read/manage) */
   office: boolean;
@@ -143,7 +175,10 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     private readonly notify: ManagerNotifyService,
     private readonly inspections: InspectionService,
     private readonly account: AccountService,
-  ) {}
+  ) {
+    // 24.12.2026: onaylanan revizyon/montaj teklifinden kendiliğinden "Planlanacak" şantiye.
+    this.quotes.onApproved((tx, ctx, quoteId) => this.autoOpenOnApproval(tx, ctx, quoteId));
+  }
 
   /** Hatırlatma ve uyarı taraması saatte bir (tekrar çalıştırmak güvenli; testte kapalı, elle çağrılır). */
   onModuleInit() {
@@ -224,6 +259,11 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const where: Prisma.WorkOrderWhereInput = { deletedAt: null };
       if (q.status) where.status = q.status;
       else if (q.view === 'open') where.status = { in: [...OPEN_STATUSES, 'COMPLETED'] };
+      else if (q.view === 'active') where.status = { in: [...OPEN_STATUSES] };
+      else if (q.view === 'done') where.status = { in: ['COMPLETED', 'DELIVERED'] };
+      // Aktif şantiyeler bölümleri (24.12.2026). Bölüm durum süzgecinin üstüne yazar.
+      if (q.section) Object.assign(where, sectionWhere(q.section, day));
+      if (q.priority) where.priority = q.priority;
       if (q.type) where.type = q.type;
       if (q.responsibleId) where.responsibleId = q.responsibleId;
       if (q.holdReason) Object.assign(where, { status: 'ON_HOLD', holdReason: q.holdReason });
@@ -242,7 +282,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const rows = await tx.workOrder.findMany({
         where,
         select: listSelect,
-        orderBy: [{ plannedStart: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
+        orderBy: sectionOrder(q.section),
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });
@@ -253,10 +293,12 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       if (office) {
         const g = await tx.workOrder.groupBy({ by: ['status'], where: { deletedAt: null }, _count: { _all: true } });
         for (const r of g) counts[r.status] = r._count._all;
-        counts.OVERDUE = await tx.workOrder.count({ where: { status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: toDay(day) } } });
+        counts.OVERDUE = await tx.workOrder.count({ where: { deletedAt: null, status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: toDay(day) } } });
       }
+      // Bölüm görünümünde toplam (ana sayfa kartı ve "Tümünü göster" için; kapsam süzgeci dahil).
+      const total = q.section ? await tx.workOrder.count({ where }) : undefined;
       const missing = await this.materialMissingIds(tx, page.items.filter((r) => OPEN_STATUSES.includes(r.status as (typeof OPEN_STATUSES)[number])).map((r) => r.id));
-      return { ...page, items: page.items.map((r) => listView(r, withCost, day, elevators, missing.has(r.id))), counts };
+      return { ...page, items: page.items.map((r) => listView(r, withCost, day, elevators, missing.has(r.id))), counts, ...(total === undefined ? {} : { total }) };
     });
   }
 
@@ -322,6 +364,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       number: w.number,
       type: w.type,
       status: w.status,
+      priority: w.priority,
       holdReason: w.holdReason,
       holdNote: w.holdNote,
       heldAt: w.heldAt,
@@ -424,54 +467,96 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    */
   createFromQuote(auth: AuthContext, quoteId: string, input: FromQuoteInput, ip: string) {
     return this.run(auth.tenantId, async (tx) => {
-      const q = await tx.quote.findUnique({
-        where: { id: quoteId },
-        select: {
-          id: true,
-          number: true,
-          type: true,
-          status: true,
-          title: true,
-          customerId: true,
-          buildingId: true,
-          elevatorIds: true,
-          workOrderId: true,
-          customer: { select: { status: true } },
-          lines: { select: { materialId: true, quantity: true, unitCost: true } },
-          en81Items: { select: { id: true, elevatorId: true, title: true, color: true }, orderBy: { position: 'asc' } },
-          customerTasks: { select: { title: true }, orderBy: { position: 'asc' } },
-        },
-      });
-      if (!q) throw Errors.notFound();
-      if (q.workOrderId) throw Errors.conflict('QUOTE_IS_EXTRA');
-      if (q.type !== 'REVISION' && q.type !== 'INSTALLATION') throw Errors.conflict('QUOTE_NOT_WORK_ORDER_TYPE');
-      if (q.status === 'CONVERTED') throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
-      if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
-      if (q.customer.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
-      // Önce teklifi kilitle: aynı anda iki istekten yalnızca biri geçer.
-      const { count } = await tx.quote.updateMany({ where: { id: quoteId, status: 'APPROVED' }, data: { status: 'CONVERTED', convertedAt: new Date(), version: { increment: 1 } } });
-      if (!count) throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
-      const buildingId = q.buildingId ?? input.buildingId;
-      if (!buildingId) throw Errors.badRequest('WORK_ORDER_BUILDING_REQUIRED');
-      const id = await this.insert(
-        tx,
-        auth,
-        {
-          type: q.type,
-          customerId: q.customerId,
-          buildingId,
-          elevatorIds: q.elevatorIds,
-          title: q.title,
-          reason: '',
-          quote: q,
-          elevatorName: input.elevatorName ?? (q.title || undefined),
-          driveType: input.driveType ?? null,
-        },
-        ip,
-      );
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.convert', entityType: 'quote', entityId: quoteId, after: { workOrderId: id }, ip });
+      const id = await this.openFromQuoteInTx(tx, auth, quoteId, input, ip);
       return this.reload(tx, auth, id);
     });
+  }
+
+  /**
+   * Teklif onayında kendiliğinden şantiye (24.12.2026, docs/01 "Aktif şantiyeler"): onaylanan revizyon/montaj teklifi aynı
+   * işlemde "Planlanacak" iş emri açar. Açılamıyorsa (aday cari, binasız teklif, revizyonda aktif asansör yok…) onay
+   * etkilenmez: değişiklikler kayıt noktasına geri alınır ve teklif "İş emri bekliyor" listesinde kalır. Portal onayında
+   * açan olarak teklifi hazırlayan personel yazılır. Dönen: açılan iş emrinin kimliği ya da null.
+   */
+  async autoOpenOnApproval(tx: Tx, ctx: { tenantId: string; userId: string; ip?: string; source: 'OFFICE' | 'PORTAL' }, quoteId: string): Promise<string | null> {
+    const q = await tx.quote.findUnique({
+      where: { id: quoteId },
+      select: { type: true, status: true, workOrderId: true, buildingId: true, createdById: true, customer: { select: { status: true } } },
+    });
+    if (!q || q.status !== 'APPROVED' || q.workOrderId || (q.type !== 'REVISION' && q.type !== 'INSTALLATION')) return null;
+    // Bilinen engeller: sessizce bugünkü listeye bırakılır.
+    if (q.customer.status === 'PROSPECT' || !q.buildingId) return null;
+    const creatorId = ctx.source === 'PORTAL' ? q.createdById : ctx.userId;
+    const auth = { tenantId: ctx.tenantId, userId: creatorId } as AuthContext;
+    await tx.$executeRawUnsafe('SAVEPOINT work_order_auto_open');
+    try {
+      const id = await this.openFromQuoteInTx(tx, auth, quoteId, {}, ctx.ip ?? '', { auto: ctx.source, approverId: ctx.userId });
+      await tx.$executeRawUnsafe('RELEASE SAVEPOINT work_order_auto_open');
+      return id;
+    } catch (e) {
+      await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT work_order_auto_open');
+      if (!(e instanceof AppError)) this.logger.error(e);
+      return null;
+    }
+  }
+
+  private async openFromQuoteInTx(tx: Tx, auth: AuthContext, quoteId: string, input: FromQuoteInput, ip: string, auto?: { auto: 'OFFICE' | 'PORTAL'; approverId: string }) {
+    const q = await tx.quote.findUnique({
+      where: { id: quoteId },
+      select: {
+        id: true,
+        number: true,
+        type: true,
+        status: true,
+        title: true,
+        customerId: true,
+        buildingId: true,
+        elevatorIds: true,
+        workOrderId: true,
+        customer: { select: { status: true } },
+        lines: { select: { materialId: true, quantity: true, unitCost: true } },
+        en81Items: { select: { id: true, elevatorId: true, title: true, color: true }, orderBy: { position: 'asc' } },
+        customerTasks: { select: { title: true }, orderBy: { position: 'asc' } },
+      },
+    });
+    if (!q) throw Errors.notFound();
+    if (q.workOrderId) throw Errors.conflict('QUOTE_IS_EXTRA');
+    if (q.type !== 'REVISION' && q.type !== 'INSTALLATION') throw Errors.conflict('QUOTE_NOT_WORK_ORDER_TYPE');
+    if (q.status === 'CONVERTED') throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
+    if (q.status !== 'APPROVED') throw Errors.conflict('QUOTE_NOT_APPROVED');
+    if (q.customer.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+    // Önce teklifi kilitle: aynı anda iki istekten yalnızca biri geçer.
+    const { count } = await tx.quote.updateMany({ where: { id: quoteId, status: 'APPROVED' }, data: { status: 'CONVERTED', convertedAt: new Date(), version: { increment: 1 } } });
+    if (!count) throw Errors.conflict('QUOTE_ALREADY_CONVERTED');
+    const buildingId = q.buildingId ?? input.buildingId;
+    if (!buildingId) throw Errors.badRequest('WORK_ORDER_BUILDING_REQUIRED');
+    const id = await this.insert(
+      tx,
+      auth,
+      {
+        type: q.type,
+        customerId: q.customerId,
+        buildingId,
+        elevatorIds: q.elevatorIds,
+        title: q.title,
+        reason: '',
+        quote: q,
+        elevatorName: input.elevatorName ?? (q.title || undefined),
+        driveType: input.driveType ?? null,
+        auto,
+      },
+      ip,
+    );
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: 'quote.convert',
+      entityType: 'quote',
+      entityId: quoteId,
+      after: { workOrderId: id, ...(auto ? { auto: auto.auto } : {}) },
+      ip,
+    });
+    return id;
   }
 
   /** Teklifsiz iş emri: workorder.manage + gerekçe (ör. garanti kapsamı). */
@@ -504,6 +589,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       } | null;
       elevatorName?: string;
       driveType: DriveType | null;
+      /** Teklif onayıyla kendiliğinden açıldı (kim onayladı) */
+      auto?: { auto: 'OFFICE' | 'PORTAL'; approverId: string };
     },
     ip: string,
   ) {
@@ -581,7 +668,18 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       action: 'workorder.create',
       entityType: 'work_order',
       entityId: id,
-      after: { number, type: d.type, quoteId: d.quote?.id ?? null, reason: d.reason || undefined, buildingId: d.buildingId, elevatorIds, createdElevatorId, steps: steps.length, customerTasks: tasks.length },
+      after: {
+        number,
+        type: d.type,
+        quoteId: d.quote?.id ?? null,
+        reason: d.reason || undefined,
+        buildingId: d.buildingId,
+        elevatorIds,
+        createdElevatorId,
+        steps: steps.length,
+        customerTasks: tasks.length,
+        ...(d.auto ? { autoOnApproval: d.auto.auto, approvedById: d.auto.approverId } : {}),
+      },
       ip,
     });
     return id;
@@ -609,9 +707,11 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const startChanged = dayOrNull(w.plannedStart) !== input.plannedStart;
       const endChanged = dayOrNull(w.plannedEnd) !== (input.plannedEnd ?? null);
       const status = w.status === 'TO_PLAN' ? 'PLANNED' : w.status;
+      const priority = input.priority ?? w.priority;
       await tx.workOrder.update({
         where: { id },
         data: {
+          priority,
           responsibleId: input.responsibleId,
           plannedStart: toDay(input.plannedStart),
           plannedEnd: input.plannedEnd ? toDay(input.plannedEnd) : null,
@@ -631,12 +731,51 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         action: 'workorder.plan',
         entityType: 'work_order',
         entityId: id,
-        before: { status: w.status, responsibleId: w.responsibleId, members: current.map((m) => [m.userId, m.role]), plannedStart: dayOrNull(w.plannedStart), plannedEnd: dayOrNull(w.plannedEnd) },
-        after: { status, responsibleId: input.responsibleId, helperIds, plannedStart: input.plannedStart, plannedEnd: input.plannedEnd ?? null, ...(leaveConflicts.length ? { leaveConflicts } : {}) },
+        before: { status: w.status, priority: w.priority, responsibleId: w.responsibleId, members: current.map((m) => [m.userId, m.role]), plannedStart: dayOrNull(w.plannedStart), plannedEnd: dayOrNull(w.plannedEnd) },
+        after: { status, priority, responsibleId: input.responsibleId, helperIds, plannedStart: input.plannedStart, plannedEnd: input.plannedEnd ?? null, ...(leaveConflicts.length ? { leaveConflicts } : {}) },
         ip,
       });
       if (status === 'PLANNED') await this.checkMaterialMissing(tx, auth.tenantId, id);
       return { ...(await this.reload(tx, auth, id)), leaveConflicts };
+    });
+  }
+
+  /**
+   * Şantiyeyi ertele (24.12.2026): seçilen gün yeni başlangıç olur; bitiş aynı gün sayısı kadar kayar (süre korunur).
+   * Yalnız planlanmış ve başlamamış iş (PLANNED ya da hiç başlamamış ON_HOLD); gün yarından en çok 90 gün sonrasına.
+   * Ekibe bildirim gider, başlangıç hatırlatması yeni güne göre yeniden çalışır; işlem geçmişine yazılır.
+   */
+  postpone(auth: AuthContext, id: string, input: z.output<typeof postponeWorkOrderSchema>, ip: string) {
+    return this.run(auth.tenantId, async (tx) => {
+      const { w } = await this.loadWithAccess(tx, auth, id);
+      if (w.version !== input.version) throw Errors.versionConflict();
+      this.assertStatus(w, ['PLANNED', 'ON_HOLD']);
+      if (w.startedAt || !w.plannedStart) throw Errors.conflict('WORK_ORDER_POSTPONE_STARTED');
+      const day = today();
+      const range = postponeRange(day);
+      if (input.start < range.min || input.start > range.max) throw Errors.badRequest('WORK_ORDER_POSTPONE_RANGE');
+      const oldStart = dayOrNull(w.plannedStart)!;
+      const oldEnd = dayOrNull(w.plannedEnd);
+      if (input.start <= oldStart) throw Errors.badRequest('WORK_ORDER_POSTPONE_NOT_LATER');
+      const shift = daysBetween(oldStart, input.start);
+      const newEnd = oldEnd ? addDays(oldEnd, shift) : null;
+      await tx.workOrder.update({
+        where: { id },
+        data: { plannedStart: toDay(input.start), plannedEnd: newEnd ? toDay(newEnd) : null, startReminderFor: null, overdueWarnedFor: null, version: { increment: 1 } },
+      });
+      const team = w.members.map((m) => m.userId).filter((u) => u !== auth.userId);
+      await notifyUsers(tx, auth.tenantId, team, 'workorder.rescheduled', { workOrderId: id, number: w.number, building: w.building.name, plannedStart: input.start });
+      await this.audit.log(tx, {
+        tenantId: auth.tenantId,
+        userId: auth.userId,
+        action: 'workorder.postpone',
+        entityType: 'work_order',
+        entityId: id,
+        before: { plannedStart: oldStart, plannedEnd: oldEnd },
+        after: { plannedStart: input.start, plannedEnd: newEnd, days: shift, ...(input.reason ? { reason: input.reason } : {}) },
+        ip,
+      });
+      return this.reload(tx, auth, id);
     });
   }
 

@@ -12,6 +12,9 @@ import {
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
+  QUOTE_TRACKING_TAB_STATUSES,
+  QUOTE_TRACKING_TABS,
+  type quoteTrackingSchema,
   type quoteScheduleFaultSchema,
   type quoteDeliverSchema,
   type quoteOrderedSchema,
@@ -38,7 +41,7 @@ import { ContractService } from '../contracts/contract.service.js';
 import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
-import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
+import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, trackingElevatorIds, trackingSelect, trackingView, type QuoteRow } from './quote-views.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
 import { formatMoney } from './quote.pdf.js';
@@ -120,10 +123,23 @@ interface CreateOptions {
   renewalPeriodStart?: string | null;
 }
 
+/** Onay kancası: teklif "Onaylandı" olduğunda aynı işlemde çalışır (ör. iş emri kendiliğinden açılır; döngüsel bağımlılık olmasın diye kayıtla). */
+export type QuoteApprovalHook = (tx: Tx, ctx: { tenantId: string; userId: string; ip?: string; source: 'OFFICE' | 'PORTAL' }, quoteId: string) => Promise<unknown>;
+
 @Injectable()
 export class QuoteService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Teklif');
   private timer: NodeJS.Timeout | null = null;
+  private readonly approvalHooks: QuoteApprovalHook[] = [];
+
+  /** 24.12.2026: onaylanan revizyon/montaj teklifinden kendiliğinden şantiye (WorkOrderService kaydeder). */
+  onApproved(hook: QuoteApprovalHook) {
+    this.approvalHooks.push(hook);
+  }
+
+  private async approved(tx: Tx, ctx: Parameters<QuoteApprovalHook>[1], quoteId: string) {
+    for (const h of this.approvalHooks) await h(tx, ctx, quoteId);
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -182,6 +198,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       // İş emri bekleyen: onaylı revizyon/montaj teklifi (iş emrine bağlı ek teklifler hariç; onlar onayda kendiliğinden eklenir).
       if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] }, workOrderId: null });
       if (q.view === 'approved_work') Object.assign(where, { status: 'APPROVED', type: { in: ['REPAIR', 'PARTS'] } });
+      // Aktif şantiyeler "Tamirat / Parça" sekmesi (24.12.2026): arızaya bağlı olmayan, işe dönüşmemiş onaylı tamirat/parça.
+      if (q.view === 'unplanned_work') Object.assign(where, { status: 'APPROVED', type: q.type && ['REPAIR', 'PARTS'].includes(q.type) ? q.type : { in: ['REPAIR', 'PARTS'] }, faultId: null, workOrderId: null });
       if (q.view === 'not_started') Object.assign(where, NOT_STARTED_WHERE);
       if (q.q) {
         const words = searchKey(q.q).split(' ').filter(Boolean);
@@ -200,6 +218,52 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const page = toPage(rows, q.limit);
       const withCost = canViewCost(auth);
       return { ...page, items: page.items.map((r) => listView(r, withCost, day)) };
+    });
+  }
+
+  /**
+   * Teklif takip (24.12.2026, docs/01 "Teklif takip"): bütün türler tek tabloda, durum sekmesiyle. Arama yazılınca
+   * sekme yok sayılır (onaylananlar dahil, eski revizyonlar hariç). Satırlar maliyetsiz ayrı görünümdür.
+   */
+  tracking(auth: AuthContext, q: z.output<typeof quoteTrackingSchema>) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const day = today();
+      const base: Prisma.QuoteWhereInput = { deletedAt: null, ...(q.type ? { type: q.type } : {}) };
+      const where: Prisma.QuoteWhereInput = { ...base };
+      if (q.q) {
+        where.status = { not: 'SUPERSEDED' };
+        const words = searchKey(q.q).split(' ').filter(Boolean);
+        where.AND = words.map((w) => ({
+          OR: [
+            { number: { contains: w, mode: 'insensitive' } },
+            { title: { contains: w, mode: 'insensitive' } },
+            { customer: { search: { contains: w } } },
+            { building: { search: { contains: w } } },
+          ],
+        }));
+      } else where.status = { in: QUOTE_TRACKING_TAB_STATUSES[q.tab] };
+      const dir = q.sort.endsWith('_asc') ? 'asc' : 'desc';
+      const orderBy: Prisma.QuoteOrderByWithRelationInput[] = q.sort.startsWith('total') ? [{ grandTotal: dir }, { id: dir }] : [{ createdAt: dir }, { id: dir }];
+      const rows = await tx.quote.findMany({ where, select: trackingSelect, orderBy, take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
+      const page = toPage(rows, q.limit);
+      const ids = [...new Set(page.items.flatMap(trackingElevatorIds))];
+      const elevators = ids.length ? await tx.elevator.findMany({ where: { id: { in: ids } }, select: { id: true, stopCount: true, capacityKg: true } }) : [];
+      const byId = new Map(elevators.map((e) => [e.id, e]));
+      const grouped = await tx.quote.groupBy({ by: ['status'], where: { ...base, status: { in: QUOTE_TRACKING_TABS.flatMap((t) => QUOTE_TRACKING_TAB_STATUSES[t]) } }, _count: { _all: true } });
+      const n = new Map(grouped.map((g) => [g.status as string, g._count._all]));
+      const counts = Object.fromEntries(QUOTE_TRACKING_TABS.map((t) => [t, QUOTE_TRACKING_TAB_STATUSES[t].reduce((a, st) => a + (n.get(st) ?? 0), 0)])) as Record<(typeof QUOTE_TRACKING_TABS)[number], number>;
+      return { items: page.items.map((r) => trackingView(r, byId, day)), nextCursor: page.nextCursor, counts };
+    });
+  }
+
+  /**
+   * "Elle gönderildi olarak işaretle" (Teklif takip): teklif müşteriye başka yoldan verildi. Gönderimle aynı kurallar
+   * ve aynı durum değişikliği; müşteriye SMS / e-posta / portal bildirimi GİTMEZ. İşlem geçmişine `quote.mark_sent`.
+   */
+  markSent(auth: AuthContext, id: string, validityDays: number | undefined, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.sendInTx(tx, auth, id, validityDays, ip, { notify: false });
+      return this.detail(tx, auth, await this.load(tx, id));
     });
   }
 
@@ -620,7 +684,8 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Gönderim (aynı işlem içinde). Dönen: SMS gidecek (gizlenmiş) numara; yoksa null. */
-  async sendInTx(tx: Tx, auth: AuthContext, id: string, validityDays: number | undefined, ip: string) {
+  async sendInTx(tx: Tx, auth: AuthContext, id: string, validityDays: number | undefined, ip: string, opts: { notify?: boolean } = {}) {
+    const notify = opts.notify !== false;
     const q = await this.load(tx, id);
     if (q.status !== 'DRAFT') throw Errors.conflict('QUOTE_NOT_DRAFT');
     if (!q.lines.length) throw Errors.conflict('QUOTE_EMPTY');
@@ -636,7 +701,21 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     if (!count) throw Errors.versionConflict();
     // Aşama 9: kusurdan açılan teklif gönderilince bağlı açık kusurlar "Teklif verildi".
     await tx.inspectionDefect.updateMany({ where: { quoteId: id, status: 'OPEN' }, data: { status: 'QUOTED', updatedAt: new Date() } });
-    await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'quote.send', entityType: 'quote', entityId: id, after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2) }, ip });
+    await this.audit.log(tx, {
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: notify ? 'quote.send' : 'quote.mark_sent',
+      entityType: 'quote',
+      entityId: id,
+      ...(notify ? {} : { before: { status: 'DRAFT' } }),
+      after: { number: q.number, revision: q.revision, validUntil, grandTotal: q.grandTotal.toFixed(2), ...(notify ? {} : { status: 'SENT', manual: true }) },
+      ip,
+    });
+    if (!notify) {
+      // Elle işaret: müşteriye hiçbir mesaj yazılmaz; parça talebi yine "Müşteri onayı bekliyor" olur.
+      await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: 'SENT' });
+      return { smsPhone: null };
+    }
     // Bina yöneticisine (carinin SMS ayarı açıksa; aday cariye gitmez) portal bağlantılı SMS + PDF ekli e-posta.
     // Aynı işlemde giden kutusuna; tutar ve iç bilgi metne girmez (PDF müşteri belgesidir).
     const link = `${await this.notify.origin(auth.tenantId, tx)}/portal/quotes/${id}`;
@@ -961,6 +1040,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         createdById: auth.userId,
       });
       await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip }, id, { type: input.decision });
+      if (input.decision === 'APPROVED' && !q.workOrderId) await this.approved(tx, { tenantId: auth.tenantId, userId: auth.userId, ip, source: 'OFFICE' }, id);
       return this.detail(tx, auth, await this.load(tx, id));
     });
   }
@@ -1367,6 +1447,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (approve && q.workOrderId) await applyApprovedExtraQuote(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id);
       // Ek istekler 1: talep onaylandı/reddedildi → teknisyene bildirim, ofis şeridi ve arıza rozeti kalkar (aynı işlemde).
       await onQuoteEvent(tx, this.audit, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip }, id, { type: approve ? 'APPROVED' : 'REJECTED' });
+      if (approve && !q.workOrderId) await this.approved(tx, { tenantId: auth.tenantId, userId: auth.userId, ip: meta.ip, source: 'PORTAL' }, id);
       const office = await usersWithPermission(tx, 'quote.send');
       await notifyUsers(tx, auth.tenantId, [q.createdBy.id, ...office], 'quote.decided', {
         quoteId: id,

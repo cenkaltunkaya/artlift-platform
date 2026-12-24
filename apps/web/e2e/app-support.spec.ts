@@ -87,6 +87,8 @@ test('işlenemeyen saha kaydı: menü rozeti, ayrıntı, kayda bağlama ve gerek
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
   await expect(nav.getByRole('link', { name: /İşlenemeyen saha kayıtları/ })).toHaveCount(0);
+  // 24.12.2026: Onaylar "İdari işler" grubunda (grup kapalı gelir).
+  await nav.getByRole('button', { name: /^İdari işler/ }).click();
   const approvals = nav.getByRole('link', { name: /^Onaylar/ });
   await expect(approvals).toContainText(/\d+/);
   await approvals.click();

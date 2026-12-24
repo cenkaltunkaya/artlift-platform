@@ -460,7 +460,7 @@ export const quoteDeliverSchema = z
 export const quoteOrderedSchema = z.object({ ordered: z.boolean(), version: z.number().int().positive() });
 
 
-export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive'] as const;
+export const QUOTE_VIEWS = ['awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive', 'unplanned_work'] as const;
 /** 19.12.2026 Cenk: süresi dolan teklif bu kadar gün sonra kendiliğinden arşive düşer (durumu değişmez, onay hâlâ işlenebilir). */
 export const QUOTE_ARCHIVE_EXPIRED_DAYS = 30;
 export const quoteListSchema = z.object({
@@ -473,6 +473,7 @@ export const quoteListSchema = z.object({
   /**
    * awaiting: cevap bekleyen; expiring: süresi yaklaşan; work_order_pending: iş emri bekleyen (revizyon/montaj); approved_work: onaylı tamirat/parça;
    * not_started: onaylandı ama işe dönüşmedi (sözleşme/iş emri açılmamış, tamirat/parçada arıza kaydı açılmamış);
+   * unplanned_work: arızaya bağlı olmayan, işe dönüşmemiş onaylı tamirat/parça (Aktif şantiyeler "Tamirat / Parça" sekmesi, 24.12.2026);
    * archive: iptal ve reddedilenler + geçerliliği 30 günden uzun süre önce dolmuş teklifler (19.12.2026 Cenk)
    */
   view: z.enum(QUOTE_VIEWS).optional(),
@@ -485,6 +486,44 @@ export const quoteListSchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
+
+/**
+ * Teklif takip (24.12.2026 Cenk; docs/01 "Teklif takip"): bütün türler tek tabloda, durum sekmeleriyle.
+ * pending = taslak (hazırlandı, gönderilmedi); sent = gönderildi + süresi doldu (karar bekliyor); rejected / cancelled = arşiv.
+ * Onaylananların sekmesi yoktur; arama yazılınca sekme yok sayılır, eski revizyonlar dışındaki bütün durumlarda aranır.
+ */
+export const QUOTE_TRACKING_TABS = ['pending', 'sent', 'rejected', 'cancelled'] as const;
+export type QuoteTrackingTab = (typeof QUOTE_TRACKING_TABS)[number];
+export const QUOTE_TRACKING_TAB_STATUSES: Record<QuoteTrackingTab, QuoteStatus[]> = {
+  pending: ['DRAFT'],
+  sent: ['SENT', 'EXPIRED'],
+  rejected: ['REJECTED'],
+  cancelled: ['CANCELLED'],
+};
+export const QUOTE_TRACKING_SORTS = ['date_desc', 'date_asc', 'total_desc', 'total_asc'] as const;
+export type QuoteTrackingSort = (typeof QUOTE_TRACKING_SORTS)[number];
+export const quoteTrackingSchema = z.object({
+  tab: z.enum(QUOTE_TRACKING_TABS).default('pending'),
+  type: z.enum(QUOTE_TYPES).optional(),
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(QUOTE_TRACKING_SORTS).default('date_desc'),
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+/** "Elle gönderildi olarak işaretle": müşteriye SMS / e-posta / portal bildirimi gitmez; geçerlilik bugünden başlar. */
+export const markQuoteSentSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
+
+/**
+ * Teklif takip satırındaki asansör özeti: "2 asansör · 8/10 durak · 630/1000 kg". Veri yoksa null (ekranda "—").
+ * stops / capacities tekil ve küçükten büyüğe (sunucu sıralar).
+ */
+export function elevatorSummaryParts(e: { count: number; stops: number[]; capacities: number[] }) {
+  return {
+    count: e.count > 0 ? e.count : null,
+    stops: e.stops.length ? e.stops.join('/') : null,
+    capacity: e.capacities.length ? e.capacities.join('/') : null,
+  };
+}
 
 // ---------------------------------------------------------------- Sözleşme şemaları
 

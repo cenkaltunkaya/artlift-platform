@@ -24,6 +24,7 @@ import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, Vie
 import { PrismaService } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import { CustomersService } from './customers.service.js';
+import { CustomerHistoryService } from './customer-history.service.js';
 import { ContactsService } from './contacts.service.js';
 import { BuildingsService } from './buildings.service.js';
 import { BuildingLocationService } from '../field/building-location.service.js';
@@ -41,7 +42,10 @@ const duplicateQuery = z.object({
 
 @Controller('customers')
 export class CustomersController {
-  constructor(private readonly customers: CustomersService) {}
+  constructor(
+    private readonly customers: CustomersService,
+    private readonly history: CustomerHistoryService,
+  ) {}
 
   @Get()
   @RequirePermission('customer.read')
@@ -53,6 +57,13 @@ export class CustomersController {
   @RequirePermission('customer.read')
   duplicates(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(duplicateQuery)) q: z.output<typeof duplicateQuery>) {
     return this.customers.duplicates(auth, { ...q, phone: q.phone ? (normalizePhone(q.phone) ?? undefined) : undefined });
+  }
+
+  /** İş geçmişi (24.12.2026): gruplar kendi okuma iznine bağlı (servis denetler); hiçbir grup izni yoksa 403. */
+  @Get(':id/history')
+  @RequirePermission('customer.read')
+  historyOf(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.history.get(auth, id);
   }
 
   @Get(':id')

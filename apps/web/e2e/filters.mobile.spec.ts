@@ -68,21 +68,21 @@ test.describe('telefon (390 px)', () => {
     await page.goto('/work-orders');
     await expect(page.getByRole('tab')).toHaveCount(0);
     const picker = page.getByTestId('mobile-tab-select');
-    await expect(picker).toHaveAccessibleName(/^İş emri görünümü: Açık/);
+    await expect(picker).toHaveAccessibleName(/^İş emri görünümü: Genel bakış/);
     await shot(page, 'is-emirleri-kapali');
     await picker.click();
     const sheet = page.getByRole('dialog', { name: 'İş emri görünümü' });
-    await expect(sheet.getByRole('button', { name: /Açık/ }).first()).toHaveAttribute('aria-current', 'true');
+    await expect(sheet.getByRole('button', { name: /Genel bakış/ }).first()).toHaveAttribute('aria-current', 'true');
     await shot(page, 'is-emirleri-sekme-acik');
     await sheet.getByRole('button', { name: /^Devam ediyor/ }).click();
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL(/tab=IN_PROGRESS/);
     await expect(picker).toHaveAccessibleName(/^İş emri görünümü: Devam ediyor/);
 
-    // Süzgeç sayfası: tip seçilince sayı görünür.
+    // Süzgeç sayfası: sorumlu seçilince sayı görünür (tür 24.12.2026'dan beri üstteki düğmelerde).
     await page.getByRole('button', { name: 'Süzgeç', exact: true }).click();
     const filters = page.getByRole('dialog', { name: 'Süzgeçler' });
-    await filters.getByLabel('Tip').selectOption({ index: 1 });
+    await filters.getByLabel('Sorumlu').selectOption({ index: 1 });
     await shot(page, 'is-emirleri-suzgec-acik');
     await filters.getByRole('button', { name: 'Sonuçları göster' }).click();
     await expect(page.getByRole('button', { name: 'Süzgeç, 1 süzgeç açık' })).toBeVisible();

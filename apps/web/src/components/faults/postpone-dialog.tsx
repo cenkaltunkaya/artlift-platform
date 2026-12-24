@@ -37,15 +37,66 @@ export const todayIstanbul = () => istanbulDate(new Date(serverNow()));
 export function PostponeDialog({ faultId, current, open, onOpenChange }: { faultId: string; current?: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useTranslations('faults.postpone');
   const qc = useQueryClient();
+  const fmt = usePostponeDate();
+  const unpostpone = useUnpostpone();
+  const today = todayIstanbul();
+  const postponed = !!current && current >= today;
+  return (
+    <DayPickerDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      idPrefix={`postpone-${faultId}`}
+      title={t('button')}
+      confirmLabel={t('confirm')}
+      description={t('description')}
+      initial={current}
+      onClear={postponed ? () => unpostpone(faultId) : undefined}
+      onSave={async (day, reason) => {
+        await post(`/faults/${faultId}/postpone`, { until: day, reason });
+        toast.success(t('done', { date: fmt.long(day) }));
+        void qc.invalidateQueries({ queryKey: ['faults'] });
+      }}
+    />
+  );
+}
+
+/**
+ * Ertele penceresinin ortak gövdesi (arıza ve şantiye; 24.12.2026). `min`/`max` verilmezse yarından 90 gün sonrasına kadar.
+ * `onSave` hata fırlatırsa pencere açık kalır ve hata gösterilir. `onClear` verilirse "Tarih yok" satırı çıkar.
+ */
+export function DayPickerDialog({
+  open,
+  onOpenChange,
+  idPrefix,
+  title,
+  confirmLabel,
+  description,
+  initial,
+  min,
+  onSave,
+  onClear,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  idPrefix: string;
+  title: string;
+  confirmLabel: string;
+  description: string;
+  initial?: string | null;
+  /** Seçilebilen ilk gün (varsayılan yarın); yarından önceyse yarın kullanılır. */
+  min?: string;
+  onSave: (day: string, reason: string) => Promise<void>;
+  onClear?: () => Promise<void>;
+}) {
+  const t = useTranslations('faults.postpone');
   const errorText = useErrorText();
   const fmt = usePostponeDate();
   const f = useFormatter();
-  const unpostpone = useUnpostpone();
   const today = todayIstanbul();
-  const range = postponeRange(today);
+  const base = postponeRange(today);
+  const range = { min: min && min > base.min ? min : base.min, max: base.max };
   const presets = postponePresets(today);
-  const postponed = !!current && current >= today;
-  const [day, setDay] = useState<string | null>(current && current >= range.min ? current : null);
+  const [day, setDay] = useState<string | null>(initial && initial >= range.min && initial <= range.max ? initial : null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const weekday = (d: string) => f.dateTime(utc(d), { weekday: 'short', timeZone: 'UTC' });
@@ -54,10 +105,8 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
     if (!day) return;
     setBusy(true);
     try {
-      await post(`/faults/${faultId}/postpone`, { until: day, reason: reason.trim() });
+      await onSave(day, reason.trim());
       onOpenChange(false);
-      toast.success(t('done', { date: fmt.long(day) }));
-      void qc.invalidateQueries({ queryKey: ['faults'] });
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -65,8 +114,9 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
     }
   };
   const clear = async () => {
+    if (!onClear) return;
     setBusy(true);
-    await unpostpone(faultId);
+    await onClear();
     setBusy(false);
     onOpenChange(false);
   };
@@ -83,8 +133,8 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
     <Dialog
       open={open}
       onOpenChange={(o) => !busy && onOpenChange(o)}
-      title={t('button')}
-      confirm={{ onConfirm: () => void save(), disabled: !day, busy, label: t('confirm'), testId: 'postpone-confirm' }}
+      title={title}
+      confirm={{ onConfirm: () => void save(), disabled: !day, busy, label: confirmLabel, testId: 'postpone-confirm' }}
       subheader={
         <p
           className={cn('flex min-h-11 items-center rounded-xl bg-canvas px-4 text-[17px] ring-1 ring-line/70', day ? 'font-medium text-ink' : 'text-muted/80')}
@@ -97,7 +147,7 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
     >
       <div role="group" aria-label={t('quick')} className="border-b border-line py-1">
         {rows.map((r) =>
-          r.day && r.day <= range.max ? (
+          r.day && r.day >= range.min && r.day <= range.max ? (
             <button
               key={r.key}
               type="button"
@@ -112,7 +162,7 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
             </button>
           ) : null,
         )}
-        {postponed && (
+        {onClear && (
           <button type="button" data-testid="postpone-clear" disabled={busy} onClick={() => void clear()} className={cn(rowCls, 'hover:bg-canvas')}>
             <Ban className="text-muted" />
             <span className="flex-1 text-[16px] font-semibold text-ink">{t('noDate')}</span>
@@ -121,11 +171,11 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
       </div>
       <DateCalendar scroll value={day} onChange={setDay} today={today} min={range.min} max={range.max} className="px-2 sm:px-3" />
       <div className="mt-2 border-t border-line px-4 pt-4 sm:px-5">
-        <label className="sr-only" htmlFor={`postpone-reason-${faultId}`}>
+        <label className="sr-only" htmlFor={`${idPrefix}-reason`}>
           {t('reason')}
         </label>
         <input
-          id={`postpone-reason-${faultId}`}
+          id={`${idPrefix}-reason`}
           maxLength={500}
           placeholder={t('reason')}
           value={reason}
@@ -137,7 +187,7 @@ export function PostponeDialog({ faultId, current, open, onOpenChange }: { fault
           }}
           className="h-11 w-full rounded-xl border border-line bg-canvas px-4 text-[16px] text-ink placeholder:text-muted/80 focus:border-brand focus:outline-none"
         />
-        <p className="mt-2 text-xs leading-5 text-muted">{t('description')}</p>
+        <p className="mt-2 text-xs leading-5 text-muted">{description}</p>
       </div>
     </Dialog>
   );

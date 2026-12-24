@@ -34,6 +34,7 @@ import {
   D,
   day,
   lockCustomer,
+  openRows,
   money,
   postEntry,
   REF,
@@ -309,6 +310,25 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const c = await this.customerFor(tx, customerId);
       return { customer: { id: c.id, name: c.name, code: c.code }, ...(await this.statementTx(tx, customerId, from, to)) };
+    });
+  }
+
+  /**
+   * Carinin açık borçları (denetim 24.12.2026, web-kod-14): tahsilatı elle eşleştirirken ekran en yeni 40 borca bakıyordu,
+   * yıllar önceki ödenmemiş borç listede çıkmıyordu. Sınır yok; tek sorgu. Ters kayıtla kapatılmış ya da silinmiş borç gelmez.
+   */
+  openDebits(auth: AuthContext, customerId: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.customerFor(tx, customerId);
+      const open = (await openRows(tx, customerId)).filter((r) => r.direction === 'DEBIT');
+      if (!open.length) return { items: [] };
+      const byId = new Map(open.map((r) => [r.id, r]));
+      const rows = await tx.accountEntry.findMany({ where: { id: { in: open.map((r) => r.id) }, deletedAt: null, reversedById: null, kind: { not: 'REVERSAL' } } });
+      return {
+        items: rows
+          .map((e) => entryView(e, { open: byId.get(e.id)!.open }))
+          .sort((a, b) => new Date(a.entryDate).getTime() - new Date(b.entryDate).getTime() || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+      };
     });
   }
 

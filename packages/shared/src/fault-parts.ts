@@ -70,6 +70,8 @@ export type CreatePartRequestInput = z.input<typeof createPartRequestSchema>;
 
 export const withdrawPartRequestSchema = z.object({
   reason: z.string().trim().max(300, 'errors.too_long').default(''),
+  /** Çevrimdışı kuyruk kimliği (isteğe bağlı). Kendi geri çektiği talebi yeniden geri çeken aynı yanıtı alır. */
+  clientId: z.uuid().optional(),
 });
 export const cancelPartRequestSchema = z.object({
   reason: z

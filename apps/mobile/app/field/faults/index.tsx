@@ -32,6 +32,8 @@ export default function Pool() {
     <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()}>
       <StatusBanners showPush={false} />
       <P small muted>{t('field.poolHint')}</P>
+      {/* Çekim yokken havuz boş görünmesin: neden boş olduğu yazılır (üstlenme çekim ister; docs/01 B.4). */}
+      {!online && !q.data && <Empty text={t('field.fault.claimOffline')} />}
       {err && <Banner tone="danger" text={err} />}
       {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
       {q.data?.pool.length === 0 && <Empty text={t('field.empty')} />}

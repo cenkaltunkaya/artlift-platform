@@ -9,6 +9,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Alert } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
+import { submitAction } from '@/lib/field-actions';
 import type { CashAccount } from '@/lib/account';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, useQuoteFormat } from '@/lib/quotes';
@@ -17,7 +18,8 @@ import { newClientId, type Advance } from '@/lib/staff';
 import { SelfApprovalNote } from './parts';
 
 /** Avans talebi: tutar, sebep, önerilen kesinti (tek seferde / N ayda). Ofis personel adına da girebilir. */
-export function AdvanceForm({ userId, onDone }: { userId?: string; onDone: (a: Advance) => void }) {
+export function AdvanceForm({ userId, onDone, onQueued }: { userId?: string; onDone: (a: Advance) => void; /** Çekim yoktu: talep telefonda bekliyor (yalnız kişinin kendi talebi). */ onQueued?: () => void }) {
+  const to = useTranslations('offline');
   const t = useTranslations('hr.advance');
   const errorText = useErrorText();
   const [amount, setAmount] = useState('');
@@ -29,13 +31,17 @@ export function AdvanceForm({ userId, onDone }: { userId?: string; onDone: (a: A
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await post<Advance>('/advances', {
-        userId,
-        amount: value,
-        reason,
-        installments: Number(installments),
-        clientId,
-      });
+      const body = { userId, amount: value, reason, installments: Number(installments) };
+      let r: Advance;
+      if (onQueued) {
+        // Kişinin kendi talebi çekim yoksa telefonda bekler (aynı tekil kimlikle bir kez yazılır).
+        const res = await submitAction<Advance>({ clientId, kind: 'advance', path: '/advances', body, label: reason.trim() || (value ?? '') });
+        if (res.queued) {
+          toast.warning(to('queued'));
+          return onQueued();
+        }
+        r = res.result;
+      } else r = await post<Advance>('/advances', { ...body, clientId });
       toast.success(t('sent', { number: r.number }));
       if (r.warnings?.includes('OPEN_ADVANCE')) toast.warning(t('openWarning'));
       onDone(r);

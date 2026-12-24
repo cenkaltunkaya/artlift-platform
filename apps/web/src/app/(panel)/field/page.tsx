@@ -1,9 +1,9 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CloudUpload, Navigation, Play, QrCode, Search, Wrench, X } from 'lucide-react';
+import { Navigation, Play, QrCode, Search, Wrench, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
@@ -11,51 +11,20 @@ import { MaintenanceStatusBadge, PlannedChip } from '@/components/maintenance/st
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Alert, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
-import { flushOutbox, outbox, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
+import { type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
+import { WaitingToSend } from '@/components/offline-hint';
+import { usePendingActions } from '@/lib/field-actions';
+import { usePendingOps } from '@/lib/pending-ops';
 import { UseAppNotice } from '@/components/app-download';
 import { useSearchInUrl } from '@/lib/url-filters';
 
 type Mine = { period: string; items: MaintenanceRow[]; active: MaintenanceRow | null };
 type Tab = 'todo' | 'done' | 'all';
-
-/** Gönderilmeyi bekleyen bakımlar: çekim gelince kendiliğinden gönderilir. */
-function OutboxBanner({ onSent }: { onSent: () => void }) {
-  const t = useTranslations('field');
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    const update = () => setCount(outbox().length);
-    const flush = async () => {
-      const r = await flushOutbox();
-      update();
-      if (r.sent) {
-        toast.success(t('outbox.sent', { count: r.sent }));
-        onSent();
-      }
-    };
-    update();
-    void flush();
-    window.addEventListener('online', flush);
-    window.addEventListener('artlift-outbox', update);
-    return () => {
-      window.removeEventListener('online', flush);
-      window.removeEventListener('artlift-outbox', update);
-    };
-  }, [t, onSent]);
-  if (!count) return null;
-  return (
-    <Alert tone="warning">
-      <span className="flex items-center gap-2">
-        <CloudUpload className="size-4 shrink-0" aria-hidden />
-        {t('outbox.waiting', { count })}
-      </span>
-    </Alert>
-  );
-}
 
 export default function FieldPage() {
   const t = useTranslations('field');
@@ -77,19 +46,25 @@ export default function FieldPage() {
       return api<Mine>(`/maintenance/mine?${p}`);
     },
   });
-  const items = mine.data?.items ?? [];
+  // Çekimsizken başlatılan / tamamlanan bakımlar telefondaki kayıtla gösterilir (sunucu listesi henüz eski).
+  const pending = usePendingOps();
+  const starts = usePendingActions().filter((o) => o.kind === 'maintenanceStart');
+  const waiting = new Set(pending.filter((o) => o.kind === 'maintenance').map((o) => o.id));
+  const started = new Set(starts.map((o) => o.refId));
+  const items = (mine.data?.items ?? []).map((m): MaintenanceRow => (waiting.has(m.id) ? { ...m, status: 'COMPLETED' } : started.has(m.id) && m.status === 'PLANNED' ? { ...m, status: 'IN_PROGRESS' } : m));
   const todo = items.filter((m) => m.status !== 'COMPLETED');
   const done = items.filter((m) => m.status === 'COMPLETED');
   const shown = tab === 'todo' ? todo : tab === 'done' ? done : items;
   const regions = [...new Set(items.map((m) => m.elevator.building.region).filter((r): r is string => !!r))].sort((a, b) => a.localeCompare(b, 'tr'));
-  const active = mine.data?.active;
+  const localActive = starts.find((o) => o.refId && !waiting.has(o.refId))?.local as MaintenanceRow | undefined;
+  const serverActive = mine.data?.active;
+  const active = serverActive && !waiting.has(serverActive.id) ? serverActive : (localActive ?? null);
 
   return (
     <div className="flex flex-col gap-4 pb-24">
       {dialog}
       <PageHeader icon={<Wrench />} title={t('title')} description={mine.data ? t('description', { period: mine.data.period }) : undefined} />
       <UseAppNotice />
-      <OutboxBanner onSent={() => void qc.invalidateQueries({ queryKey: ['maintenance'] })} />
 
       {active && (
         <Card className="flex flex-col gap-3 border-brand/40 p-4">
@@ -202,6 +177,7 @@ export default function FieldPage() {
                       <MaintenanceStatusBadge status={m.status} />
                       <PlannedChip m={m} />
                       {m.completedAt && <span className="text-xs text-muted">{d.dateTime(m.completedAt)}</span>}
+                      {waiting.has(m.id) && <WaitingToSend />}
                     </span>
                   </Link>
                   {m.status === 'PLANNED' && cfg?.qrRequired === false && (

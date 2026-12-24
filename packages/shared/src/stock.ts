@@ -197,7 +197,8 @@ export const depotTargetsSchema = z.object({
 });
 
 /** Teknisyen: aracındaki eksiklerin tamamlanmasını ister (stok sorumlularına bildirim). */
-export const restockRequestSchema = z.object({ note: text(300) });
+/** `clientId`: çevrimdışı kuyruk kimliği; aynı kimlikle ikinci istek ofise ikinci bildirim göndermez (ilk yanıt döner). */
+export const restockRequestSchema = z.object({ note: text(300), clientId: z.uuid().optional() });
 
 export const depotListSchema = z.object({
   archived: z.enum(['true', 'false', 'all']).default('false'),

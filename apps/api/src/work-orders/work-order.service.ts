@@ -111,6 +111,9 @@ const clampAt = (claimed: string | undefined, floor: Date, now = new Date()) =>
 
 const isUniqueClientId = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' && JSON.stringify(e.meta ?? {}).includes('client_id');
+/** Aynı iş emrine eşzamanlı iki "muayene başlat": tekil `work_order_id` ikincisini reddeder. */
+const isUniqueInspection = (e: unknown) =>
+  e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' && JSON.stringify(e.meta ?? {}).includes('work_order_id');
 
 /** Fotoğraflar: en fazla 5, tür ve boyut denetimi. */
 function assertPhotos(files: UploadedFile[], max = STEP_PHOTO_MAX) {
@@ -942,15 +945,37 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Ofis sonradan adım ekler (teslimden önce). */
-  addStep(auth: AuthContext, id: string, input: z.output<typeof addStepSchema>, ip: string) {
-    return this.run(auth.tenantId, async (tx) => {
-      const { w } = await this.loadWithAccess(tx, auth, id);
-      this.assertStatus(w, FIELD_OPEN);
-      const position = (w.steps.at(-1)?.position ?? 0) + 1;
-      const s = await tx.workOrderStep.create({ data: { tenantId: auth.tenantId, workOrderId: id, position, title: input.title, required: input.required, source: 'EXTRA' } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.step_add', entityType: 'work_order', entityId: id, after: { stepId: s.id, title: input.title, required: input.required }, ip });
-      return this.reload(tx, auth, id);
-    });
+  async addStep(auth: AuthContext, id: string, input: z.output<typeof addStepSchema>, ip: string) {
+    try {
+      return await this.run(auth.tenantId, async (tx) => {
+        const { w } = await this.loadWithAccess(tx, auth, id);
+        // Çevrimdışı tekrar gönderim (24.12.2026): aynı kimlikle eklenmiş adım varsa ikincisi eklenmez (durum denetiminden önce).
+        if (input.clientId) {
+          const dup = await tx.workOrderStep.findFirst({ where: { clientId: input.clientId }, select: { workOrderId: true } });
+          if (dup && dup.workOrderId !== id) throw Errors.conflict('DUPLICATE_CLIENT_ID');
+          if (dup) return this.reload(tx, auth, id);
+        }
+        this.assertStatus(w, FIELD_OPEN);
+        const position = (w.steps.at(-1)?.position ?? 0) + 1;
+        const s = await tx.workOrderStep.create({ data: { tenantId: auth.tenantId, workOrderId: id, position, title: input.title, required: input.required, source: 'EXTRA', clientId: input.clientId ?? null } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.step_add', entityType: 'work_order', entityId: id, after: { stepId: s.id, title: input.title, required: input.required }, ip });
+        return this.reload(tx, auth, id);
+      });
+    } catch (e) {
+      if (isUniqueClientId(e)) return this.sameOrderOrConflict(auth, id, 'step', input.clientId!);
+      throw e;
+    }
+  }
+
+  /** Tekil kimlik yarışı (eşzamanlı iki istek): kimlik bu iş emrindeki kayda aitse iş emri döner; değilse 409. */
+  private async sameOrderOrConflict(auth: AuthContext, id: string, kind: 'step' | 'customerTask', clientId: string) {
+    const owner = await this.prisma.tx(auth.tenantId, (tx) =>
+      kind === 'step'
+        ? tx.workOrderStep.findFirst({ where: { clientId }, select: { workOrderId: true } })
+        : tx.workOrderCustomerTask.findFirst({ where: { clientId }, select: { workOrderId: true } }),
+    );
+    if (owner?.workOrderId !== id) throw Errors.conflict('DUPLICATE_CLIENT_ID');
+    return this.get(auth, id);
   }
 
   /**
@@ -1176,15 +1201,26 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  addCustomerTask(auth: AuthContext, id: string, title: string, ip: string) {
-    return this.run(auth.tenantId, async (tx) => {
-      const { w } = await this.loadWithAccess(tx, auth, id);
-      this.assertStatus(w, [...FIELD_OPEN, 'COMPLETED']);
-      const position = (w.customerTasks.at(-1)?.position ?? 0) + 1;
-      await tx.workOrderCustomerTask.create({ data: { tenantId: auth.tenantId, workOrderId: id, position, title } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.customer_task_add', entityType: 'work_order', entityId: id, after: { title }, ip });
-      return this.reload(tx, auth, id);
-    });
+  async addCustomerTask(auth: AuthContext, id: string, title: string, ip: string, clientId?: string) {
+    try {
+      return await this.run(auth.tenantId, async (tx) => {
+        const { w } = await this.loadWithAccess(tx, auth, id);
+        // Çevrimdışı tekrar gönderim (24.12.2026): aynı kimlikle eklenmiş müşteri işi varsa ikincisi eklenmez.
+        if (clientId) {
+          const dup = await tx.workOrderCustomerTask.findFirst({ where: { clientId }, select: { workOrderId: true } });
+          if (dup && dup.workOrderId !== id) throw Errors.conflict('DUPLICATE_CLIENT_ID');
+          if (dup) return this.reload(tx, auth, id);
+        }
+        this.assertStatus(w, [...FIELD_OPEN, 'COMPLETED']);
+        const position = (w.customerTasks.at(-1)?.position ?? 0) + 1;
+        await tx.workOrderCustomerTask.create({ data: { tenantId: auth.tenantId, workOrderId: id, position, title, clientId: clientId ?? null } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'workorder.customer_task_add', entityType: 'work_order', entityId: id, after: { title }, ip });
+        return this.reload(tx, auth, id);
+      });
+    } catch (e) {
+      if (isUniqueClientId(e)) return this.sameOrderOrConflict(auth, id, 'customerTask', clientId!);
+      throw e;
+    }
   }
 
   // ---------- Malzeme ----------
@@ -1378,7 +1414,17 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    * Son muayene formunu açar: ortak maddeler + asansörün tahrik tipine özel maddeler. Asansör kartında tahrik tipi
    * boşsa önce seçilmesi istenir (gönderilen tip karta yazılır).
    */
-  startInspection(auth: AuthContext, id: string, input: { elevatorId?: string; driveType?: DriveType }, ip: string) {
+  async startInspection(auth: AuthContext, id: string, input: { elevatorId?: string; driveType?: DriveType }, ip: string) {
+    try {
+      return await this.startInspectionOnce(auth, id, input, ip);
+    } catch (e) {
+      // Aynı anda iki başlatma: form bir kez açılır, ikincisi açık formlu iş emrini alır (500 değil).
+      if (isUniqueInspection(e)) return this.get(auth, id);
+      throw e;
+    }
+  }
+
+  private startInspectionOnce(auth: AuthContext, id: string, input: { elevatorId?: string; driveType?: DriveType }, ip: string) {
     return this.run(auth.tenantId, async (tx) => {
       const { w, access } = await this.loadWithAccess(tx, auth, id);
       if (!access.field) throw Errors.forbidden();
@@ -1541,6 +1587,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     if (!signature && input.signatureMissingReason.length < 3)
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { signatureMissingReason: 'errors.reason_required' } });
     const cfg = await this.settings.workOrderSettings(auth.tenantId);
+    const clientId = input.clientId;
     const r = await this.run(auth.tenantId, async (tx) => {
       const { w, access } = await this.loadWithAccess(tx, auth, id);
       if (!access.deliver) throw Errors.forbidden();
@@ -1623,7 +1670,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         entityType: 'work_order',
         entityId: id,
         before: { status: w.status },
-        after: { status: 'DELIVERED', receiverName: input.receiverName, signed: Boolean(signature), managerInformed: true, warrantyUntil, maintenanceQuoteId },
+        after: { status: 'DELIVERED', receiverName: input.receiverName, signed: Boolean(signature), managerInformed: true, warrantyUntil, maintenanceQuoteId, ...(clientId ? { clientId } : {}) },
         ip,
       });
       // Yöneticiye SMS + tutanak PDF'i ekli e-posta: aynı işlemde giden kutusuna (hata teslimi bozmaz). Tutar/iç bilgi yok.
@@ -1641,11 +1688,32 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         await this.audit.log(tx, { tenantId: auth.tenantId, action: 'workorder.manager_sms', entityType: 'work_order', entityId: id, after: { phone: sent.sms, signed: Boolean(signature) } });
       }
       return { phone: sent.sms, detail: await this.reload(tx, auth, id) };
+    }).catch(async (e: unknown) => {
+      // Çevrimdışı tekrar gönderim (24.12.2026): bu teslim daha önce aynı kimlikle işlendiyse 409 yerine teslim edilmiş
+      // iş emri döner. Sıralı tekrar durum denetiminden, eşzamanlı tekrar veritabanı tetikleyicisinden buraya düşer.
+      if (!clientId || !(e instanceof AppError) || e.code !== 'WORK_ORDER_DELIVERED') throw e;
+      const dup = await this.deliveredBefore(auth, id, clientId);
+      if (!dup) throw e;
+      return dup;
     });
+    if ('duplicate' in r) return r.response;
     const phone = r.phone;
     // Teslimde kalan tutar (teklif + onaylı ek teklif − kısmi borçlar) cariye "faturalanacak" borç (Aşama 10).
     const charged = await this.account.chargeWorkOrderSafe(auth.tenantId, id, auth.userId);
-    return { ...r.detail, ...(charged ? { billingStatus: 'DONE' } : {}), smsSent: Boolean(phone) };
+    return { ...r.detail, ...(charged ? { billingStatus: 'DONE' } : {}), smsSent: Boolean(phone), duplicate: false };
+  }
+
+  /** Bu iş emri aynı `clientId` ile daha önce teslim edildiyse teslim yanıtı (SMS, borç, denetim kaydı yeniden yazılmaz). */
+  private async deliveredBefore(auth: AuthContext, id: string, clientId: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const { w, access } = await this.loadWithAccess(tx, auth, id);
+      if (!access.deliver) throw Errors.forbidden();
+      if (w.status !== 'DELIVERED') return null;
+      const first = await tx.auditLog.count({ where: { action: 'workorder.deliver', entityType: 'work_order', entityId: id, after: { path: ['clientId'], equals: clientId } } });
+      if (!first) return null;
+      const sms = await tx.workOrder.findUnique({ where: { id }, select: { managerSmsAt: true } });
+      return { duplicate: true as const, response: { ...(await this.reload(tx, auth, id)), smsSent: Boolean(sms?.managerSmsAt), duplicate: true } };
+    });
   }
 
   /** İptal (gerekçeli). Montajda bu iş emriyle açılan asansör arşivlenir; montaja alınan mevcut asansör aktif olur. */

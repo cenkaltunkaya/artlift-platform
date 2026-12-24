@@ -1,7 +1,7 @@
 'use client';
-import { Banknote, BadgeCheck, CloudOff, CloudUpload, Hammer, LogIn, LogOut, PackageSearch, PenLine, ReceiptText, RefreshCw, Siren, Trash2, WifiOff, Wrench, type LucideIcon } from 'lucide-react';
+import { CalendarDays, HandCoins, HardDrive, LifeBuoy, MapPin, Play, Undo2, Banknote, BadgeCheck, CloudOff, CloudUpload, Hammer, LogIn, LogOut, PackageSearch, PenLine, ReceiptText, RefreshCw, Siren, Trash2, WifiOff, Wrench, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useMoney } from '@/components/account/parts';
 import { useConfirm } from '@/components/confirm';
@@ -9,9 +9,23 @@ import { usePendingReport } from '@/components/pending-ops';
 import { Button } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader } from '@/components/ui/misc';
 import { useDate } from '@/lib/format';
+import { storageStatus } from '@/lib/offline-queue';
 import { discardPending, flushAllPending, resendPending, useOnline, usePendingOps, type PendingFlush, type PendingKind, type PendingOp, type PendingStatus } from '@/lib/pending-ops';
 
 const ICONS: Record<PendingKind, LucideIcon> = {
+  maintenanceStart: Play,
+  faultArrive: MapPin,
+  faultCreate: Siren,
+  rescued: LifeBuoy,
+  leaveSite: LogOut,
+  partWithdraw: Undo2,
+  firstLocation: MapPin,
+  restock: PackageSearch,
+  workOrderStep: Hammer,
+  workOrderTask: Hammer,
+  inspectionStart: BadgeCheck,
+  leave: CalendarDays,
+  advance: HandCoins,
   maintenance: Wrench,
   fault: Siren,
   workOrder: Hammer,
@@ -39,13 +53,31 @@ export default function PendingOpsPage() {
   const report = usePendingReport();
   const { confirm, dialog } = useConfirm();
   const [busyAll, setBusyAll] = useState(false);
+  // Telefonda kalan yer: fotoğraflı kayıtlar sığacak mı (tarayıcı bildirirse).
+  const [storage, setStorage] = useState<'ok' | 'low' | 'unknown'>('unknown');
+  useEffect(() => {
+    let alive = true;
+    void storageStatus().then((r) => alive && setStorage(r.state));
+    return () => {
+      alive = false;
+    };
+  }, [ops.length]);
 
   const name = (o: PendingOp) => t(`kind.${o.kind}`, { label: o.label, amount: o.amount ? money(o.amount) : '' });
   const errorText = (o: PendingOp) => {
     const e = o.lastError;
     if (!e) return null;
+    // Formun başlatma kaydı henüz gitmedi: sıra bekliyor (hata değil).
+    if (e.code === 'WAITS_START') return t('waitsStart');
     if (o.status !== 'failed') return t('transient');
-    return t('reason', { text: tAll.has(e.messageKey) ? tAll(e.messageKey, (e.meta ?? {}) as Record<string, string | number>) : tAll('errors.internal') });
+    // Sebep her zaman okunur metinle yazılır; çevirisi olmayan (ya da eksik bilgili) hata kodu ekrana çıkmaz.
+    let text = t('unknownReason');
+    try {
+      if (tAll.has(e.messageKey)) text = tAll(e.messageKey, (e.meta ?? {}) as Record<string, string | number>);
+    } catch {
+      text = t('unknownReason');
+    }
+    return t('reason', { text: /^[a-z]+(\.[A-Za-z0-9_]+)+$/.test(text) ? t('unknownReason') : text });
   };
   /** Sonuç bildirimi; hiçbir şey gitmediyse nedenini de söyler (düğmeye basan kişi sessizlikle kalmasın). */
   const after = (r: PendingFlush) => {
@@ -150,6 +182,12 @@ export default function PendingOpsPage() {
           </ul>
         )}
       </Card>
+      {storage !== 'unknown' && (
+        <p data-testid="storage-status" data-state={storage} className={`flex items-center gap-2 px-1 text-[13px] ${storage === 'low' ? 'font-medium text-danger' : 'text-muted'}`}>
+          <HardDrive className="size-4 shrink-0" aria-hidden />
+          {t(storage === 'low' ? 'storageLow' : 'storageOk')}
+        </p>
+      )}
     </div>
   );
 }

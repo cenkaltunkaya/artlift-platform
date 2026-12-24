@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { toast } from 'sonner';
+import { offlineToast } from '@/lib/offline';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { TechnicianSelect } from '@/components/faults/assign-picker';
 import { BackLink } from '@/components/registry/back-link';
@@ -13,7 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { FormSteps } from '@/components/ui/accordion';
 import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
-import { api, ApiError, post } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { isNetworkError, packageElevators, submitAction } from '@/lib/field-actions';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
@@ -25,6 +27,7 @@ import type { Customer, Elevator, Page } from '@/lib/types';
 function NewFault() {
   const t = useTranslations('faults.form');
   const tc = useTranslations('common');
+  const to = useTranslations('offline');
   const can = useCan();
   // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) listeye göz atmaz; en az 2 harf yazınca arar (sunucu da bunu ister).
   const scoped = useMe().dataScope === 'ASSIGNED';
@@ -52,10 +55,23 @@ function NewFault() {
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
 
-  const selected = useQuery({ queryKey: ['elevator', elevatorId], queryFn: () => api<Elevator>(`/elevators/${elevatorId}`), enabled: !!elevatorId });
+  const selected = useQuery({ queryKey: ['elevator', elevatorId], queryFn: () =>
+      // Çekim yokken asansör telefondaki saha paketinden gelir (kişinin kendi asansörleri).
+      api<Elevator>(`/elevators/${elevatorId}`).catch(async (e) => {
+        const hit = isNetworkError(e) ? (await packageElevators('').catch(() => [])).find((x) => x.id === elevatorId) : null;
+        if (!hit) throw e;
+        return hit as unknown as Elevator;
+      }),
+    enabled: !!elevatorId,
+  });
   const search = useQuery({
     queryKey: ['elevator-pick', query],
-    queryFn: () => api<Page<Elevator>>(`/elevators?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`),
+    queryFn: () =>
+      api<Page<Elevator>>(`/elevators?limit=8${query ? `&q=${encodeURIComponent(query)}` : ''}`).catch(async (e) => {
+        if (!isNetworkError(e)) throw e;
+        const items = (await packageElevators(query)).slice(0, 8) as unknown as Elevator[];
+        return { items, total: items.length } as unknown as Page<Elevator>;
+      }),
     enabled: !elevatorId && (!scoped || query.length >= 2),
   });
   const noElevator = !elevatorId && search.isSuccess && search.data.items.length === 0;
@@ -78,17 +94,20 @@ function NewFault() {
     setBusy(true);
     setFields({});
     try {
-      const r = await post<{ id: string; number: string; status: string }>('/faults', {
-        elevatorId,
-        description,
-        internalNote,
-        reporterName,
-        reporterPhone,
-        trapped,
-        urgent: priority === 'URGENT',
-        notWorking,
-        assigneeId: assigneeId || null,
+      // Tekil kimlikle gider: çekim yoksa telefonda bekler, internet gelince tek arıza açılır (numarayı sunucu verir).
+      const res = await submitAction<{ id: string; number: string; status: string }>({
+        kind: 'faultCreate',
+        path: '/faults',
+        body: { elevatorId, description, internalNote, reporterName, reporterPhone, trapped, urgent: priority === 'URGENT', notWorking, assigneeId: assigneeId || null },
+        label: [selected.data ? elevatorLabel(selected.data) : '', description.trim().slice(0, 80)].filter(Boolean).join(' · '),
+        refId: elevatorId,
       });
+      if (res.queued) {
+        offlineToast(to('faultQueued'));
+        router.replace(officeView ? '/faults' : '/field/faults');
+        return;
+      }
+      const r = res.result;
       toast.success(t(`created.${r.status === 'OPEN' ? 'pool' : 'assigned'}`, { number: r.number }));
       void qc.invalidateQueries({ queryKey: ['faults'] });
       // Ofis listesini göremeyen (teknisyen) kendi arıza sayfasına gider; "yetkiniz yok" ekranına düşmez (saha 19.12, hata 12).

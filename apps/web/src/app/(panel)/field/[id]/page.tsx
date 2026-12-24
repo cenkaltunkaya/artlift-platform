@@ -5,8 +5,9 @@ import { CheckCheck, CheckCircle2, Clock, HandCoins, ListChecks, Navigation, QrC
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useEffect, useState } from 'react';
+import { use, useState } from 'react';
 import { toast } from 'sonner';
+import { offlineToast } from '@/lib/offline';
 import { useConfirm } from '@/components/confirm';
 import { ChecklistEditor } from '@/components/maintenance/checklist';
 import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
@@ -18,7 +19,7 @@ import { Alert, Card, EmptyState, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
-import { completeOrQueue, loadDraft, saveDraft, type Draft, type MaintenanceDetail, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
+import { completeOrQueue, fetchMaintenance, useFieldDraft, type Draft, type MaintenanceDetail, type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
 import { useCan, useMe } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 
@@ -28,18 +29,12 @@ function Form({ m }: { m: MaintenanceDetail }) {
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const [draft, setDraft] = useState<Draft>(() => loadDraft(m.id));
-  const [storageFull, setStorageFull] = useState(false);
+  const { draft, setDraft, storageFull } = useFieldDraft(m.id);
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const checklist = (m.checklist ?? []) as Checklist;
   const missing = unansweredItems(checklist, draft.answers);
   const total = checklist.reduce((a, g) => a + g.items.length, 0);
-
-  // Her değişiklik telefona yazılır: uygulama kapansa veya çekim gitse de form kaybolmaz.
-  useEffect(() => {
-    setStorageFull(!saveDraft(m.id, draft));
-  }, [m.id, draft]);
 
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const ready = missing.length === 0 && managerReady(draft);
@@ -49,7 +44,7 @@ function Form({ m }: { m: MaintenanceDetail }) {
     try {
       const r = await completeOrQueue(m.id, draft, elevatorLabel(m.elevator));
       void qc.invalidateQueries({ queryKey: ['maintenance'] });
-      if (r.queued) toast.warning(t('queued'));
+      if (r.queued) offlineToast(t('queued'));
       else toast.success(t('done', { number: r.number ?? '' }));
       router.replace(r.queued ? '/field' : `/field/${m.id}`);
     } catch (e) {
@@ -153,7 +148,7 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
   const router = useRouter();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const q = useQuery({ queryKey: ['maintenance', id], queryFn: () => api<MaintenanceDetail>(`/maintenance/${id}`) });
+  const q = useQuery({ queryKey: ['maintenance', id], queryFn: () => fetchMaintenance(id) });
   if (q.isLoading) return <Skeleton className="h-96" />;
   if (!q.data) return <EmptyState title={t('notFound')} action={<Link href="/field" className="text-brand hover:underline">{t('title')}</Link>} />;
   const m = q.data;

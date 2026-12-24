@@ -34,7 +34,8 @@ export class ApiOutboxTransport implements OutboxTransport {
         await this.api.request(item.path, { method: item.method, form, timeoutMs: 120_000 });
       } else {
         // Mesai kaydına gönderim anındaki telefon saati eklenir (web ile aynı; bekleme süresi "saat farkı" sayılmaz).
-        await this.api.request(item.path, { method: item.method, body: withSentAt(item.path, item.body ?? {}, new Date()) });
+        const data = await this.api.request(item.path, { method: item.method, body: withSentAt(item.path, item.body ?? {}, new Date()) });
+        return { status: 200, code: null, data };
       }
       return { status: 200, code: null };
     } catch (e) {

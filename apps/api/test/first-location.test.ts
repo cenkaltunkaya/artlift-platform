@@ -83,7 +83,13 @@ describe('İlk işlemde konum kaydı', () => {
 
     // Bir kez kaydedildikten sonra kimseye sorulmaz: aynı binanın ikinci asansöründe de konum var.
     expect((await t1.client.get(`/maintenance/scan/${e2.code}`)).body.elevator.building.hasLocation).toBe(true);
-    const again = await save(t1.client, b.id, { ...HERE, ref: { type: 'maintenance' } });
+    // 24.12.2026 (çevrimdışı tekrar): aynı konum yeniden gönderilirse kayıtlı konum döner (yeni kayıt/denetim satırı yok);
+    // farklı bir konum bugünkü gibi 409 alır.
+    const same = await save(t1.client, b.id, { ...HERE, ref: { type: 'maintenance' } });
+    expect(same.status).toBe(201);
+    expect(same.body).toMatchObject({ buildingId: b.id, duplicate: true });
+    expect((await auditActions(b.id)).filter((a) => a.action === 'building.location_set')).toHaveLength(1);
+    const again = await save(t1.client, b.id, { ...HERE, latitude: HERE.latitude + 0.001, ref: { type: 'maintenance' } });
     expect(again.status).toBe(409);
     expect(again.body.code).toBe('LOCATION_ALREADY_SET');
   });

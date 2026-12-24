@@ -33,8 +33,11 @@ export type Me = {
   permissions: string[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
-  /** `phone`: firma telefonu (Ayarlar; "Ofisi ara" düğmesi). Eski sunucu göndermezse yok. */
-  tenant: { name: string; primaryColor: string | null; logoUrl: string | null; phone?: string | null };
+  /**
+   * `phone`: firma telefonu (Ayarlar; "Ofisi ara" düğmesi). `callPhone`: şu an aranacak numara (mesai dışında nöbet
+   * hattı). Eski sunucu göndermezse yok.
+   */
+  tenant: { name: string; primaryColor: string | null; logoUrl: string | null; phone?: string | null; callPhone?: string | null };
 };
 
 export type SignedOutReason = 'wiped' | 'expired' | 'logout' | null;
@@ -76,6 +79,10 @@ export interface SessionDeps {
 }
 
 const ME_KEY = 'session.me';
+/** Açılışta sunucu yanıtı bu kadar beklenir; gelmezse son bilinen kişiyle çevrimdışı açılır. */
+export const RESTORE_OFFLINE_AFTER_MS = 8_000;
+/** Sunucuya ulaşılamadı: ağ hatası / zaman aşımı ya da sunucu hatası (oturum hakkında bir şey söylemez). */
+const isUnreachable = (e: unknown) => e instanceof ApiError && (e.isNetwork || e.status >= 500 || e.status === 408 || e.status === 429);
 const SIDE_KEY = 'session.side';
 
 export class SessionManager {
@@ -108,26 +115,89 @@ export class SessionManager {
     return sides.length === 1 ? sides[0]! : null;
   }
 
-  /** Açılış: token varsa kişi bilgisi alınır; çekim yoksa son bilinen bilgiyle açılır. */
-  async restore(): Promise<SessionState> {
+  /** Son bilinen kişi bilgisiyle çevrimdışı açılış; telefonda kayıt yoksa `false`. */
+  private async openOffline(skip?: () => boolean): Promise<boolean> {
+    const cached = await this.d.db.getMeta(ME_KEY);
+    if (!cached) return false;
+    let me: Me;
     try {
-      const me = await this.d.api.get<Me>('/me');
-      await this.d.db.setMeta(ME_KEY, JSON.stringify(me));
-      await this.d.db.setMeta(META.owner, me.user.id);
-      this.set({ status: 'signedIn', me, side: await this.savedSide(me), offline: false });
-    } catch (e) {
-      if (e instanceof ApiError && e.isNetwork) {
-        const cached = await this.d.db.getMeta(ME_KEY);
-        if (cached) {
-          const me = JSON.parse(cached) as Me;
-          this.set({ status: 'signedIn', me, side: await this.savedSide(me), offline: true });
-          return this.st;
+      me = JSON.parse(cached) as Me;
+    } catch {
+      return false;
+    }
+    const side = await this.savedSide(me);
+    // Bu arada sunucu yanıt verdiyse (oturum açıldı ya da kapandı) eski bilgiyle üstüne yazılmaz.
+    if (skip?.()) return true;
+    this.set({ status: 'signedIn', me, side, offline: true });
+    return true;
+  }
+
+  private async applyMe(me: Me) {
+    await this.d.db.setMeta(ME_KEY, JSON.stringify(me));
+    await this.d.db.setMeta(META.owner, me.user.id);
+    this.set({ status: 'signedIn', me, side: await this.savedSide(me), offline: false });
+  }
+
+  /**
+   * Açılış: token varsa kişi bilgisi alınır; sunucuya ulaşılamıyorsa son bilinen bilgiyle açılır.
+   * 24.12.2026 (çekimsiz kullanım): "ulaşılamıyor" yalnız ağ hatası değildir; sunucu hatası (5xx/408/429) da kişiyi
+   * giriş ekranına ATMAZ. Çekim "var ama gitmiyor" ise (kuyu dibi, zayıf sinyal) yanıt `offlineAfterMs` içinde gelmezse
+   * beklemeden çevrimdışı açılır; yanıt sonradan gelirse oturum kendiliğinden çevrimiçi olur. Oturumu yalnız sunucunun
+   * açık "geçersiz" yanıtı (401) kapatır; o durumda da telefondaki veri silinmez (SESSION_WIPE hariç).
+   */
+  async restore(opts: { offlineAfterMs?: number } = {}): Promise<SessionState> {
+    let late = false;
+    let settled = false;
+    const attempt = (async () => {
+      try {
+        const me = await this.d.api.get<Me>('/me');
+        // Geç gelen yanıt: bu arada oturum kapandıysa (silme / süre dolması) dokunulmaz.
+        if (late && this.st.status !== 'signedIn') return;
+        await this.applyMe(me);
+      } catch (e) {
+        if (late) {
+          // Çevrimdışı açıldıktan sonra gelen açık ret: istemci kancaları (süre doldu / sil) çoğunu zaten işledi.
+          if (e instanceof ApiError && e.status === 401 && this.st.status === 'signedIn') this.set({ status: 'signedOut', reason: 'expired' });
+          return;
         }
+        if (isUnreachable(e) && (await this.openOffline())) return;
+        if (this.st.status !== 'signedOut')
+          this.set({ status: 'signedOut', reason: e instanceof ApiError && e.code === 'SESSION_WIPE' ? 'wiped' : null });
+      } finally {
+        settled = true;
       }
-      if (this.st.status !== 'signedOut')
-        this.set({ status: 'signedOut', reason: e instanceof ApiError && e.code === 'SESSION_WIPE' ? 'wiped' : null });
+    })();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), opts.offlineAfterMs ?? RESTORE_OFFLINE_AFTER_MS);
+    });
+    const first = await Promise.race([attempt.then(() => 'done' as const), timeout]);
+    if (timer) clearTimeout(timer);
+    if (first === 'timeout' && !settled) {
+      const cached = await this.d.db.getMeta(ME_KEY);
+      if (cached && !settled) {
+        late = true;
+        if (!(await this.openOffline(() => settled && this.st.status !== 'loading'))) {
+          late = false;
+          await attempt;
+        }
+      } else await attempt;
     }
     return this.st;
+  }
+
+  /**
+   * Çevrimdışı açılmış oturumu çekim gelince tazeler (izin / dil / firma telefonu). Ulaşılamıyorsa aynen kalır;
+   * sunucu oturumu geçersiz sayarsa istemci kancaları (yeniden giriş / silme) devreye girer.
+   */
+  async revalidate(): Promise<void> {
+    if (this.st.status !== 'signedIn' || !this.st.offline) return;
+    try {
+      const me = await this.d.api.get<Me>('/me');
+      if (this.st.status === 'signedIn') await this.applyMe(me);
+    } catch {
+      /* çekim yok ya da oturum kancalarla kapandı */
+    }
   }
 
   /**

@@ -21,6 +21,7 @@ import {
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { AppError, Errors } from '../common/errors.js';
+import { occurredAtOr } from '../common/offline.js';
 import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
 import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
@@ -599,12 +600,16 @@ export class MaintenanceService {
       // QR izni yalnız gerçekten gerektiğinde kullanılır (QR zorunlu + kodla başlatma + kişi atlayamıyor).
       const permissionId = input.method === 'MANUAL' && cfg.qrRequired && input.qrPermissionId && !auth.permissions.has('maintenance.skip_qr') ? input.qrPermissionId : null;
       if (permissionId) await useQrPermission(tx, auth, permissionId, { kind: 'MAINTENANCE', elevatorId: elevator.id, refId: m.id });
+      // Başlangıç anı telefondaki andır (çekimsiz kuyruktan geç gelen başlatmada süre doğru kalsın); gelecekteki an
+      // sunucu anına çekilir, 7 günden eskisi yok sayılır.
+      const now = new Date();
+      const startedAt = occurredAtOr(input.at, now);
       const updated = await tx.maintenance.update({
         where: { id: m.id },
         data: {
           status: 'IN_PROGRESS',
           performedById: auth.userId,
-          startedAt: new Date(),
+          startedAt,
           startMethod: input.method,
           qrSkipReason: input.method === 'MANUAL' ? input.qrSkipReason : '',
           qrPermissionId: permissionId,
@@ -630,6 +635,7 @@ export class MaintenanceService {
           distanceM: dist,
           locationRequired: cfg.locationRequired,
           qrRequired: cfg.qrRequired,
+          ...(startedAt.getTime() !== now.getTime() ? { startedAt, receivedAt: now } : {}),
         },
         ip,
       });

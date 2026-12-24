@@ -1,4 +1,6 @@
 'use client';
+import { api } from './api';
+import { fieldPackage, pendingStart, queueAction, withLocalStart } from './field-actions';
 import type { Checklist, FaultCause, FaultStatus, LocationStatus, QuoteStatus, QuoteType, RunState } from '@artlift/shared';
 import type { FieldPartView } from './maintenance';
 import type { ApprovedPart, FieldPartRequest } from './part-requests';
@@ -133,4 +135,39 @@ export function durationText(from: string | null, to: string | null, t: (k: stri
   const h = Math.floor(min / 60);
   if (h < 48) return t('hoursMinutes', { h, m: min % 60 });
   return t('days', { d: Math.floor(h / 24) });
+}
+
+// ---------------------------------------------------------------- Çekimsizken varış (24.12.2026)
+
+/** Arıza ayrıntısı; varış kaydı telefonda bekliyorsa yerel kopyadan ("sahada") çizilir. */
+export const fetchFault = (id: string) => withLocalStart(id, () => api<FaultDetail>(`/faults/${id}`), (f) => f.status === 'ASSIGNED');
+
+/**
+ * Çekim yokken arızaya varış: arıza kişiye atanmışsa ve telefonda son bilinen hali varsa yerelde "sahada" sayılır,
+ * varış isteği yapıldığı an (`at`) ile kuyruğa girer. `wrong`: okunan kod bu arızanın asansörü değil.
+ * null: arıza telefonda yok (çekim gerekir).
+ */
+export async function arriveFaultOffline(input: { faultId: string; code: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: unknown }): Promise<'ok' | 'wrong' | null> {
+  if (pendingStart(input.faultId)) return 'ok';
+  let f: FaultDetail;
+  try {
+    f = await api<FaultDetail>(`/faults/${input.faultId}`);
+  } catch {
+    return null;
+  }
+  if (f.status === 'IN_PROGRESS') return 'ok';
+  if (f.status !== 'ASSIGNED') return null;
+  if (f.elevator.code.toUpperCase() !== input.code.trim().toUpperCase()) return 'wrong';
+  const pkg = await fieldPackage().catch(() => null);
+  const at = new Date().toISOString();
+  const local: FaultDetail = { ...f, status: 'IN_PROGRESS', arrivedAt: at, leftSiteAt: null, checklist: f.checklist ?? ((pkg?.templates.faultChecklist ?? null) as FaultDetail['checklist']) };
+  queueAction({
+    kind: 'faultArrive',
+    path: '/faults/arrive',
+    body: { code: input.code, method: input.method, qrSkipReason: input.qrSkipReason, location: input.location, faultId: input.faultId, at },
+    label: `${f.number} · ${f.elevator.building.name} – ${f.elevator.name}`,
+    refId: f.id,
+    local,
+  });
+  return 'ok';
 }

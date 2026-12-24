@@ -83,3 +83,30 @@ describe('mimari-14: migration adları', () => {
     expect(applied).toEqual([...applied].sort());
   });
 });
+
+describe('mimari-12: sık süzülen sütunlarda dizin', () => {
+  it('teknisyen, depo, cari, arıza, kasa ve bina sütunları dizinli', async () => {
+    const want = [
+      ['elevator', 'maintenance_technician_id'], ['elevator', 'fault_technician_id'],
+      ['stock_movement', 'source_depot_id'], ['stock_movement', 'target_depot_id'],
+      ['work_order', 'customer_id'], ['quote', 'fault_id'], ['payment', 'cash_account_id'], ['call_note', 'building_id'],
+      ['conversation', 'building_id'], ['conversation', 'technician_id'], ['conversation', 'assignee_id'],
+    ];
+    for (const [table, column] of want) {
+      const { rows } = await db.query(`SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND tablename = $1 AND indexdef LIKE $2`, [table, `%(tenant_id, ${column})%`]);
+      expect(rows.length, `${table}.${column}`).toBe(1);
+    }
+  });
+
+  it('arama sütunlarında "içinde geçen" arama dizini (pg_trgm) var ve sorgu onu kullanabiliyor', async () => {
+    for (const table of ['customer', 'building', 'elevator', 'material', 'contact', 'call_note']) {
+      const { rows } = await db.query(`SELECT indexdef FROM pg_indexes WHERE indexname = $1`, [`${table}_search_trgm_idx`]);
+      expect(rows[0]?.indexdef, table).toContain('gin_trgm_ops');
+    }
+    await db.query('BEGIN');
+    await db.query('SET LOCAL enable_seqscan = off');
+    const plan = (await db.query(`EXPLAIN SELECT id FROM customer WHERE search LIKE '%yildiz%'`)).rows.map((r: Record<string, string>) => r['QUERY PLAN']).join('\n');
+    await db.query('ROLLBACK');
+    expect(plan).toContain('customer_search_trgm_idx');
+  });
+});

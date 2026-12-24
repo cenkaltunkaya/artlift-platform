@@ -478,6 +478,7 @@ model CallNote {
   @@index([tenantId, callback, callbackDoneAt])
   @@index([tenantId, customerId])
   @@index([tenantId, contactId])
+  @@index([tenantId, buildingId])
   @@map("call_note")
 }
 
@@ -662,6 +663,8 @@ model Elevator {
   @@index([tenantId, identityNo])
   @@index([tenantId, lifecycle])
   @@index([tenantId, labelRank, labelFixDeadline, labelValidUntil], map: "elevator_tenant_id_label_rank_idx")
+  @@index([tenantId, maintenanceTechnicianId])
+  @@index([tenantId, faultTechnicianId])
   @@map("elevator")
 }
 
@@ -1070,6 +1073,8 @@ model StockMovement {
   @@index([tenantId, type, createdAt])
   @@index([tenantId, createdAt])
   @@index([tenantId, purchaseOrderId])
+  @@index([tenantId, sourceDepotId])
+  @@index([tenantId, targetDepotId])
   @@map("stock_movement")
 }
 
@@ -1326,6 +1331,7 @@ model Quote {
   @@index([tenantId, buildingId])
   @@index([tenantId, contractId])
   @@index([tenantId, workOrderId])
+  @@index([tenantId, faultId])
   @@map("quote")
 }
 
@@ -1591,6 +1597,7 @@ model WorkOrder {
   @@index([tenantId, buildingId])
   @@index([tenantId, responsibleId])
   @@index([tenantId, plannedStart])
+  @@index([tenantId, customerId])
   @@map("work_order")
 }
 
@@ -2193,6 +2200,7 @@ model Payment {
   @@index([tenantId, customerId, paidOn])
   @@index([tenantId, paidOn])
   @@index([tenantId, collectedById])
+  @@index([tenantId, cashAccountId])
   @@map("payment")
 }
 
@@ -3267,6 +3275,9 @@ model Conversation {
   @@index([tenantId, status, lastMessageAt])
   @@index([tenantId, customerId])
   @@index([tenantId, createdById])
+  @@index([tenantId, buildingId])
+  @@index([tenantId, technicianId])
+  @@index([tenantId, assigneeId])
   @@map("conversation")
 }
 

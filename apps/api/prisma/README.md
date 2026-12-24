@@ -19,3 +19,8 @@ sıranın sonunda olduğunu denetler. Aynı kural `apps/api/test/mimari-baglar.t
 - Sütun eklerken boş bırakılabilir ya da varsayılanlı ekleyin; sütun/tablo silme ve büyük tablo yeniden yazımı ayrı, planlı iştir.
 - Mevcut veride bozuk satır olabilecek kısıtlar `NOT VALID` eklenir, veri tarandıktan sonra `VALIDATE CONSTRAINT` yapılır
   (bkz. `kontrol/kopuk-kayit-taramasi.sql`).
+
+## Elle yönetilen nesneler
+Migration'lar elle yazılır; bazı nesneler `schema.prisma`'da tanımlı değildir (kısmi/ifade dizinleri, `pg_trgm` arama dizinleri,
+para tablolarındaki `NOT VALID` yabancı anahtarlar, tetikleyiciler, RLS kuralları). Bu yüzden `prisma migrate dev`'in
+"fark" olarak önerdiği `DROP INDEX` / `DROP CONSTRAINT` satırları **kabul edilmez**; üretilen SQL her zaman gözden geçirilir.

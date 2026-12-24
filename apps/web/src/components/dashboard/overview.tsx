@@ -25,14 +25,14 @@ import { FoldItem, useTabletScreen } from '@/components/ui/accordion';
 import { FaultStatusBadge } from '@/components/faults/badges';
 import { TopFaultsCard } from './top-faults';
 import { WaitingPartsCard } from './waiting-parts';
+import { deadQuery, useTileStats } from './tile-stats';
 import { QueryPending } from '@/components/ui/load-error';
 import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import type { FaultRow } from '@/lib/faults';
 import { useDate } from '@/lib/format';
 import type { OverviewPage } from '@/lib/inspections';
-import type { ContractPage, NotStartedQuotes, QuoteListItem, QuoteStats } from '@/lib/quotes';
+import type { ContractPage, NotStartedQuotes, QuoteListItem } from '@/lib/quotes';
 import { useDay } from '@/lib/quotes';
 import { useApprovalInbox } from '@/lib/approval-inbox';
 import { useCan } from '@/lib/session';
@@ -40,16 +40,7 @@ import type { Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
 import type { WorkOrderPage } from '@/lib/work-orders';
 
-type FaultPage = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number } };
-type MaintenancePage = Page<unknown> & { counts: { PLANNED: number; IN_PROGRESS: number; COMPLETED: number }; when?: { OVERDUE: number } };
-
 const STALE = 60_000;
-
-/** İçinde bulunulan ay, Türkiye saatiyle (YYYY-MM). */
-function currentPeriod() {
-  const parts = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', timeZone: 'Europe/Istanbul' }).formatToParts(new Date());
-  return `${parts.find((p) => p.type === 'year')!.value}-${parts.find((p) => p.type === 'month')!.value}`;
-}
 
 /** Liste uzunluğu; sayfa dolduysa "50+" gibi gösterilir. */
 const countOf = (p: { items: unknown[]; nextCursor: string | null } | undefined) =>
@@ -73,7 +64,6 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   const can = useCan();
   const d = useDate();
   const day = useDay();
-  const period = currentPeriod();
 
   const seeFaults = can('fault.read');
   const seeMaintenance = can('maintenance.read');
@@ -85,14 +75,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   // Onaylar kutusuyla aynı sorgular (menü rozetiyle paylaşılır; yetkisi olmayan kaynak sorgulanmaz).
   const inbox = useApprovalInbox();
 
-  const faults = useQuery({ queryKey: ['dashboard', 'faults'], queryFn: () => api<FaultPage>('/faults?tab=open&limit=100'), enabled: seeFaults, staleTime: STALE });
-  const maintenance = useQuery({
-    queryKey: ['dashboard', 'maintenance', period],
-    queryFn: () => api<MaintenancePage>(`/maintenance?period=${period}&limit=1`),
-    enabled: seeMaintenance,
-    staleTime: STALE,
-  });
-  const quoteStats = useQuery({ queryKey: ['quotes', 'stats'], queryFn: () => api<QuoteStats>('/quotes/stats'), enabled: seeQuotes, staleTime: STALE });
+  // Dört özet sayının sorguları karşılama kutusundaki sayılarla ortaktır (gorsel-09).
+  const { faults, maintenance, quoteStats } = useTileStats();
   const expiringQuotes = useQuery({
     queryKey: ['dashboard', 'quotes-expiring'],
     queryFn: () => api<Page<QuoteListItem>>('/quotes?view=expiring&days=7&limit=50'),
@@ -129,7 +113,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   const mPct = mc && mTotal ? Math.round((mc.COMPLETED / mTotal) * 100) : 0;
   const overdueMaintenance = maintenance.data?.when?.OVERDUE;
   // Veri hiç alınamadıysa sayı yerinde sonsuza dek "…" kalmaz: "—" ve altında "Bilgi yüklenemedi" (denetim 24.12, gorsel-01).
-  const dead = (q: { isError: boolean; data: unknown; isFetching: boolean }) => q.isError && q.data === undefined && !q.isFetching;
+  const dead = deadQuery;
   const n = (v: number | string | undefined, q?: Parameters<typeof dead>[0]) => (v === undefined ? (q && dead(q) ? '—' : '…') : v);
   const tileFailed = (q: Parameters<typeof dead>[0]) =>
     dead(q) ? (
@@ -198,7 +182,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   return (
     <div className="mb-8 flex flex-col gap-5">
       {tiles > 0 && (
-        <div className={cn('grid grid-cols-2 gap-3', tiles >= 4 ? 'lg:grid-cols-4' : tiles === 3 ? 'lg:grid-cols-3' : '')}>
+        // Bilgisayar ve tablette bu dört sayı karşılama kutusunun içindedir (HeroStats, gorsel-09); kutular yalnız telefonda.
+        <div data-testid="home-tiles" className="grid grid-cols-2 gap-3 sm:hidden">
           {seeFaults && (
             <StatTile
               href="/faults"

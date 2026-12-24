@@ -127,3 +127,24 @@ test('gorsel-15: acil parça uyarısı ilgisiz sayfada tek satırlık ince şeri
   await expect(full).not.toHaveAttribute('data-slim', /.*/);
   await expect(full.getByRole('button', { name: /Talebi aç/ })).toBeVisible();
 });
+
+test('gorsel-09: bilgisayarda karşılama kutusu alçak ve dört özet sayı içinde; telefonda kutular kalır', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const hero = page.getByTestId('home-hero');
+  const stats = hero.getByTestId('hero-stats');
+  await expect(stats.getByRole('link')).toHaveCount(4, { timeout: 20_000 });
+  await expect(stats.getByRole('link', { name: /\d+\s*Açık arıza$/ })).toHaveAttribute('href', '/faults');
+  await expect(stats.getByRole('link', { name: /\d+\/\d+\s*Bu ay yapılan bakım$/ })).toHaveAttribute('href', '/maintenance');
+  expect((await hero.boundingBox())!.height).toBeLessThanOrEqual(130);
+  await expect(page.getByTestId('home-tiles')).toBeHidden();
+  // Tablet: sayılar yine kutunun içinde, sayfa yana taşmaz.
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(stats).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  // Telefon: karşılama tek satır, sayılar kutu olarak altında.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(stats).toBeHidden();
+  await expect(page.getByTestId('home-tiles')).toBeVisible();
+});

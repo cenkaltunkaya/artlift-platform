@@ -2674,6 +2674,12 @@
     "clear": "Konumu temizle"
   },
   "elevators": {
+    "partWarranty": {
+      "title": "Garantisi süren parçalar",
+      "description": "Bu asansöre arıza ya da bakımda takılan ve malzeme kartındaki garanti süresi dolmamış parçalar.",
+      "summary": "{count} parça",
+      "row": "Takıldı: {usedOn} · garanti bitişi: {until}"
+    },
     "title": "Asansörler",
     "description": "Tüm asansörleriniz. Bölgeye, etikete ve teknisyene göre süzebilir, QR etiketlerini toplu yazdırabilirsiniz.",
     "new": "Yeni asansör",
@@ -9733,6 +9739,7 @@
       "faultCard": "Acil parça talepleri"
     },
     "detail": {
+      "partWarrantyRow": "{name}: {usedOn} tarihinde takıldı, garanti bitişi {until}",
       "back": "Acil parça talepleri",
       "notFound": "Talep bulunamadı.",
       "subtitle": "Acil parça talebi",
@@ -9755,6 +9762,7 @@
         "claimed": "Bakan"
       },
       "warning": {
+        "PART_IN_WARRANTY": "İstenen parça bu asansörde garanti içinde. Tedarikçiden garanti kapsamında istenebilir; müşteriye ikinci kez ücret çıkarmadan önce kontrol edin.",
         "NO_SMS_PHONE": "SMS gidemeyecek — müşteriyi telefonla arayın.",
         "LATE_REQUEST": "Geç gelen talep: arıza kapandıktan sonra ulaştı (teknisyen çekimsiz yerdeydi).",
         "NOT_IN_VEHICLE": "Parça araçta yok — depodan transfer edin.",

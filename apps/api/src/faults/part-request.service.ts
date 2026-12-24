@@ -27,6 +27,7 @@ import { usersWithPermission } from '../contracts/common.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { vehicleDepotOf } from '../stock/depots.service.js';
 import { elevatorWarranty } from '../registry/warranty.service.js';
+import { partsUnderWarranty } from '../registry/part-warranty.js';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { reachableAlertUsers } from './alert-users.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
@@ -535,6 +536,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
     });
     const quote = r.quoteId ? await this.quotes.getInTx(tx, auth, r.quoteId) : null;
     const warranty = elevatorWarranty(e);
+    const partWarranties = await partsUnderWarranty(tx, e.id, { materialIds: r.lines.flatMap((l) => (l.materialId ? [l.materialId] : [])), excludeRefId: r.faultId });
     const phone = sendSmsPhone({
       customer: e.building.customer,
       building: { managerPhone: e.building.managerPhone },
@@ -596,7 +598,10 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       quote,
       /** "SMS şu numaraya gidecek: 0532 *** ** 12"; numara yoksa "SMS gidemeyecek — müşteriyi telefonla arayın". */
       sms: { sms: Boolean(phone), phone: phone ? maskPhone(phone) : null },
+      /** urun-19: istenen parçalardan bu asansörde garantisi sürenler (tedarikçiden ücretsiz istenebilir; müşteriye ikinci kez ücret çıkmasın). */
+      partWarranties,
       warnings: [
+        ...(partWarranties.length ? ['PART_IN_WARRANTY'] : []),
         // Ar-Ge tur 11: garantideki asansör — "Garanti kapsamında, ücret yazma" (yalnız uyarı; teklif/borç engellenmez).
         ...(warranty.active ? ['IN_WARRANTY'] : []),
         ...(phone ? [] : ['NO_SMS_PHONE']),

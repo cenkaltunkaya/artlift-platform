@@ -729,6 +729,55 @@ describe('Acil parça talebi: müşteri onayı, kapanış, borç', () => {
     expect((await other.get('/fault-part-requests/to-prepare')).body.items).toEqual([]);
   });
 
+  it('urun-19: garantili parça aynı asansörde yeniden istenince ofis ekranı "bu parça garantide" uyarır; asansör kartında garantisi süren parçalar', async () => {
+    const s = await setup();
+    const withWarranty = (
+      await owner.post('/materials', { name: 'Kart (garantili)', unit: 'PIECE', salePrice: 5000, vatRate: 20, purchasePrice: 3000, warrantyYears: 2 })
+    ).body;
+    expect(withWarranty.warrantyYears).toBe(2);
+    await owner.post('/stock/movements', { type: 'IN', targetDepotId: s.depot.id, supplier: 'T', documentNo: 'F-2', lines: [{ materialId: withWarranty.id, quantity: 2 }] });
+    // İlk arıza: garantili kart ve garantisiz dedektör takılır
+    const f1 = await onSite(s);
+    const done = await complete(s.tech.client, f1.id, {
+      parts: [
+        { materialId: withWarranty.id, name: 'Kart (garantili)', quantity: 1 },
+        { materialId: s.detector.id, name: 'Kapı dedektörü', quantity: 1 },
+      ],
+    });
+    expect(done.status, JSON.stringify(done.body)).toBe(201);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+    const list = (await owner.get(`/elevators/${s.e.id}/part-warranties`)).body.items;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ materialId: withWarranty.id, name: 'Kart (garantili)', usedOn: today, refType: 'FAULT', refId: f1.id });
+    expect(list[0].warrantyUntil).toBe(`${Number(today.slice(0, 4)) + 2}${today.slice(4)}`);
+    expect(hasKey(list, PRICE_KEYS)).toBeNull();
+    // Diğer asansörde yok; başka firma 404
+    expect((await owner.get(`/elevators/${s.e2.id}/part-warranties`)).body.items).toEqual([]);
+    const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
+    expect((await other.get(`/elevators/${s.e.id}/part-warranties`)).status).toBe(404);
+
+    // Aynı asansörde ikinci arıza: aynı kart yeniden istenir → uyarı
+    const f2 = await onSite(s);
+    const r = (
+      await requestParts(s.tech.client, f2.id, {
+        lines: [
+          { materialId: withWarranty.id, name: 'Kart (garantili)', quantity: 1 },
+          { materialId: s.detector.id, name: 'Kapı dedektörü', quantity: 1 },
+        ],
+      })
+    ).body;
+    const detail = (await owner.get(`/fault-part-requests/${r.id}`)).body;
+    expect(detail.warnings).toContain('PART_IN_WARRANTY');
+    expect(detail.partWarranties).toHaveLength(1);
+    expect(detail.partWarranties[0]).toMatchObject({ materialId: withWarranty.id, usedOn: today });
+    // Teknisyen görünümünde (fiyatsız DTO) değişiklik yok
+    expect(hasKey((await s.tech.client.get(`/faults/${f2.id}`)).body, PRICE_KEYS)).toBeNull();
+    // Başka asansörde aynı parça istenirse uyarı yok
+    const f3 = await onSite(s, s.tech2, s.e2);
+    const r3 = (await requestParts(s.tech2.client, f3.id, { lines: [{ materialId: withWarranty.id, name: 'Kart (garantili)', quantity: 1 }] })).body;
+    expect((await owner.get(`/fault-part-requests/${r3.id}`)).body.warnings).not.toContain('PART_IN_WARRANTY');
+  });
+
   it('K8+K9: "Müşteri adına onayla" — ad/sıfat boşsa kaydedilmez; kayıt değiştirilemez; teknisyen 403; yöneticiye yalnızca bilgi e-postası', async () => {
     const s = await setup({ managerEmail: 'yonetici@example.com' });
     const manager = await portalUser(s.b.id, 'building_manager', '0532 700 00 02');

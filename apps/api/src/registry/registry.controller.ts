@@ -269,6 +269,13 @@ export class ElevatorsController {
     return this.elevators.get(auth, id);
   }
 
+  /** Denetim 24.12.2026 (urun-19): asansöre takılmış, garantisi süren parçalar. */
+  @Get(':id/part-warranties')
+  @RequirePermission('elevator.read')
+  partWarranties(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.elevators.partWarranties(auth, id);
+  }
+
   @Post()
   @RequirePermission('elevator.create')
   create(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createElevatorSchema)) body: z.output<typeof createElevatorSchema>, @Req() req: AppRequest) {

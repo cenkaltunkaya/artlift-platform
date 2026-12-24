@@ -470,6 +470,21 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
           <span data-testid="part-request-warranty">{t('warning.IN_WARRANTY')}</span>
         </Alert>
       )}
+      {/* Denetim 24.12.2026 (urun-19): istenen parça bu asansörde garanti içinde — tedarikçiden ücretsiz istenebilir. */}
+      {(r.partWarranties?.length ?? 0) > 0 && (
+        <Alert tone="warning">
+          <div data-testid="part-request-part-warranty">
+            <p className="font-medium">{t('warning.PART_IN_WARRANTY')}</p>
+            <ul className="mt-1 list-disc ps-5">
+              {r.partWarranties!.map((w) => (
+                <li key={w.materialId} className="break-words">
+                  {t('partWarrantyRow', { name: w.name, usedOn: d.date(w.usedOn), until: d.date(w.warrantyUntil) })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Alert>
+      )}
       {r.warnings.includes('LATE_REQUEST') && <Alert tone="warning">{t('warning.LATE_REQUEST')}</Alert>}
       {r.warnings.includes('NOT_IN_VEHICLE') && (
         <Alert tone="warning">

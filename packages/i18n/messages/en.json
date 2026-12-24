@@ -2674,6 +2674,12 @@
     "clear": "Clear location"
   },
   "elevators": {
+    "partWarranty": {
+      "title": "Parts under warranty",
+      "description": "Parts fitted to this elevator during faults or maintenance whose warranty has not expired.",
+      "summary": "{count} parts",
+      "row": "Fitted: {usedOn} · warranty until {until}"
+    },
     "title": "Elevators",
     "description": "All your elevators. Filter by region, label and technician, and print QR labels in bulk.",
     "new": "New elevator",
@@ -9733,6 +9739,7 @@
       "faultCard": "Urgent part requests"
     },
     "detail": {
+      "partWarrantyRow": "{name}: fitted on {usedOn}, warranty until {until}",
       "back": "Urgent part requests",
       "notFound": "Request not found.",
       "subtitle": "Urgent part request",
@@ -9755,6 +9762,7 @@
         "claimed": "Handled by"
       },
       "warning": {
+        "PART_IN_WARRANTY": "A requested part is still under warranty on this elevator. It may be claimed from the supplier; check before charging the customer again.",
         "NO_SMS_PHONE": "SMS cannot be sent — call the customer.",
         "LATE_REQUEST": "Late request: it arrived after the fault was closed (the technician had no signal).",
         "NOT_IN_VEHICLE": "Part not in the vehicle — transfer it from the warehouse.",

@@ -1610,6 +1610,8 @@ Cenk: "Eleman kuyuda internet hiç çekmeyebiliyor. İşlemini aynen sürdürsü
 
 ### Web çevrimdışı çalışma (24.12.2026, Cenk: "internetsiz kullanabilme için ne gerekiyorsa yap")
 
+- **Çekimsiz işlemin saati (24.12.2026):** çekimsiz yapılan bakım başlatma, arıza varış, yeni arıza, "Yolcular kurtarıldı" ve sahadan ayrılma kayıtlarında saat, işlemin telefonda yapıldığı andır (sunucuya ulaştığı an değil). Gelecekteki saat sunucu saatine çekilir; 7 günden eski saat yok sayılır. Telefon saati sunucu saatinden farklıysa işlem geçmişine ikisi de yazılır. Aynı işlem iki kez gönderilse de tek kayıt oluşur (tekil kimlik; mimari M.3).
+
 Amaç: saha personeli tarayıcıda (ya da ana ekrana eklenmiş web uygulamasında) kuyuda hiç çekim yokken günlük işini sürdürür. Telefon uygulaması (Aşama 14) aynı işi kendi paketiyle yapar; bu bölüm web içindir.
 
 - **İnternetsiz açılan sayfalar:** ana sayfa ("Bugünkü işlerim"), Bakımlarım ve bakım formu, QR okutma, Arızalarım ve arıza formu, Yeni arıza, İş emirlerim ve iş emri saha ekranı, Denetimler ve denetim kaydı, Tahsilatlarım ve tahsilat alma, Araç stoğum, Benim işlerim ve alt sayfaları (izin, avans, harcama, puantaj, zimmet, hesap, belgeler, performans), Bekleyen işlemler, menü. Sayfa yenileme ve uygulamayı kapatıp açma internetsiz de çalışır.

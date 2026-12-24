@@ -263,21 +263,31 @@ export class FakePaymentProvider implements PaymentProvider {
   }
 }
 
+/**
+ * Canlı sunucuda (NODE_ENV=production) sahte sağlayıcı ASLA seçilemez (denetim 24.12.2026, backend-para-01):
+ * PAYMENT_PROVIDER boş/`fake` kalsa da iyzico sayılır; anahtar yoksa online ödeme kapalıdır (para çekilmeden
+ * "ödendi" yazılamaz). Sahte sağlayıcı yalnız geliştirme ve testte çalışır.
+ */
+export function effectivePaymentProvider(env: Pick<Env, 'NODE_ENV' | 'PAYMENT_PROVIDER'>): 'fake' | 'iyzico' {
+  return env.NODE_ENV === 'production' ? 'iyzico' : env.PAYMENT_PROVIDER;
+}
+
 export function createPaymentGateway(env: Env): PaymentGateway {
-  const fake = new FakePaymentProvider();
+  const provider = effectivePaymentProvider(env);
+  const fake = provider === 'fake' ? new FakePaymentProvider() : null;
   const keys = (mode: OnlinePaymentMode) =>
     mode === 'LIVE' ? { apiKey: env.IYZICO_LIVE_API_KEY, secret: env.IYZICO_LIVE_SECRET_KEY } : { apiKey: env.IYZICO_SANDBOX_API_KEY, secret: env.IYZICO_SANDBOX_SECRET_KEY };
   return {
-    provider: env.PAYMENT_PROVIDER,
+    provider,
     get(mode) {
-      if (env.PAYMENT_PROVIDER === 'fake') return fake;
+      if (fake) return fake;
       const k = keys(mode);
       if (!k.apiKey || !k.secret) return null;
       const base = env.IYZICO_BASE_URL || (mode === 'LIVE' ? 'https://api.iyzipay.com' : 'https://sandbox-api.iyzipay.com');
       return new IyzicoProvider(k.apiKey, k.secret, base);
     },
     keyInfo(mode) {
-      if (env.PAYMENT_PROVIDER === 'fake') return { configured: true, apiKeyLast4: null };
+      if (fake) return { configured: true, apiKeyLast4: null };
       const k = keys(mode);
       return { configured: Boolean(k.apiKey && k.secret), apiKeyLast4: k.apiKey ? k.apiKey.slice(-4) : null };
     },

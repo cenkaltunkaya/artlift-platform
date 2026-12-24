@@ -81,7 +81,8 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
   async settingsView(tenantId: string) {
     const s = await this.settings.onlinePaymentSettings(tenantId);
     return {
-      enabled: s.enabled,
+      // Anahtar yoksa (ör. canlıda iyzico bağlanmamış) kayıtlı ayar açık olsa da kapalı görünür (backend-para-01).
+      enabled: s.enabled && this.gateway.keyInfo(s.mode).configured,
       mode: s.mode,
       provider: this.gateway.provider,
       sandbox: this.gateway.keyInfo('SANDBOX'),
@@ -207,7 +208,8 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
     }
     const provider = this.gateway.get(row.mode as 'SANDBOX' | 'LIVE');
     const tenant = await this.settings.get(tenantId);
-    if (!provider || !row.providerToken) return { redirect: portal('failed', row.id), outcome: 'FAILED' };
+    // Girişimi başlatan sağlayıcı artık geçerli değilse (ör. sahte sağlayıcıyla açılmış eski girişim) sonuç kabul edilmez.
+    if (!provider || !row.providerToken || provider.name !== row.provider) return { redirect: portal('failed', row.id), outcome: 'FAILED' };
     let result;
     try {
       result = await provider.retrieve(row.providerToken, row.conversationId, tenant.defaultLocale);
@@ -349,6 +351,11 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
       // Anahtar kaldırılmış: sorulamıyor. Para çekilmiş olabilir; kapatılmaz, anahtar gelince sorulur.
       result.errors++;
       this.logger.warn(`Bekleyen ödeme sorulamıyor, ödeme anahtarı tanımlı değil (${row.id}, ${row.mode})`);
+      return;
+    }
+    // Girişimi açan sağlayıcı artık geçerli değil (sahte sağlayıcıyla açılmış eski girişim): para çekilmiş olamaz.
+    if (provider.name !== row.provider) {
+      if (expired && (await this.close(tenantId, row, 'EXPIRED', 'PROVIDER_CHANGED', null))) result.expired++;
       return;
     }
     result.checked++;

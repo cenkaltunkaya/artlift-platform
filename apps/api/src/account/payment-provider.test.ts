@@ -125,4 +125,20 @@ describe('iyzico sağlayıcısı (ağ yok, sahte fetch)', () => {
     expect(g.get('SANDBOX')).toBeInstanceOf(IyzicoProvider);
     expect(createPaymentGateway({ PAYMENT_PROVIDER: 'fake' } as unknown as Env).get('LIVE')).toBeInstanceOf(FakePaymentProvider);
   });
+
+  it('canlı sunucuda sahte sağlayıcı asla seçilemez: anahtar yoksa online ödeme kapalıdır (backend-para-01)', () => {
+    // PAYMENT_PROVIDER hiç verilmemiş (varsayılan fake) ya da bilerek fake yazılmış olsa da üretimde iyzico sayılır.
+    const g = createPaymentGateway({ NODE_ENV: 'production', PAYMENT_PROVIDER: 'fake' } as unknown as Env);
+    expect(g.provider).toBe('iyzico');
+    expect(g.get('SANDBOX')).toBeNull();
+    expect(g.get('LIVE')).toBeNull();
+    expect(g.keyInfo('SANDBOX')).toEqual({ configured: false, apiKeyLast4: null });
+    expect(g.keyInfo('LIVE')).toEqual({ configured: false, apiKeyLast4: null });
+    // Anahtar girilince gerçek sağlayıcı gelir; sahte sağlayıcı yine yok.
+    const withKeys = createPaymentGateway({ NODE_ENV: 'production', PAYMENT_PROVIDER: 'fake', IYZICO_LIVE_API_KEY: KEY, IYZICO_LIVE_SECRET_KEY: SECRET } as unknown as Env);
+    expect(withKeys.get('LIVE')).toBeInstanceOf(IyzicoProvider);
+    expect(withKeys.get('SANDBOX')).toBeNull();
+    // Geliştirme/testte sahte sağlayıcı çalışmaya devam eder.
+    expect(createPaymentGateway({ NODE_ENV: 'development', PAYMENT_PROVIDER: 'fake' } as unknown as Env).provider).toBe('fake');
+  });
 });

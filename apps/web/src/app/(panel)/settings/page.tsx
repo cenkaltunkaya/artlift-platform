@@ -177,6 +177,9 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
               <Field label={t('retentionMessageMonths')} hint={t('retentionMessageHint')} error={e.retentionMessageMonths?.message}>
                 {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-message-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionMessageMonths', { valueAsNumber: true })} />}
               </Field>
+              <Field label={t('retentionNotificationMonths')} hint={t('retentionNotificationHint')} error={e.retentionNotificationMonths?.message}>
+                {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-notification-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionNotificationMonths', { valueAsNumber: true })} />}
+              </Field>
             </div>
           </fieldset>
         </Card>

@@ -40,7 +40,7 @@ import type { Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
 import type { WorkOrderPage } from '@/lib/work-orders';
 
-type FaultPage = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number } };
+type FaultPage = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number } };
 type MaintenancePage = Page<unknown> & { counts: { PLANNED: number; IN_PROGRESS: number; COMPLETED: number }; when?: { OVERDUE: number } };
 
 const STALE = 60_000;
@@ -84,7 +84,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   // Onaylar kutusuyla aynı sorgular (menü rozetiyle paylaşılır; yetkisi olmayan kaynak sorgulanmaz).
   const inbox = useApprovalInbox();
 
-  const faults = useQuery({ queryKey: ['dashboard', 'faults'], queryFn: () => api<FaultPage>('/faults?tab=open&limit=100'), enabled: seeFaults, staleTime: STALE });
+  const faults = useQuery({ queryKey: ['dashboard', 'faults'], queryFn: () => api<FaultPage>('/faults?tab=open&limit=5'), enabled: seeFaults, staleTime: STALE });
   const maintenance = useQuery({
     queryKey: ['dashboard', 'maintenance', period],
     queryFn: () => api<MaintenancePage>(`/maintenance?period=${period}&limit=1`),
@@ -122,7 +122,9 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
 
   const fc = faults.data?.counts;
   const openFaults = fc ? fc.OPEN + fc.ASSIGNED + fc.IN_PROGRESS : undefined;
-  const trapped = faults.data?.items.filter((f) => f.trapped).length ?? 0;
+  // mimari-10: ana sayfa yalnız ilk 5 arızayı gösterir; 100 kaydı indirip saymak yerine sunucunun sayımı kullanılır
+  // (açık arıza 100'ü geçince mahsur sayısı eksik çıkıyordu).
+  const trapped = fc?.TRAPPED ?? 0;
   const mc = maintenance.data?.counts;
   const mTotal = mc ? mc.PLANNED + mc.IN_PROGRESS + mc.COMPLETED : 0;
   const mPct = mc && mTotal ? Math.round((mc.COMPLETED / mTotal) * 100) : 0;

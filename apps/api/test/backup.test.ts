@@ -297,3 +297,52 @@ describe('guvenlik-24: toplu temizlik ve yedek', () => {
     expect(r.status).not.toBe(201);
   });
 });
+
+/** Denetim 24.12.2026, mimari-01: yedeğin sunucu dışındaki kopyası Yedekler sayfasında görünür; gönderilemezse haber gider. */
+describe('mimari-01: sunucu dışı kopya', () => {
+  const copy = (body: Record<string, unknown>) => writeFileSync(join(STATE, 'dis-kopya.json'), JSON.stringify(body));
+  const day = new Date('2026-12-18T07:30:00Z'); // 10:30 Türkiye
+
+  it('durum: hiç yazılmadıysa boş; hedef yoksa "yok"; kopyalandıysa son kopya zamanı; hedef adresi yanıtta yok', async () => {
+    writeState();
+    expect((await owner.get('/system/backups')).body.offsite).toBeNull();
+    copy({ tanimli: false, guncelleme: new Date().toISOString() });
+    expect((await owner.get('/system/backups')).body.offsite).toEqual({ configured: false, lastCopyAt: null, lastAttemptOk: null, stale: false });
+    const at = new Date(Date.now() - 3600_000).toISOString();
+    copy({ tanimli: true, sonDeneme: at, sonDenemeBasarili: true, sonBasari: at, sonAd: NIGHT, hedef: 'kisi@dis-sunucu:yedek/' });
+    const res = await owner.get('/system/backups');
+    expect(res.body.offsite).toEqual({ configured: true, lastCopyAt: at, lastAttemptOk: true, stale: false });
+    expect(JSON.stringify(res.body)).not.toContain('dis-sunucu');
+  });
+
+  it('hedef yeni tanımlandı, henüz denenmedi: uyarı sayılmaz', async () => {
+    writeState();
+    copy({ tanimli: true });
+    expect((await owner.get('/system/backups')).body.offsite).toEqual({ configured: true, lastCopyAt: null, lastAttemptOk: null, stale: false });
+    expect(await app.get(BackupMonitorService).checkOffsite(day)).toBe(false);
+  });
+
+  it('kopya gönderilemedi ya da 50 saattir yenilenmedi: uyarı; yedek yöneticisine günde bir kez zil', async () => {
+    writeState();
+    const monitor = app.get(BackupMonitorService);
+    copy({ tanimli: false });
+    expect(await monitor.checkOffsite(day)).toBe(false);
+    copy({ tanimli: true, sonDeneme: '2026-12-18T02:31:00+03:00', sonDenemeBasarili: false, sonBasari: '2026-12-17T02:31:00+03:00' });
+    expect((await owner.get('/system/backups')).body.offsite).toMatchObject({ configured: true, lastAttemptOk: false, stale: true });
+    // Gece rahatsız edilmez.
+    expect(await monitor.checkOffsite(new Date('2026-12-18T00:30:00Z'))).toBe(false);
+    expect(await monitor.checkOffsite(day)).toBe(true);
+    expect(await monitor.checkOffsite(new Date('2026-12-18T09:30:00Z'))).toBe(false);
+    expect(await sql(`SELECT type FROM notification WHERE type = 'system.backup_copy_failed'`)).toHaveLength(1);
+    // Son deneme başarılı görünse de kopya çok eskiyse uyarı.
+    copy({ tanimli: true, sonDeneme: '2026-12-10T02:31:00+03:00', sonDenemeBasarili: true, sonBasari: '2026-12-10T02:31:00+03:00' });
+    expect((await owner.get('/system/backups')).body.offsite).toMatchObject({ stale: true });
+  });
+
+  it('yedek izni olmayan kişi dış kopya durumunu göremez', async () => {
+    writeState();
+    copy({ tanimli: true });
+    const { client: c } = await createStaff(app, owner, 'Teknisyen', '+905321110099');
+    expect((await c.get('/system/backups')).status).toBe(403);
+  });
+});

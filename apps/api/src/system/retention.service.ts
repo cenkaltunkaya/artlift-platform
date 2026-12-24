@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../db/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { noteJobError, registerJob, trackJob } from '../common/job-heartbeat.js';
+import { StorageSweepService } from '../storage/storage-sweep.service.js';
 
 /** Süresi dolmuş doğrulama kodları (tek kullanımlık, işe yaramaz) bu kadar gün sonra silinir. */
 export const VERIFICATION_CODE_KEEP_DAYS = 30;
@@ -9,7 +10,7 @@ export const RETENTION_MASK = '***';
 const INTERVAL_MS = 6 * 3600_000;
 const FIRST_DELAY_MS = 5 * 60_000;
 
-type RetentionSettings = { retentionSessionMonths?: unknown; retentionMessageMonths?: unknown };
+type RetentionSettings = { retentionSessionMonths?: unknown; retentionMessageMonths?: unknown; retentionNotificationMonths?: unknown };
 const months = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= 120 ? v : 0);
 function monthsAgo(now: Date, n: number) {
   const d = new Date(now);
@@ -21,6 +22,8 @@ export interface RetentionResult {
   codes: number;
   sessions: number;
   messages: number;
+  /** mimari-11: silinen okunmuş zil bildirimi */
+  notifications: number;
 }
 
 /**
@@ -30,7 +33,9 @@ export interface RetentionResult {
  *    oturum kayıtlarındaki cihaz bilgisi ve internet adresi boşaltılır. Satır silinmez.
  *  - Firma ayarı `retentionMessageMonths` > 0 ise: bu kadar aydan eski gönderilmiş mesajların metni, konusu ve
  *    alıcı numarası/adresi maskelenir. Satır (tür, tarih, durum, SMS parça sayısı) kalır; sayaçlar bozulmaz.
- * İki ayar da varsayılan 0'dır (KAPALI): süreler avukatla belirlenmeden hiçbir kayıt maskelenmez. İşlem geçmişi
+ *  - Firma ayarı `retentionNotificationMonths` > 0 ise (mimari-11): bu kadar aydan eski ve OKUNMUŞ zil bildirimleri silinir
+ *    (bildirim bir kayıt değil, kaydın habercisidir; asıl kayıt ve işlem geçmişi durur). Okunmamışa dokunulmaz.
+ * Üç ayar da varsayılan 0'dır (KAPALI): süreler avukatla belirlenmeden hiçbir kayıt maskelenmez. İşlem geçmişi
  * (audit_log) bu temizliğin kapsamında değildir. Desen diğer taramalarla aynı: zamanlayıcı testte kapalı; idempotent.
  */
 @Injectable()
@@ -41,6 +46,7 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly sweep: StorageSweepService,
   ) {}
 
   onModuleInit() {
@@ -62,13 +68,28 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
         await this.runTenant(t.id, (t.settings ?? {}) as RetentionSettings, now);
       } catch (e) {
         this.logger.error(e);
+        noteJobError(e);
       }
+      // mimari-15: kaydı olmayan dosyalar karantinaya (firma başına ayrı; biri hata verirse diğerleri sürer).
+      try {
+        await this.sweep.sweepTenant(t.id, now);
+      } catch (e) {
+        this.logger.error(e);
+        noteJobError(e);
+      }
+    }
+    try {
+      await this.sweep.purge(now);
+    } catch (e) {
+      this.logger.error(e);
+      noteJobError(e);
     }
   }
 
   async runTenant(tenantId: string, settings: RetentionSettings, now = new Date()): Promise<RetentionResult> {
     const sessionMonths = months(settings.retentionSessionMonths);
     const messageMonths = months(settings.retentionMessageMonths);
+    const notificationMonths = months(settings.retentionNotificationMonths);
     return this.prisma.tx(tenantId, async (tx) => {
       const codes = (await tx.verificationCode.deleteMany({ where: { expiresAt: { lt: new Date(now.getTime() - VERIFICATION_CODE_KEEP_DAYS * 86_400_000) } } })).count;
       let sessions = 0;
@@ -91,10 +112,15 @@ export class RetentionService implements OnModuleInit, OnModuleDestroy {
           })
         ).count;
       }
-      if (sessions || messages) {
-        await this.audit.log(tx, { tenantId, action: 'system.retention_cleanup', entityType: 'tenant', entityId: tenantId, after: { sessions, messages, sessionMonths, messageMonths } });
+      let notifications = 0;
+      if (notificationMonths) {
+        const cutoff = monthsAgo(now, notificationMonths);
+        notifications = (await tx.notification.deleteMany({ where: { readAt: { not: null, lt: cutoff }, createdAt: { lt: cutoff } } })).count;
       }
-      return { codes, sessions, messages };
+      if (sessions || messages || notifications) {
+        await this.audit.log(tx, { tenantId, action: 'system.retention_cleanup', entityType: 'tenant', entityId: tenantId, after: { sessions, messages, notifications, sessionMonths, messageMonths, notificationMonths } });
+      }
+      return { codes, sessions, messages, notifications };
     });
   }
 }

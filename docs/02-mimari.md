@@ -1,14 +1,16 @@
 # Artlift Platform — Mimari Doküman
 
-Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
+Sürüm: 1.0 (24.12.2026 denetimi, mimari-19: ilk bölümler bugünkü kodla eşitlendi) · İlk sürüm: 06.12.2026
 
 > **Proje sahibi için kısa özet** (teknik bölümleri okumanıza gerek yok):
-> - Tek bir merkez sistem (API) olacak; web paneli, müşteri portalı, saha ekranları ve ileride mobil uygulama hep bu merkeze bağlanacak. İş kuralları tek yerde yazılacak.
-> - Her kayıt "hangi firmaya ait" bilgisini taşıyacak. Bugün tek firma Artlift; yarın yazılımı satarsanız her firma yalnızca kendi verisini görecek.
+> - Tek bir merkez sistem (API) var; web paneli, müşteri portalı, saha ekranları ve telefon uygulaması hep bu merkeze bağlanır. İş kuralları tek yerde yazılıdır.
+> - Her kayıt "hangi firmaya ait" bilgisini taşır. Bugün tek firma Artlift; yarın yazılımı satarsanız her firma yalnızca kendi verisini görür (satıştan önce yapılacaklar: §4).
 > - Yetkiler iki katmanlı: **ne yapabilir** (ör. "asansör ekleyebilir") ve **hangi kayıtlarda** (ör. "sadece kendi binası"). Bir apartman sakini başka binanın kaydını teknik olarak hiçbir şekilde göremez.
 > - Hiçbir kayıt gerçekten silinmez, arşivlenir; kimin neyi ne zaman değiştirdiği kayıt altında tutulur.
 > - 20.12.2026 "Sil": `deleted_at` / `deleted_by_id` (gizleme). Yalnız hiç işlenmemiş taslak teklif gerçekten silinir. Ayrıntı docs/01 "Sil düğmesi".
-> - Aşama 0 sonunda göreceğiniz şey: giriş ekranı, ana panel iskeleti (menü, üst bar, dil seçimi TR/EN/AR), kullanıcı ve rol/yetki yönetimi ekranları. Modüller (müşteri, asansör, bakım…) sonraki aşamalarda bu iskelete eklenecek.
+> - Her şey tek bir sunucuda çalışır (veritabanı, program, dosyalar); her gece şifreli yedek alınır. Ayrıntı: "Aşama 15 — Canlıya geçiş".
+
+> **Bu doküman nasıl okunur:** §1–§12 bugünkü yapıyı anlatır. Sonraki başlıklar ("Aşama 10'da eklenenler" vb.) tarih sırasıyla eklenen modül ayrıntılarıdır. İlk plandaki olup **yapılmayan** şeyler §15 "İleride" başlığındadır; neden böyle yapıldığı `docs/adr/` karar kayıtlarındadır.
 
 ---
 
@@ -16,63 +18,75 @@ Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
 
 ```
                  ┌──────────────── İstemciler ────────────────┐
-                 │  Web (Next.js)                              │
+                 │  Web (Next.js, tek uygulama)                │
                  │   ├─ Personel paneli   panel.artlift.com.tr │
-                 │   ├─ Saha ekranları (PWA, telefonda)        │
-                 │   └─ Müşteri portalı   portal.artlift.com.tr│
-                 │  Mobil (Expo) — Aşama 14                    │
+                 │   ├─ Saha ekranları (PWA, çevrimdışı kuyruk)│
+                 │   └─ Müşteri portalı (aynı adres, role göre)│
+                 │  Mobil (Expo / React Native, iOS + Android) │
                  └───────────────┬─────────────────────────────┘
-                                 │ HTTPS /api/v1 (REST + OpenAPI)
+                                 │ HTTPS /api/v1 (REST, JSON)
                  ┌───────────────▼─────────────────────────────┐
-                 │  API (NestJS)                                │
+                 │  API (NestJS) — TEK süreç                    │
                  │   kimlik · yetki · modüller · audit          │
-                 └──┬──────────────┬───────────────┬────────────┘
-                    │              │               │
-             PostgreSQL        Redis + BullMQ   S3 uyumlu depolama
-             (veri, RLS)       (kuyruk işleri)  (foto, imza, PDF)
-                                   │
-                           Worker (aynı kod tabanı)
-                           PDF · e-posta · SMS · WhatsApp · push · BAYT
+                 │   + zamanlanmış işler (setInterval)          │
+                 │   + giden kutusu işçisi (SMS/e-posta/push)   │
+                 │   + PDF (pdfkit) ve Excel üretimi            │
+                 └──┬───────────────────────────┬───────────────┘
+                    │                           │
+             PostgreSQL 17                 Sunucu diski (STORAGE_DIR)
+             (veri, RLS, kuyruk tabloları) (foto, imza, belge, rapor)
 ```
 
-Panel ve portal aynı Next.js uygulamasıdır; alt alan adına göre farklı düzen ve menü yüklenir. Bu sayede bileşenler ve çeviriler tek yerde kalır.
+- Panel, saha ve portal aynı Next.js uygulamasıdır; kişinin rolüne göre farklı düzen ve menü yüklenir. Bileşenler ve çeviriler tek yerdedir.
+- **Ayrı işçi süreci, Redis ve dosya sunucusu yoktur.** Arka plan işleri API sürecinin içinde çalışır; kuyruk veritabanı tablolarıdır (`message` giden kutusu, `report_export` rapor kuyruğu). Gerekçe: docs/adr/0008. Sonuç: API tek kopya çalışmalıdır (iki kopya aynı işi iki kez çalıştırır); yatay ölçekleme gerekirse önce işler ayrı sürece alınır.
+- Zamanlanmış işlerin listesi ve sağlık izlemesi: `apps/api/src/common/job-heartbeat.ts` (`JOB_NAMES`); iş hata verir ya da gecikirse yetkiliye zil gider (mimari-03), "Ayarlar > Sorunları tara" aynı kaydı okur.
 
 ## 2. Depo Yapısı (monorepo)
 
 ```
 artlift-platform/
 ├─ apps/
-│  ├─ api/            NestJS API + worker (ayrı süreç olarak başlar)
-│  ├─ web/            Next.js (panel, saha, portal)
-│  └─ mobile/         Expo — Aşama 14'te eklenir
+│  ├─ api/            NestJS API (zamanlanmış işler ve giden kutusu işçisi aynı süreçte)
+│  │   ├─ prisma/     şema, migration'lar (adlandırma kuralı: prisma/README.md), kontrol SQL'leri
+│  │   ├─ src/        modül başına klasör (faults, maintenance, quotes, account, staff, reports, …)
+│  │   └─ test/       uçtan uca API testleri (gerçek PostgreSQL)
+│  ├─ web/            Next.js (panel, saha, portal) + Playwright e2e
+│  └─ mobile/         Expo (iOS/Android); kendi API istemcisi `src/api/client.ts`, çevrimdışı depo
 ├─ packages/
-│  ├─ shared/         zod şemaları, tipler, izin anahtarları, enum'lar (API+web+mobil ortak)
-│  ├─ i18n/           tr.json, en.json, ar.json + yardımcılar
+│  ├─ shared/         zod şemaları, tipler, izin anahtarları, iş kuralı yardımcıları (API + web + mobil ortak)
+│  ├─ i18n/           tr.json, en.json + çeviri denetimi (`pnpm i18n:check`)
 │  └─ config/         ortak tsconfig
-│  api-client/      Aşama 14: istek sarmalayıcı + tipler (mobil). ui/ açılmaz, yalnız tasarım token'ları shared'da (ADR-0006)
 ├─ infra/
-│  ├─ docker-compose.yml        geliştirme: postgres (redis, minio, mailpit gerektiği aşamada)
-│  └─ deploy/                   üretim compose + nginx/caddy + yedekleme betikleri
-├─ docs/                        gereksinimler, mimari, modüller, ADR'ler
-└─ .github/workflows/ci.yml     lint · typecheck · test · build
+│  ├─ docker-compose.yml   geliştirme: PostgreSQL
+│  ├─ postgres/            rol kurulum betiği
+│  └─ ci/                  CI yardımcıları (gizli bilgi taraması, migration sırası)
+├─ deploy/                 üretim: Dockerfile, docker-compose.yml, Caddyfile, deploy.sh, yedek/, sunucu/, systemd/, bakim/
+├─ docs/                   gereksinimler, mimari, yapılacaklar, adr/ (karar kayıtları), hukuk/
+└─ .github/workflows/      ci.yml (denetimler ve testler), yayinla.yml (sunucuya yayın)
 ```
 
-Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7 (henüz kullanılmıyor). Kesin sürümler kurulumda `package.json`/compose dosyalarına sabitlenir.
+Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17. Kesin sürümler `package.json` ve compose dosyalarında sabittir.
+`packages/api-client` ve `packages/ui` **yoktur**: mobil kendi ince istemcisini kullanır, ortak olan tipler ve kurallar `packages/shared`'dadır (ADR-0006).
+**Ortak kural nereye yazılır (mimari-24, 24.12.2026):** web ve telefonun ikisinde de gereken saf kural (izin ayrımı, biçimleme, hesap) `packages/shared`'a yazılır ve oradan içe aktarılır; uygulamadaki eski ad kalacaksa ince bir sarmalayıcı bırakılır. Taşınanlar (`common-rules.ts`): `isFieldPerson`, `balanceSide`, `initialsOfName`; `formatPhone` (`phone.ts`). **Henüz taşınmayanlar** (dokunuldukça): Excel sütun eşleme tahmini (`guessMapping`: API `opening-import.service.ts` ↔ web `account/opening.tsx`), `shiftPeriod` / `addMonths` ve dört ayrı `todayIso`/`todayIstanbul`. Kullanılmayan `VerificationPurpose.LOGIN_2FA` / `PHONE_CHANGE` değerleri şemada duruyor (enum değeri silmek veritabanı değişikliği; zararsız). 1.400–1.700 satırlık servis dosyaları (`work-order`, `inspection`, `quote`, `fault`) bölünmedi: davranış değiştirmeyen ama geniş çakışma çıkaran bir taşıma, sakin bir dönemde tek başına yapılmalı.
 
 ## 3. Teknoloji Seçimleri ve Gerekçeleri
 
 | Konu | Seçim | Neden |
 |---|---|---|
 | API çatısı | NestJS | Modüler, yaygın, dışarıdan gelen yazılımcının hızlı anlayacağı yapı |
-| ORM | Prisma | Okunaklı şema dosyası, güvenli migration |
+| ORM | Prisma (pg bağdaştırıcısı) | Okunaklı şema dosyası; migration'lar elle yazılır ve gözden geçirilir |
 | Doğrulama | zod (`packages/shared`) | Aynı kural web formunda, API'de ve mobilde |
 | Web | Next.js (App Router) + Tailwind + Radix tabanlı bileşenler | Erişilebilirlik, SSR |
-| Çeviri | next-intl (web), aynı JSON'lar mobilde | Tek çeviri kaynağı |
-| Kuyruk | BullMQ + Redis | Bildirim/SMS/PDF işlerinin kullanıcıyı bekletmemesi, tekrar deneme |
-| PDF | HTML şablon → Chromium (worker) | Logo/çok dilli düzgün PDF |
-| Dosya | S3 API (geliştirmede MinIO; üretimde VPS'te MinIO veya harici) | Sağlayıcı değişse kod değişmez |
-| Harita | Leaflet + OpenStreetMap (varsayılan); Google Maps anahtarla opsiyonel | Ücretsiz başlangıç |
-| Test | Vitest (birim), Supertest + gerçek Postgres (API), Playwright (web) | |
+| Mobil | Expo / React Native | Tek kod tabanıyla iOS + Android (ADR-0006) |
+| Çeviri | next-intl (web), aynı JSON'lar mobilde ve sunucuda | Tek çeviri kaynağı |
+| Arka plan işleri | API süreci içinde `setInterval` taramaları + veritabanı kuyruk tabloları | Tek sunucu, az bileşen; Redis/BullMQ gereksiz (ADR-0008) |
+| PDF | `pdfkit` (sunucuda doğrudan çizim, DejaVu yazı tipi) | Chromium gerektirmez; imaj küçük, bellek düşük (ADR-0009) |
+| Excel | `fflate` ile doğrudan xlsx yazımı; okuma `read-excel-file` | Hafif |
+| Dosya | Sunucunun yerel diski (`StorageService`, `STORAGE_DIR`) | Tek sunucu; yedekle birlikte taşınır (ADR-0007) |
+| SMS / e-posta / push | Verimor / SMTP (nodemailer) / Web Push + Expo push; hepsi arayüz arkasında | Sağlayıcı değişse kod değişmez; testte sahte sağlayıcı |
+| Online ödeme | iyzico | Aşama 10 kararı |
+| Harita | Google Maps (anahtarla; anahtar yoksa harita gizlenir) | |
+| Test | Vitest (birim; API testleri gerçek PostgreSQL'de), Playwright (web) | |
 
 ## 4. Çok Firmalı Yapı (Multi-tenancy)
 
@@ -82,6 +96,15 @@ Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7
   2. Veritabanı katmanı: PostgreSQL **Row Level Security**. Her işlem başında `SET LOCAL app.tenant_id`, politikalar bu değere eşit olmayan satırları gizler. Kodda bir hata olsa bile başka firmanın verisi dönmez.
 - Firma ayarları (`tenant_settings`): logo, renkler, belge numara biçimleri, varsayılan teklif metinleri, saat dilimi, para birimi, açılan/kapanan özellikler (WhatsApp, sakinlere fatura görünürlüğü vb.).
 - Alt alan adı → tenant eşleşmesi tabloda tutulur (ileride `firmaX.urunadi.com`).
+- **Bugünkü gerçek durum ve "ikinci firma hazırlığı" (mimari-17, 24.12.2026 denetimi):** veri yalıtımı (her tabloda `tenant_id` + RLS) tamdır ve `tenant-isolation.test.ts` ile sınanır. Program bugün **tek firma** için işletilir; ikinci firma açılmadan önce aşağıdakiler yapılmalıdır (satış kararı verilince ayrı iş olarak açılır):
+  1. Firma başına sağlayıcı ayarı: SMS hesabı/başlığı (`VERIMOR_*`), e-posta gönderen adresi, online ödeme (iyzico) hesabı ve bildirim anahtarları bugün ortam değişkenidir (tüm firmalar için tek).
+  2. Firma açma aracı: firma bugün yalnız `seed.ts` ile oluşur; komut ya da yönetim ekranı yok.
+  3. Marka: panel logosu/adı ve PWA manifesti Artlift olarak sabittir; firma ayarından gelmelidir.
+  4. Saat dilimi ve para birimi: kodda `Europe/Istanbul` ve TRY sabittir (yukarıdaki "firma ayarı" maddesi hedeftir, uygulanmadı).
+  5. Alan adı: `tenant.domains` dizisinde benzersizlik yoktur; tanınmayan alan adı `DEFAULT_TENANT_SLUG` firmasına düşer.
+  6. Yedekten geri dönüş bütün firmaları birlikte geri alır (firma başına geri dönüş yok).
+  7. Telefon uygulaması firma kodunu derleme sırasında alır (mimari-18).
+  - **Yapıldı (24.12.2026):** firma firma dönen arka plan taramalarında bir firmadaki hata öbür firmaların taramasını durdurmaz: döngü gövdesi `for (const t of tenants) try { … } catch (e) { tenantScanFailed('ad', t.id, e); }` biçimindedir (`common/job-heartbeat.ts`); hata firma kimliğiyle günlüğe düşer ve iş "başarısız" sayılır. Yeni tarama yazarken aynı desen kullanılır.
 
 ## 5. Kimlik Doğrulama
 
@@ -282,6 +305,8 @@ Not: Müşteri tarafı kapsamlar (`CUSTOMER`, `BUILDING`) binalar eklendiğinde 
 
 ## 7. Veri Modeli (Aşama 0 çekirdeği)
 
+> **Güncel kaynak `apps/api/prisma/schema.prisma` dosyasıdır** (120'den fazla tablo; her modelin üstünde açıklama). Aşağıdaki özet ilk aşamanın çekirdeğini Türkçe adlarla anlatır ve okunabilirlik içindir. Şemada tanımlı olmayan, elle yönetilen nesneler (RLS kuralları, tetikleyiciler, kısmi dizinler, `NOT VALID` yabancı anahtarlar) migration dosyalarındadır; bkz. `apps/api/prisma/README.md`.
+
 ```
 tenant(id, ad, alt_alan_adi, durum, olusturma)
 tenant_ayar(tenant_id, anahtar, deger jsonb)
@@ -307,18 +332,18 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 ## 8. API Kuralları
 
-- Yol: `/api/v1/<kaynak>`; JSON; OpenAPI dokümanı `/api/docs` (yalnızca geliştirme/yetkili) — mobil istemci ihtiyacı doğduğunda eklenecek; Aşama 0'da yok.
+- Yol: `/api/v1/<kaynak>`; JSON. **OpenAPI/Swagger dokümanı yoktur**: uçların sözleşmesi `packages/shared`'daki zod şemaları ve tiplerdir (web ve mobil aynı şemaları içe aktarır); uç listesi için denetleyici dosyalarına (`*.controller.ts`) bakılır. Dış bir istemci gerekirse OpenAPI üretimi §15'tedir.
 - Liste uç noktaları: sayfalama (imleç tabanlı), sıralama, arama, filtre parametreleri standart.
 - Hata biçimi: `{ code, messageKey, fields?, meta? }` — `messageKey` (ör. `errors.phone_taken`) istemcide kullanıcının dilinde gösterilir.
 - Kısmi güncelleme (PATCH): gönderilmeyen alan değişmez; varsayılan değerler yalnızca oluşturmada uygulanır.
 - Eşzamanlı düzenleme: kayıtlarda `version` alanı; eski sürümle güncelleme 409 döner ("bu kayıt siz düzenlerken değişti").
-- Saha ekranlarından gelen form gönderimlerinde `istemci_id` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez.
+- Saha ekranlarından ve çevrimdışı kuyruktan gelen gönderimlerde `clientId` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez (tablolarda `(tenant_id, client_id)` tekil dizini).
 
 ## 9. Çoklu Dil
 
 - Diller: `tr` (varsayılan), `en`. Kullanıcının dili profilinde saklanır. (16.12.2026: Arapça ve sağdan sola düzen kaldırıldı; daha önce `ar` seçmiş kullanıcılar `tr`'ye döner.)
 - Yön bağımsız CSS (`ms-/me-/ps-/pe-`) yazım alışkanlığı olarak korunur, ama sağdan sola testi yapılmaz.
-- Tarih, sayı, para biçimi dile göre (`Intl`); saat dilimi firma ayarından.
+- Tarih, sayı, para biçimi dile göre (`Intl`); saat dilimi bugün kodda `Europe/Istanbul` sabittir (firma ayarına alınması §4 "ikinci firma hazırlığı").
 - Kullanıcının girdiği veriler (müşteri adı, not) çevrilmez; sabit listeler (asansör tipi, durumlar, revizyon maddeleri) çeviri anahtarlıdır.
 - Eksik çeviri CI'da hata verir.
 
@@ -350,17 +375,20 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 ## 12. Ortamlar, Yedekleme, Yayına Alma
 
-- **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Redis, MinIO ve Mailpit ihtiyaç duyulan aşamada eklenecek. Kurulum: README.
-- **CI:** her push'ta lint, typecheck, test, build.
-- **Test sunucusu (Aralık 2026'dan beri, `https://panel.artlift.com.tr`):** Turhost bulut sunucu (Ubuntu, 92.119.79.183, SSH 23422). Aşama 15'te canlıya dönüşür.
+- **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Başka servis gerekmez (SMS/e-posta/push geliştirmede konsola yazan sahte sağlayıcılardır). Kurulum: README.
+- **CI (`.github/workflows/ci.yml`):** her push'ta gizli bilgi taraması, paket açık taraması (yalnız uyarı), migration sırası, çeviri denetimi, tip kontrolü, kod denetimi (ESLint; yalnız web), shellcheck, yedek betiklerinin yerel denemesi, birim testleri (ortak paket, mobil), API testleri (gerçek PostgreSQL), derleme ve Playwright uçtan uca testleri.
+- **Sunucu (Aralık 2026'dan beri, `https://panel.artlift.com.tr`):** Turhost bulut sunucu (Ubuntu, 92.119.79.183, SSH 23422). Bugün hem deneme hem canlı olarak tek ortamdır (ayrı deneme ortamı: aşağıda mimari-16).
   - Dosyalar `deploy/`: tek Docker imajı (API ve web), `docker-compose.yml` (PostgreSQL, API, web, Caddy), `Caddyfile` (otomatik HTTPS; `/api/*` ve `/f/*` doğrudan API'ye, gerisi web'e), `server-setup.sh` (Docker, güvenlik duvarı, fail2ban, takas alanı; tekrar çalıştırmak güvenli), `deploy.sh`, `server.conf`; yedek ve sunucu betikleri Aşama 15'te `deploy/yedek/`, `deploy/sunucu/`, `deploy/systemd/`, `deploy/bakim/` altına taşındı (bkz. Aşama 15 bölümü) (gizli olmayan sunucu bilgileri).
   - Yayın: `.github/workflows/yayinla.yml`, main'e her birleştirmede ve elle. GitHub çalıştırıcısı sunucuya root şifresiyle bağlanır (gizli ayar `SERVER_ROOT_PASSWORD`), sürümü `git archive` ile gönderir; derleme sunucuda yapılır, ardından migration + seed + yeniden başlatma + sağlık kontrolü.
   - Gizli değerler: veritabanı şifreleri, JWT ve şifreleme anahtarı sunucuda bir kez üretilir (`/opt/artlift/.env.secrets`) ve sunucudan çıkmaz. Verimor şifresi, ilk yetkili telefonu ve şifresi, harita anahtarı GitHub gizli ayarlarından her yayında `/opt/artlift/.env.runtime` dosyasına yazılır. `VERIMOR_PASSWORD` boşsa SMS gönderilmez (console).
   - Yedek: Aşama 15'ten itibaren her gece 02:30 tam ve şifreli yedek (veritabanı + dosyalar + anahtarlar), doğrulamalı, 14 gün; her yayından ve her geri dönüşten önce ayrıca yedek. Ayrıntı: "Aşama 15 — Canlıya geçiş".
   - Aşama 15: anahtarlı yayın kullanıcısına geçiş ve şifreli girişin kapatılması (kilitlenmesiz, adım adım); bkz. "Aşama 15 — Canlıya geçiş" 15.5–15.6.
 - **Üretim:** aynı sunucu. Aşama 15'te: sunucu dışı yedek kopyası, aylık geri yükleme denemesi, uptime izleme, anahtarlı SSH, test verisinin temizlenmesi.
+- **Deneme ortamı (mimari-16, 24.12.2026 denetimi) — TASARIM, KURULMADI (sahibin kararı ve DNS kaydı bekliyor):** bugün tek ortam vardır; `panel.artlift.com.tr` hem deneme hem canlıdır ve telefon uygulamasının `development`/`preview`/`production` profillerinin üçü de oraya bağlanır (`apps/mobile/eas.json`). Canlıya geçişle birlikte önerilen en küçük kurulum: aynı sunucuda **ikinci bir Compose projesi** (`/opt/artlift-deneme`, proje adı `artlift-deneme`), **ayrı veritabanı ve ayrı dosya dizini**, adres `deneme.artlift.com.tr` (Caddy'ye ikinci site bloğu), SMS/e-posta/push sağlayıcıları `console`/`fake` (deneme ortamından müşteriye hiçbir ileti gitmez), online ödeme sandbox. Yayın sırası: main'e birleşen sürüm önce deneme ortamına hemen, canlıya gece 22:30'da (`DEPLOY_MODE=nightly`; düzenek hazır, bkz. 15.5). Uygulamanın `development` ve `preview` profilleri deneme adresine çevrilir; `production` canlıda kalır. Sunucu belleği (iki API + iki web + iki PostgreSQL şeması) kurulumdan önce ölçülür; yetmiyorsa deneme ortamı yalnız yayın denemesi sırasında ayağa kaldırılır. **Karar gelmeden hiçbir yayın/Compose dosyası değiştirilmedi** (yayın akışını kırma riski; canlı sunucu ayarı).
 
 ## 13. Aşama 0 Teslimatları ve Kabul Kriterleri
+
+> **Tarihsel bölüm (06.12.2026):** Aşama 0'ın o günkü teslimat listesidir; bugünkü yapıyı anlatmaz. Arapça/RTL maddeleri 16.12.2026'da kaldırıldı (ADR-0005 "yerine geçti"), `@Izin()` dekoratörünün koddaki adı `@RequirePermission()`'dır.
 
 **Teslimatlar**
 1. Monorepo iskeleti, docker compose, CI.
@@ -386,11 +414,23 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 2. İki adımlı doğrulama: isteğe bağlı.
 3. Çalışma düzeni: her aşama ayrı dalda geliştirilir, pull request ile proje sahibinin onayına sunulur.
 
-## 15. Bekleyen
+## 15. İleride (ilk planda olup yapılmayanlar ve bilinen sınırlar)
 
-- Aşama 0'da bilerek ertelenenler: OpenAPI dokümanı, e-posta ile şifre sıfırlama, SMS ile ikinci adım doğrulama, kişinin kendi telefonunu SMS ile değiştirmesi (üçü de SMS/e-posta sağlayıcısına bağlı), Redis/MinIO/Mailpit (henüz kullanan modül yok).
+İlk mimari planda yer alan ama **bilerek yapılmayan** ya da ertelenen şeyler. Hiçbiri bugün kodda yoktur; ihtiyaç doğarsa buradan alınır.
 
-- SMS sağlayıcı seçimi (şifre sıfırlama SMS'e bağlı olduğu için canlıya geçişten ve Liftdesk paralel kullanımından önce gerekli).
+| Konu | İlk plan | Bugün | Ne zaman gerekir |
+|---|---|---|---|
+| Kuyruk | Redis + BullMQ, ayrı işçi süreci | API içinde zamanlayıcılar + veritabanı kuyruk tabloları (ADR-0008) | API'yi birden çok kopya çalıştırmak ya da ağır raporları ayırmak gerektiğinde |
+| Dosya deposu | S3 uyumlu depo (MinIO) | Sunucu diski (ADR-0007) | Disk yetmediğinde ya da ikinci sunucuya geçildiğinde; `StorageService` arayüzü dardır |
+| PDF | HTML şablon → Chromium | `pdfkit` (ADR-0009) | Müşteriye özel serbest tasarımlı şablon istenirse |
+| API dokümanı | OpenAPI + `packages/api-client` | Yok; sözleşme `packages/shared` zod şemaları | Dış entegrasyon/üçüncü taraf istemci istenirse |
+| Arapça ve sağdan sola | `ar.json`, RTL | Kaldırıldı (16.12.2026); CSS yön bağımsız yazılmaya devam eder | Arapça pazar kararı verilirse |
+| Kod denetimi (lint) | Tüm paketlerde | Yalnız web'de ESLint | API ve mobil için kural seti yazıldığında |
+| Deneme ortamı | Ayrı test sunucusu | Tek ortam (§12, mimari-16) | Canlıya geçişle birlikte (karar bekliyor) |
+| Firma başına ayarlar | Saat dilimi, para birimi, marka, sağlayıcılar firma ayarından | Çoğu ortam değişkeni/sabit (§4, mimari-17) | İkinci firmaya satış kararıyla |
+| Kimlik | E-posta ile şifre sıfırlama, SMS ile ikinci adım, kişinin kendi telefonunu SMS ile değiştirmesi | Yok (şifre sıfırlama SMS koduyla; ikinci adım TOTP) | İstenirse |
+
+Performansla ilgili bilinen sınırlar (cari bakiye listesi, bakım listesi, ana sayfa sayaçları, ağır raporlar) ilgili bölümlerde "Bilinen sınır" başlığıyla yazılıdır (mimari-07, -08, -09, -10).
 
 ## Aşama 10'da eklenenler (16.12.2026) — cari, tahsilat, online ödeme, BAYT
 
@@ -398,6 +438,14 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 10 kararları". Aşağıdaki adlar 
 
 **Veri modeli (öneri; adlar mimaride kesinleşir)**
 - `account_entry` (cari hareket): `tenant_id`, `number` (`CH-YYYY-NNNN`), `customer_id`, `building_id?`, `elevator_id?`, `entry_date` (date), `due_date` (date), `kind` (`OPENING`, `MAINTENANCE`, `REPAIR`, `WORK_ORDER`, `WORK_ORDER_PARTIAL`, `MANUAL_DEBIT`, `MANUAL_CREDIT`, `PAYMENT`, `REVERSAL`), `direction` (`DEBIT`/`CREDIT`), `net_amount`, `vat_amount`, `withholding_amount`, `total_amount` (hepsi `numeric(18,2)`), `currency` (TRY), `vat_rate`, `withholding_tenths`, `description`, `ref_type` + `ref_id` (**tekil**: bir bakım/teklif/iş emri kısmı için tek satır; çevrimdışı tekrar ve tarama tekrarı güvenli), `invoice_status` (`TO_INVOICE`/`EXPORTED`/`INVOICED`/`NOT_INVOICED`), `invoice_no`, `export_batch_id`, `reversed_by_id`, `reason`, `created_by_id`, `created_at`. Değiştirme/silme veritabanı tetikleyicisiyle reddedilir (yalnızca `invoice_status`, `invoice_no`, `export_batch_id`, `reversed_by_id` güncellenebilir). Bakiye sorguyla hesaplanır; gerekirse önbellek tablosu aynı işlemde güncellenir (stok bakiyesi deseni).
+- **Bilinen sınır — cari bakiye listesi (mimari-07, 24.12.2026 denetimi):** `GET /account/balances` süzgece uyan carilerin bütün hareketlerini (`account_entry`) ve açık borçların eşleşmelerini her istekte veritabanında toplar; toplam satırı yalnız ilk sayfada hesaplanır, işlem süresi sınırı 20 sn'dir. Birkaç yüz bin harekete kadar yeterlidir. Kalıcı çözüm iki türetilmiş alandır: cari başına `balance` ve borç satırı başına `open_amount` (ikisi de hareket/eşleşme yazılırken aynı işlemde güncellenir). Bu, para yazan bütün yolları (borç, tahsilat, ters kayıt, eşleştirme, serbest bırakma, silme/geri getirme) ve `account_entry` değiştirilemezlik tetikleyicisini etkilediği için ayrı, tek başına test edilen bir iş olarak bırakıldı. Ekstre: satır sınırı (`STATEMENT_LIMIT`) aşılırsa toplamlar ve kapanış yine tüm dönemden hesaplanır, ekranda uyarı çıkar (backend-para-20).
+- **Bilinen sınır — bakım listesi (mimari-08, 24.12.2026 denetimi):** ayın bakım kayıtları saatlik personel taramasında (`StaffScanService`) ve bakım ekranlarının ilk isteğinde `ensurePeriod` ile açılır; imleçli ("devamını yükle") isteklerde yeniden taranmaz. Okuma yollarındaki `ensurePeriod` çağrıları bilerek kaldırılmadı: asansör eklenince/teslim edilince kaydın **o an** listede görünmesi bu taramaya bağlı (asansörün listeye girme koşulları cari durumu, montaj teslimi ve sözleşmeye bakar; hepsine ayrı tetik koymak hata kaynağı olur). Sorgu dizinlidir (`maintenance(tenant_id, period)`, eksik kayıt taraması anti-join); 3.000 asansörde ölçülüp gerekirse "asansör/cari/iş emri değişince tetikle" düzenine geçilir. Sayımlar (durum + 4 zaman dilimi) her sayfada döner; tek sorguya indirmek ve yalnız ilk sayfada hesaplamak web/mobil yanıt biçimini değiştirir (sonraya).
+- **Bilinen sınır — ana sayfa ve Onaylar sayaçları (mimari-10, 24.12.2026 denetimi):** ana sayfa (`components/dashboard/overview.tsx`) ~10 liste ucunu ayrı ayrı çağırır; Onaylar kutusu (`lib/approval-inbox.ts`) 60 sn'de bir 8 uç, zil 30 sn'de bir 1 uç sorar. Yapılan: açık arızalar 100 yerine 5 kayıt ister, mahsur sayısı sunucunun `counts.TRAPPED` sayımından gelir. Yapılacak (sonraya; web bileşenlerinde geniş değişiklik): `GET /me/home-summary` ve `GET /me/approval-counts` — yalnız sayılar + ilk 5 satır, kişinin izinlerine göre süzülmüş tek yanıt; rozetler bu tek isteği paylaşır.
+- **Bildirimler (mimari-11, 24.12.2026):** `notification(tenant_id, user_id, id DESC)` dizini zil listesini (kişinin son bildirimleri, `id` sırası) karşılar (migration `20261231241000_bildirim_sira_dizini`; ayrıca uygulama rolüne `DELETE` izni). `RetentionService` firma ayarı `retentionNotificationMonths` > 0 ise o kadar aydan eski **okunmuş** bildirimleri siler (varsayılan 0 = kapalı; `audit_log` `system.retention_cleanup`).
+- **Para tablolarında veritabanı bağları (mimari-13, 24.12.2026):** `account_allocation.credit_entry_id/debit_entry_id → account_entry`, `payment.entry_id/reversal_entry_id → account_entry`, `cash_movement.payment_id → payment`, `staff_ledger.cash_movement_id → cash_movement` artık yabancı anahtarla korunur (migration `20261231241100_para_baglari`). Kısıtlar `NOT VALID` eklenir (yeni yazımlar denetlenir, eski satırlar yayın sırasında taranmaz; yayın eski bir kopuk kayıt yüzünden durmaz), `DEFERRABLE INITIALLY DEFERRED` (denetim işlem sonunda; yazım sırası serbest) ve `ON DELETE RESTRICT`'tir. Prisma şemasında ilişki tanımlanmadı (yalnız yorum): model/sorgu biçimi değişmez. Mevcut veri `apps/api/prisma/kontrol/kopuk-kayit-taramasi.sql` ile taranır (yalnız okur); hepsi 0 ise dosyanın sonundaki `VALIDATE CONSTRAINT` komutları bir kez çalıştırılır. **Kalan:** para dışı ~140 `*_id` sütunu (ör. `notification.user_id`, `expense.user_id`, `account_entry.building_id`) hâlâ yalnız uygulamayla korunur; aynı desenle (NOT VALID + tarama) küme küme eklenir. Yeni tabloda bağ sütunu açılırken Prisma `@relation` yazılması kuraldır.
+- **Migration adlandırma ve sıra denetimi (mimari-14, 24.12.2026):** klasör damgası gerçek tarih değil sıra numarasıdır (mevcutlar ileri tarihli); yeni klasörün damgası ana daldaki son klasörden büyük olmalıdır, aynı damga iki kez kullanılmaz. Kural `apps/api/prisma/README.md`'de; `infra/ci/migration-sira.mjs --taban origin/main` CI'da "Migration sırası" adımında çalışır (ana dal alınamazsa yalnız biçim/tekillik denetlenir, CI kilitlenmez). `20261229140000_*` üç klasör dondurulmuş istisnadır.
+- **Eksik dizinler (mimari-12, 24.12.2026; migration `20261231241200_eksik_dizinler`):** `elevator(tenant_id, maintenance_technician_id|fault_technician_id)`, `stock_movement(tenant_id, source_depot_id|target_depot_id)`, `work_order(tenant_id, customer_id)`, `quote(tenant_id, fault_id)`, `payment(tenant_id, cash_account_id)`, `call_note(tenant_id, building_id)`, `conversation(tenant_id, building_id|technician_id|assignee_id)`. Ayrıca `search` sütunu olan altı tabloda (`customer, building, elevator, material, contact, call_note`) `pg_trgm` GIN dizini: `search LIKE '%kelime%'` aramaları tabloyu baştan sona okumaz. Trigram bloğu hataya dayanıklıdır (eklenti kurulamazsa atlanır, yayın durmaz) ve Prisma şemasında tanımlı değildir. `number`/`title`/ad-soyad üzerindeki `ILIKE` aramaları (belge numarası, personel adı) hâlâ dizinsizdir; tablo büyüyünce aynı desenle eklenir.
+- **Sahipsiz dosya temizliği (mimari-15, 24.12.2026):** dosyalar veritabanı işlemi içinde kayıttan önce diske yazılır; işlem geri alınırsa dosya `stored_file` satırı olmadan diskte kalır. `StorageSweepService` (6 saatlik `retention` işinin içinde, firma başına) firmanın klasörünü `stored_file.storage_key` ve `report_export.file_key` ile karşılaştırır; en az **24 saatlik** olup kaydı olmayan dosyayı silmez, depo kökündeki `_sahipsiz/` karantinasına taşır ve işlem geçmişine `system.orphan_files` yazar. Karantinadaki dosya **30 gün** sonra kalıcı silinir (o süre içinde eski yerine taşınarak geri alınır). Yeni yazılan akışlar `StorageService.withCleanup` kullanır (hata anında dosyayı hemen siler); tarama eski `storeUpload` çağrıları için emniyet ağıdır. **Yapılmayanlar:** (1) `stored_file`'a "hangi kayda ait" alanı ve kaydı olup hiçbir işe bağlı olmayan dosyaların silinmesi (dosya kimlikleri onlarca tabloda; veri silme, ayrı iş); (2) sunucuda fotoğraf küçültme ve önizleme üretimi (görüntü işleme kitaplığı — `sharp` — yerel derleme parçası içerir; Docker imajında denenmeden eklenmedi). İstemciler yüklemeden önce küçültür; sunucu sınırı 5 MB.
 - `payment` (tahsilat): `number` (`MKB-YYYY-NNNN`, sunucu, sırada boşluk olmaz), `customer_id`, `paid_on`, `amount`, `currency`, `method` (`CASH`/`TRANSFER`/`CARD`/`CHEQUE`/`ONLINE`), `cash_account_id`, `payer_name`, `collected_by_id`, `source` (`OFFICE`/`FIELD`/`PORTAL`), `client_id` (firma içinde tekil; çevrimdışı), `maintenance_id?`/`fault_id?` (sahadan girildiyse), `file_ids` (dekont), `note`, `reversed_at`, `reverse_reason`. Her tahsilat aynı işlemde bir `account_entry` (CREDIT) ve bir `cash_movement` yazar.
 - `payment_allocation`: `payment_id`, `account_entry_id`, `amount` (eşleştirme; varsayılan en eski açık borç).
 - `cash_account`: `type` (`CASH`/`BANK`/`STAFF`/`ONLINE`), `name`, `iban?`, `user_id?` (STAFF için tekil aktif), `accounting_code`, `archived_at`.
@@ -730,7 +778,7 @@ Kararlar: `docs/01-gereksinimler.md` "Aşama 13 kararları".
 **Öneri: canlı sorgu + kısa önbellek; özet tablo yalnız iki yerde.**
 
 - Ölçek: tek firma, yüzlerce asansör, ayda birkaç yüz bakım/arıza, birkaç bin cari satırı. Doğru indekslerle canlı `GROUP BY` sorguları milisaniyeler içinde döner. Özet tablo, "panel ile liste farklı sayı gösteriyor" türünden hatanın en sık kaynağıdır (kabul 2 ve 17). Ayrıca cari satırları değiştirilemez, ters kayıtla düzeltilir; geçmiş ayın cirosu canlı sorguyla da sabit kalır.
-- Panel uç noktası tek istekte tüm kutucukları döner (`GET /reports/dashboard?period=…&compare=…`), sonuç firma+dönem anahtarıyla **2–5 dakika** bellekte tutulur ("Son güncelleme" saati yanıtta). Redis henüz yok; süreç içi önbellek yeterli, Redis gelince taşınır.
+- Panel uç noktası tek istekte tüm kutucukları döner (`GET /reports/dashboard?period=…&compare=…`), sonuç firma+dönem+izin kümesi anahtarıyla **60 saniye** bellekte tutulur (mimari-06, 24.12.2026: önce 10 sn idi; daha uzunu "yazdığım tahsilat panelde yok" şaşkınlığı yaratır). Açık bakiye yaşlandırması veritabanında cari başına tek satıra, "faturalanacak" ve "personelde bekleyen nakit" `SUM`/`COUNT` ile toplanır; satırlar belleğe çekilmez. Kapanmış borçların sorguya hiç girmemesi için `account_entry`'de "kapandı" işareti gerekir (değiştirilemez tablo kuralına dokunur; yapılmadı, bkz. mimari-07 özeti) ("Son güncelleme" saati yanıtta). Redis henüz yok; süreç içi önbellek yeterli, Redis gelince taşınır.
 - **Özet tablo gereken yerler:**
   1. **Ay sonu stok değeri:** geçmiş bir tarihteki stok değeri hareketlerden yeniden hesaplanabilir ama malzemenin alış fiyatı tek ve günceldir (geçmiş fiyat yok). Karşılaştırma için her ayın 1'inde `stock_value_snapshot(tenant_id, month, depot_id, value)` yazılır (tarama, tekil anahtar).
   2. **Ay başı asansör/sözleşme sayısı:** arşiv ve sözleşme değişiklikleri geçmişi bozar; `monthly_fleet_snapshot(tenant_id, month, active, installing, archived, uncovered)`.
@@ -770,6 +818,8 @@ Kod: `apps/api/src/reports/`, `packages/shared/src/report.ts`, migration `202612
 - **Excel satırları liste fonksiyonunu sayfa sayfa okuyarak üretilir.** C.1'de "liste servis fonksiyonları sayfasız çağrılabilecek şekilde ayrılır" deniyordu; bunun yerine her rapor tanımı (`export-defs.ts`) aynı liste servis fonksiyonunu imleçle sonuna kadar çağırır. Aynı fonksiyon ve aynı süzgeç → ekran ve dosya aynı satırlar (kabul 10); mevcut listeleri yeniden yazma riski yok. Yalnız `limit` alan personel listeleri (avans, harcama, izin) kendi üst sınırlarıyla (500) okunur.
 - **Maliyet/iletişim sütunları:** sütun tanımında `cost: <izin>` / `contact` işareti vardır; izin yoksa sütun başlığıyla birlikte dosyadan çıkarılır. Değerler zaten satır görünüm fonksiyonundan (ayrı DTO) gelir; iki kat koruma. Cari bakiye dosyasında telefon/e-posta, izin yoksa veritabanından hiç okunmaz.
 - **Arka plan Excel:** `report_export` işi; işçi ayrı bir zamanlayıcıyla (`ReportExportService`, 30 sn) çalışır, iş sırasında kişinin yetkisi yeniden okunur. Dosya şimdilik yerel depoda (`StorageService`; S3 sürücüsü geldiğinde aynı arayüz). Yalnız işi başlatan kişi indirir (başkasına 404); süre dolunca 410. İndirme kaydı: istek anında `report.export` (arka planda ise `async: true`, satır sayısı boş), dosya indirilince ayrıca `report.download`.
+- **Yarıda kalan Excel işi (mimari-05, 24.12.2026):** her turda `recoverStuck`: 15 dakikadan uzun süredir `RUNNING` olan iş (yayın/yeniden başlatma) bir kez `QUEUED`'a döner (`error = 'RETRY'`); ikinci kez de kalırsa `FAILED` / `INTERRUPTED` (sunucuyu çökerten rapor döngüye girmesin). Başarıda `error` temizlenir.
+- **Ağır raporlar — bilinen sınır ve eşzamanlılık kapısı (mimari-09, 24.12.2026):** arıza süreleri, parça kullanımı, tekrarlayan arıza, bakım geliri/eğilimi, teklif dönüşümü, kârlılık (+ ayrıntı) ve ay özeti dönemin kayıtlarını dar bir `select` ile belleğe alıp orada hesaplar (ortanca, mesai içi/dışı, hedef aşımı gibi hesaplar ortak paketteki saf işlevlerle yapılır ve testlidir). Tek API süreci olduğundan (ayrı işçi yok) `reports/report-gate.ts` aynı anda en çok **2** ağır raporun hesaplanmasına izin verir; fazlası sıraya girer (reddedilmez). **Yapılmayan (ayrı, büyük iş):** sayım/ortalamaların SQL'e taşınması ve çok geniş dönemlerde raporun arka planda hazırlanıp bildirilmesi (Excel dışa aktarmadaki `report_export` kuyruğu örnek alınır). Ölçü: bir yılda ~36.000 bakım + birkaç bin arıza satırı bugünkü yöntemle sorunsuzdur; eşik aşılırsa önce `performance.service` ve `profit.service` SQL toplamına çevrilir.
 - **Çok indirme uyarısı:** son 1 saatte `report.export` + `report.pdf` sayısı 20'yi aşınca `report.audit_exports` sahiplerine zil (push metninde ad yok); aynı kişi için 24 saatte bir kez (`report.export_alert` kaydı).
 - **Ciro:** "bu ay" ayın tamamıdır; ters kayıt kendi kayıt gününde düşülür; tahsilatta ters kaydedilen makbuz hiç sayılmaz (makbuz gününe göre). Kârlılıkta iş emri maliyeti teslim gününe yazılır; tek asansörlü iş emri asansöre, diğerleri "cari geneli" satırına.
 - **Kârlılık izni:** `report.profit` + `stock.view_cost` + `workorder.view_cost` birlikte gerekir (biri eksikse rapor 403; kısmi görünüm yok).
@@ -796,7 +846,7 @@ apps/mobile/                Expo (React Native, TypeScript strict), expo-router
   src/push/                 izin, kanal kurulumu, token kaydı
 packages/shared/            mevcut: zod şemaları, izin anahtarları, saf hesaplar (+ design-tokens.ts, outbox-rules.ts)
 packages/i18n/              mevcut: tr.json / en.json (yeni anahtarlar `mobile.*`)
-packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır; web'in `lib/api.ts`'e geçişi ayrı iş)
+apps/mobile/src/api/client.ts  istek sarmalayıcı (ayrı `packages/api-client` paketi AÇILMADI; tipler packages/shared'dan)
 ```
 
 - **Kütüphaneler** (Expo SDK ile uyumlu sürümler): expo-router, @tanstack/react-query (web'deki desen), expo-secure-store, expo-local-authentication, expo-sqlite, expo-file-system, expo-camera (QR + fener), expo-image-manipulator (fotoğraf 1600 px JPEG, web'le aynı), expo-location, expo-notifications, expo-updates, expo-background-fetch, use-intl.
@@ -810,7 +860,7 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
 #### M.2 Kimlik doğrulama ve oturum
 
 - Mevcut mobil yol kullanılır: `X-Client: mobile` başlığıyla `POST /auth/login` token'ları gövdede döner (`auth.controller.ts`), istekler `Authorization: Bearer`. Rolün `mobile_access` bayrağı girişte zaten denetleniyor (`NO_CLIENT_ACCESS`); uygulama bu kodu "Bu hesap için mobil uygulama kapalı" metniyle gösterir. Yenilemede de bayrak yeniden denetlenir (bayrak sonradan kapatılırsa oturum düşer).
-- Token'lar expo-secure-store'da (`AFTER_FIRST_UNLOCK`: arka planda gönderim yapılabilsin). Erişim token'ı yalnız bellekte; yenileme `packages/api-client`'ta **tek uçuş** (aynı anda 5 istek 401 alırsa tek yenileme yapılır; dönüşümlü token'ın 30 sn tolerans kuralı ADR-0003'te).
+- Token'lar expo-secure-store'da (`AFTER_FIRST_UNLOCK`: arka planda gönderim yapılabilsin). Erişim token'ı yalnız bellekte; yenileme `apps/mobile/src/api/client.ts`'te **tek uçuş** (aynı anda 5 istek 401 alırsa tek yenileme yapılır; dönüşümlü token'ın 30 sn tolerans kuralı ADR-0003'te).
 - **Yüz/parmak izi:** uygulama içi kilit (expo-local-authentication). Açılınca token okunur; sunucuya biyometrik bilgi gitmez. Kapatılabilir.
 - **Oturum 30 gün** (mevcut). Süre dolunca veya kişi şifresini sıfırlayınca yalnız yeniden giriş istenir; telefondaki veri **silinmez** (aynı kişi girerse bekleyen kayıtlar gönderilmeye devam eder).
 - **Telefondaki veriyi silme sinyali:** `session` tablosuna `revoke_reason` eklenir: `LOGOUT`, `PASSWORD_CHANGE`, `REUSE_DETECTED`, `ADMIN` (yönetici "tüm oturumları kapat"), `USER_ARCHIVED`, `ACCOUNT_DELETED`, `MOBILE_ACCESS_OFF`. Yenileme isteği oturum `ADMIN`/`USER_ARCHIVED`/`ACCOUNT_DELETED` ile kapatılmışsa 401 `SESSION_WIPE` döner; uygulama indirilen paketi, kuyruğu ve dosyaları siler, giriş ekranına döner. Diğer sebeplerde 401 `UNAUTHORIZED` (yalnız yeniden giriş). Pasife alınan kişinin oturumu her istekte zaten düşüyor; o yanıt da `SESSION_WIPE` olur.
@@ -947,7 +997,7 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
 | `POST /auth/refresh` (değişir) | — | Silme sinyali `SESSION_WIPE` |
 | Web: `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json`, `/hesap-silme` | Oturumsuz | Uygulama bağlantıları, hesap silme sayfası |
 
-Tüm uçlar OpenAPI'ye girer (mimari §8'deki "mobil istemci ihtiyacı doğduğunda" koşulu bu aşamada gerçekleşti); `packages/api-client` tipleri zod şemalarından türetilir.
+OpenAPI dokümanı üretilmedi (§8, §15): mobil istemcinin tipleri doğrudan `packages/shared` zod şemalarından gelir.
 
 #### M.9a Tur 6 eklemeleri (19.12.2026)
 - Saha paketi (`/field/sync`, `syncFaultView(f, userId)`): her arızada `reporterName`, `reporterPhone` ve `partRequests` (kimlik, durum, tarih, `mine`, kalemler; fiyat ve talep notu YOK). Yeni tablo yok.
@@ -1021,8 +1071,9 @@ Kararlar ve kabul kriterleri: `docs/01-gereksinimler.md` "Aşama 15 kararları".
 - systemd zamanlayıcı `artlift-yedek.timer`: `OnCalendar=*-*-* 02:30:00 Europe/Istanbul`, `Persistent=true` (sunucu kapalıysa açılışta). Kilit: `flock /run/artlift-yedek.lock` (yedek, geri dönüş ve yayın aynı anda çalışmaz).
 - İçerik: `pg_dump -Fc` (PostgreSQL kapsayıcısının içinde, sunucu sürümüyle aynı istemci), `storage` biriminin `tar` arşivi (birim yolu `docker volume inspect`), `caddy_data`, `.env.secrets`, `.env.runtime`, `docker-compose.yml`, `Caddyfile`, `surum.txt` ve `manifest.json` (tablo bazında satır sayıları, sürüm, parola parmak izi). Hepsi tek `tar` → `gpg --symmetric --cipher-algo AES256` (sıkıştırma yok; döküm zaten sıkıştırılmış, fotoğraflar sıkışmaz). Önce `.tmp` adıyla yazılır, sonra yeniden adlandırılır (yarım dosya listede görünmez).
 - Doğrulama: `sha256sum -c` → geçici dizine şifre çözme → `tar -t` → `pg_restore --list` (aynı kapsayıcıda) → dosya arşivi `tar -t` → manifest okunur. Hepsi geçerse üst bilgiye `"dogrulandi": true`. Geçici dizin işi biter bitmez silinir.
-- Disk koruması: yedekten önce gereken yer (veritabanı boyutu + dosyalar ×1,2) boş yerle karşılaştırılır; yetmezse önce Docker artıkları, sonra en eski yedekler (son 7 gece yedeği korunur) silinir; yine yetmezse yedek alınmaz, hata bildirilir. Saklama: gece 14 gün; `yayin`/`acil`/`elle` türlerinin son 3'ü.
-- İkinci kopya (isteğe bağlı): `BACKUP_COPY_TARGET` (`kullanici@sunucu:dizin/`) doluysa arşiv `rsync` ile (anahtar `/opt/artlift/.yedek-kopya-anahtari`, port `BACKUP_COPY_SSH_PORT`) gönderilir; hata yedeği geçersiz kılmaz, uyarıdır.
+- Disk koruması: yedekten önce gereken yer ((veritabanı boyutu + o yedeğe girecek dosyalar) ×1,2) boş yerle karşılaştırılır; yetmezse önce Docker artıkları, sonra en eski yedekler (son 7 gece yedeği korunur) silinir; yine yetmezse yedek alınmaz, hata bildirilir. Saklama: gece 14 gün; `yayin`/`acil`/`elle` türlerinin son 3'ü.
+- İkinci kopya (sunucu dışı; mimari-01, 24.12.2026): `BACKUP_COPY_TARGET` boşsa hiçbir şey yapılmaz. `kullanici@sunucu:dizin/` biçimindeyse arşiv + `.sha256` + üst bilgi `rsync`/ssh ile (anahtar `/opt/artlift/.yedek-kopya-anahtari`, port `BACKUP_COPY_SSH_PORT`), `/` ile başlıyorsa sunucuya bağlanmış dış diskin dizinine `cp` + sha256 denetimiyle gönderilir (dizin yoksa yaratılmaz: bağlantı düşmüşse yedek yerel diske yazılmasın). Hata yedeği geçersiz kılmaz. Sonuç `yedek-durum/dis-kopya.json` (`tanimli, sonDeneme, sonDenemeBasarili, sonBasari, sonAd`; hedef adresi yazılmaz); saatlik `izle.sh` `tanimli` alanını günceller. API `GET /system/backups` → `offsite {configured, lastCopyAt, lastAttemptOk, stale}`; "Yedekler" sayfası "Sunucu dışındaki kopya: Yok / Var / Gönderilemedi + son kopya zamanı" gösterir. Tanımlı ama son deneme başarısız ya da son kopya 50 saatten eskiyse `system.backup` izinlilere günde bir kez (08:00–22:00) zil bildirimi (`system.backup_copy_failed`). Dış hedefteki eski kopyalar betikçe silinmez (hedefin kendi saklama kuralı ya da elle temizlik).
+- Dosyaların artımlı yedeği (mimari-02, 24.12.2026; **varsayılan kapalı**, `BACKUP_FILES_MODE=artimli` ile açılır): veritabanı her yedekte tamdır; dosyalar için bir **taban** yedek bütün depoyu taşır (`dosyaTuru: "tam"`), sonraki yedekler yalnız tabanın alındığı andan sonra eklenen/değişen dosyaları (ölçüt `ctime`; 60 sn pay) ve o anki tam dosya listesini (`dosya-listesi`, NUL ayraçlı) taşır (`dosyaTuru: "fark"`, `dosyaTabani: <ad>`). Yeni taban: geçerli (doğrulanmış, arşivi yerinde, en çok `TABAN_GUN`=30 günlük) taban yoksa ya da fark deponun yarısını geçtiyse (yedekten dönüş sonrası kendiliğinden olur). Doğrulama fark yedeğinde tabanın yerinde, sha256'sı tutar ve doğrulanmış olmasını şart koşar. Geri dönüş: taban açılır → fark üstüne açılır → listede olmayan dosyalar silinir; liste karşılanmıyorsa dönüş durur (`DOSYALAR_YUKLENEMEDI`, eski hâl korunur). Başka bir yedeğin tabanı olan yedek saklama/disk temizliğinde silinmez. İkinci kopyada fark ile birlikte tabanı da gönderilir. Disk ihtiyacı yaklaşık "depo × 14" yerine "depo × 1–2" olur.
 - Nabız: `BACKUP_PING_URL` doluysa başta `/start`, başarıda kök adres, hatada `/fail` (Healthchecks.io biçimi). Sonuç `yedek-durum/son-yedek.json`'a yazılır (API bunu okur, 26 saat kuralını uygular).
 - `--dry-run`: hiçbir şey yazmadan yapılacakları listeler. Yerel deneme: `deploy/yedek/test-yerel.sh` (yerel PostgreSQL'de yedek → başka veritabanına geri yükleme → tüm tabloların satır sayısı karşılaştırması → şifre çözmeden açılamadığının kontrolü).
 
@@ -1104,6 +1155,7 @@ Kararlar ve kabul kriterleri: `docs/01-gereksinimler.md` "Aşama 15 kararları".
 - Kapsam: firma kontrolleri `prisma.tx(tenantId)` içinde (RLS) çalışır; başka firmanın verisi görünmez. `server` bölümü yalnız etkin izinlerde `system.backup` varsa (yalnız ana firmada, bkz. 15.3) eklenir; yoksa istense de atlanır, cevapta `serverAllowed=false`.
 - Yük sınırı: her kontrol ayrı işlemde, `statement_timeout = 5 s` ve `transaction_read_only = on`; kontroller sırayla yürür; süreç içinde tek tarama/düzeltme kilidi (`409 DIAGNOSTICS_BUSY`); tarama dakikada 6, önizleme 20, düzeltme 10 istek. Zaman aşımı veya hata → kontrol `SKIPPED` (`TIMEOUT`/`FAILED`), tarama sürer. Kontrol başına en çok 20 kayıt döner (`count` toplamdır).
 - Sunucu kontrollerinin kaynağı (API kapsayıcısının içinden ölçülebilenler): veritabanı (3 × `SELECT 1` ortancası, `pg_stat_activity` / `max_connections`); migration (imajdaki `prisma/migrations` klasörleri ↔ `_prisma_migrations`; uygulama rolüne yalnız SELECT verildi, migration `20261231174000_sorun_giderme`); disk (`statfs(STORAGE_DIR)` — docker birimi sunucu diskinde; yoksa yedek betiğinin yazdığı `disk.yuzde`); bellek (`os.freemem/totalmem`, kapsayıcıda sunucunun belleği); yedek (`BackupService`: kurulu mu, son başarı, son deneme, son gece yedeği doğrulandı mı); zamanlanmış işler (`common/job-heartbeat.ts`: her `setInterval` taraması `registerJob` + `trackJob` ile son başlangıç/bitiş/başarıyı bellekte tutar; aralığın 2 katı + 2 dk geçtiyse `LATE`, bir çalışma 30 dk'dan uzunsa `STUCK`, son çalışma hatalıysa `FAILED`); SMS sağlayıcısı (`console` → canlıda `ERROR`; Verimor bakiyesi < 200 uyarı, < 20 sorun). Docker kapsayıcı listesi, `systemd` zamanlayıcıları ve günlükler API'den görünmez (Docker soketi bağlanmaz, bilerek): bunlar 15.5a `teshis` ile alınır.
+- **İş uyarısı (mimari-03, 24.12.2026):** bütün `setInterval` işleri izleme listesindedir (garanti, görev saati, mesai hatırlatması, hedef süre, ertelenen arıza, duyuru, görüşme hatırlatması dahil). Firma başına `try/catch` ile yutulan hata `noteJobError(e)` ile o çalışmaya işlenir (`AsyncLocalStorage`; `trackJob` çalışmayı başarısız sayar, `consecutiveFailures` artar). Personel taramasında her adım ayrı korunur (biri patlarsa kalanlar çalışır). `JobAlertService` 10 dakikada bir bakar: iş `LATE`/`STUCK` ise ya da üst üste hata veriyorsa (≥30 dk aralıklı işte 2, sık işte 3 çalışma) ana firmadaki `system.diagnose` izinlilere zil bildirimi (`system.job_failed`), iş başına günde bir kez (`audit_log` `system.job_alert`, anahtar `<iş>:<gün>`), 08:00–22:00. SMS gönderilmez (istenirse yedek uyarısındaki `toStaff` düzeni eklenir).
 - Düzeltmeler (yalnız `DIAGNOSTIC_FIXES`; her biri ek izin ister ve kullanıcı gözüyle bakma kipinde kapalıdır): `notifications.outbox_stuck` → giden kutusu işçisi hemen çalıştırılır (`MessageWorker.run`; "Gönderiliyor"da 10 dk'dan uzun kalanı işçi kendisi sıraya geri alır) — `message.resend`; `notifications.failed` → son 3 günün `FAILED`, `attempts ≥ 4` (geçici hata), süresiz, SMS/e-posta/uygulama mesajları için `MessageService.resend(confirm)` (yeni satır, `resend_of_id`; ikinci kez yeniden gönderilmez) — `message.resend`; `users.orphan_sessions` → arşiv/pasif kişinin `revoked_at IS NULL AND expires_at > now()` oturumları `USER_ARCHIVED` ile kapatılır — `user.manage_sessions`; `maintenance.contract_scan_late` → `ContractService.scanTenant(tenantId)` (gece taramasının firma bazlı hâli) — `contract.manage`. Kayıt seçilen düzeltmelerde (`notifications.failed`, `users.orphan_sessions`) istemci önizlemedeki kimlikleri gönderir; sunucu yalnız hâlâ koşulu sağlayanlara uygular. Her düzeltme `audit_log`'a `system.diagnostic_fix` (`after: {check, done, …kimlikler}`).
 - Bilerek düzeltmesi olmayanlar: stok bakiyesi ↔ `SUM(stock_movement_line.quantity)` farkı (silinen ve ters kayıtlar dahil toplanır, birbirini götürür), eksi stok, tahsilat ↔ cari hareketi, fazla eşleştirme (`account_allocation`, `released_at IS NULL`), ayrılmış personele atanmış iş, "Çalışmıyor" asansör, sözleşmesi bitmiş asansör, konumsuz bina. Bunlar açıklama + kayıt bağlantısıyla döner.
 - Kişisel veri: mesaj alıcıları maskelenir (`+90 532 *** ** 67`, `ab***@alan.com`); hata metinleri ve günlükler cevaba girmez.

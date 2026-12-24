@@ -10,20 +10,28 @@ Asansör bakım, arıza, revizyon, montaj, teklif, stok ve cari yönetim platfor
 - Proje kuralları: [CLAUDE.md](CLAUDE.md)
 - Ajan ekibi: [.claude/agents](.claude/agents)
 
-## Durum
-**Aşama 0 (altyapı)** tamamlandı, proje sahibinin onayını bekliyor: giriş/şifre/iki adımlı doğrulama,
-personel, roller ve yetkiler, firma ayarları, profil, işlem geçmişi; Türkçe/İngilizce.
+## Durum (24.12.2026)
+Aşama 0–14'ün modülleri yazıldı ve web tarafı `https://panel.artlift.com.tr` adresinde çalışıyor: personel, roller ve yetkiler, cari/bina/asansör,
+bakım, arıza, nöbet, stok, teklif, sözleşme, iş emri (revizyon/montaj), yıllık denetim, cari hesap ve tahsilat (online ödeme
+dahil), bildirimler (SMS/e-posta/push), personel (izin, puantaj, avans, zimmet), raporlar, müşteri portalı, çevrimdışı çalışan
+saha ekranları ve iOS/Android uygulaması (kod hazır; mağaza hesapları ve yayını bekliyor). **Aşama 15 (canlıya geçiş: yedek, güvenlik, izleme) sürüyor**; bekleyen işler
+[docs/03-yapilacaklar.md](docs/03-yapilacaklar.md) dosyasındadır. Diller: Türkçe ve İngilizce (Arapça 16.12.2026'da kaldırıldı).
 
 ## Depo yapısı
 ```
-apps/api          NestJS API (PostgreSQL + Prisma)
-apps/web          Next.js web paneli
-packages/shared   API ve web'in ortak kuralları: izinler, form doğrulamaları, telefon biçimi
-packages/i18n     Çeviri dosyaları (tr/en/ar) ve eksik çeviri denetimi
+apps/api          NestJS API (PostgreSQL + Prisma); zamanlanmış işler ve mesaj gönderimi aynı süreçte
+apps/web          Next.js: personel paneli, saha ekranları (PWA), müşteri portalı
+apps/mobile       Expo (React Native): iOS ve Android uygulaması
+packages/shared   API, web ve mobilin ortak kuralları: izinler, form doğrulamaları, hesaplar
+packages/i18n     Çeviri dosyaları (tr/en) ve eksik çeviri denetimi
 packages/config   Ortak TypeScript ayarları
-infra             Geliştirme veritabanı (Docker)
-docs              Gereksinimler, mimari, karar kayıtları
+infra             Geliştirme veritabanı (Docker), CI yardımcıları
+deploy            Sunucu kurulumu: Docker imajı, compose, yayın ve yedek betikleri
+docs              Gereksinimler, mimari, yapılacaklar, karar kayıtları (adr), hukuk metinleri
 ```
+
+Devralan yazılımcı için okuma sırası: bu dosya → [docs/02-mimari.md](docs/02-mimari.md) §1–§12 → [docs/adr](docs/adr)
+→ [apps/api/prisma/README.md](apps/api/prisma/README.md) (veritabanı değişiklik kuralları).
 
 ## Kurulum (geliştirici için)
 
@@ -60,6 +68,9 @@ Geliştirmede SMS gönderilmez; şifre sıfırlama kodu API konsoluna yazılır.
 ```bash
 pnpm i18n:check                          # TR/EN/AR çevirileri eksiksiz mi
 pnpm -r typecheck                        # tip kontrolü
+pnpm lint                                # kod denetimi (web)
+pnpm i18n:check                          # çeviri denetimi (tr/en)
+pnpm --filter mobile test                # mobil birim testleri
 pnpm --filter @artlift/shared test       # ortak kurallar
 pnpm --filter @artlift/api test          # API, gerçek PostgreSQL üzerinde (artlift_test veritabanı)
 pnpm --filter @artlift/web e2e           # tarayıcı testleri (API ve web çalışıyor olmalı)

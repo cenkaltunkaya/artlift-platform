@@ -288,7 +288,8 @@ export class MaintenanceService {
   /** Ofis listesi: ay, durum, teknisyen, bölge ve uyarı süzgeçleri; üstte sayılar. */
   async list(auth: AuthContext, q: ListQuery) {
     const period = q.period ?? periodOf(new Date());
-    if (!q.elevatorId && plannablePeriod(period)) await this.ensurePeriod(auth.tenantId, period);
+    // mimari-08: "devamını yükle" (imleçli) isteklerinde ay yeniden taranmaz; ilk sayfa zaten açtı.
+    if (!q.elevatorId && !q.cursor && plannablePeriod(period)) await this.ensurePeriod(auth.tenantId, period);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const where = this.where(q, { carryOver: true });
       const rows = await tx.maintenance.findMany({

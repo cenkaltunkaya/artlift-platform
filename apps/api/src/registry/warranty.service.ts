@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { noteJobError, registerJob, trackJob } from '../common/job-heartbeat.js';
 import { addDays, istanbulDate, WARRANTY_NOTICE_DAYS, warrantyInfo } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -39,7 +40,8 @@ export class WarrantyService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => void this.scan().catch((e) => this.logger.error(e));
+    registerJob('warranty', 60 * 60_000, 70_000);
+    const run = () => void trackJob('warranty', () => this.scan()).catch((e) => this.logger.error(e));
     setTimeout(run, 70_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
   }
@@ -57,6 +59,7 @@ export class WarrantyService implements OnModuleInit, OnModuleDestroy {
         sent += await this.scanTenant(t.id, now);
       } catch (e) {
         this.logger.error(`Firma ${t.id}: ${(e as Error).message}`);
+        noteJobError(e);
       }
     }
     return sent;

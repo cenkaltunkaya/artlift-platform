@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 import { v7 as uuidv7 } from 'uuid';
 import { isHolidayDate, localParts, maskPhone, type ConversationListQuery, type CreateConversationInput, type WorkHours } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
@@ -95,9 +96,11 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
   /** Cevapsız mesaj hatırlatması saatte bir, yalnız 08:30–21:00 arasında (testte kapalı; testler elle çağırır). */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
-    const run = () => {
-      if (inStaffReminderWindow(new Date())) void this.unansweredReminders().catch((e) => this.logger.error(e));
-    };
+    registerJob('conversations', 60 * 60_000, 80_000);
+    const run = () =>
+      void trackJob('conversations', async () => {
+        if (inStaffReminderWindow(new Date())) await this.unansweredReminders();
+      }).catch((e) => this.logger.error(e));
     setTimeout(run, 80_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
     this.timer.unref();
@@ -115,7 +118,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
   async unansweredReminders(now = new Date()) {
     let sent = 0;
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.workHours(t.id);
       const rows = await this.prisma.tx(t.id, (tx) =>
         tx.conversation.findMany({
@@ -141,6 +144,8 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
           return 1;
         });
       }
+    } catch (e) {
+      tenantScanFailed('conversations', t.id, e);
     }
     return sent;
   }

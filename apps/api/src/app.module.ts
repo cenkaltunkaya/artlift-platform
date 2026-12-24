@@ -28,6 +28,7 @@ import { RolesService } from './roles/roles.service.js';
 import { SettingsController } from './settings/settings.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 import { StorageService } from './storage/storage.service.js';
+import { StorageSweepService } from './storage/storage-sweep.service.js';
 import { MeController } from './me/me.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -154,6 +155,7 @@ import { BackupController } from './system/backup.controller.js';
 import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
 import { RetentionService } from './system/retention.service.js';
+import { JobAlertService } from './system/job-alert.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
@@ -284,6 +286,7 @@ import { ChainService } from './chain/chain.service.js';
     RolesService,
     SettingsService,
     StorageService,
+    StorageSweepService,
     UserPhotoService,
     StaffPhotoUrls,
     CustomersService,
@@ -376,6 +379,7 @@ import { ChainService } from './chain/chain.service.js';
     ChainService,
     BackupMonitorService,
     RetentionService,
+    JobAlertService,
   ],
 })
 export class AppModule implements NestModule {

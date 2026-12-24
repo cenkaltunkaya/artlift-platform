@@ -86,6 +86,20 @@ export interface BackupOverview {
   restore: BackupRestoreState | null;
   /** guvenlik-11: aylık geri yükleme denemesinin son sonucu (hiç yapılmadıysa null). */
   restoreTest?: BackupRestoreTest | null;
+  /** mimari-01: yedeğin sunucu DIŞINDAKİ ikinci kopyası (durum dosyası hiç yazılmadıysa null). */
+  offsite?: BackupOffsite | null;
+}
+
+/** Sunucu dışı kopyanın bu kadar saattir yenilenmemesi uyarıdır (iki gece üst üste gitmedi). */
+export const BACKUP_OFFSITE_STALE_HOURS = 50;
+
+export interface BackupOffsite {
+  /** Hedef tanımlı mı (BACKUP_COPY_TARGET). Hedefin adresi istemciye verilmez. */
+  configured: boolean;
+  lastCopyAt: string | null;
+  lastAttemptOk: boolean | null;
+  /** Tanımlı ama son deneme başarısız ya da son kopya BACKUP_OFFSITE_STALE_HOURS saatten eski. */
+  stale: boolean;
 }
 
 /** Aylık geri yükleme denemesi: son gece yedeği geçici veritabanına gerçekten yüklenip sayılır, dosyalardan örnek açılır. */

@@ -27,7 +27,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dayOrNull, dayText, moneyText, notifyUsers, priceAt, toDay, today, usersWithPermission } from './common.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 import { maintenancePriceDay } from '../maintenance/scope.js';
 
 type ListQuery = z.output<typeof contractListSchema>;
@@ -842,7 +842,11 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
   async dailyScan(now = new Date()) {
     const result = { renewed: 0, expired: 0, warned: 0 };
     const tenants = await this.prisma.client.tenant.findMany({ where: { status: 'ACTIVE' }, select: { id: true } });
-    for (const t of tenants) await this.scanTenant(t.id, now, result);
+    for (const t of tenants) try {
+      await this.scanTenant(t.id, now, result);
+    } catch (e) {
+      tenantScanFailed('contracts', t.id, e);
+    }
     return result;
   }
 

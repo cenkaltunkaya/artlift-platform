@@ -31,7 +31,7 @@ import { refreshFaultAwaitingParts } from './part-request-sync.js';
 import { reachableAlertUsers } from './alert-users.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createPartRequestSchema>;
 type ListQuery = z.output<typeof partRequestListSchema>;
@@ -892,7 +892,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       where: { status: 'ACTIVE' },
       select: { id: true },
     });
-    for (const t of tenants) {
+    for (const t of tenants) try {
       const cfg = await this.settings.faultSettings(t.id);
       const working = isWorkingTime(now, await this.settings.workHours(t.id));
       await this.prisma.tx(t.id, async (tx) => {
@@ -990,6 +990,8 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
           result.silent++;
         }
       });
+    } catch (e) {
+      tenantScanFailed('part_requests', t.id, e);
     }
     return result;
   }

@@ -178,6 +178,63 @@ cp "$T/yedek-durum/istekler/$I4.json" "$T/yedek-istek/$I4.json"
 [ "$(sonuc $I4)" = REDDEDILDI/TEKRAR ] && ok "aynı istek ikinci kez işlenmez" || olmadi "tekrar: $(sonuc $I4)"
 [ -z "$(ls "$T/yedek-istek")" ] && ok "istek dizini boşaldı" || olmadi "istek dizininde dosya kaldı"
 
+echo "== İkinci (sunucu dışı) kopya (mimari-01)"
+jq -e '.tanimli == false' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "hedef tanımlı değilken: kopya yok, durum 'tanımlı değil'" || olmadi "dis-kopya.json (hedef yok)"
+mkdir -p "$T/dis-disk"
+echo "BACKUP_COPY_TARGET='$T/dis-disk'" >> "$T/.env.runtime"
+ADK="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" || { cat "$T/yedek.log"; olmadi "kopyalı yedek alınamadı"; }
+(cd "$T/dis-disk" && sha256sum --status -c "$ADK.tar.gpg.sha256") && [ -f "$T/dis-disk/$ADK.json" ] && ok "arşiv, sha256 ve üst bilgi dış dizine kopyalandı" || olmadi "dış kopya dosyaları"
+jq -e --arg a "$ADK" '.tanimli == true and .sonDenemeBasarili == true and .sonBasari != null and .sonAd == $a' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "dis-kopya.json: başarılı" || olmadi "dis-kopya.json (başarılı)"
+grep -q "dis-disk" "$T/yedek-durum/dis-kopya.json" && olmadi "durum dosyasında hedef adresi var" || ok "durum dosyasında hedef adresi yok"
+SON_BASARI="$(jq -r .sonBasari "$T/yedek-durum/dis-kopya.json")"
+rmdir "$T/dis-disk" 2>/dev/null || rm -rf "$T/dis-disk"
+sleep 1
+ADK2="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" && ok "dış disk yokken yedek yine alındı ($ADK2)" || { cat "$T/yedek.log"; olmadi "dış disk yokken yedek alınamadı"; }
+[ ! -e "$T/dis-disk" ] && ok "olmayan hedef dizini yaratılmadı (yerel diske yazılmadı)" || olmadi "hedef dizin yaratıldı"
+jq -e --arg s "$SON_BASARI" '.tanimli == true and .sonDenemeBasarili == false and .sonBasari == $s' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "dis-kopya.json: başarısız, son başarı korunur" || olmadi "dis-kopya.json (başarısız)"
+sed -i '/^BACKUP_COPY_TARGET=/d' "$T/.env.runtime"
+"$REPO_YEDEK/izle.sh" 2>/dev/null
+jq -e '.tanimli == false' "$T/yedek-durum/dis-kopya.json" >/dev/null && ok "hedef kaldırılınca izleme 'tanımlı değil' yazar" || olmadi "izleme dis-kopya"
+rm -f "$T/backups/$ADK".* "$T/backups/$ADK2".*
+( . "$REPO_YEDEK/ortak.sh"; liste_yaz )
+
+echo "== Dosyalar artımlı (mimari-02; varsayılan kapalı)"
+[ "$(jq -r .dosyaTuru "$T/backups/$AD.json")" = tam ] && ok "varsayılan: dosyalar her yedekte tam" || olmadi "varsayılan dosya türü"
+export DOSYA_MODU=artimli TABAN_PAY_SN=0
+sleep 1
+head -c 3000000 /dev/urandom > "$DEPO_YOLU/buyuk.bin"
+sleep 1
+B1="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" || { cat "$T/yedek.log"; olmadi "taban yedeği alınamadı"; }
+[ "$(jq -r .dosyaTuru "$T/backups/$B1.json")" = tam ] && ok "fark deponun yarısını geçince yeni taban (tam) alınır" || olmadi "taban türü: $(jq -r .dosyaTuru "$T/backups/$B1.json")"
+sleep 2
+mkdir -p "$DEPO_YOLU/2027/01"
+echo "yeni fotoğraf" > "$DEPO_YOLU/2027/01/yeni.jpg"
+rm -f "$DEPO_YOLU/2026/12/foto.jpg"
+OZET2="$(dosya_ozeti "$DEPO_YOLU")"
+B2="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" || { cat "$T/yedek.log"; olmadi "fark yedeği alınamadı"; }
+jq -e --arg b "$B1" '.dosyaTuru == "fark" and .dosyaTabani == $b and .dogrulandi == true' "$T/backups/$B2.json" >/dev/null && ok "ikinci yedek fark: tabanı $B1, doğrulandı" || olmadi "fark üst bilgisi: $(jq -c '{dosyaTuru, dosyaTabani, dogrulandi}' "$T/backups/$B2.json")"
+[ "$(stat -c %s "$T/backups/$B2.tar.gpg")" -lt $(($(stat -c %s "$T/backups/$B1.tar.gpg") / 2)) ] && ok "fark arşivi tabandan çok küçük ($(stat -c %s "$T/backups/$B2.tar.gpg") / $(stat -c %s "$T/backups/$B1.tar.gpg") bayt)" || olmadi "fark arşivi küçülmedi"
+gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$T/.yedek-parolasi" -d "$T/backups/$B2.tar.gpg" | tar -tf - > "$T/fark.liste"
+grep -q '^dosyalar/2027/01/yeni.jpg$' "$T/fark.liste" && ! grep -q 'buyuk.bin' "$T/fark.liste" && grep -qx 'dosya-listesi' "$T/fark.liste" && ok "fark arşivinde yalnız yeni dosya + tam dosya listesi" || olmadi "fark arşivi içeriği: $(tr '\n' ' ' < "$T/fark.liste")"
+( . "$REPO_YEDEK/ortak.sh"; yedek_sil "$B1" 2>/dev/null )
+[ -f "$T/backups/$B1.tar.gpg" ] && ok "başka yedeğin tabanı olan yedek silinmez" || olmadi "taban silindi"
+rm -f "$DEPO_YOLU/2027/01/yeni.jpg" "$DEPO_YOLU/buyuk.bin"
+echo "sonradan eklenen" > "$DEPO_YOLU/fazla.txt"
+if "$REPO_YEDEK/geri-yukle.sh" "$B2" --evet --acil-yedek-yok 2>"$T/geri.log"; then ok "fark yedeğine geri dönüş tamamlandı"; else cat "$T/geri.log"; olmadi "fark yedeğine geri dönüş"; fi
+[ "$(dosya_ozeti "$DEPO_YOLU")" = "$OZET2" ] && ok "dosyalar fark yedeğinin anında (taban + fark; silinen geri gelmedi, fazla dosya gitti)" || olmadi "fark dönüşünde dosyalar farklı"
+mv "$T/backups/$B1.tar.gpg" "$T/taban.sakla"
+"$REPO_YEDEK/yedek-dogrula.sh" "$B2" 2>/dev/null && olmadi "tabanı olmayan fark doğrulandı" || ok "tabanı kaybolan fark yedeği doğrulanmaz"
+rm -f "$DEPO_YOLU/fazla2.txt"; echo x > "$DEPO_YOLU/fazla2.txt"
+"$REPO_YEDEK/geri-yukle.sh" "$B2" --evet --acil-yedek-yok 2>/dev/null && olmadi "tabansız fark yedeğine dönüldü" || ok "tabansız fark yedeğine dönülmez"
+[ -f "$DEPO_YOLU/fazla2.txt" ] && [ ! -e "$DEPO_YOLU/.geri-yeni" ] && [ ! -e "$DEPO_YOLU/.geri-eski" ] && ok "başarısız dönüşte dosyalar eski hâlinde" || olmadi "başarısız dönüş dosyaları bozdu"
+mv "$T/taban.sakla" "$T/backups/$B1.tar.gpg"
+rm -f "$DEPO_YOLU/fazla2.txt"
+B3="$("$REPO_YEDEK/yedek-al.sh" --tur elle 2>"$T/yedek.log")" || { cat "$T/yedek.log"; olmadi "dönüş sonrası yedek alınamadı"; }
+[ "$(jq -r .dosyaTuru "$T/backups/$B3.json")" = tam ] && ok "yedekten dönüşten sonraki ilk yedek yeniden tam (yeni taban)" || olmadi "dönüş sonrası tür: $(jq -r .dosyaTuru "$T/backups/$B3.json")"
+unset DOSYA_MODU TABAN_PAY_SN
+rm -f "$T/backups/$B2".* "$T/backups/$B1".* "$T/backups/$B3".*
+( . "$REPO_YEDEK/ortak.sh"; liste_yaz )
+
 echo "== Saklama kuralı"
 for g in $(seq 1 20); do
   d="$(date -d "-$g day" +%Y%m%d)"

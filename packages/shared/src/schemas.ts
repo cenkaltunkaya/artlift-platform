@@ -135,6 +135,8 @@ export const tenantSettingsSchema = z.object({
    */
   retentionSessionMonths: z.number().int().min(0).max(120).default(0),
   retentionMessageMonths: z.number().int().min(0).max(120).default(0),
+  /** mimari-11: OKUNMUŞ zil bildirimleri bu kadar ay sonra silinir. 0 = süresiz (varsayılan). */
+  retentionNotificationMonths: z.number().int().min(0).max(120).default(0),
 });
 export type TenantSettings = z.output<typeof tenantSettingsSchema>;
 

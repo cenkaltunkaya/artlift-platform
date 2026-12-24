@@ -5,13 +5,14 @@
  * Saf modül: React Native'e bağımlı değil (testte doğrudan çağrılır).
  */
 
+import { initialsOfName } from '@artlift/shared';
+
 export type AvatarUser = { id: string; firstName: string; lastName: string; photoFileId?: string | null };
 export type AvatarPerson = { name: string; photoUrl?: string | null };
 
 /** "Emre K." → "EK"; tek kelimede ilk harf. */
 export function nameInitials(name: string) {
-  const w = name.trim().split(/\s+/).filter(Boolean);
-  return `${w[0]?.charAt(0) ?? ''}${w.length > 1 ? w[w.length - 1]!.charAt(0) : ''}`.toLocaleUpperCase('tr');
+  return initialsOfName(name); // kural ortak pakette (mimari-24)
 }
 
 export function userInitials(u: { firstName: string; lastName: string }) {

@@ -4,6 +4,7 @@ import { DEFAULT_CHECKLIST, periodOf } from '@artlift/shared';
 import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, paperOf, type Client } from './helpers.js';
 import type { AppError } from '../src/common/errors.js';
 import { splitUploads } from '../src/field/uploads.js';
+import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
 
 // 1×1 PNG
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -209,5 +210,39 @@ describe('Aylık bakım', () => {
     expect((await owner.put('/settings/maintenance', { radiusM: 5, checklist })).status).toBe(422);
     const dup = [{ id: 'g', title: 'Genel', items: [{ id: 'x', title: 'A' }, { id: 'x', title: 'B' }] }];
     expect((await owner.put('/settings/maintenance', { radiusM: 50, checklist: dup })).status).toBe(422);
+  });
+});
+
+/** Denetim 24.12.2026, mimari-08: liste aşağı kaydırılırken ay yeniden taranmaz. */
+describe('mimari-08: bakım listesi sayfalama', () => {
+  it('ilk sayfa ayın kayıtlarını açar; "devamını yükle" isteği yeniden taramaz ve kalan satırları eksiksiz verir', async () => {
+    const c = (await owner.post('/customers', { name: 'Sayfa Yönetimi' })).body;
+    const b = (await owner.post('/buildings', { customerId: c.id, name: 'Sayfa Apt.' })).body;
+    for (let i = 0; i < 5; i++) expect((await owner.post('/elevators', { buildingId: b.id, name: `A${i}` })).status).toBe(201);
+    const svc = app.get(MaintenanceService);
+    const original = svc.ensurePeriod.bind(svc);
+    let calls = 0;
+    svc.ensurePeriod = async (t: string, p: string) => {
+      calls++;
+      return original(t, p);
+    };
+    try {
+      const first = (await owner.get('/maintenance?limit=2')).body;
+      expect(calls).toBe(1);
+      expect(first.items).toHaveLength(2);
+      expect(first.counts.PLANNED).toBe(5);
+      const ids = new Set<string>(first.items.map((m: { id: string }) => m.id));
+      let cursor: string | null = first.nextCursor;
+      while (cursor) {
+        const next = (await owner.get(`/maintenance?limit=2&cursor=${cursor}`)).body;
+        for (const m of next.items as { id: string }[]) ids.add(m.id);
+        expect(next.counts.PLANNED).toBe(5);
+        cursor = next.nextCursor;
+      }
+      expect(ids.size).toBe(5);
+      expect(calls).toBe(1);
+    } finally {
+      svc.ensurePeriod = original;
+    }
   });
 });

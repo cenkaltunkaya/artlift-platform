@@ -6,9 +6,11 @@ import { z } from 'zod';
 import {
   BACKUP_KINDS,
   BACKUP_NAME_RE,
+  BACKUP_OFFSITE_STALE_HOURS,
   BACKUP_STALE_HOURS,
   backupRestoreSchema,
   type BackupItem,
+  type BackupOffsite,
   type BackupKind,
   type BackupOverview,
   type BackupRestoreTest,
@@ -195,6 +197,22 @@ export class BackupService {
     };
   }
 
+  /**
+   * mimari-01: yedeğin sunucu dışındaki kopyası. Betik `dis-kopya.json` yazar; hedef tanımlı değilse `configured: false`.
+   * Hedef tanımlıyken ilk kopya henüz denenmediyse (yeni açıldı) uyarı sayılmaz.
+   */
+  offsite(now = new Date()): BackupOffsite | null {
+    const r = this.readJson<{ tanimli?: unknown; sonBasari?: unknown; sonDeneme?: unknown; sonDenemeBasarili?: unknown }>(this.statePath('dis-kopya.json'));
+    if (!r || typeof r.tanimli !== 'boolean') return null;
+    if (!r.tanimli) return { configured: false, lastCopyAt: null, lastAttemptOk: null, stale: false };
+    const iso = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+    const lastCopyAt = iso(r.sonBasari);
+    const lastAttemptOk = typeof r.sonDenemeBasarili === 'boolean' ? r.sonDenemeBasarili : null;
+    const attempted = iso(r.sonDeneme) !== null;
+    const stale = lastAttemptOk === false || (attempted && (!lastCopyAt || now.getTime() - Date.parse(lastCopyAt) > BACKUP_OFFSITE_STALE_HOURS * 3600_000));
+    return { configured: true, lastCopyAt, lastAttemptOk, stale };
+  }
+
   /** Son başarılı gece yedeği 26 saatten eski veya son deneme başarısız (yedek sistemi kurulu değilse false). */
   isStale(now = new Date()) {
     if (!this.installed()) return false;
@@ -220,6 +238,7 @@ export class BackupService {
       latestNightlyId: backups.find((b) => b.kind === 'gece' && b.verified)?.id ?? null,
       restore: this.restoreState(now),
       restoreTest: this.restoreTest(),
+      offsite: this.offsite(now),
     };
   }
 

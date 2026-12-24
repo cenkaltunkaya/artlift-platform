@@ -136,7 +136,31 @@ dosyalar_yukle() {
   [ -n "$DEPO" ] && [ -d "$DEPO" ] || { log "Dosya deposu yok, atlandı"; return 0; }
   rm -rf "$DEPO/.geri-yeni" "$DEPO/.geri-eski"
   mkdir -p "$DEPO/.geri-yeni" "$DEPO/.geri-eski"
+  # mimari-02: dosyaları "fark" olan yedekte önce taban açılır, üstüne fark; o andaki listede olmayan dosyalar silinir.
+  local tur taban
+  tur="$(coz "$ARSIV" | { tar -xOf - manifest.json && cat > /dev/null; } | jq -r '.dosyaTuru // "tam"')" || return 1
+  if [ "$tur" = fark ]; then
+    taban="$(coz "$ARSIV" | { tar -xOf - manifest.json && cat > /dev/null; } | jq -r '.dosyaTabani // empty')" || return 1
+    [[ "$taban" =~ $ADIM_RE ]] && [ -f "$YEDEK_DIZINI/$taban.tar.gpg" ] || { log "Dosya tabanı yok: ${taban:-?}"; return 1; }
+    (cd "$YEDEK_DIZINI" && sha256sum --status -c "$taban.tar.gpg.sha256") || { log "Dosya tabanı bozuk: $taban"; return 1; }
+    coz "$YEDEK_DIZINI/$taban.tar.gpg" | tar -xf - -C "$DEPO/.geri-yeni" --strip-components=1 --same-owner dosyalar || return 1
+  fi
   coz "$ARSIV" | tar -xf - -C "$DEPO/.geri-yeni" --strip-components=1 --same-owner dosyalar || return 1
+  if [ "$tur" = fark ]; then
+    local liste eksik
+    liste="$(mktemp)"
+    coz "$ARSIV" | { tar -xOf - dosya-listesi && cat > /dev/null; } > "$liste" || { rm -f "$liste"; return 1; }
+    # Listede olup açılanlarda olmayan dosya varsa dönüş eksik olur: dur.
+    eksik=$(LC_ALL=C comm -z -23 "$liste" <(cd "$DEPO/.geri-yeni" && find . -type f -print0 | LC_ALL=C sort -z) | tr -cd '\0' | wc -c)
+    if [ "$eksik" != 0 ]; then
+      log "Taban + fark dosya listesini karşılamıyor ($eksik dosya eksik)"
+      rm -f "$liste"
+      return 1
+    fi
+    (cd "$DEPO/.geri-yeni" && LC_ALL=C comm -z -13 "$liste" <(find . -type f -print0 | LC_ALL=C sort -z) | xargs -0 -r rm -f --) || { rm -f "$liste"; return 1; }
+    (cd "$DEPO/.geri-yeni" && find . -mindepth 1 -type d -empty -delete) || true
+    rm -f "$liste"
+  fi
   DOSYA_TAKAS=1
   find "$DEPO" -mindepth 1 -maxdepth 1 ! -name .geri-yeni ! -name .geri-eski -exec mv -t "$DEPO/.geri-eski" {} + || return 1
   find "$DEPO/.geri-yeni" -mindepth 1 -maxdepth 1 -exec mv -t "$DEPO" {} + || return 1

@@ -6,11 +6,29 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 
 ## Sahibin yapacakları
 
+### Canlıya geçiş için ŞART olanlar (önce bunlar)
+Gerçek iş girilmeye başlamadan önce bitmesi gereken kısa liste (24.12.2026 denetimi, mimari-21: bu maddeler "dene" maddelerinin arasından buraya alındı). İlk dördü yapılmadan yedek gerçekten işe yaramaz.
+- [ ] 📱 **Bitwarden'ı telefona kur** (ücretsiz şifre yöneticisi). İçinde "Artlift yedek parolası" kaydını oluştur, parolayı Bitwarden'ın "parola üret" düğmesiyle üret (en az 32 karakter). Aynı parolayı GitHub'da `BACKUP_PASSPHRASE` gizli ayarına yapıştır (adımları Claude telefon ekranına göre yazar). **Parola sohbete yazılmaz.**
+- [ ] 📱 **Yedek parolasının kâğıt çıktısını şirket kasasına koy** (el yazısıyla da olur). Bu parola kaybolursa yedekler hiçbir şekilde açılamaz.
+- [ ] 📱 **Yedeğin ikinci kopyası nereye gitsin (24.12.2026 denetimi, mimari-01 — canlıya geçiş için ŞART):** bugün yedekler yalnız programın sunucusunda; "Yedekler" sayfasında "Sunucu dışındaki kopya: Yok" yazıyor. Seçenekler: (a) Turhost'un sunucu yedeği hizmeti (üstteki madde; ücretini Turhost söyler, Türkiye'de kalır), (b) Hetzner Storage Box (ayda yaklaşık 4 €, Almanya), (c) Türkiye'de ikinci küçük bir sunucu/depolama. Seçince Claude adresi ve anahtarı GitHub ayarlarına (`BACKUP_COPY_TARGET`, `BACKUP_COPY_SSH_KEY`) nasıl gireceğini adım adım yazar; kod hazır.
+- [ ] 📱 **Turhost'a sor ve aç:** sunucu (VPS4) için **günlük otomatik sunucu yedeği** hizmeti var mı, ücreti ne, kaç gün saklıyor, yedek başka bir diskte/veri merkezinde mi duruyor, geri yükleme nasıl isteniyor. Varsa açtır; yanıtları Claude'a yaz (yedek saklama süresi aydınlatma metnine girecek).
+- [ ] 📱 **UptimeRobot'ta ücretsiz hesap aç**, uygulamasını telefona kur. Adımlar ve iki izleme adresi "Artlift acil durum el kitabı"nda (UptimeRobot kurulumu bölümü); uyarılar telefona bildirim + e-posta olarak gelecek.
+- [ ] 📱 **Canlıya geçişten bir hafta önce:** "Yedekler" sayfasından birlikte bir geri dönüş denemesi (test sırasında, 10 dakika).
+- [ ] 📱 Sunucuya şimdiye kadar **gerçek iş** (gerçek bakım, tahsilat) girildi mi, Claude'a yaz (girilmediyse geçiş günü veritabanı sıfırlanır; girildiyse test kaydı listesi telefonuna gelir, onaylarsın).
+- [ ] 📱 **Avukata tek paket gönder (KVKK):** `docs/hukuk/kvkk-metin-taslaklari.md` dosyasını ilet ve şu başlıkları birlikte sor (24.12.2026'da 7 ayrı madde tek maddede birleştirildi):
+  - Müşteri ve personel aydınlatma metni, gizlilik politikası; müşterilere açmadan önce kontrol.
+  - Saklama süreleri: oturum/giriş kayıtları, mesajlar, işlem geçmişi, indirme kayıtları, yedekler (gelince Ayarlar > Güvenlik > "Kişisel veri saklama süreleri"ne girilir; şimdilik süresiz).
+  - İletişim: aydınlatma metnine iletişim maddesi, bilgilendirme / ticari ileti ayrımı; aylık özetteki teknisyen adı.
+  - Çalışanlar: çalışan aydınlatma metni, fazla çalışma onay yazısı, VERBİS gerekliliği.
+  - Mobil uygulama (mağazaya gönderimden önce şart): gizlilik politikası, hesap silme sayfası metni; bildirim, konum (yalnız iş anında), kamera ve yurt dışı aktarım (Apple, Google, Expo) maddeleri.
+  - Toplu dışa aktarılan müşteri listeleri için iç kural ("şirket dışına paylaşılmaz").
+- [ ] 📱 **Karar (24.12.2026 denetimi, mimari-16 — canlıya geçişten önce):** ayrı bir deneme adresi (`deneme.artlift.com.tr`) kurulsun mu? Öneri: evet. Yeni sürüm önce orada denenir, gerçek veriye gece 22:30'da geçer; telefon uygulamasının deneme sürümleri de oraya bağlanır. Senden gereken: "kur" demen ve alan adı panelinde `deneme` için bir A kaydı (aynı sunucu IP'si). Gece yayını için ayrıca aşağıdaki "GitHub'da yayın onayı" maddesi.
+
 ### Şimdi
 - [ ] 📱 **Personel > Ata Test Altunkaya: şifreyi sıfırla, rolüne Yetkili (yönetici) ekle ve geçici şifreyi Claude'a yaz.** (Hesap şu an teknisyen rolünde; teklif/sözleşme ve ayar ekranlarını görmüyor.) Canlı uçtan uca testler (Aşama 6, 7) ve tasarım biriminin canlı kontrolleri bunu bekliyor.
 - [ ] 📱 Firma ayarları > Logo: logoyu bir kez yeniden yükle (beyaz kenarlar artık otomatik kırpılıyor)
 - [ ] 📱 Giriş ekranında "Şifremi unuttum" ile SMS'i dene; kod **Artlift** başlığıyla geldi mi, Claude'a yaz (giriş yaptıktan sonra Firma ayarları > SMS denemesi düğmesi de var)
-- [ ] 📱 İlk girişi yap (GitHub'a girilen telefon + geçici şifre), kalıcı şifreni belirle
+- [x] 📱 İlk girişi yap (GitHub'a girilen telefon + geçici şifre), kalıcı şifreni belirle — 24.12.2026 denetimi (mimari-21): çoktan yapıldı, kapatıldı.
 - [ ] 📱 Google Cloud'da harita anahtarının izinli adreslerine `panel.artlift.com.tr/*` ekle (telefondan Google Cloud Console uygulaması veya tarayıcı)
 - [ ] 📱 Bir bina kartında haritayı dene (açılıyor mu)
 - [ ] 📱 Firma ayarları > Arıza ayarları: "Mahsur kalmada SMS alacak yetkililer"i seç
@@ -38,24 +56,18 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 **Dene (saha kalanları, 23.12.2026):** (1) Mahsur bir arızada teknisyen olarak **Yolcular kurtarıldı**'ya bas; arıza sayfasının "Süreç" kısmında ve portalda "Yolcular kurtarıldı" satırı çıkıyor mu, tekrar eden mahsur uyarısı duruyor mu? (2) QR'ı zorunlu bir işte "QR okunmuyor → ofisten izin iste" de; **Onaylar** kutusunda "QR izni"ni onayla, teknisyen bir kez QR'sız başlatabiliyor mu? (3) Onaylı parçası olan arızayı telefonda kapatırken "Kullanılan malzeme" listesi dolu mu geliyor? (4) Başka arıza sürerken "Sahaya vardım" de: telefonda ne yapılacağı yazıyor, ofisin "İşlenemeyen saha kayıtları"na düşmüyor mu?
 
 ### Aşama 15 (canlıya geçiş: yedek, tek tuşla geri dönüş, güvenlik) için — kararlar onaylandı (18.12.2026)
-Öncelik sırasıyla; ilk dördü yedeğin gerçekten işe yaraması için şart.
+Yedeğin işe yaraması için şart olan maddeler en üstteki "Canlıya geçiş için ŞART olanlar" başlığına taşındı; buradakiler onların ardından gelir.
 - [x] 📱 8 soruyu cevapla (18.12.2026: yedek Turhost'ta, diğerleri önerildiği gibi)
-- [ ] 📱 **Bitwarden'ı telefona kur** (ücretsiz şifre yöneticisi). İçinde "Artlift yedek parolası" kaydını oluştur, parolayı Bitwarden'ın "parola üret" düğmesiyle üret (en az 32 karakter). Aynı parolayı GitHub'da `BACKUP_PASSPHRASE` gizli ayarına yapıştır (adımları Claude telefon ekranına göre yazar). **Parola sohbete yazılmaz.**
-- [ ] 📱 **Yedek parolasının kâğıt çıktısını şirket kasasına koy** (el yazısıyla da olur). Bu parola kaybolursa yedekler hiçbir şekilde açılamaz.
-- [ ] 📱 **Turhost'a sor ve aç:** sunucu (VPS4) için **günlük otomatik sunucu yedeği** hizmeti var mı, ücreti ne, kaç gün saklıyor, yedek başka bir diskte/veri merkezinde mi duruyor, geri yükleme nasıl isteniyor. Varsa açtır; yanıtları Claude'a yaz (yedek saklama süresi aydınlatma metnine girecek).
-- [ ] 📱 **UptimeRobot'ta ücretsiz hesap aç**, uygulamasını telefona kur. Adımlar ve iki izleme adresi "Artlift acil durum el kitabı"nda (UptimeRobot kurulumu bölümü); uyarılar telefona bildirim + e-posta olarak gelecek.
+- [ ] 📱 **Karar (24.12.2026 denetimi, mimari-02):** gece yedeğinde fotoğraflar her gece baştan kopyalanmasın, yalnız yeni eklenenler kopyalansın mı? Disk ihtiyacı 14 kat yerine 1–2 kat olur. Hazır ve denenmiş, kapalı duruyor; açmak için GitHub'da `BACKUP_FILES_MODE` = `artimli` değişkeni eklenir. Öneri: canlıya geçişten önceki geri dönüş denemesiyle birlikte aç.
+- [ ] 📱 **Karar (24.12.2026 denetimi, mimari-11):** zildeki okunmuş bildirimler kaç ay sonra silinsin? Öneri 6 ay. Ayarlar > Güvenlik > "Okunmuş bildirimler (ay)" alanına yazman yeterli (şimdi 0 = hiç silinmez).
 - [ ] 📱 (İsteğe bağlı, önerilir) **Healthchecks.io'da ücretsiz hesap aç**, "Artlift gece yedeği" adında bir kontrol oluştur (süre 1 gün, tolerans 2 saat), verdiği adresi GitHub'da `BACKUP_PING_URL` değişkenine yaz. Yedek bir gece alınmazsa sunucu çökmüş olsa bile uyarı gelir.
 - [ ] 📱 **GitHub'da yayın onayı:** Settings > Environments > `canli` > "Required reviewers" → kendini ekle; telefona GitHub uygulamasını kur ve hesabında iki adımlı doğrulamayı aç. Bunu yaptıktan sonra Settings > Variables'a `DEPLOY_MODE` = `nightly` ekle (yayınlar her gece 22:30'a geçer). O zamana kadar yayınlar bugünkü gibi hemen olur.
 - [ ] 💻 **Anahtarlı yayın (sunucu şifresi yerine):** "Artlift acil durum el kitabı"ndaki adımlarla (Anahtarlı yayın bölümü) bir SSH anahtarı üret, özel anahtarı GitHub'da `DEPLOY_SSH_KEY` gizli ayarına ekle. Bir yayın anahtarla başarılı olunca `SSH_SIFRE_KAPAT` = `true` değişkenini ekle; bir sonraki yayından sonra `SERVER_ROOT_PASSWORD` gizli ayarını sil ve Turhost'tan root şifresini değiştirip yalnız Bitwarden'a kaydet.
 - [ ] 📱 **24.12.2026 denetimi (güvenlik) — kararların:** (1) Portala kayıtta telefona doğrulama kodu açılsın mı (kayıt başına 1 SMS; Ayarlar > Güvenlik'te hazır, kapalı)? (2) Aylık yedekler 12 ay saklansın mı (GitHub'da `BACKUP_MONTHLY_KEEP_MONTHS` = `12`; hazır, kapalı)? (3) Hatalı girişte 15 dakikalık kilit, artan bekleme süresine çevrilsin mi? (4) Yedek kodunu aldıktan sonra Yetkili rolünde iki adımlı doğrulama zorunlu olsun mu?
-- [ ] 📱 **Avukata gönder:** `docs/hukuk/kvkk-metin-taslaklari.md` (müşteri ve personel aydınlatma metni, gizlilik politikası taslağı, saklama süresi soruları). Süreler gelince Ayarlar > Güvenlik > "Kişisel veri saklama süreleri"ne girilir (şimdilik süresiz).
 - [ ] 💻 **Derlemenin GitHub tarafına alınması (denetim guvenlik-16):** yayın sırasında sitenin yavaşlamaması için. Yayın düzenini değiştirdiği için bilgisayar başında, birlikte ve sakin bir saatte denenmeli; Claude hazırlar, sen onaylarsın.
 - [ ] 📱 **Turhost web konsoluna girmeyi bir kez dene** (SSH kapalıyken tek acil giriş yolu).
 - [ ] 💻 **Serbest sistem yöneticisiyle anlaşma** (aylık sabit ücretli acil durum desteği; canlıya geçişten önce). El kitabı ve Bitwarden'da paylaşılan bir klasör ona da verilir.
-- [ ] 📱 **Canlıya geçişten bir hafta önce:** "Yedekler" sayfasından birlikte bir geri dönüş denemesi (test sırasında, 10 dakika).
-- [ ] 📱 Sunucuya şimdiye kadar **gerçek iş** (gerçek bakım, tahsilat) girildi mi, Claude'a yaz (girilmediyse geçiş günü veritabanı sıfırlanır; girildiyse test kaydı listesi telefonuna gelir, onaylarsın).
 - [ ] 📱 Geçiş tarihini (Ocak 2027 ortası, salı) ekibe duyur; Liftdesk aboneliğinin bitiş tarihine bak (iptal etme, 1 ay salt okunur açık kalacak).
-- [ ] 📱 Avukata (mevcut KVKK işiyle birlikte): yedek saklama süresinin aydınlatma metnine eklenmesi, işlem geçmişi ve giriş kayıtlarının saklama süreleri.
 
 ### Aşama 6 (stok) için — modül canlıda, kararlar onaylandı (16.12.2026)
 - [x] 📱 Liftdesk stok ekranları (16.12.2026 geldi; eksik alanlar eklendi)
@@ -66,7 +78,6 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Teknisyenlerin telefonlarının **marka/model listesi** (şirket telefonu mu, kişisel mi; Huawei var mı). Google servisi olmayan telefona acil durumda SMS de gidecek.
 - [ ] 📱 **Liftdesk mobil uygulamasının ekran görüntüleri** (teknisyen ekranları; varsa müşteri ekranları). Fikir için, kopya yok.
 - [ ] 📱 **Deneme telefonları ve kişiler** (2 haftalık iç deneme): sizin telefonunuz + iPhone kullanan bir teknisyen + Android kullanan bir teknisyen + gönüllü bir bina yöneticisi. İsimlerini Claude'a yazın.
-- [ ] 📱 **Avukata** (mevcut KVKK işiyle birlikte): uygulamanın gizlilik politikası, hesap silme sayfası metni ve saklama süreleri; KVKK aydınlatma metnine mobil uygulama, anlık bildirim, konum (yalnız iş anında), kamera ve yurt dışı aktarım (Apple, Google, Expo bildirim servisi) maddeleri. Mağazaya gönderimden önce şart. Metin taslaklarını ekip hazırlar.
 - [ ] 📱 **Destek adresi:** mağazada görünecek destek e-postası (ör. destek@artlift.com.tr) ve gizlilik sayfası adresi (ör. artlift.com.tr/gizlilik) için karar.
 - [ ] 📱 **Mağaza görsellerini onayla:** uygulama simgesi (mevcut logodan), iPhone ve Android ekran görüntüleri, Google tanıtım görseli, kısa ve uzun açıklama (TR + EN). Tasarım birimi hazırlayıp telefonunuza gönderir.
 - [ ] 💻 **Apple Developer hesabı** (şirket adına, 99 $/yıl, her yıl yenilenir): D-U-N-S gelince. İmza yetkisi olan kişi açar; Apple kimliğinde iki adımlı doğrulama açık olmalı, şirketin web sitesi gerekir. Onay birkaç gün sürer.
@@ -82,7 +93,6 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [x] 📱 8 soruyu cevapla (17.12.2026, hepsi onaylandı)
 - [ ] 📱/💻 Liftdesk'te rapor ekranı varsa (ör. "Raporlar" menüsü, Excel çıktısı) ekran görüntüleri; yoksa "yok" demesi yeterli.
 - [ ] 📱 Muhasebeci/mali müşavirle: panelde "ciro"nun KDV hariç gösterilmesi uygun mu; puantajın Excel mi PDF mi istendiği (Aşama 12 listesinde zaten var, bu aşamada kesinleşmeli).
-- [ ] 📱 Avukata (mevcut KVKK işiyle birlikte): toplu dışa aktarılan müşteri listeleri için iç kural ("şirket dışına paylaşılmaz"), indirme kayıtlarının saklama süresi, bina yöneticisine giden aylık özetteki teknisyen adının aydınlatma metnine eklenmesi.
 - [ ] 💻 E-posta servisi hesabı (Aşama 11'den bekliyor): zamanlanmış özet ve müşteri aylık özet e-postası buna bağlı. Kurulmazsa bu iki özellik yalnız ekranda çalışır.
 - [ ] 📱 Malzeme kartlarında **alış fiyatlarının** dolu olması (malzemeler zaten "program bitince elle girilecekler" listesinde): boş alış fiyatı kârlılıkta "maliyet eksik" olarak görünür.
 - [ ] 📱 Cariler girilirken bakım sözleşmelerinin (ücretleriyle) girilmesi: asansör başı gelir ve kârlılık buna dayanır.
@@ -93,7 +103,6 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [x] 📱 8 soruyu cevapla (16.12.2026, hepsi onaylandı)
 - [ ] 📱 Her personel için işe giriş tarihi, (aynı işverende önceki çalışma varsa) kıdem başlangıcı, doğum tarihi ve **bugünkü kalan izin günü** — mali müşavirden veya özlük dosyasından. Program bitince elle girilecekler listesine eklenebilir.
 - [ ] 📱 Mali müşavirle: izin sayımında cumartesi, haftalık çalışma süresi ve ara dinlenme, fazla mesai ve nöbet ücreti uygulaması, avans kesintisinin bordroda gösterilişi, puantajı hangi biçimde istediği.
-- [ ] 📱 Avukata (mevcut KVKK işiyle birlikte): çalışan aydınlatma metni, fazla çalışma onay yazısı, VERBİS gerekliliği, saklama süreleri.
 - [ ] 📱 Mevcut zimmet listesi: aletler ve ölçü cihazları (kalibrasyon tarihleriyle), araç plakaları (muayene/sigorta/kasko tarihleriyle), şirket telefonları, iş güvenliği malzemeleri. Program bitince elle girilecek.
 - [ ] 📱 personelin MYK belgesi, İSG eğitimi ve ehliyet bitiş tarihleri.
 - [ ] 📱/💻 Liftdesk'te personel, izin veya zimmet ekranı varsa ekran görüntüleri (yoksa "yok" demen yeterli).
@@ -104,7 +113,6 @@ Proje sahibi "bana düşen işler", "sıradaki işler", "yapacaklarım" gibi bir
 - [ ] 📱 Turhost DNS: ekibin vereceği SPF, DKIM, DMARC kayıtlarını ekle. Önce mevcut DNS kayıtlarının ekran görüntüsünü gönder (alan adında e-posta kullanılıyor mu görmek için).
 - [ ] 📱 Firma ayarlarına ofis e-posta adresini yaz (müşteri "yanıtla" deyince buraya gelir).
 - [ ] 💻 Meta işletme doğrulaması (WhatsApp; soru 3 "Sonra" ise acelesi yok ama uzun sürebildiği için erken başlanması iyi olur).
-- [ ] 📱 Avukata: aydınlatma metnine iletişim maddesi + bilgilendirme/ticari ayrımı.
 - [ ] 📱 Paralel dönemde Liftdesk'in müşteriye SMS gönderip göndermediğini bildir.
 - [ ] 📱 Aşama bitince: teknisyenlerin telefonunda bildirim iznini sahada birlikte aç (özellikle iPhone'larda ana ekrana ekleme).
 
@@ -137,10 +145,8 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 📱 Carileri girerken "Cari kodu" alanına BAYT'taki cari kodunu yaz (Açılış Fişi eşleştirmesi buna göre yapılır)
 
 ### Daha sonra
+- [ ] 📱 **Karar (24.12.2026 denetimi, mimari-17 ve mimari-18):** programı başka firmalara satmayı ne zaman düşünüyorsun? Satış kararı verilince önce bir "ikinci firma hazırlığı" işi açılacak (firma başına SMS/e-posta/ödeme hesabı, firma açma aracı, logo ve adın firma ayarından gelmesi). Telefon uygulaması için öneri: **tek ortak uygulama, girişte firma kodu** (her firmaya ayrı uygulama çıkarmak ayrı mağaza kaydı ve onay demek). Uygulamayı mağazaya göndermeden önce bu ikinci soruya "tek uygulama" ya da "ayrı uygulama" demen yeterli.
 - [ ] Programı satmadan önce: yedek bir insan geliştirici/sistem yöneticisiyle (serbest çalışan da olur) acil durum anlaşması; müşterilerle hizmet sözleşmesi ve KVKK veri işleyen sözleşmesi
-- [ ] KVKK aydınlatma metnini avukata kontrol ettir (müşterilere açmadan önce)
-- [ ] BAYT API/web servis dokümanı (Aşama 10'dan önce)
-- [ ] Meta (WhatsApp Business) işletme doğrulaması (Aşama 11'den önce)
 
 ### Biten
 - [x] Turhost sunucu alındı (92.119.79.183)

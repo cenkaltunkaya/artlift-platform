@@ -28,6 +28,8 @@ export const ONLINE_PAYMENT_POLL_MIN_AGE_MS = 2 * 60_000;
  * ödenmemiş girişim "süresi doldu" olarak kapanır; önce kapatılmaz (müşteri formda olabilir, kartı reddedilip yeniden deneyebilir).
  */
 export const ONLINE_PAYMENT_EXPIRE_MS = 60 * 60_000;
+/** Ödeme formu açılırken (belirteç henüz yazılmadan) girişimin "sonuçlanmamış" sayıldığı süre. */
+export const ONLINE_PAYMENT_INIT_GRACE_MS = 2 * 60_000;
 /** Bir turda firma başına en çok bu kadar girişim sorulur (en eskiden başlanır; kalan sonraki tura). */
 const POLL_BATCH = 100;
 
@@ -122,11 +124,27 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
     const provider = s.enabled ? this.gateway.get(s.mode) : null;
     if (!provider) throw Errors.conflict('ONLINE_PAYMENT_DISABLED');
     const tenant = await this.settings.get(auth.tenantId);
+    // Aynı cari için sonuçlanmamış girişim varsa önce sağlayıcıya sorulur: ödenmişse tahsilat yazılır (bakiye düşer),
+    // süresi dolmuşsa kapanır. Böylece "ödedim, geri dönmeden yeniden Öde'ye bastım" ikinci kez ödetmez (backend-para-19).
+    await this.reconcileCustomer(auth.tenantId, customerId, tenant.defaultLocale);
     const prep = await this.prisma.tx(auth.tenantId, async (tx) => {
+      // Cari kilidi: aynı anda gelen iki "Öde" sıraya girer; ikincisi birincinin girişimini görür.
+      await lockCustomer(tx, customerId);
       const balance = await balanceOf(tx, customerId);
       if (balance.lte(0)) throw Errors.conflict('NOTHING_TO_PAY');
       const amt = amount ? D(amount) : balance;
       if (amt.gt(balance)) throw new AppError(HttpStatus.CONFLICT, 'AMOUNT_EXCEEDS_BALANCE', { meta: { balance: money(balance) } });
+      // Sonuçlanmamış girişimlerin tutarı sınırdan düşülür (müşteri iki sekmede borcundan fazlasını ödemesin).
+      // Ödeme formu hiç açılamamış eski girişim (belirteç yok) sayılmaz: para çekilmiş olamaz.
+      const open = await tx.onlinePayment.aggregate({
+        where: { customerId, status: 'PENDING', OR: [{ providerToken: { not: null } }, { createdAt: { gt: new Date(Date.now() - ONLINE_PAYMENT_INIT_GRACE_MS) } }] },
+        _sum: { amount: true },
+      });
+      const pending = open._sum.amount ?? D(0);
+      if (pending.gt(0) && amt.gt(balance.minus(pending))) {
+        const available = balance.minus(pending);
+        throw new AppError(HttpStatus.CONFLICT, 'ONLINE_PAYMENT_IN_PROGRESS', { meta: { pending: money(pending), available: money(available.lt(0) ? D(0) : available) } });
+      }
       const user = await tx.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { firstName: true, lastName: true, phone: true, email: true } });
       const c = await tx.customer.findUniqueOrThrow({ where: { id: customerId }, select: { name: true, city: true, address: true } });
       const row = await tx.onlinePayment.create({
@@ -325,6 +343,19 @@ export class OnlinePaymentService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`Bekleyen ödeme sorgusu: ${result.checked} soruldu, ${result.succeeded} tahsilat yazıldı, ${result.failed} başarısız, ${result.expired} süresi doldu, ${result.errors} sorgulanamadı`);
     }
     return result;
+  }
+
+  /** Tek carinin bekleyen girişimlerini sağlayıcıya sorar (yeni ödeme başlatılmadan önce). Hata yeni ödemeyi durdurmaz; girişim beklemede kalır. */
+  private async reconcileCustomer(tenantId: string, customerId: string, locale: string) {
+    const rows = await this.prisma.tx(tenantId, (tx) => tx.onlinePayment.findMany({ where: { customerId, status: 'PENDING', providerToken: { not: null } }, orderBy: { createdAt: 'asc' }, take: 10 }));
+    const result: ReconcileResult = { checked: 0, succeeded: 0, failed: 0, expired: 0, errors: 0 };
+    for (const row of rows) {
+      try {
+        await this.reconcileOne(tenantId, row, locale, new Date(), result);
+      } catch (e) {
+        this.logger.error(`Bekleyen ödeme işlenemedi (${row.id}): ${(e as Error).message}`);
+      }
+    }
   }
 
   private async reconcileTenant(tenantId: string, now: Date, result: ReconcileResult) {

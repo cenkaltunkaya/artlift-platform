@@ -1953,6 +1953,7 @@
     "nothing_to_export": "There is nothing to export in the selected period.",
     "nothing_to_pay": "There is no balance to pay.",
     "online_payment_disabled": "Online payment is currently disabled.",
+    "online_payment_in_progress": "An online payment for this account has been started and is not finished yet. To avoid paying twice, a new payment of this amount cannot be started now. If the payment page is still open, finish it there; an abandoned payment closes by itself within an hour, then you can try again.",
     "online_payment_not_configured": "Payment keys for this mode are not configured on the server.",
     "online_payment_provider_error": "The payment page could not be opened. Please try again shortly.",
     "opening_column_not_found": "The selected column was not found in the file.",

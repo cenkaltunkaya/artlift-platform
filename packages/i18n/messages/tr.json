@@ -1953,6 +1953,7 @@
     "nothing_to_export": "Seçilen dönemde aktarılacak kayıt yok.",
     "nothing_to_pay": "Ödenecek bakiye yok.",
     "online_payment_disabled": "Online ödeme şu anda kapalı.",
+    "online_payment_in_progress": "Bu cari için başlatılmış ve henüz sonuçlanmamış bir online ödeme var. Mükerrer ödeme olmaması için bu tutarda yeni ödeme şimdi başlatılamıyor. Açık ödeme sayfanız varsa oradan tamamlayın; yarım kaldıysa en geç bir saat içinde kendiliğinden kapanır, sonra yeniden deneyebilirsiniz.",
     "online_payment_not_configured": "Bu mod için ödeme anahtarları sunucuda tanımlı değil.",
     "online_payment_provider_error": "Ödeme sayfası açılamadı. Lütfen biraz sonra tekrar deneyin.",
     "opening_column_not_found": "Seçilen sütun dosyada bulunamadı.",

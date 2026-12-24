@@ -256,7 +256,7 @@ export default function MaintenanceScreen() {
 
             <H2>{t('field.maintenance.parts')}</H2>
             <P small muted>{tf('partsHint')}</P>
-            <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} stock={pkg.vehicleStock} />
+            <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} stock={pkg.vehicleStock} elevatorId={m.elevatorId} />
 
             <PhotoStrip
               photos={draft.photos}

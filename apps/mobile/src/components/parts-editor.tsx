@@ -1,10 +1,14 @@
 import type { StockUnit } from '@artlift/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useLocale, useTranslations } from 'use-intl';
+import { useApp } from '../app-state';
 import { usePackage } from '../field/data';
 import type { DraftPart } from '../field/drafts';
 import { changeQuantity, partMatches, pickPart, vehicleQty } from '../field/maintenance-form';
+import { activeWarranties, loadPartWarranties } from '../field/part-warranty';
+import { day, todayIso } from '../lib/time';
 import type { CatalogItem, SyncStock } from '../field/types';
 import { T, useColors } from '../ui/theme';
 import { Badge, Button, Field, P } from '../ui/kit';
@@ -42,8 +46,9 @@ function SquareButton({ label, text, onPress, tone, testID }: { label: string; t
  * dokununca 1 eklenir (aynısı varsa 1 artar), miktar – / + ile (0 olunca satır silinir). Yazınca telefondaki katalogda
  * aranır, araçtakiler önce. Listede olmayan parça elle yazılır (stoktan düşmez). Fiyat alanı YOK. Çekim gerekmez (paket).
  * `stock` verilmezse paketteki araç stoğu kullanılır ve liste kapalı gelir (arıza ekranı da aynı bileşeni kullanır; props geriye uyumlu).
+ * `elevatorId` verilirse bu asansörde garantisi süren parça işaretlenir (urun-19; web ile aynı uyarı).
  */
-export function PartsEditor({ parts, onChange, catalog, testID, stock }: { parts: DraftPart[]; onChange: (p: DraftPart[]) => void; catalog: CatalogItem[]; testID?: string; stock?: SyncStock[] }) {
+export function PartsEditor({ parts, onChange, catalog, testID, stock, elevatorId }: { parts: DraftPart[]; onChange: (p: DraftPart[]) => void; catalog: CatalogItem[]; testID?: string; stock?: SyncStock[]; elevatorId?: string | null }) {
   const t = useTranslations('mobile.field.maintenance');
   const tf = useTranslations('field.form');
   const tn = useTranslations('mobile.field.mobileMaintenance');
@@ -52,6 +57,15 @@ export function PartsEditor({ parts, onChange, catalog, testID, stock }: { parts
   const c = useColors();
   const pkg = usePackage();
   const vehicle = stock ?? pkg.data?.pkg?.vehicleStock ?? [];
+  const { services } = useApp();
+  const warranties = useQuery({
+    queryKey: ['part-warranties', elevatorId],
+    enabled: !!elevatorId,
+    networkMode: 'always',
+    staleTime: 60_000,
+    queryFn: () => loadPartWarranties(services.api, services.db, elevatorId!),
+  });
+  const underWarranty = activeWarranties(elevatorId ? (warranties.data ?? []) : [], todayIso());
   const [q, setQ] = useState('');
   // `stock` verilen ekranda (bakım) liste boş formda açık gelir; vermeyen ekranlarda (arıza) "Parça listesi" ile açılır.
   const [open, setOpen] = useState(stock !== undefined && parts.length === 0);
@@ -90,6 +104,7 @@ export function PartsEditor({ parts, onChange, catalog, testID, stock }: { parts
     <View style={{ gap: T.space.sm }} testID={testID}>
       {parts.map((p, i) => {
         const inV = vehicleQty(vehicle, p.materialId);
+        const w = p.materialId ? underWarranty.get(p.materialId) : undefined;
         return (
           <View key={`${p.materialId ?? 'm'}-${i}`} style={{ borderWidth: 1, borderColor: c.line, borderRadius: T.radius.md, backgroundColor: c.surface, padding: T.space.sm, gap: T.space.xs }}>
             <P small bold>{p.name}</P>
@@ -112,6 +127,11 @@ export function PartsEditor({ parts, onChange, catalog, testID, stock }: { parts
               <Text style={{ color: c.muted, fontSize: T.font.sm, flex: 1, marginStart: T.space.xs }}>{unitLabel(p.unit)}</Text>
               <SquareButton label={tf('removePart', { name: p.name })} text="✕" tone="danger" onPress={() => onChange(parts.filter((_, j) => j !== i))} testID={`part-${i}-remove`} />
             </View>
+            {w && (
+              <View testID="part-under-warranty" accessibilityRole="alert">
+                <P small bold tone="warning">{tf('underWarranty', { usedOn: day(w.usedOn, locale), until: day(w.warrantyUntil, locale) })}</P>
+              </View>
+            )}
           </View>
         );
       })}
@@ -152,6 +172,7 @@ export function PartsEditor({ parts, onChange, catalog, testID, stock }: { parts
                   <P small bold>{o.name}</P>
                   <P small muted>{o.code}</P>
                 </View>
+                {underWarranty.has(o.id) && <Badge tone="warning" label={tf('warrantyTag')} />}
                 {o.inVehicle !== null && o.inVehicle > 0 ? <Badge tone="success" label={tf('inVehicle', { qty: `${qty(o.inVehicle)} ${unitLabel(o.unit)}`.trim() })} /> : q.trim() ? <P small muted>{tf('notInVehicle')}</P> : null}
                 <Text style={{ color: c.brandText, fontSize: T.font.xl, fontWeight: '700' }}>+</Text>
               </Pressable>

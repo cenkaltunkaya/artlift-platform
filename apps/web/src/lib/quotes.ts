@@ -257,14 +257,14 @@ export type RenewalResult = {
 
 const STOCK = new Set<string>(STOCK_UNITS);
 
-/** Para ve birim gösterimi; rakamlar her dilde Latin. */
+/** Para ve birim gösterimi; rakamlar her dilde Latin. Para birimi her dilde simgeyle yazılır (İngilizcede "TRY 900.00" değil "₺900.00"; ekran-portal-21). */
 export function useQuoteFormat() {
   const f = useFormatter();
   const ts = useTranslations('stock.unit');
   const tq = useTranslations('quotes.unit');
   return {
     money: (v: Money | number | null | undefined, currency = 'TRY') =>
-      v === null || v === undefined || v === '' ? '—' : f.number(Number(v), { style: 'currency', currency, numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      v === null || v === undefined || v === '' ? '—' : f.number(Number(v), { style: 'currency', currency, currencyDisplay: 'narrowSymbol', numberingSystem: 'latn', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     qty: (n: number | string) => f.number(Number(n), { maximumFractionDigits: 3, numberingSystem: 'latn' }),
     unit: (u: QuoteUnit) => (STOCK.has(u) ? ts(u as 'PIECE') : tq(u as 'MONTH')),
     percent: (v: string | number) => `%${f.number(Number(v), { maximumFractionDigits: 2, numberingSystem: 'latn' })}`,

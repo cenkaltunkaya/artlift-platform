@@ -59,11 +59,11 @@ export class MessagesController {
 
   /**
    * Denetim 24.12.2026 (urun-10): e-posta servisi kurulu mu? "E-postayla gönder" düğmeleri kurulu değilken uyarır.
-   * Yalnız evet/hayır döner (sağlayıcı adı, anahtar yok); firma personeline açıktır.
+   * Yalnız evet/hayır döner (sağlayıcı adı, anahtar yok); en az bir izni olan firma personeline açıktır.
    */
   @Get('message-channels')
   channels(@CurrentAuth() auth: AuthContext) {
-    if (auth.customer) throw Errors.forbidden();
+    if (auth.customer || auth.permissions.size === 0) throw Errors.forbidden();
     return this.messages.channelStatus();
   }
 

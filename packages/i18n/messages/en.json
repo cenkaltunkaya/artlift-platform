@@ -7168,7 +7168,8 @@
         "HANDOVER_OUT": "Handed over",
         "HANDOVER_IN": "Received",
         "REVERSAL": "Reversal"
-      }
+      },
+      "pageDescription": "Cash, bank and staff-held money; transfers between accounts."
     },
     "pending": {
       "title": "To be charged",

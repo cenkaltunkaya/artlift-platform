@@ -7168,7 +7168,8 @@
         "HANDOVER_OUT": "Teslim edildi",
         "HANDOVER_IN": "Teslim alındı",
         "REVERSAL": "Ters kayıt"
-      }
+      },
+      "pageDescription": "Kasa, banka ve personelde duran paralar; hesaplar arası aktarım (virman)."
     },
     "pending": {
       "title": "Borç yazılacaklar",

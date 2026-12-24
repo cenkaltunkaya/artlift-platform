@@ -10,7 +10,7 @@ import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { useDate } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -262,7 +262,7 @@ function MaterialsList() {
                       {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.value')}</th>}
                     </>
                   )}
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

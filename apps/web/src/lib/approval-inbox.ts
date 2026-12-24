@@ -1,12 +1,12 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import type { DeletionRequestRow } from '@/lib/account-deletion';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import type { InspectionPage } from '@/lib/inspections';
 import type { PartRequestPage } from '@/lib/part-requests';
 import type { CustomerUser } from '@/lib/portal';
-import { APPROVAL_PERMS } from '@/components/nav';
 import { useCan } from '@/lib/session';
 import type { Approvals } from '@/lib/staff';
 import type { NotStartedQuotes } from '@/lib/quotes';
@@ -14,14 +14,26 @@ import type { QrPermissionPage } from '@/lib/qr-permissions';
 
 const STALE = 30_000;
 const EVERY = 60_000;
+/** Menü rozet sorgularının sayfa açılışından sonra başlama gecikmesi. */
+const BADGE_DELAY_MS = 2500;
 
 /**
  * 32. tur (kullanıcı denemesi): "Onaylar" yalnız izin/avans/harcama gösteriyordu; parça fiyatı, portal kaydı,
  * denetim kaydı, işlenemeyen saha kaydı ve hesap silme talepleri ayrı sayfalardaydı ve "onay bekleyen yok" yanıltıyordu.
  * Her kaynak yalnız kişinin yetkisi varsa sorgulanır; sunucu da aynı yetkiyi denetler.
  */
-export function useApprovalInbox() {
-  const can = useCan();
+export function useApprovalInbox(opts: { /** Menü rozeti: sayfanın kendi sorguları öne geçsin diye kısa gecikmeyle başlar. */ defer?: boolean } = {}) {
+  const can0 = useCan();
+  // Menü rozetleri (hiz-erisilebilirlik-05): her sayfa açılışında 8 rozet sorgusu sayfanın asıl listesiyle aynı anda
+  // gidip zayıf çekimde onu geciktiriyordu. Kabuk bu sorguları açılıştan kısa süre sonra başlatır; Onaylar sayfası ve
+  // ana sayfa beklemeden ister (aynı sorgu paylaşılır, iki kez gitmez).
+  const [started, setStarted] = useState(!opts.defer);
+  useEffect(() => {
+    if (started) return;
+    const id = setTimeout(() => setStarted(true), BADGE_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [started]);
+  const can: typeof can0 = (p) => started && can0(p);
   const seeStaff = can('leave.approve') || can('advance.manage') || can('expense.approve') || can('attendance.manage');
   const seeParts = can('quote.create');
   const seePortal = can('portal.manage');
@@ -79,8 +91,19 @@ export function useApprovalInbox() {
     deletion: deletion.data?.length ?? 0,
     qr: qr.data?.count ?? 0,
   };
-  const visible = { staff: seeStaff, parts: seeParts, quotes: seeQuotes, portal: seePortal, inspections: seeInspections, unprocessed: seeUnprocessed, deletion: seeDeletion, qr: seeQr };
+  // Görünürlük gerçek yetkiye göredir (gecikme yalnız sorguyu bekletir; menü öğesi baştan görünür).
+  const visible = {
+    staff: can0('leave.approve') || can0('advance.manage') || can0('expense.approve') || can0('attendance.manage'),
+    parts: can0('quote.create'),
+    quotes: can0('quote.read'),
+    portal: can0('portal.manage'),
+    inspections: can0('inspection.manage'),
+    unprocessed: can0('field.unprocessed'),
+    deletion: can0('user.archive'),
+    qr: can0('maintenance.manage'),
+  };
   const loading =
+    !started ||
     (seeStaff && staff.isLoading) ||
     (seeParts && parts.isLoading) ||
     (seeQuotes && quotes.isLoading) ||
@@ -99,10 +122,4 @@ export function useApprovalInbox() {
     data: { staff: s, parts: parts.data, quotes: quotes.data, portal: portal.data, inspections: inspections.data, unprocessed: unprocessed.data, deletion: deletion.data, qr: qr.data },
     refetchStaff: staff.refetch,
   };
-}
-
-/** Onaylar sekmesi kimde görünür: herhangi bir onay kaynağını görebilen kişi (sorgu atmaz). */
-export function useCanSeeApprovals() {
-  const can = useCan();
-  return APPROVAL_PERMS.some((p) => can(p));
 }

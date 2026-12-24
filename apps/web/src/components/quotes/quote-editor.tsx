@@ -16,11 +16,13 @@ import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { FoldItem } from '@/components/ui/accordion';
 import { Alert, Card, CardHeader } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, useQuoteFormat, type QuoteDetail, type QuoteSettingsView } from '@/lib/quotes';
-import { useCan } from '@/lib/session';
+import { useCan, useMe } from '@/lib/session';
+import { useDate } from '@/lib/format';
 import type { Building, Elevator, Page } from '@/lib/types';
 
 type LineState = {
@@ -81,6 +83,27 @@ function fromDetail(q: QuoteDetail, locale: string): LineState[] {
   }));
 }
 
+/** Yeni teklifin cihazda saklanan taslağı (kişiye bağlı anahtar; çıkışta silinir). */
+export const QUOTE_DRAFT_PREFIX = 'artlift.quote-draft.';
+type QuoteDraft = {
+  v: 1;
+  at: string;
+  customer: PickedCustomer | null;
+  type: QuoteType;
+  buildingId: string;
+  elevatorIds: string[];
+  title: string;
+  note: string;
+  terms: string | null;
+  validity: string;
+  withholding: number;
+  discountType: DiscountType;
+  discountValue: string;
+  lines: LineState[];
+  en81: En81State[];
+  tasks: TaskState[];
+};
+
 /** Teklif taslağı: yeni (initial yok) veya kayıtlı taslağın düzenlenmesi. Toplamlar sunucuyla aynı fonksiyonla anında hesaplanır. */
 export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset?: { customer?: PickedCustomer | null; type?: QuoteType; elevatorId?: string; buildingId?: string } }) {
   const t = useTranslations('quotes.editor');
@@ -117,6 +140,65 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
   const [en81, setEn81Raw] = useState<En81State[]>(() => en81FromDetail(initial?.en81Items, lines));
   const [tasks, setTasksRaw] = useState<TaskState[]>(() => tasksFromDetail(initial?.customerTasks));
   const [dirty, setDirty] = useState(!initial);
+  // Yeni teklifin kendiliğinden taslağı (denetim 24.12, web-kod-07): yazılanlar bu cihazda, kişiye bağlı saklanır;
+  // geri tuşu, yanlış dokunuş ya da oturum düşmesiyle sayfa kapanırsa "kaldığım yerden devam et" ile geri gelir.
+  const me = useMe();
+  const draftKey = `${QUOTE_DRAFT_PREFIX}${me.user.id}`;
+  const d = useDate();
+  const [savedDraft, setSavedDraft] = useState<QuoteDraft | null>(null);
+  useEffect(() => {
+    if (initial) return;
+    try {
+      const v = JSON.parse(localStorage.getItem(draftKey) ?? 'null') as QuoteDraft | null;
+      if (v && v.v === 1 && Array.isArray(v.lines) && v.lines.length) setSavedDraft(v);
+    } catch {
+      /* bozuk taslak: yok sayılır */
+    }
+  }, [initial, draftKey]);
+  const dropDraft = () => {
+    setSavedDraft(null);
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      /* depolama kapalı */
+    }
+  };
+  const restoreDraft = () => {
+    const v = savedDraft;
+    if (!v) return;
+    setCustomer(v.customer);
+    setType(v.type);
+    setBuildingId(v.buildingId);
+    setElevatorIds(v.elevatorIds);
+    setTitle(v.title);
+    setNote(v.note);
+    setTerms(v.terms);
+    setValidity(v.validity);
+    setWithholding(v.withholding);
+    setDiscountType(v.discountType);
+    setDiscountValue(v.discountValue);
+    setLines(v.lines);
+    setEn81Raw(v.en81);
+    setTasksRaw(v.tasks);
+    setPresetApplied(true);
+    setDirty(true);
+    setSavedDraft(null);
+  };
+  useEffect(() => {
+    // Eski taslak ekranda sorulurken üzerine yazılmaz; kayıtlı teklifin düzenlenmesi sunucuda durur.
+    if (initial || savedDraft || !dirty || !lines.length) return;
+    const id = setTimeout(() => {
+      const v: QuoteDraft = { v: 1, at: new Date().toISOString(), customer, type, buildingId, elevatorIds, title, note, terms, validity, withholding, discountType, discountValue, lines, en81, tasks };
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(v));
+      } catch {
+        /* depolama dolu/kapalı: taslak saklanamaz, çıkış uyarısı yine çalışır */
+      }
+    }, 800);
+    return () => clearTimeout(id);
+  }, [initial, savedDraft, dirty, draftKey, customer, type, buildingId, elevatorIds, title, note, terms, validity, withholding, discountType, discountValue, lines, en81, tasks]);
+  // Yazılan teklif varken sayfadan çıkışta sorulur (denetim 24.12, web-kod-07). Boş yeni teklif değişmiş sayılmaz.
+  useUnsavedGuard(dirty && (!!initial || lines.length > 0));
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [presetApplied, setPresetApplied] = useState(false);
@@ -343,6 +425,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
       qc.setQueryData(['quote', saved.id], saved);
       void qc.invalidateQueries({ queryKey: ['quotes'] });
       setDirty(false);
+      if (!initial) dropDraft();
       return saved;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'VERSION_CONFLICT') void qc.invalidateQueries({ queryKey: ['quote', initial?.id] });
@@ -443,6 +526,19 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
 
   return (
     <div className="flex flex-col gap-5 pb-28">
+      {savedDraft && (
+        <Alert tone="warning">
+          <div data-testid="quote-draft" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="min-w-0 flex-1">{t('draftFound', { when: d.dateTime(savedDraft.at) })}</span>
+            <Button size="sm" onClick={restoreDraft}>
+              {t('draftRestore')}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={dropDraft}>
+              {t('draftDiscard')}
+            </Button>
+          </div>
+        </Alert>
+      )}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {/* 1) Kime, ne için: kayıtlı taslakta kapalı gelir, başlıkta özet yazar. */}

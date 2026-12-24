@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
 import { MaintenanceStatusBadge, PlannedChip } from '@/components/maintenance/status';
 import { directionsUrl } from '@/components/registry/location-picker';
+import { LoadError } from '@/components/ui/load-error';
 import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -67,6 +68,12 @@ export function TodayWork() {
   if (!seeFaults && !seeMaintenance) return null;
 
   const loading = (seeFaults && faults.isLoading) || (seeMaintenance && maint.isLoading);
+  // Liste hiç alınamadıysa "bugün iş yok" yazılmaz (denetim 24.12, web-kod-03): hata ve "Tekrar dene" gösterilir.
+  const failedQuery = seeFaults && faults.isError && !faults.data ? faults : seeMaintenance && maint.isError && !maint.data ? maint : null;
+  const retryFailed = () => {
+    if (faults.isError) void faults.refetch();
+    if (maint.isError) void maint.refetch();
+  };
   const rank = (f: FaultRow) => (f.trapped ? 2 : f.urgent ? 1 : 0);
   const myFaults = [...(faults.data?.mine ?? [])].sort((a, b) => rank(b) - rank(a));
   const trappedPool = (faults.data?.pool ?? []).filter((f) => f.trapped).length;
@@ -93,6 +100,8 @@ export function TodayWork() {
           <Skeleton className="h-16" />
           <Skeleton className="h-16" />
         </div>
+      ) : failedQuery ? (
+        <LoadError error={failedQuery.error} retrying={faults.isFetching || maint.isFetching} onRetry={retryFailed} />
       ) : (
         <div className="flex flex-col">
           {trappedPool > 0 && (

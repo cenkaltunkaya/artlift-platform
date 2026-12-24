@@ -46,7 +46,6 @@ import { todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import {
   compressImage,
-  EN81_DOT,
   FIELD_OPEN,
   fileUrl,
   submitField,
@@ -116,7 +115,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
       ))}
       {local.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           key={`l${i}`}
           src={p}
           alt={t('photoN', { n: ids.length + i + 1 })}
@@ -1278,6 +1277,3 @@ export function DeliveryCard({ w }: { w: WorkOrderDetail }) {
     </Card>
   );
 }
-
-/** Renk noktası olmayan basit renk kutusu (ayarlar ve teklif seçicisi için). */
-export const en81Swatch = (c: keyof typeof EN81_DOT) => EN81_DOT[c];

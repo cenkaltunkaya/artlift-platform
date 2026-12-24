@@ -231,7 +231,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
                   {m.photoFileIds.map((fid, i) => (
                     <MediaLink key={fid} items={m.photoFileIds.map((x, k) => ({ url: file(x), label: t('photo', { n: k + 1 }) }))} index={i}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
+                      <img loading="lazy" decoding="async" src={file(fid)} alt={t('photo', { n: i + 1 })} className="aspect-square w-full rounded-lg border border-line object-cover" />
                     </MediaLink>
                   ))}
                 </div>
@@ -247,7 +247,7 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
               {m.signatureFileId ? (
                 <div className="flex flex-col gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={file(m.signatureFileId)} alt={t('signature')} className="h-32 w-full rounded-lg border border-line bg-white object-contain" />
+                  <img loading="lazy" decoding="async" src={file(m.signatureFileId)} alt={t('signature')} className="h-32 w-full rounded-lg border border-line bg-white object-contain" />
                   <p className="font-medium">{m.signerName}</p>
                 </div>
               ) : (

@@ -5,7 +5,7 @@ import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
@@ -25,7 +25,9 @@ import { PartRequestAlert } from './part-requests/office';
 import { OfflineWarm } from './offline-boot';
 import { PendingNotice, PendingSync } from './pending-ops';
 import { clearOfflineData } from '@/lib/offline';
-import { usePendingOps } from '@/lib/pending-ops';
+import { flushAllPending, pendingOps, usePendingOps } from '@/lib/pending-ops';
+import { claimDevice } from '@/lib/device-user';
+import { removePushOnLogout, syncPushOnOpen } from '@/lib/push';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
 import { stopViewAs, ViewAsBanner, ViewAsDialog } from './view-as';
@@ -59,7 +61,7 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
 /** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
 function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
   // İşlenemeyen saha kaydı sayısı Onaylar kutusunun sorgusundan gelir (tek istek; hata avı H10).
-  const inbox = useApprovalInbox();
+  const inbox = useApprovalInbox({ defer: true });
   const portalMessages = usePortalInboxCount();
   const conversations = useConversationSummary();
   // Bekleyen işlemler: sunucudan değil, bu telefondaki kuyruklardan sayılır.
@@ -144,7 +146,9 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                 const active = isActive(i);
                 return (
                   <li key={i.item.href}>
-                    <Link href={i.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
+                    {/* Ön yükleme kapalı (hiz-erisilebilirlik-06): sayfalar dinamik olduğundan kazandırmıyor, her açılışta menü
+                        bağlantısı başına bir istek daha gidiyordu (ofiste 30-50 istek). */}
+                    <Link href={i.href} prefetch={false} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
                       <i.item.icon className="size-4.5 shrink-0" aria-hidden />
                       {t(i.key)}
                       <CountBadge n={countOf(i)} label={t('openCount', { count: countOf(i) })} />
@@ -158,7 +162,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
           if (!collapsible)
             return (
               <div key={g.key} className="mb-2">
-                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-white/40 uppercase">{t(`group.${g.key}`)}</p>
+                <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-wider text-white/60 uppercase">{t(`group.${g.key}`)}</p>
                 {list}
               </div>
             );
@@ -301,6 +305,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
           {onCreate && i === Math.ceil(tabs.length / 2) && <QuickCreateTab open={createOpen} onToggle={onCreate} />}
           <Link
             href={x.href}
+            prefetch={false}
             aria-current={active ? 'page' : undefined}
             aria-label={short ? x.label : undefined}
             className={cn(
@@ -415,6 +420,20 @@ function Shell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const can = useCan();
+  // Sayfa değişince klavye/ekran okuyucu odağı yeni sayfanın başına gelir (hiz-erisilebilirlik-16); yoksa odak
+  // tıklanan menü bağlantısında kalır ve yeni sayfa baştan okunmaz. Sayfa odağı kendi alanına aldıysa dokunulmaz.
+  const firstPath = useRef(true);
+  useEffect(() => {
+    if (firstPath.current) {
+      firstPath.current = false;
+      return;
+    }
+    const main = document.getElementById('main');
+    const active = document.activeElement;
+    if (!main || (active && (main.contains(active) || active.closest('[role=dialog]')))) return;
+    main.tabIndex = -1;
+    main.focus({ preventScroll: true });
+  }, [pathname]);
   // Menüde yetkisi olmayan bir sayfa adresle açılırsa boş/dönen ekran yerine açık bir uyarı gösterilir.
   // Asıl yetki kontrolü sunucudadır; bu yalnızca görünüm içindir.
   // Menüden kalkan sayfalar da (Ayarlar içindekiler, saha kopyaları) bu listede durur; izinleri aynen denetlenir.
@@ -430,7 +449,7 @@ function Shell({ children }: { children: ReactNode }) {
   // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) cari/asansör listesini açamaz; ayrıntı sayfası (QR) ve arama açık.
   const scopedListBlocked = me.dataScope === 'ASSIGNED' && FLAT_HIDDEN.includes(pathname);
   const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || scopedListBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
-  const inbox = useApprovalInbox();
+  const inbox = useApprovalInbox({ defer: true });
   const pendingCount = usePendingOps().length;
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
@@ -451,7 +470,21 @@ function Shell({ children }: { children: ReactNode }) {
   useLocaleSync();
   const [viewAsOpen, setViewAsOpen] = useState(false);
   useBrandColor(me.tenant.primaryColor);
+  const realUserId = me.viewAs?.realUser.id ?? me.user.id;
+  // Ortak cihaz: başka biri girdiyse öncekinin kişisel izleri silinir; bildirim kaydı sessizce eşitlenir (web-kod-17/19).
+  useEffect(() => {
+    claimDevice(realUserId);
+    void syncPushOnOpen(realUserId);
+  }, [realUserId]);
   const logout = async () => {
+    // Bekleyen kayıt varsa önce gönderilmeye çalışılır; gönderilemeyen kalırsa kullanıcıya sorulur (web-kod-17).
+    if (pendingOps().length) {
+      if (navigator.onLine !== false) await flushAllPending().catch(() => undefined);
+      const left = pendingOps().length;
+      if (left && !window.confirm(t('pendingOps.logoutPending', { count: left }))) return;
+    }
+    // Oturum kapanmadan önce: bu cihaza bildirim gelmesin (web-kod-18).
+    await removePushOnLogout(realUserId);
     await post('/auth/logout').catch(() => undefined);
     // Ortak telefon: kişiye bağlı çevrimdışı veri önbelleği çıkışta silinir (bekleyen kayıtlar sahibinin adına durur).
     await clearOfflineData();
@@ -492,7 +525,7 @@ function Shell({ children }: { children: ReactNode }) {
         {back && <HeaderBack back={back} />}
         {!(back && showTabs) && (
           <button
-            className="inline-flex size-9 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-canvas lg:hidden"
             onClick={() => setOpen(true)}
             aria-label={t('nav.openMenu')}
           >
@@ -504,7 +537,7 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="flex-1" />
         <NotificationBell />
         <Menu>
-          <MenuTrigger data-testid="user-menu" aria-label={t('nav.userMenu', { name: fullName(me.user) })} className="ms-1 inline-flex h-10 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas">
+          <MenuTrigger data-testid="user-menu" aria-label={t('nav.userMenu', { name: fullName(me.user) })} className="ms-1 inline-flex h-11 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas lg:h-10">
             <Avatar user={me.user} tone="brand" />
             <span className="hidden max-w-40 truncate text-sm font-medium sm:block">{fullName(me.user)}</span>
             <ChevronDown className="hidden size-4 text-muted sm:block" aria-hidden />
@@ -554,7 +587,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <ViewAsBanner me={me} />
       {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
-      <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
         {!isCustomerUser && <OfflineWarm />}

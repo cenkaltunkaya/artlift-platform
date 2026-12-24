@@ -1,6 +1,6 @@
 'use client';
 import { accountFitsMethod, moneyInputError, PAYMENT_METHODS } from '@artlift/shared';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Banknote, Building2, Check, FileUp, Link2, ReceiptText, Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -18,7 +18,6 @@ import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal, todayIso, useDay } from '@/lib/quotes';
 import { useCan, useMe } from '@/lib/session';
-import type { Page } from '@/lib/types';
 
 type Method = (typeof PAYMENT_METHODS)[number];
 const OFFICE_METHODS = PAYMENT_METHODS.filter((m) => m !== 'ONLINE') as Exclude<Method, 'ONLINE'>[];
@@ -89,18 +88,14 @@ function NewPayment() {
   const preferred = targets.length === 1 ? targets[0] : targets.find((a) => a.isDefault);
   const chosenAccount = targets.some((a) => a.id === accountId) ? accountId : (preferred?.id ?? '');
 
-  // Elle eşleştirme: carinin açık borçları (en eski önce).
+  // Elle eşleştirme: carinin BÜTÜN açık borçları tek sorguda, en eskiden yeniye (denetim 24.12, web-kod-14:
+  // eskiden en yeni 40 borca bakılıyordu; yıllar önceki ödenmemiş borç listede çıkmıyordu).
   const entries = useQuery({
-    queryKey: ['account', 'entries', current?.id],
-    queryFn: () => api<Page<Entry>>(`/account/entries?customerId=${current!.id}&limit=200`),
+    queryKey: ['account', 'open-debits', current?.id],
+    queryFn: () => api<{ items: Entry[] }>(`/account/customers/${current!.id}/open-debits`),
     enabled: manual && !!current && can('account.read'),
   });
-  const debitIds = (entries.data?.items ?? []).filter((e) => e.direction === 'DEBIT' && !e.reversedById && e.kind !== 'REVERSAL').map((e) => e.id).slice(0, 40);
-  const details = useQueries({ queries: debitIds.map((id) => ({ queryKey: ['account', 'entry', id], queryFn: () => api<Entry>(`/account/entries/${id}`) })) });
-  const open = details
-    .map((d) => d.data)
-    .filter((e): e is Entry => !!e && Number(e.openAmount ?? 0) > 0)
-    .sort((a, b) => a.entryDate.localeCompare(b.entryDate));
+  const open = entries.data?.items ?? [];
 
   const save = async () => {
     if (!current) return setErrors({ customerId: 'errors.customer_required' });
@@ -276,7 +271,7 @@ function NewPayment() {
                 (!current ? (
                   <p className="text-sm text-muted">{t('payments.pickCustomerFirst')}</p>
                 ) : open.length === 0 ? (
-                  <p className="text-sm text-muted">{entries.isLoading || details.some((d) => d.isLoading) ? tc('loading') : t('payments.noOpenDebt')}</p>
+                  <p className="text-sm text-muted">{entries.isLoading ? tc('loading') : entries.isError ? tc('loadError.short') : t('payments.noOpenDebt')}</p>
                 ) : (
                   <ul className="divide-y divide-line rounded-lg border border-line">
                     {open.map((e) => (

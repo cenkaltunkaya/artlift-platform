@@ -247,7 +247,7 @@ test('genel arama cariyi bulur ve Enter ile açar', async ({ page }) => {
   await box.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/customers/${c.id}$`));
   // Menü sayfaları da bulunur.
-  await page.getByRole('button', { name: 'Ara (Ctrl+K)' }).click();
+  await page.getByRole('button', { name: /iş emri ara/ }).click();
   await page.getByRole('combobox', { name: 'Genel arama' }).fill('teklif');
   await expect(page.getByRole('group', { name: 'Sayfalar' }).getByRole('option', { name: /Teklifler/ })).toBeVisible();
 });

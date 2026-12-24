@@ -27,6 +27,8 @@ export class ApiError extends Error {
 }
 
 const BASE = '/api/v1';
+/** Sunucuya başarılı bir yazma (POST/PATCH/PUT/DELETE) yapıldı. */
+export const WRITE_EVENT = 'artlift-write';
 /** ok: yenilendi · denied: sunucu oturumu reddetti (giriş gerekir) · offline: sunucuya ulaşılamadı (oturum durur). */
 type RefreshResult = 'ok' | 'denied' | 'offline';
 let refreshing: Promise<RefreshResult> | null = null;
@@ -84,6 +86,8 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   }
   // Sunucu saati yalnız gerçek yanıttan okunur (telefondaki kopyanın tarihi eskidir).
   if (!cached) noteServerDate(res.headers.get('date'));
+  // Başarılı her yazma işlemi duyurulur: ana sayfa sayıları gibi özetler bir sonraki açılışta tazelenir.
+  if (res.ok && method !== 'GET' && !isAuthCall && typeof window !== 'undefined') window.dispatchEvent(new Event(WRITE_EVENT));
   if (res.status === 204) return undefined as T;
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
   if (!res.ok) {
@@ -112,12 +116,28 @@ export async function fetchFile(url: string): Promise<Response> {
   return res;
 }
 
-function onSessionExpired() {
+/**
+ * Oturum düştüğünde giriş sayfasına atmadan önce araya girebilen dinleyici (hiz-erisilebilirlik-12): ekranda
+ * yazılmakta olan form varsa sayfa değişmez, "Oturumunuz kapandı" penceresi açılır. true dönerse yönlendirme yapılmaz.
+ */
+let sessionExpiredHandler: (() => boolean) | null = null;
+export function setSessionExpiredHandler(fn: (() => boolean) | null) {
+  sessionExpiredHandler = fn;
+}
+
+/** Giriş sayfasına gider; giriş yapınca aynı sayfaya dönülür. */
+export function goToLogin() {
   if (typeof window === 'undefined') return;
   const here = window.location.pathname + window.location.search;
   if (!window.location.pathname.startsWith('/login')) {
     window.location.assign(`/login?next=${encodeURIComponent(here)}`);
   }
+}
+
+function onSessionExpired() {
+  if (typeof window === 'undefined') return;
+  if (sessionExpiredHandler?.()) return;
+  goToLogin();
 }
 
 export const post = <T = unknown>(path: string, body?: unknown) => api<T>(path, { method: 'POST', body: body ?? {} });

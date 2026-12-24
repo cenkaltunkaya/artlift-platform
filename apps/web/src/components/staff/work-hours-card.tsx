@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input } from '@/components/ui/field';
 import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api, put } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -26,6 +27,7 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
   const qc = useQueryClient();
   const editable = can('settings.manage');
   const form = useForm<Values, unknown, WorkHours>({ resolver: zodResolver(workHoursSchema), defaultValues: initial });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const holidays = useFieldArray({ control: form.control, name: 'holidays' });
   const days = form.watch('days');

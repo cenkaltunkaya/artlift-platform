@@ -17,7 +17,7 @@ import { useMaintenanceMenu } from '@/components/maintenance/maintenance-menu';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fullName, useDate } from '@/lib/format';
@@ -353,7 +353,7 @@ function MaintenanceList() {
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.technician')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.date')}</th>
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

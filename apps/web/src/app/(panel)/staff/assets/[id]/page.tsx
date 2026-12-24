@@ -83,7 +83,7 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {a.photoFileIds.map((fid, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <img loading="lazy" decoding="async"
               key={fid}
               src={fileUrl.asset(a.id, fid)}
               alt={t('photoAlt', { n: i + 1 })}

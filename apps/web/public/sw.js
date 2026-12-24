@@ -409,6 +409,33 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+/**
+ * Tarayıcı bildirim kaydını kendiliğinden yeniledi (denetim 24.12.2026, web-kod-19): yeni adres sunucuya yazılır,
+ * yoksa bildirimler (acil/mahsur dahil) sessizce kesilirdi. Oturum süresi dolmuşsa (401) uygulama bir sonraki
+ * açılışta eşitler (lib/push.ts syncPushOnOpen).
+ */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const old = event.oldSubscription || null;
+        let sub = event.newSubscription || (await self.registration.pushManager.getSubscription());
+        if (!sub && old && old.options && old.options.applicationServerKey) {
+          sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: old.options.applicationServerKey });
+        }
+        if (!sub) return;
+        const j = sub.toJSON();
+        const send = (path, body) =>
+          fetch(`${API}${path}`, { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json', 'x-requested-with': 'artlift' }, body: JSON.stringify(body) });
+        const res = await send('/me/push/subscriptions', { endpoint: j.endpoint, keys: j.keys });
+        if (res.ok && old && old.endpoint && old.endpoint !== j.endpoint) await send('/me/push/subscriptions/remove', { endpoint: old.endpoint });
+      } catch {
+        /* ağ yok: uygulama açılınca eşitlenir */
+      }
+    })(),
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;

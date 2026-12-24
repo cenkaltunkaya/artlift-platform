@@ -24,6 +24,7 @@ import type { ReactNode } from 'react';
 import { FaultStatusBadge } from '@/components/faults/badges';
 import { TopFaultsCard } from './top-faults';
 import { WaitingPartsCard } from './waiting-parts';
+import { QueryPending } from '@/components/ui/load-error';
 import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -145,6 +146,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
     seeStock && critical.data && critical.data.items.length > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countOf(critical.data)!, href: '/stock/materials?belowCritical=true' },
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
+  // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09).
+  const attentionFailed = [seeFaults && faults, seeQuotes && expiringQuotes, seeContracts && contracts].some((q) => q && q.isError && q.data === undefined);
   const attentionLoading = (seeFaults && faults.isLoading) || (seeQuotes && expiringQuotes.isLoading) || (seeContracts && contracts.isLoading) || inbox.loading;
 
   // Yaklaşan bitişler: 7 gün içinde süresi dolacak teklifler + 30 gün içinde biten sözleşmeler, en yakın önce.
@@ -226,6 +229,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               <Skeleton className="h-11" />
               <Skeleton className="h-11" />
             </div>
+          ) : attentionFailed ? (
+            <QueryPending queries={[seeFaults && faults, seeQuotes && expiringQuotes, seeContracts && contracts]}>{null}</QueryPending>
           ) : attention.length === 0 ? (
             <div className="flex items-center gap-3 px-5 py-6">
               <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-success-soft text-success ring-1 ring-success/15 ring-inset">
@@ -282,13 +287,15 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                       </div>
                     ))}
                   </dl>
-                  <Link href="/maintenance" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+                  <Link href="/maintenance" className="mt-4 inline-flex items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline">
                     {t('month.open')}
                     <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                   </Link>
                 </>
               ) : (
-                <Skeleton className="h-40" />
+                <QueryPending queries={[maintenance]}>
+                  <Skeleton className="h-40" />
+                </QueryPending>
               )}
             </div>
           </Card>
@@ -304,13 +311,15 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                 icon={<TriangleAlert />}
                 title={t('faults.title')}
                 actions={
-                  <Link href="/faults" className="text-sm font-medium text-brand hover:underline">
+                  <Link href="/faults" className="tap-44 text-sm font-medium text-brand hover:underline">
                     {t('seeAll')}
                   </Link>
                 }
               />
               {!faults.data ? (
-                <Skeleton className="m-5 h-32" />
+                <QueryPending queries={[faults]}>
+                  <Skeleton className="m-5 h-32" />
+                </QueryPending>
               ) : faults.data.items.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-muted">{t('faults.empty')}</p>
               ) : (
@@ -341,7 +350,9 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
             <Card className="min-w-0">
               <CardHeader icon={<CalendarClock />} title={t('upcoming.title')} description={t('upcoming.description')} />
               {(seeQuotes && !expiringQuotes.data) || (seeContracts && !contracts.data) ? (
-                <Skeleton className="m-5 h-32" />
+                <QueryPending queries={[seeQuotes && expiringQuotes, seeContracts && contracts]}>
+                  <Skeleton className="m-5 h-32" />
+                </QueryPending>
               ) : upcoming.length === 0 ? (
                 <p className="px-5 py-6 text-sm text-muted">{t('upcoming.empty')}</p>
               ) : (

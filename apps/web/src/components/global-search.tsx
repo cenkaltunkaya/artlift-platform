@@ -89,10 +89,11 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t('open')}
-        className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-9 md:w-72 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
+        className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-11 md:w-72 lg:h-9 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
       >
         <Search className="size-4.5 shrink-0 md:size-4" aria-hidden />
+        {/* Telefonda yalnız simge görünür: adı buradan okunur. Geniş ekranda okunan ad görünen yazının kendisidir (hiz-erisilebilirlik-14). */}
+        <span className="sr-only md:hidden">{t('open')}</span>
         <span className="hidden min-w-0 flex-1 truncate text-start whitespace-nowrap md:block">{t('button')}</span>
         <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-[11px] text-muted md:block">Ctrl K</kbd>
       </button>

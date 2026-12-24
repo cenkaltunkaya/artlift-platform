@@ -105,7 +105,7 @@ function SubGroup({
           <ul className="divide-y divide-line">{children(all ? loaded : FIRST)}</ul>
           {loaded > FIRST && (
             <div className="border-t border-line px-3 py-2">
-              <button type="button" className="min-h-11 text-sm font-medium text-brand hover:underline" aria-expanded={all} onClick={() => setAll((a) => !a)}>
+              <button type="button" className="min-h-11 tap-44 text-sm font-medium text-brand hover:underline" aria-expanded={all} onClick={() => setAll((a) => !a)}>
                 {all ? t('showLess') : t('showAll', { count: total })}
               </button>
               {all && total > loaded && <p className="text-xs text-muted">{t('latestOnly', { count: loaded })}</p>}

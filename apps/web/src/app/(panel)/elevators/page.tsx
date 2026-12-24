@@ -16,7 +16,7 @@ import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Checkbox, Select } from '@/components/ui/field';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import { setLabelIds } from '@/lib/labels';
@@ -245,13 +245,13 @@ function ElevatorsList() {
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  {canSelect && <th className="w-10" />}
+                  {canSelect && <ActionsTh className="w-10" select />}
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.name')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.building')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.region')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.label')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.technician')}</th>
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

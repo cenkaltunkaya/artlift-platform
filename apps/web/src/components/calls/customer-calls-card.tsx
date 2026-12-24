@@ -54,7 +54,7 @@ export function CustomerCallsCard({ customerId, customerName, phone }: { custome
           </ul>
           {q.data?.hasMore && (
             <div className="border-t border-line px-5 py-3">
-              <Link href={`/calls?customerId=${customerId}`} className="text-sm font-medium text-brand hover:underline">
+              <Link href={`/calls?customerId=${customerId}`} className="tap-44 text-sm font-medium text-brand hover:underline">
                 {t('cardAll')}
               </Link>
             </div>

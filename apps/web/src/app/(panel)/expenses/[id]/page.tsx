@@ -98,7 +98,7 @@ export default function ExpenseDetailPage({ params }: { params: Promise<{ id: st
             {e.fileIds.map((fid, i) => (
               <MediaLink key={fid} items={e.fileIds.map((x, k) => ({ url: fileUrl.expense(e.id, x), label: t('photoAlt', { n: k + 1 }) }))} index={i}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={fileUrl.expense(e.id, fid)}
                   alt={t('photoAlt', { n: i + 1 })}
                   className="aspect-square w-full rounded-lg border border-line object-cover"

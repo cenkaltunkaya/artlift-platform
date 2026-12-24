@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BarChart3, ChevronRight, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { QueryPending } from '@/components/ui/load-error';
 import { Badge, Card, CardHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { faultListHref, type FaultTop } from '@/lib/fault-stats';
@@ -32,7 +33,9 @@ export function TopFaultsCard() {
         }
       />
       {!data ? (
-        <Skeleton className="m-5 h-40" />
+        <QueryPending queries={[q]}>
+          <Skeleton className="m-5 h-40" />
+        </QueryPending>
       ) : data.items.length === 0 ? (
         <p className="px-5 py-6 text-sm text-muted">{t('empty')}</p>
       ) : (
@@ -82,7 +85,7 @@ export function TopFaultsCard() {
         <span className="text-xs text-muted">{t('rule')}</span>
         <Link
           href="/faults/stats"
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-brand hover:underline"
+          className="inline-flex shrink-0 items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline"
         >
           {t('showAll')}
           <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />

@@ -3,6 +3,7 @@ import { CloudOff, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
+import type { ReactNode } from 'react';
 import { Button } from './button';
 
 /**
@@ -49,6 +50,29 @@ export function LoadError({
       <p className="mt-1 max-w-sm text-sm text-muted">{t('hint')}</p>
       <Button className="mt-4" variant="secondary" loading={retrying} onClick={onRetry}>
         <RotateCw className="size-4" aria-hidden />
+        {t('retry')}
+      </Button>
+    </div>
+  );
+}
+
+type PendingQuery = { data: unknown; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown; fetchStatus?: string };
+
+/**
+ * Kutu içi bekleme (denetim 24.12, web-kod-09): veri gelene kadar `children` (iskelet) gösterilir; sorgulardan biri
+ * hata verip hiç veri alamadıysa iskelet sonsuza dek kalmaz, kısa "Bilgi yüklenemedi – Tekrar dene" satırı çıkar.
+ */
+export function QueryPending({ queries, children }: { queries: (PendingQuery | false | null | undefined)[]; children: ReactNode }) {
+  const t = useTranslations('common.loadError');
+  const list = queries.filter((q): q is PendingQuery => !!q);
+  const failed = list.filter((q) => q.isError && q.data === undefined);
+  if (!failed.length || failed.some((q) => q.isFetching)) return <>{children}</>;
+  return (
+    <div role="alert" data-testid="load-error-inline" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4 text-sm text-danger">
+      <CloudOff className="size-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1">{t('short')}</span>
+      <Button size="sm" variant="secondary" onClick={() => failed.forEach((q) => void q.refetch())}>
+        <RotateCw className="size-3.5" aria-hidden />
         {t('retry')}
       </Button>
     </div>

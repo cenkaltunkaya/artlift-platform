@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useFormSteps, useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -95,6 +96,7 @@ export function MaterialForm({
   const can = useCan();
   const withCost = can('stock.view_cost');
   const form = useForm<MaterialFormValues, unknown, MaterialFormOutput>({ resolver: zodResolver(createMaterialSchema), defaultValues });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   const categories = useQuery({ queryKey: ['material-categories'], queryFn: () => api<string[]>('/materials/categories'), staleTime: 60_000, enabled: !disabled });

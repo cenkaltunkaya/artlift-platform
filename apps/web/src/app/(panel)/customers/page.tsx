@@ -13,7 +13,7 @@ import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/r
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Select } from '@/components/ui/field';
-import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile, ActionsTh } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { formatPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
@@ -168,7 +168,7 @@ function CustomersList() {
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.phone')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.buildings')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.elevators')}</th>
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

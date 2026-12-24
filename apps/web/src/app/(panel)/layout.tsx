@@ -21,7 +21,9 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     else if (data?.twoFactorSetupRequired) router.replace('/two-factor-setup');
   }, [needsLogin, data, pathname, router]);
 
-  if (error && !needsLogin) {
+  // Oturum bilgisi eldeyken arka plandaki tazeleme hatası (internet gidip geldi, sunucu bir an yanıt vermedi) ekranı
+  // kapatmaz: açık form yerinde kalır. Hata ekranı yalnız bilgi hiç alınamadıysa gösterilir (denetim 24.12, web-kod-05).
+  if (error && !needsLogin && !data) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-muted">{t('loadFailed')}</p>

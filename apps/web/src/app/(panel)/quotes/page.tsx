@@ -16,7 +16,7 @@ import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
@@ -289,7 +289,7 @@ function QuotesList() {
                   <th className="px-4 py-2.5 text-start font-medium">{view === 'awaiting' ? t('col.waiting') : t('col.date')}</th>
                   <th className="px-4 py-2.5 text-end font-medium">{t('col.total')}</th>
                   {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.profit')}</th>}
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

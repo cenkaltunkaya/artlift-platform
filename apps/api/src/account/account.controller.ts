@@ -94,6 +94,13 @@ export class AccountController {
     return this.account.summary(auth, id);
   }
 
+  /** Carinin açık (ödenmemiş kısmı olan) borçları, en eskiden yeniye; tahsilatı elle eşleştirirken kullanılır. */
+  @Get('customers/:id/open-debits')
+  @RequirePermission('account.read')
+  openDebits(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.account.openDebits(auth, id);
+  }
+
   @Get('customers/:id/statement')
   @RequirePermission('account.read')
   statement(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Query(new ZodPipe(statementQuerySchema)) q: z.output<typeof statementQuerySchema>) {

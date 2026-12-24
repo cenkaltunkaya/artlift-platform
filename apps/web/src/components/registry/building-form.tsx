@@ -11,6 +11,7 @@ import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { ContactPicker } from '@/components/contacts/contact-picker';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import type { ContactRef } from '@/lib/contacts';
 import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
@@ -102,6 +103,7 @@ export function BuildingForm({
   const locale = useLocale();
   const listId = useId();
   const form = useForm<BuildingFormValues, unknown, BuildingFormOutput>({ resolver: zodResolver(createBuildingSchema), defaultValues });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   const regions = useQuery({ queryKey: ['regions'], queryFn: () => api<{ region: string; count: number }[]>('/buildings/regions'), staleTime: 60_000 });

@@ -64,8 +64,9 @@ function Dot({ kind }: { kind: CalendarKind }) {
 function Chip({ kind, children, warn }: { kind: CalendarKind; children: React.ReactNode; warn?: boolean }) {
   return (
     <span
-      className="flex min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-[11px] leading-4 font-medium"
-      style={{ backgroundColor: `${CALENDAR_COLORS[kind]}1a`, color: CALENDAR_COLORS[kind] }}
+      className="flex min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-xs leading-4 font-medium"
+      // Yazı, zemin renginin koyusu (koyu temada açığı): küçük etiket güneşte de okunur (hiz-erisilebilirlik-10).
+      style={{ backgroundColor: `${CALENDAR_COLORS[kind]}1a`, color: `light-dark(color-mix(in oklab, ${CALENDAR_COLORS[kind]} 72%, black), color-mix(in oklab, ${CALENDAR_COLORS[kind]} 55%, white))` }}
     >
       {warn && <TriangleAlert className="size-3 shrink-0 text-danger" aria-hidden />}
       <span className="truncate">{children}</span>
@@ -292,7 +293,6 @@ function CalendarView() {
                 type="button"
                 data-date={d}
                 aria-selected={selected === d}
-                aria-label={dayLabel(d)}
                 onClick={() => pick(d)}
                 className={cn(
                   'flex flex-col gap-1 border-e border-line p-1.5 text-start last:border-e-0 hover:bg-canvas/60',
@@ -302,7 +302,9 @@ function CalendarView() {
                   selected === d && 'ring-2 ring-brand ring-inset',
                 )}
               >
-                <span className={cn('inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums', d === today && 'bg-brand font-semibold text-on-brand')}>{Number(d.slice(8))}</span>
+                <span aria-hidden className={cn('inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums', d === today && 'bg-brand font-semibold text-on-brand')}>{Number(d.slice(8))}</span>
+                {/* Ekran okuyucu tam tarihi, ardından görünen etiketleri okur (hiz-erisilebilirlik-14). */}
+                <span className="sr-only">{dayLabel(d)}</span>
                 {chips.slice(0, full ? 12 : 4)}
                 {chips.length > (full ? 12 : 4) && <span className="text-[11px] text-muted">{t('more', { count: chips.length - (full ? 12 : 4) })}</span>}
               </button>
@@ -354,6 +356,7 @@ function CalendarView() {
               ]
             : undefined
         }
+        statsPending={q.isPending}
       />
 
       <div className="flex flex-wrap items-center gap-2">

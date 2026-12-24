@@ -30,6 +30,8 @@ export function CustomerUserList({ users, canDeactivate, queryKey }: { users: Cu
       if (ok) toast.success(ok);
       void qc.invalidateQueries({ queryKey });
       void qc.invalidateQueries({ queryKey: ['portal'] });
+      // Menüdeki "Onaylar" sayısı hemen düşsün (denetim 24.12, web-kod-16).
+      void qc.invalidateQueries({ queryKey: ['approval-inbox'] });
     } catch (e) {
       toast.error(errorText(e));
     } finally {

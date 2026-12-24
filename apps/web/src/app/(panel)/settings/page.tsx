@@ -26,6 +26,7 @@ import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field'
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
@@ -41,6 +42,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   const editable = can('settings.manage');
   const { logoFileId: _logo, ...values } = initial;
   const form = useForm<Values>({ resolver: zodResolver(tenantSettingsSchema), defaultValues: values });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   const color = form.watch('primaryColor') ?? '#3E6CBD';

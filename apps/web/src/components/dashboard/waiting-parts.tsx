@@ -26,7 +26,7 @@ export function WaitingPartsCard() {
         icon={<PackageSearch />}
         title={t('title')}
         actions={
-          <Link href="/elevators?runState=WAITING_PARTS" className="text-sm font-medium text-brand hover:underline">
+          <Link href="/elevators?runState=WAITING_PARTS" className="tap-44 text-sm font-medium text-brand hover:underline">
             {t('seeAll', { count: items.length })}
           </Link>
         }

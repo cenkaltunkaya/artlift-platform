@@ -20,7 +20,8 @@
   --color-surface: #ffffff;
   --color-canvas: #f5f6f8;
   --color-line: #e3e6eb;
-  --color-muted: #667085;
+  /* Soluk yazı: pembe/mavi zeminli satırlarda da okunabilsin diye bir ton koyu (hiz-erisilebilirlik-10; eski #667085). */
+  --color-muted: #5f6a7e;
   --color-danger: #c4320a;
   --color-danger-soft: #fef0eb;
   --color-success: #127a4b;
@@ -95,6 +96,27 @@ html[data-theme='dark'] {
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
   }
+  /*
+   * Dokunma alanı (hiz-erisilebilirlik-08): dokunmatik ekranda 44 pikselden kısa düğme ve yazı bağlantısının
+   * dokunulan alanı GÖRÜNMEDEN 44 piksele büyür (görünüm ve dizilim değişmez). Farede etkisi yoktur.
+   * Taban katmanında durur: öğenin kendi `absolute/fixed/sticky` sınıfı bunu ezer.
+   */
+  @media (pointer: coarse) {
+    .tap-44 {
+      position: relative;
+    }
+    .tap-44::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      inset-inline-start: 50%;
+      width: 100%;
+      height: 100%;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      transform: translate(-50%, -50%);
+    }
+  }
   /* Sayılar ve telefonlar her dilde soldan sağa okunur. */
   .ltr-nums {
     direction: ltr;
@@ -120,6 +142,8 @@ html[data-theme='dark'] {
 }
 @media (prefers-reduced-motion: reduce) {
   .dialog-overlay, .dialog-content { animation: none !important; }
+  /* Yanıp sönen iskelet kutuları ve noktalar durur (hiz-erisilebilirlik-16); dönen "bekleyin" işareti kalır. */
+  .animate-pulse { animation: none !important; }
 }
 
 /* Koyu yan menüde ince kaydırma çubuğu: normalde görünmez, menünün üzerine gelince belirir. */
@@ -193,6 +217,19 @@ html[data-theme='dark'] {
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/*
+ * Büyütme kapalı olduğundan (aşağıdaki kural) telefonda/tablette 12 pikselden küçük yazı kalmaz
+ * (hiz-erisilebilirlik-09): alt menü etiketleri, rozet sayıları, takvim etiketleri. Bilgisayarda tarayıcı
+ * büyütmesi açık olduğundan sıkı görünüm değişmez.
+ */
+@media (pointer: coarse) {
+  .text-\[9px\],
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 0.75rem;
   }
 }
 

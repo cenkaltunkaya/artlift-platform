@@ -8,6 +8,7 @@ import { buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { useWideScreen } from '@/components/ui/accordion';
+import { isStandalone } from '@/lib/standalone';
 import { ApiError, fetchFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fileNameFromDisposition } from '@/lib/content-disposition';
@@ -123,8 +124,6 @@ function useCanShareFiles() {
 }
 
 const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
-const isStandalone = () =>
-  typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
 const coarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 type Busy = 'share' | 'download' | 'print' | null;

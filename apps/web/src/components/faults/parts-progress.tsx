@@ -105,7 +105,7 @@ export function FaultQuotesCard({ f, linkQuotes }: { f: FaultDetail; linkQuotes:
             <li key={q.id} className="flex flex-col gap-2.5 px-5 py-3.5" data-testid="fault-quote">
               <div className="flex flex-wrap items-center gap-2">
                 {linkQuotes ? (
-                  <Link href={`/quotes/${q.id}`} className="font-mono text-sm font-medium text-brand hover:underline">
+                  <Link href={`/quotes/${q.id}`} className="font-mono tap-44 text-sm font-medium text-brand hover:underline">
                     {q.number}
                   </Link>
                 ) : (

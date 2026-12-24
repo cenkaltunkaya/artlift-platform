@@ -59,7 +59,7 @@ export function RecordTasksCard({ refType, refId, label }: { refType: TaskRefTyp
           </ul>
           {q.data && (q.data.hasMore || open > items.length) && (
             <div className="border-t border-line px-5 py-3">
-              <Link href={allHref} className="text-sm font-medium text-brand hover:underline">
+              <Link href={allHref} className="tap-44 text-sm font-medium text-brand hover:underline">
                 {t('cardAll', { count: open })}
               </Link>
             </div>

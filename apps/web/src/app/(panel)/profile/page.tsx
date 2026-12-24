@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError, del, patch, post } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -40,6 +41,7 @@ function ProfileCard() {
     resolver: zodResolver(updateProfileSchema),
     defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '' },
   });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   // E-posta yeni bir adrese değişirken sunucu mevcut şifreyi ister (güvenlik incelemesi 22.12.2026).

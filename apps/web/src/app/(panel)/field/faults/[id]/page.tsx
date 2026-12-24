@@ -15,7 +15,7 @@ import {
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { FaultFlags, FaultStatusBadge } from '@/components/faults/badges';
@@ -180,6 +180,10 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const to = useTranslations('offline');
   const offline = useOffline();
   const [composing, setComposing] = useState(false);
+  // Tek adımlık düğmeler (Gördüm, Yola çıktım, Üstlen): yanıt gelene kadar kilitlenir; yavaş çekimde ikinci basış
+  // sunucuya ikinci kayıt göndermesin (hiz-erisilebilirlik-13). Ref: iki hızlı dokunuş aynı çizimde de yakalanır.
+  const [acting, setActing] = useState<string | null>(null);
+  const actingRef = useRef(false);
   // Talep durumu canlı görünsün: onay beklerken sık yenilenir.
   const tm = useTranslations('mobile.field.mobileFault');
   // Tur 6 (hata 1): başka arızada sahadayken yeni arızaya varılamaz; önceden söylenir (telefon uygulamasıyla aynı metin).
@@ -198,13 +202,20 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
   const other = active && active.id !== f.id ? active : null;
 
   const act = async (path: string, after?: () => void) => {
+    if (actingRef.current) return;
+    actingRef.current = true;
+    setActing(path);
     try {
       await post(path);
-      void qc.invalidateQueries({ queryKey: ['faults'] });
+      // Liste tazelenene kadar düğme kilitli kalır (tazelenince düğmenin yerine sonuç yazısı gelir).
+      await qc.invalidateQueries({ queryKey: ['faults'] });
       after?.();
     } catch (e) {
       // Bu işlemler (üstlenme, gördüm, yola çıktım, varışı geri alma) çekim ister.
       toast.error(isNetworkError(e) ? to('needsInternet') : errorText(e));
+    } finally {
+      actingRef.current = false;
+      setActing(null);
     }
   };
   /** Sahadan ayrılma: çekim yoksa kuyruğa girer (tekil kimlikle), internet gelince gider. */
@@ -276,7 +287,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       )}
 
       {f.status === 'OPEN' && (
-        <Button className="h-12" disabled={offline} title={offline ? to('needsInternet') : undefined} onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
+        <Button className="h-12" disabled={offline || !!acting} title={offline ? to('needsInternet') : undefined} loading={acting === `/faults/${id}/claim`} onClick={() => void act(`/faults/${id}/claim`, () => toast.success(t('claimed')))}>
           <Hand className="size-5" aria-hidden />
           {t('claim')}
         </Button>
@@ -291,12 +302,12 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
               {t('seenAt', { time: d.time(f.seenAt) })}
             </p>
           ) : (
-            <Button variant="secondary" className="h-12 w-full text-base" onClick={() => void act(`/faults/${id}/seen`, () => toast.success(t('seenDone')))}>
+            <Button variant="secondary" className="h-12 w-full text-base" loading={acting === `/faults/${id}/seen`} onClick={() => void act(`/faults/${id}/seen`, () => toast.success(t('seenDone')))}>
               <Eye className="size-5" aria-hidden />
               {t('seen')}
             </Button>
           )}
-          <Button variant="secondary" className="h-12 w-full text-base" onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}>
+          <Button variant="secondary" className="h-12 w-full text-base" loading={acting === `/faults/${id}/depart`} onClick={() => void act(`/faults/${id}/depart`, () => toast.success(t('departed')))}>
             <Car className="size-5" aria-hidden />
             {t('depart')}
           </Button>

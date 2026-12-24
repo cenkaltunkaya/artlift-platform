@@ -142,3 +142,16 @@ test('saha-10: pencere açılınca imleç ilk alanda; tek satırlık alanda Ente
   const focused = page.getByRole('dialog').locator(':focus');
   await expect(focused).not.toHaveAccessibleName('Kapat');
 });
+
+test('saha-11: bakım listesinde plan günü hücresine tıklayınca doğrudan gün seçilir (kutucuk işaretlemeden)', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/maintenance?status=PLANNED');
+  const cell = page.getByTestId('plan-day-cell').first();
+  await expect(cell).toBeVisible();
+  await cell.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByTestId('plan-bar')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('plan-tech-cell').first().click();
+  await expect(page.getByRole('dialog')).toContainText('Teknisyene ver');
+});

@@ -374,9 +374,41 @@ function MaintenanceList() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <PlannedDay m={m} />
+                        {menu.canPlan(m) ? (
+                          <button
+                            type="button"
+                            data-testid="plan-day-cell"
+                            onClick={() => menu.openPlan('date', m)}
+                            title={m.plannedDate ? t('plan.edit') : t('plan.giveDate')}
+                            aria-label={`${elevatorLabel(m.elevator)}: ${m.plannedDate ? t('plan.edit') : t('plan.giveDate')}`}
+                            className="group/cell relative z-10 -mx-2 -my-1 flex items-center gap-1.5 rounded-lg px-2 py-1 text-start hover:bg-brand-soft/60 focus-visible:outline-2 focus-visible:outline-brand"
+                          >
+                            <PlannedDay m={m} />
+                            <CalendarDays className="size-3.5 shrink-0 text-muted opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" aria-hidden />
+                          </button>
+                        ) : (
+                          <PlannedDay m={m} />
+                        )}
                       </td>
-                      <td className={cn('px-4 py-3', who ? 'text-muted' : 'text-warning')}>{who ? fullName(who) : t('unassigned')}</td>
+                      <td className={cn('px-4 py-3', who ? 'text-muted' : 'text-warning')}>
+                        {menu.canPlan(m) ? (
+                          <button
+                            type="button"
+                            data-testid="plan-tech-cell"
+                            onClick={() => menu.openPlan('tech', m)}
+                            title={t('plan.giveTech')}
+                            aria-label={`${elevatorLabel(m.elevator)}: ${t('plan.giveTech')}`}
+                            className="group/cell relative z-10 -mx-2 -my-1 flex items-center gap-1.5 rounded-lg px-2 py-1 text-start hover:bg-brand-soft/60 focus-visible:outline-2 focus-visible:outline-brand"
+                          >
+                            {who ? fullName(who) : t('unassigned')}
+                            <UserRoundCog className="size-3.5 shrink-0 text-muted opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" aria-hidden />
+                          </button>
+                        ) : who ? (
+                          fullName(who)
+                        ) : (
+                          t('unassigned')
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col items-start gap-1">
                           <MaintenanceStatusBadge status={m.status} />

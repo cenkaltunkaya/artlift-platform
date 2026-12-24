@@ -1192,6 +1192,8 @@
       "assigned": "Size müşteri mesajı atandı {number} ({building})"
     },
     "security": {
+      "account_locked_repeat": "{name} hesabı son 24 saatte {count} kez hatalı girişle kilitlendi. Biri bilerek deniyor olabilir.",
+      "account_locked": "Hesabınız art arda hatalı giriş denemesi yüzünden {minutes} dakika kilitlendi. Siz yapmadıysanız yöneticinize haber verin.",
       "two_factor_disabled": "Hesabınızda iki adımlı doğrulama kapatıldı. Siz yapmadıysanız şifrenizi hemen değiştirin."
     }
   },
@@ -1204,6 +1206,7 @@
     "loadMore": "Daha fazla göster",
     "actions": {
       "auth": {
+        "account_locked": "Hesap hatalı giriş denemeleri yüzünden kilitlendi",
         "2fa_recovery_generated": "İki adımlı doğrulama yedek kodları üretildi",
         "2fa_recovery_used": "Yedek kodla giriş yapıldı",
         "login": "Giriş yapıldı",

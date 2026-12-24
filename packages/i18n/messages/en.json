@@ -1192,6 +1192,8 @@
       "assigned": "Customer message assigned to you {number} ({building})"
     },
     "security": {
+      "account_locked_repeat": "{name}'s account was locked {count} times in the last 24 hours by failed sign-ins. Someone may be trying on purpose.",
+      "account_locked": "Your account was locked for {minutes} minutes after repeated failed sign-in attempts. If this was not you, tell your manager.",
       "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."
     }
   },
@@ -1204,6 +1206,7 @@
     "loadMore": "Show more",
     "actions": {
       "auth": {
+        "account_locked": "Account locked after failed sign-in attempts",
         "2fa_recovery_generated": "Two-step verification backup codes generated",
         "2fa_recovery_used": "Signed in with a backup code",
         "login": "Signed in",

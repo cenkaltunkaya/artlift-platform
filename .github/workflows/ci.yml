@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine  # Docker Hub oran sınırına (429) takılmamak için aynı resmi imajın AWS kopyası
+        image: mirror.gcr.io/library/postgres:17-alpine  # Docker Hub ve AWS kopyası indirme sınırına takılıyor; aynı resmi imajın Google aynası
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift
@@ -121,7 +121,7 @@ jobs:
         parca: [1, 2, 3, 4]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift
@@ -159,7 +159,7 @@ jobs:
         parca: [1, 2, 3, 4]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift
@@ -249,7 +249,7 @@ jobs:
     continue-on-error: true
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_USER: artlift
           POSTGRES_PASSWORD: artlift

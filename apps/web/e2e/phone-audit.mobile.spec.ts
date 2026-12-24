@@ -164,16 +164,14 @@ test('ekran-telefon-14: listede seçim kutusu ve küçük düğmelerin dokunma a
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('ekran-telefon-19: form sayfasında koyu başlık telefonda tek satır, açıklama cümlesi yok', async ({ page }) => {
+test('ekran-telefon-19: form sayfasında koyu başlık telefonda alçak; açıklama tek satır', async ({ page }) => {
   await loginOwner(page);
   for (const path of ['/faults/new', '/me/expenses/new']) {
     await page.goto(path);
     const header = page.locator('[data-page-header]');
     await expect(header.getByRole('heading', { level: 1 })).toBeVisible();
-    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(60);
-    await expect(header.locator('p')).toBeHidden();
+    expect((await header.boundingBox())!.height).toBeLessThanOrEqual(72);
+    // Açıklama tek satır (12 px yazı, satır yüksekliği 16 px).
+    expect((await header.locator('p').boundingBox())!.height).toBeLessThanOrEqual(18);
   }
-  // Tablet ve bilgisayarda açıklama durur.
-  await page.setViewportSize({ width: 820, height: 1180 });
-  await expect(page.locator('[data-page-header] p')).toBeVisible();
 });

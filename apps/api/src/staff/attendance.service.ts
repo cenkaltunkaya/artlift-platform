@@ -3,6 +3,9 @@ import { z } from 'zod';
 import {
   addDays,
   computeTimesheet,
+  fallbackEnd,
+  personalWorkHours,
+  shiftOn,
   hasWeeklyRest,
   istanbulDate,
   localParts,
@@ -15,6 +18,7 @@ import {
   type attendanceManualSchema,
   type LeaveType,
   type TimesheetDayInput,
+  type WorkHours,
 } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
@@ -124,16 +128,55 @@ export class AttendanceService {
     });
   }
 
-  /** Bugünün durumu ("Günü başlat / bitir" düğmesi için). */
+  /**
+   * Bugünün durumu ("Günü başlat / bitir" düğmesi için). `prompt` ana sayfadaki hatırlatmanın girdileridir
+   * (@artlift/shared attendancePrompt): kişinin bugünkü mesai saati, izinli mi, açık giriş önceki günden mi.
+   */
   async today(auth: AuthContext) {
     const today = todayIso();
+    const firm = await this.settings.workHours(auth.tenantId);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const rows = await effective(tx, { userId: auth.userId, workDate: { in: [toDay(today), toDay(addDays(today, -1))] } });
       const open = [...rows].reverse().find((r) => r.kind === 'CHECK_IN');
       const closedAfter = open ? rows.some((r) => r.kind === 'CHECK_OUT' && r.at >= open.at) : true;
       const todays = rows.filter((r) => dayText(r.workDate) === today);
-      return { date: today, checkedIn: Boolean(open && !closedAfter), events: todays.map(eventView) };
+      const checkedIn = Boolean(open && !closedAfter);
+      const wh = personalWorkHours(firm, await this.ownHours(tx, auth.userId));
+      const onLeave = (await this.morningOnLeave(tx, [auth.userId], today)).has(auth.userId);
+      return {
+        date: today,
+        checkedIn,
+        events: todays.map(eventView),
+        prompt: {
+          shift: shiftOn(wh, today),
+          endTime: fallbackEnd(wh),
+          onLeave,
+          startedToday: todays.some((r) => r.kind === 'CHECK_IN'),
+          carriedOver: checkedIn && Boolean(open) && dayText(open!.workDate) !== today,
+        },
+      };
     });
+  }
+
+  /** Kişinin kendi mesai saati (boşsa firmanınki geçerli). */
+  private async ownHours(tx: Tx, userId: string) {
+    const u = await tx.user.findUnique({ where: { id: userId }, select: { workStart: true, workEnd: true } });
+    return u ? { start: u.workStart, end: u.workEnd } : null;
+  }
+
+  /** Kişi başına firmanın mesai saatlerine kendi saati uygulanmış hâli. */
+  private async personalMap(tx: Tx, firm: WorkHours, userIds: string[]) {
+    const users = await tx.user.findMany({ where: { id: { in: userIds } }, select: { id: true, workStart: true, workEnd: true } });
+    const out = new Map<string, WorkHours>();
+    for (const id of userIds) out.set(id, firm);
+    for (const u of users) out.set(u.id, personalWorkHours(firm, { start: u.workStart, end: u.workEnd }));
+    return out;
+  }
+
+  /** Sabahı izinli olanlar: izin bugünü kapsıyor ve bugün "öğleden sonra başlayan" ilk yarım gün değil. */
+  private async morningOnLeave(tx: Tx, userIds: string[], today: string) {
+    const leaves = await tx.leaveRequest.findMany({ where: { status: 'APPROVED', userId: { in: userIds }, startDate: { lte: toDay(today) }, endDate: { gte: toDay(today) } }, select: { userId: true, startDate: true, startHalf: true } });
+    return new Set(leaves.filter((l) => !(l.startHalf && dayText(l.startDate) === today)).map((l) => l.userId));
   }
 
   /**
@@ -264,7 +307,8 @@ export class AttendanceService {
 
   /** Puantaj hesabı (kilitli değilse canlı). */
   async compute(tx: Tx, tenantId: string, userId: string, month: string) {
-    const wh = await this.settings.workHours(tenantId);
+    // 24.12.2026: fazla mesai kişinin kendi mesai saatine göre (boşsa firmanınki).
+    const wh = personalWorkHours(await this.settings.workHours(tenantId), await this.ownHours(tx, userId));
     const s = (await this.settings.staffSettings(tenantId)).attendance;
     const r = monthRange(month);
     const from = weekStartOf(r.from);
@@ -386,9 +430,14 @@ export class AttendanceService {
   private async workday(tenantId: string, now: Date) {
     const wh = await this.settings.workHours(tenantId);
     const local = localParts(now);
-    const day = wh.days[local.weekday];
-    if (!day?.open || wh.holidays.some((h) => h.date === local.date)) return null;
-    return { local, start: minutesOf(day.start), end: minutesOf(day.end) };
+    if (!shiftOn(wh, local.date)) return null;
+    return { local, firm: wh };
+  }
+
+  /** Kişinin bugünkü mesai başlangıç/bitişi (dakika); 24.12.2026'dan beri kişiye özel saat uygulanır. */
+  private static minutesFor(wh: WorkHours, date: string) {
+    const sh = shiftOn(wh, date);
+    return sh ? { start: minutesOf(sh.start), end: minutesOf(sh.end) } : null;
   }
 
   /** Hatırlatmaları kapatmış kişiler (Profilim > Bildirimler > Mesai hatırlatmaları): onlara zil kaydı da yazılmaz. */
@@ -406,18 +455,23 @@ export class AttendanceService {
     const s = (await this.settings.staffSettings(tenantId)).attendance;
     if (!s.startReminder) return 0;
     const w = await this.workday(tenantId, now);
-    if (!w || w.local.minutes < w.start + s.startReminderMinutes || w.local.minutes >= w.end) return 0;
+    if (!w) return 0;
     const today = w.local.date;
     let sent = 0;
     await this.prisma.tx(tenantId, async (tx) => {
       // 19.12.2026 Cenk: yetkililerin mesaisi tutulmaz; firma sahibine mesai hatırlatması gitmez (ofis ve sahada gider).
       const staff = await usersWithPermission(tx, 'attendance.record', { explicitOnly: true });
       if (!staff.length) return;
+      // 24.12.2026: her kişinin kendi mesai başlangıcı/bitişi.
+      const hours = await this.personalMap(tx, w.firm, staff);
+      const due = staff.filter((id) => {
+        const m = AttendanceService.minutesFor(hours.get(id)!, today);
+        return m !== null && w.local.minutes >= m.start + s.startReminderMinutes && w.local.minutes < m.end;
+      });
+      if (!due.length) return;
       const checkedIn = new Set((await effective(tx, { kind: 'CHECK_IN', workDate: toDay(today) })).map((r) => r.userId));
-      // Sabahı izinli: izin bugünü kapsıyor ve bugün "öğleden sonra başlayan" ilk yarım gün değil.
-      const leaves = await tx.leaveRequest.findMany({ where: { status: 'APPROVED', userId: { in: staff }, startDate: { lte: toDay(today) }, endDate: { gte: toDay(today) } }, select: { userId: true, startDate: true, startHalf: true } });
-      const onLeave = new Set(leaves.filter((l) => !(l.startHalf && dayText(l.startDate) === today)).map((l) => l.userId));
-      const targets = await this.withoutOptedOut(tx, staff.filter((id) => !checkedIn.has(id) && !onLeave.has(id)));
+      const onLeave = await this.morningOnLeave(tx, due, today);
+      const targets = await this.withoutOptedOut(tx, due.filter((id) => !checkedIn.has(id) && !onLeave.has(id)));
       const names = new Map((await tx.user.findMany({ where: { id: { in: targets } }, ...userRef })).map((u) => [u.id, u.firstName]));
       for (const userId of targets) {
         if (!(await this.remember(tx, tenantId, 'ATT_START', userId, today))) continue;
@@ -439,9 +493,6 @@ export class AttendanceService {
     if (!s.endReminder) return 0;
     const w = await this.workday(tenantId, now);
     if (!w) return 0;
-    const at = w.end + s.endReminderMinutes;
-    const forgotAt = w.end + Math.round(s.reminderHoursAfterEnd * 60);
-    if (w.local.minutes < at || w.local.minutes >= forgotAt) return 0;
     const today = w.local.date;
     let sent = 0;
     await this.prisma.tx(tenantId, async (tx) => {
@@ -455,7 +506,15 @@ export class AttendanceService {
       if (!open.length) return;
       // Yalnız hâlâ aktif ve "Günü başlat / bitir" yetkisi olan personel.
       const allowed = new Set(await usersWithPermission(tx, 'attendance.record', { explicitOnly: true }));
-      const targets = await this.withoutOptedOut(tx, open.filter((id) => allowed.has(id)));
+      // 24.12.2026: kişinin kendi mesai bitişi + ayardaki dakika; "unuttun" saati geldiyse bu gönderilmez.
+      const hours = await this.personalMap(tx, w.firm, open);
+      const due = open.filter((id) => {
+        const m = AttendanceService.minutesFor(hours.get(id)!, today);
+        if (!m) return false;
+        const forgotAt = m.end + Math.round(s.reminderHoursAfterEnd * 60);
+        return w.local.minutes >= m.end + s.endReminderMinutes && w.local.minutes < forgotAt;
+      });
+      const targets = await this.withoutOptedOut(tx, due.filter((id) => allowed.has(id)));
       const names = new Map((await tx.user.findMany({ where: { id: { in: targets } }, ...userRef })).map((u) => [u.id, u.firstName]));
       for (const userId of targets) {
         if (!(await this.remember(tx, tenantId, 'ATT_END', userId, today))) continue;
@@ -471,15 +530,17 @@ export class AttendanceService {
     const wh = await this.settings.workHours(tenantId);
     const s = (await this.settings.staffSettings(tenantId)).attendance;
     const local = localParts(now);
-    const day = wh.days[local.weekday];
-    const end = day?.open ? minutesOf(day.end) : minutesOf(wh.days.find((d) => d.open)?.end ?? '19:00');
-    if (local.minutes < end + Math.round(s.reminderHoursAfterEnd * 60)) return 0;
     let sent = 0;
     await this.prisma.tx(tenantId, async (tx) => {
       const rows = await effective(tx, { workDate: toDay(local.date) });
       const byUser = new Map<string, EventRow[]>();
       for (const r of rows) byUser.set(r.userId, [...(byUser.get(r.userId) ?? []), r]);
+      const hours = await this.personalMap(tx, wh, [...byUser.keys()]);
       for (const [userId, list] of byUser) {
+        // 24.12.2026: kişinin kendi mesai bitişi (kapalı günde ilk açık günün bitişi).
+        const own = hours.get(userId)!;
+        const end = minutesOf(shiftOn(own, local.date)?.end ?? fallbackEnd(own));
+        if (local.minutes < end + Math.round(s.reminderHoursAfterEnd * 60)) continue;
         const lastIn = [...list].reverse().find((r) => r.kind === 'CHECK_IN');
         if (!lastIn || list.some((r) => r.kind === 'CHECK_OUT' && r.at >= lastIn.at)) continue;
         if (!(await this.remember(tx, tenantId, 'ATT_FORGOT', userId, local.date))) continue;

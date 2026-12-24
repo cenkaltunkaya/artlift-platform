@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
-import { AttendanceCard } from '@/components/staff/parts';
+import { AttendancePrompt } from '@/components/staff/parts';
 import { DashboardOverview } from '@/components/dashboard/overview';
 import { UrgentPartsStrip } from '@/components/part-requests/office';
 import { EnablePushBanner } from '@/components/messages/push-card';
@@ -137,17 +137,14 @@ export default function DashboardPage() {
           <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
         </Link>
       )}
-      {/* Cenk'in 8. kararı (19.12.2026): "Günü başlat" yalnız puantajı tutulanlara. Firma sahibi bütün izinlere
-          kendiliğinden sahip olduğu için puantajı tutulmayan kişi sayılır. Ofis/yetkilide telefonda tek satırlık şerit. */}
-      {!isCustomer && can('attendance.record') && !me.isOwner && (
-        <div className="mb-6">
-          <AttendanceCard compact={!fieldUser} />
-        </div>
-      )}
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
       {fieldUser && <TodayWork />}
       {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
       {!isCustomer && can('task.read') && <TodayTasks />}
+      {/* 24.12.2026 (Cenk): "Günü başlat / bitir" ana sayfada yalnız hatırlatma olarak, bugünkü işlerin hemen altında:
+          mesai başlangıcına/bitişine 15 dk kala çıkar, basılınca kalkar; kart Benim işlerim'de hep durur.
+          Cenk'in 8. kararı (19.12.2026): yalnız puantajı tutulanlara, firma sahibine değil. */}
+      {!isCustomer && can('attendance.record') && !me.isOwner && <AttendancePrompt />}
       {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
       {!isCustomer && <DashboardOverview afterTiles={
             can('report.dashboard') ? (

@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { currentPosition } from '@/lib/maintenance';
+import { attendancePrompt, localParts } from '@artlift/shared';
 import {
   flushAttendance,
   hm,
@@ -201,11 +202,11 @@ function textOf(n: ReactNode): string {
  * `compact` (ofis/yetkili ana sayfası, 19.12.2026): telefonda tek satırlık şerit (durum + düğme); bilgisayarda kart aynı.
  * Saha personelinde büyük kart kalır.
  */
-export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) {
+/** "Günü başlat / bitir" ortak durumu ve düğme işlemi (Benim işlerim kartı ve ana sayfa hatırlatması). */
+function useAttendanceAction() {
   const t = useTranslations('hr.attendance');
   const qc = useQueryClient();
   const errorText = useErrorText();
-  const f = useFormatter();
   const queue = useAttendanceQueue();
   const { confirm, dialog } = useConfirm();
   const [busy, setBusy] = useState(false);
@@ -213,6 +214,8 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
     queryKey: ['attendance', 'today'],
     queryFn: () => api<AttendanceToday>('/attendance/today'),
     retry: false,
+    // Ana sayfa açık kalırsa gün değişince mesai saati de tazelensin.
+    refetchInterval: 10 * 60_000,
   });
 
   useEffect(() => {
@@ -231,11 +234,6 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
   // Kuyruktaki son kayıt sunucudaki durumu geçersiz kılar (çekimsiz "Günü başlat" denmişse düğme "Günü bitir" olur).
   const last = queue.at(-1);
   const checkedIn = last ? last.kind === 'CHECK_IN' : Boolean(today.data?.checkedIn);
-  const events = today.data?.events ?? [];
-  const firstIn = events.find((e) => e.kind === 'CHECK_IN');
-  const lastOut = [...events].reverse().find((e) => e.kind === 'CHECK_OUT');
-  const time = (iso: string) =>
-    f.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
 
   const record = async () => {
     setBusy(true);
@@ -259,6 +257,91 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
     checkedIn
       ? confirm({ title: t('endConfirm'), description: t('endConfirmText'), confirmLabel: t('end'), run: record })
       : void record();
+  return { today, queue, checkedIn, busy, tap, dialog };
+}
+
+/** Dakikada bir yenilenen "şu an" (firmanın saat diliminde dakika ve tarih). */
+function useLocalMinute() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return localParts(now);
+}
+
+/**
+ * Ana sayfa hatırlatması (24.12.2026, Cenk): mesai başlangıcına 15 dk kala "Günü başlat", bitişine 15 dk kala
+ * "Günü bitir" belirgin kart olarak çıkar; basılınca ana sayfadan kalkar (Benim işlerim'deki kart hep durur).
+ * Saatler kişinin kendi mesai saatidir (personel kartı > Mesai saatleri; boşsa firmanınki).
+ */
+export function AttendancePrompt() {
+  const t = useTranslations('hr.attendance.prompt');
+  const ta = useTranslations('hr.attendance');
+  const { today, queue, checkedIn, busy, tap, dialog } = useAttendanceAction();
+  const { minutes, date } = useLocalMinute();
+  const p = today.data?.prompt;
+  if (!p || !today.data) return dialog;
+  const last = queue.at(-1);
+  const sameDay = today.data.date === date;
+  const kind = attendancePrompt({
+    minutes,
+    shift: sameDay ? p.shift : null,
+    endTime: p.endTime,
+    checkedIn,
+    startedToday: sameDay && (p.startedToday || last?.kind === 'CHECK_IN'),
+    onLeave: sameDay && p.onLeave,
+    // Gün değiştiyse açık giriş artık dünden kalmadır.
+    carriedOver: checkedIn && (p.carriedOver || !sameDay),
+  });
+  if (!kind) return dialog;
+  const start = kind === 'start';
+  const timeText = start ? p.shift?.start : (p.shift?.end ?? p.endTime);
+  return (
+    <>
+      {dialog}
+      {/* Card değil: cn() sınıf birleştirmez, Card'ın kenar/zemin rengi bu vurguyu ezerdi. */}
+      <div
+        data-testid="attendance-prompt"
+        data-kind={kind}
+        role="region"
+        aria-label={start ? t('startTitle') : t('endTitle')}
+        className={cn(
+          'mb-6 flex min-w-0 flex-col gap-3 rounded-xl border-2 p-4 shadow-sm sm:flex-row sm:items-center sm:gap-5 sm:p-5',
+          start ? 'border-brand/50 bg-brand-soft' : 'border-success/50 bg-success-soft',
+        )}
+      >
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-xl', start ? 'bg-brand text-on-brand' : 'bg-success text-white')}>
+            {start ? <LogIn className="size-6" aria-hidden /> : <LogOut className="size-6" aria-hidden />}
+          </span>
+          <div className="min-w-0">
+            <p className="text-base font-semibold">{start ? t('startTitle') : t('endTitle')}</p>
+            <p className="text-sm text-muted tabular-nums">
+              {start ? t('startText', { time: timeText ?? '' }) : t('endText', { time: timeText ?? '' })}
+            </p>
+            {queue.length > 0 && <p className="mt-1 text-xs text-warning">{ta('waiting', { count: queue.length })}</p>}
+          </div>
+        </div>
+        <Button className="h-14 w-full text-base sm:h-12 sm:w-auto sm:px-8" variant={start ? 'primary' : 'secondary'} loading={busy} onClick={tap}>
+          {start ? <LogIn className="size-5" aria-hidden /> : <LogOut className="size-5" aria-hidden />}
+          {start ? ta('start') : ta('end')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) {
+  const t = useTranslations('hr.attendance');
+  const f = useFormatter();
+  const { today, queue, checkedIn, busy, tap, dialog } = useAttendanceAction();
+  const events = today.data?.events ?? [];
+  const firstIn = events.find((e) => e.kind === 'CHECK_IN');
+  const lastOut = [...events].reverse().find((e) => e.kind === 'CHECK_OUT');
+  const time = (iso: string) =>
+    f.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+
   const dayDone = !checkedIn && !!firstIn && !!lastOut;
   const status = checkedIn ? t('working') : dayDone ? t('dayDone') : t('notStarted');
   const detail = dayDone ? t('range', { start: time(firstIn.at), end: time(lastOut.at) }) : firstIn ? t('startedAt', { time: time(firstIn.at) }) : null;

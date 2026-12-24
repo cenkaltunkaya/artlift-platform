@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { istanbulDate, type staffArchiveSchema, type staffDocumentSchema, type staffDocumentUpdateSchema, type staffProfileSchema } from '@artlift/shared';
+import { istanbulDate, type staffArchiveSchema, type staffDocumentSchema, type staffDocumentUpdateSchema, type staffProfileSchema, type staffWorkHoursSchema } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
@@ -101,7 +101,7 @@ export class StaffService {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const u = await tx.user.findFirst({
         where: { id: userId, roleAssignments: { some: { role: { side: 'COMPANY' } } } },
-        select: { id: true, firstName: true, lastName: true, phone: true, email: true, status: true, archivedAt: true, photoFileId: true },
+        select: { id: true, firstName: true, lastName: true, phone: true, email: true, status: true, archivedAt: true, photoFileId: true, workStart: true, workEnd: true },
       });
       if (!u) throw Errors.notFound();
       const p = await tx.staffProfile.findUnique({ where: { tenantId_userId: { tenantId: auth.tenantId, userId } } });
@@ -114,6 +114,20 @@ export class StaffService {
         onLeaveToday: (await onLeaveUserIds(tx, today)).has(userId),
         expiredDocuments: docs.map((d) => docView(d, today)).filter((d) => d.expired).length,
       };
+    });
+  }
+
+  /**
+   * Kişiye özel mesai saati (staff.manage; 24.12.2026, Cenk). İkisi boş = firmanın mesai saatleri. Ana sayfadaki
+   * "Günü başlat / bitir" hatırlatması, mesai bildirimleri ve puantajdaki fazla mesai bu saate göre hesaplanır.
+   */
+  async setWorkHours(auth: AuthContext, userId: string, input: z.output<typeof staffWorkHoursSchema>, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await assertStaffUser(tx, userId);
+      const before = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { workStart: true, workEnd: true } });
+      const after = await tx.user.update({ where: { id: userId }, data: { workStart: input.start, workEnd: input.end }, select: { workStart: true, workEnd: true } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'staff.work_hours', entityType: 'user', entityId: userId, before, after, ip });
+      return after;
     });
   }
 

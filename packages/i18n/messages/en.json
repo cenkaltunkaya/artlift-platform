@@ -1539,7 +1539,8 @@
         "create": "Staff card opened",
         "document_create": "Staff document added",
         "document_update": "Staff document updated",
-        "update": "Staff card updated"
+        "update": "Staff card updated",
+        "work_hours": "Working hours changed"
       },
       "staff_account": {
         "entry": "Debit/credit entered on staff account",
@@ -8409,7 +8410,13 @@
       "endConfirm": "End your day?",
       "endConfirmText": "Your end time and location will be recorded. If you tapped by mistake, choose Cancel.",
       "dayDone": "Day ended",
-      "range": "{start} – {end}"
+      "range": "{start} – {end}",
+      "prompt": {
+        "startTitle": "Good morning, start your workday",
+        "startText": "Your shift starts at {time}. Tap \"Start day\" before you head out.",
+        "endTitle": "Shift is ending, remember to end your day",
+        "endText": "Your shift ends at {time}. Tap \"End day\" when you are done."
+      }
     },
     "leave": {
       "mineTitle": "My leave",
@@ -9106,7 +9113,16 @@
       "shortMaintenance": "Very short maintenance (min)",
       "endOfMonthDays": "Days counted as month end"
     },
-    "selfApproval": "Another authorised person must approve your own request."
+    "selfApproval": "Another authorised person must approve your own request.",
+    "workHours": {
+      "title": "Working hours",
+      "own": "Personal: {start} – {end}",
+      "firm": "Company working hours apply ({hours})",
+      "start": "Shift start",
+      "end": "Shift end",
+      "hint": "The \"Start day\" reminder on the home page appears 15 minutes before this time. Working days and holidays come from company settings.",
+      "useFirm": "Use company hours"
+    }
   },
   "notFound": {
     "title": "Page not found",

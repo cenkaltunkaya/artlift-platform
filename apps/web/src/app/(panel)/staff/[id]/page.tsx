@@ -9,7 +9,7 @@ import { BackLink } from '@/components/registry/back-link';
 import { AccountView } from '@/components/staff/account';
 import { AdvanceForm } from '@/components/staff/advance';
 import { AssignmentRows } from '@/components/staff/assignments';
-import { LeaveTab, OffboardingTab, ProfileTab } from '@/components/staff/card-tabs';
+import { LeaveTab, OffboardingTab, ProfileTab, StaffWorkHoursCard } from '@/components/staff/card-tabs';
 import { DocumentDialog, DocumentRows } from '@/components/staff/documents';
 import { AdvanceRows, ExpenseRows } from '@/components/staff/lists';
 import { MonthPicker, Tabs } from '@/components/staff/parts';
@@ -214,7 +214,10 @@ function Card_({ id }: { id: string }) {
       <Tabs tabs={tabs} value={tab} onChange={setTab} label={t('tabs')} text={(x) => tt(x)} />
       <div role="tabpanel">
         {tab === 'general' && (
-          <ProfileTab key={c.profile?.version ?? 0} card={c} onSaved={() => void card.refetch()} />
+          <>
+            <ProfileTab key={c.profile?.version ?? 0} card={c} onSaved={() => void card.refetch()} />
+            <StaffWorkHoursCard key={`${c.user.workStart}-${c.user.workEnd}`} card={c} onSaved={() => void card.refetch()} />
+          </>
         )}
         {tab === 'leave' && <LeaveTab userId={id} />}
         {tab === 'timesheet' && <TimesheetTab userId={id} />}

@@ -1539,7 +1539,8 @@
         "create": "Personel kartı açıldı",
         "document_create": "Personel belgesi eklendi",
         "document_update": "Personel belgesi güncellendi",
-        "update": "Personel kartı güncellendi"
+        "update": "Personel kartı güncellendi",
+        "work_hours": "Mesai saati değiştirildi"
       },
       "staff_account": {
         "entry": "Personel hesabına borç/alacak yazıldı",
@@ -8409,7 +8410,13 @@
       "endConfirm": "Günü bitirmek istiyor musunuz?",
       "endConfirmText": "Bitiş saatiniz ve konumunuz kaydedilir. Yanlışlıkla bastıysanız Vazgeç'e dokunun.",
       "dayDone": "Gün bitti",
-      "range": "{start} – {end}"
+      "range": "{start} – {end}",
+      "prompt": {
+        "startTitle": "Günaydın, mesainizi başlatın",
+        "startText": "Mesai başlangıcınız {time}. İşe çıkmadan önce \"Günü başlat\"a dokunun.",
+        "endTitle": "Mesai bitiyor, günü bitirmeyi unutmayın",
+        "endText": "Mesai bitişiniz {time}. İşiniz bitince \"Günü bitir\"e dokunun."
+      }
     },
     "leave": {
       "mineTitle": "İzinlerim",
@@ -9106,7 +9113,16 @@
       "shortMaintenance": "Çok kısa bakım (dk)",
       "endOfMonthDays": "Ay sonu sayılan gün"
     },
-    "selfApproval": "Kendi talebinizi başka bir yetkili onaylamalı."
+    "selfApproval": "Kendi talebinizi başka bir yetkili onaylamalı.",
+    "workHours": {
+      "title": "Mesai saatleri",
+      "own": "Bu kişiye özel: {start} – {end}",
+      "firm": "Firmanın mesai saatleri geçerli ({hours})",
+      "start": "Mesai başlangıcı",
+      "end": "Mesai bitişi",
+      "hint": "Ana sayfadaki \"Günü başlat\" hatırlatması bu saatten 15 dk önce çıkar. Çalışılan günler ve tatiller firma ayarından gelir.",
+      "useFirm": "Firmanın saatine dön"
+    }
   },
   "notFound": {
     "title": "Bu sayfa bulunamadı",

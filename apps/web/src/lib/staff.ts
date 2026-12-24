@@ -89,7 +89,13 @@ export type AttendanceEvent = {
   approvedAt: string | null;
   createdBy?: StaffRef | null;
 };
-export type AttendanceToday = { date: string; checkedIn: boolean; events: AttendanceEvent[] };
+export type AttendanceToday = {
+  date: string;
+  checkedIn: boolean;
+  events: AttendanceEvent[];
+  /** Ana sayfa hatırlatmasının girdileri (@artlift/shared attendancePrompt). */
+  prompt?: { shift: { start: string; end: string } | null; endTime: string; onLeave: boolean; startedToday: boolean; carriedOver: boolean };
+};
 export type TimesheetDay = {
   date: string;
   dayType: 'WORKDAY' | 'CLOSED' | 'HOLIDAY';
@@ -311,7 +317,7 @@ export type StaffListRow = StaffRef & {
   expiredDocuments: number;
 };
 export type StaffCard = {
-  user: StaffRef & { phone: string; email: string | null; status: string; archivedAt: string | null };
+  user: StaffRef & { phone: string; email: string | null; status: string; archivedAt: string | null; workStart?: string | null; workEnd?: string | null };
   profile: StaffProfile | null;
   leaveBalance: string;
   onLeaveToday: boolean;

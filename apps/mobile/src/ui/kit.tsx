@@ -20,6 +20,9 @@ import { T, useColors } from './theme';
  * (eldivenle saha kullanımı).
  */
 
+/** mobil-14: içerik sütununun en fazla genişliği (telefon ekranlarını etkilemez). */
+export const CONTENT_MAX_WIDTH = 720;
+
 export function Screen({
   children,
   refreshing,
@@ -41,14 +44,14 @@ export function Screen({
   if (!scroll)
     return (
       <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID}>
-        <View style={[s.flex, s.pad]}>{children}</View>
+        <View style={[s.flex, s.pad, s.narrow]}>{children}</View>
       </SafeAreaView>
     );
   return (
     <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID} onLayout={kb.onLayout}>
       <ScrollView
         ref={kb.scrollRef}
-        contentContainerStyle={[s.pad, { gap: T.space.md }, kb.padBottom > 0 && { paddingBottom: T.space.xxl + kb.padBottom }]}
+        contentContainerStyle={[s.pad, s.narrow, { gap: T.space.md }, kb.padBottom > 0 && { paddingBottom: T.space.xxl + kb.padBottom }]}
         {...kb.props}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brand} /> : undefined}
       >
@@ -255,6 +258,8 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   pad: { padding: T.space.lg, paddingBottom: T.space.xxl },
+  // mobil-14: geniş ekranda (Android tablet, yatay) içerik boydan boya uzamaz; ortada, okunur genişlikte kalır.
+  narrow: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   card: { borderWidth: 1, borderRadius: T.radius.lg, padding: T.space.lg, gap: T.space.sm },
   h1: { fontSize: T.font.xl, fontWeight: '700' },
   h2: { fontSize: T.font.lg, fontWeight: '700' },

@@ -22,7 +22,7 @@ import { signatureFile } from '../../src/field/signature-file';
 import { hasInk } from '../../src/lib/signature-png';
 import { useKeyboardScroll } from '../../src/ui/keyboard';
 import { T, useColors } from '../../src/ui/theme';
-import { Badge, Banner, Button, Card, Check, Empty, Field, H2, P, Row, Screen } from '../../src/ui/kit';
+import { Badge, Banner, Button, Card, Check, CONTENT_MAX_WIDTH, Empty, Field, H2, P, Row, Screen } from '../../src/ui/kit';
 
 const PHOTO_MAX = 3;
 
@@ -161,7 +161,7 @@ export default function MaintenanceScreen() {
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.canvas }} testID="maintenance-screen" onLayout={kb.onLayout}>
       <Stack.Screen options={{ title: e?.code ?? t('field.maintenance.title') }} />
       <QrScanSheet visible={scanOpen} error={scanError} onCode={onScanned} onClose={() => { setScanOpen(false); setScanError(null); }} />
-      <ScrollView ref={scroll} {...kb.props} contentContainerStyle={{ padding: T.space.lg, paddingBottom: (showForm ? 140 : T.space.xxl) + kb.padBottom, gap: T.space.md }}>
+      <ScrollView ref={scroll} {...kb.props} contentContainerStyle={{ padding: T.space.lg, paddingBottom: (showForm ? 140 : T.space.xxl) + kb.padBottom, gap: T.space.md, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}>
         <Card>
           <P bold>{elevatorTitle(e, b)}</P>
           <P small muted>{addressOf(b)}</P>

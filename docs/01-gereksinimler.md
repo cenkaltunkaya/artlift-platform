@@ -1470,7 +1470,7 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 #### Kapsam dışı
 
 - Ofisin uzun işlerinin uygulamaya özel yeniden yapılması: teklif hazırlama, sözleşme, stok yönetimi, cari/tahsilat yönetimi, raporlar, yönetim paneli, ayarlar (web'de açılır).
-- iPad/tablet için ayrı tasarım (uygulama yalnız telefon; iPad'de büyütülmüş telefon görünümü). Bu sayede mağazaya iPad ekran görüntüsü de gerekmez.
+- iPad/tablet için ayrı tasarım (uygulama yalnız telefon; iPad'de büyütülmüş telefon görünümü). Bu sayede mağazaya iPad ekran görüntüsü de gerekmez. *24.12.2026 denetim (mobil-14):* karar değişmedi (tablet düzeni ayrı bir karar bekliyor); yalnız geniş ekranda içerik boydan boya uzamasın diye içerik sütunu en çok 720 px genişlikte ortalanır.
 - Apple Watch, CarPlay, ana ekran araçları (widget).
 - Arka planda sürekli konum takibi, rota kaydı.
 - Huawei AppGallery yayını ve Huawei bildirim servisi (Karar 8; ileride değerlendirilir).

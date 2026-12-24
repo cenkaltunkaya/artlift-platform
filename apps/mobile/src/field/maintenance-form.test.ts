@@ -14,6 +14,7 @@ import {
   pickPart,
   qrMatches,
   restOk,
+  withAbsentGroups,
   RESULT_ORDER,
   vehicleQty,
 } from './maintenance-form';
@@ -149,5 +150,22 @@ describe('telefon ve yol tarifi', () => {
   it('konum yoksa yol tarifi yok', () => {
     expect(directionsUrl('ios', { latitude: null, longitude: 1 })).toBeNull();
     expect(directionsUrl('android', { latitude: 40, longitude: 29 })).toBe('geo:40,29?q=40,29');
+  });
+});
+
+describe('ekran-telefon-18 — asansöre uymayan bölümler hazır "yok" gelir', () => {
+  const list = [
+    { id: 'mr', title: 'Makine daireli ise', items: [{ id: 'mr1', title: 'a' }] },
+    { id: 'mrl', title: 'Makine dairesiz ise', items: [{ id: 'mrl1', title: 'b' }] },
+    { id: 'hyd', title: 'Hidrolik', items: [{ id: 'hyd1', title: 'c' }] },
+  ];
+  it('"Kalan uygun" bu asansörde olmayan maddeyi uygun yapmaz', () => {
+    const a = withAbsentGroups(list, 'TRACTION_MR', {});
+    expect(a).toEqual({ mrl1: 'NA', hyd1: 'NA' });
+    expect(restOk(list, a)).toEqual({ mr1: 'OK', mrl1: 'NA', hyd1: 'NA' });
+  });
+  it('teknisyenin cevabı korunur; tahrik tipi bilinmiyorsa dokunulmaz', () => {
+    expect(withAbsentGroups(list, 'TRACTION_MR', { hyd1: 'FAULT' }).hyd1).toBe('FAULT');
+    expect(withAbsentGroups(list, null, {})).toEqual({});
   });
 });

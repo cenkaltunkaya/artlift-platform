@@ -1,4 +1,4 @@
-import { codeFromQr, unansweredItems, type Checklist, type CheckResult } from '@artlift/shared';
+import { checklistNaDefaults, codeFromQr, unansweredItems, type Checklist, type CheckResult } from '@artlift/shared';
 import { hasInk } from '../lib/signature-png';
 import type { OutboxItem } from '../offline/types';
 import type { Draft } from './drafts';
@@ -46,6 +46,12 @@ export function applyAnswers(checklist: Checklist, a: Answers, closed: Set<strin
   }
   return { answers: next, closed: nextClosed };
 }
+
+/**
+ * ekran-telefon-18: asansörün tahrik tipine uymayan bölümler "bu asansörde yok" olarak hazır gelir (web ile aynı ortak kural,
+ * `checklistNaDefaults`). Teknisyenin işaretlediği cevap her zaman geçerlidir; tahrik tipi bilinmiyorsa hiçbir şey dolmaz.
+ */
+export const withAbsentGroups = (checklist: Checklist, driveType: string | null | undefined, a: Answers): Answers => ({ ...checklistNaDefaults(checklist, driveType), ...a });
 
 /** "Kalan N madde uygun": yalnız boş maddeleri doldurur, işaretlenmişlere dokunmaz. */
 export function restOk(checklist: Checklist, a: Answers): Answers {

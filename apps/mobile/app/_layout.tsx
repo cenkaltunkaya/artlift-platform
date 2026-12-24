@@ -9,6 +9,7 @@ import { useTranslations } from 'use-intl';
 import { AppProvider, useApp } from '../src/app-state';
 import { deepLinkToKeep, gateRedirect, resumeDeepLink } from '../src/auth/gate';
 import type { Side } from '../src/auth/session';
+import { LocaleSync } from '../src/components/locale-sync';
 import { PermissionPrompts } from '../src/components/permission-prompts';
 import { openWeb } from '../src/components/web-link';
 import { I18nProvider } from '../src/i18n';
@@ -138,6 +139,7 @@ function Shell() {
         <Stack.Screen name="q/[code]" options={{ title: tc('qrLinkTitle') }} />
       </Stack>
       <PermissionPrompts />
+      <LocaleSync />
       <BiometricLock />
     </>
   );

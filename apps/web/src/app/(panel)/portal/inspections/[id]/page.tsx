@@ -73,7 +73,7 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
                 {images.map((f, i) => (
                   <MediaLink key={f.id} items={images.map((x, k) => ({ url: portalInspectionFileUrl(r.id, x.id), label: t('photoN', { n: k + 1 }) }))} index={i}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={portalInspectionFileUrl(r.id, f.id)} alt={t('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={portalInspectionFileUrl(r.id, f.id)} alt={t('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 ))}
               </div>
@@ -110,7 +110,7 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
                 {d.photoFileId && (
                   <MediaLink items={[{ url: portalInspectionFileUrl(r.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={portalInspectionFileUrl(r.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={portalInspectionFileUrl(r.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 )}
               </li>

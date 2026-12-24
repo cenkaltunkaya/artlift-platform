@@ -535,7 +535,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                     {r.photoFileIds.map((fid, i) => (
                       <MediaLink key={fid} items={r.photoFileIds.map((x, k) => ({ url: photo(x), label: t('photo', { n: k + 1 }) }))} index={i} className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={photo(fid)}
                           alt={t('photo', { n: i + 1 })}
                           className="aspect-square w-full rounded-lg border border-line object-cover"

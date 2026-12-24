@@ -115,7 +115,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
       ))}
       {local.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           key={`l${i}`}
           src={p}
           alt={t('photoN', { n: ids.length + i + 1 })}

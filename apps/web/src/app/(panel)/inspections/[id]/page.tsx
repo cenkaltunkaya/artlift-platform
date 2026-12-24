@@ -409,7 +409,7 @@ function Detail({ id }: { id: string }) {
                 {images.map((f, i) => (
                   <MediaLink key={f.id} items={images.map((x, k) => ({ url: inspectionFileUrl(r.id, x.id), label: td('photoN', { n: k + 1 }) }))} index={i} className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 ))}
               </div>

@@ -47,6 +47,9 @@ function install() {
   );
 }
 
+/** Ekranda kaydedilmemiş (yazılmakta olan) bir form var mı? */
+export const hasUnsaved = () => dirtyForms.size > 0;
+
 /** Kayıt bitti (ya da telefonda sıraya alındı): az sonraki yönlendirme sorulmadan yapılır. */
 export function allowLeave() {
   dirtyForms.clear();

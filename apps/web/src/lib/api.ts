@@ -116,12 +116,28 @@ export async function fetchFile(url: string): Promise<Response> {
   return res;
 }
 
-function onSessionExpired() {
+/**
+ * Oturum düştüğünde giriş sayfasına atmadan önce araya girebilen dinleyici (hiz-erisilebilirlik-12): ekranda
+ * yazılmakta olan form varsa sayfa değişmez, "Oturumunuz kapandı" penceresi açılır. true dönerse yönlendirme yapılmaz.
+ */
+let sessionExpiredHandler: (() => boolean) | null = null;
+export function setSessionExpiredHandler(fn: (() => boolean) | null) {
+  sessionExpiredHandler = fn;
+}
+
+/** Giriş sayfasına gider; giriş yapınca aynı sayfaya dönülür. */
+export function goToLogin() {
   if (typeof window === 'undefined') return;
   const here = window.location.pathname + window.location.search;
   if (!window.location.pathname.startsWith('/login')) {
     window.location.assign(`/login?next=${encodeURIComponent(here)}`);
   }
+}
+
+function onSessionExpired() {
+  if (typeof window === 'undefined') return;
+  if (sessionExpiredHandler?.()) return;
+  goToLogin();
 }
 
 export const post = <T = unknown>(path: string, body?: unknown) => api<T>(path, { method: 'POST', body: body ?? {} });

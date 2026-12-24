@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { DocumentTitle } from '@/components/document-title';
 import { OfflineWorker } from '@/components/offline-boot';
+import { SessionExpiredDialog } from '@/components/session-expired';
 import { ApiError, WRITE_EVENT } from '@/lib/api';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -35,6 +36,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={qc}>
       <OfflineWorker />
       <DocumentTitle />
+      <SessionExpiredDialog />
       {children}
       {/* Bildirimler alttaki sabit Kaydet çubuğunun (ve telefonda alt menünün) üstünde çıksın; düğmeyi kapatmasın. */}
       <Toaster position="bottom-right" richColors closeButton offset={{ bottom: 88 }} mobileOffset={{ bottom: 'calc(8.5rem + env(safe-area-inset-bottom))' }} />

@@ -1,7 +1,7 @@
 'use client';
-import { istanbulDate, taskGroup, TASK_GROUPS, TASK_REF_TYPES, type TaskGroup, type TaskRefType, type TaskView } from '@artlift/shared';
+import { istanbulDate, parseQuickTask, taskDueIso, taskGroup, TASK_DEFAULT_TIME, TASK_GROUPS, TASK_REF_TYPES, type TaskGroup, type TaskRefType, type TaskView } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, ListTodo, PhoneCall, Plus, Search } from 'lucide-react';
+import { CalendarDays, ChevronRight, ListTodo, PhoneCall, Plus, Repeat, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -263,12 +263,16 @@ function QuickAdd() {
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [detail, setDetail] = useState(false);
+  const d = useDate();
+  // "yarın 14:00", "her pazartesi", "5 ocak" gibi ifadeler tanınır, başlıktan çıkarılır (3. adım, 24.12.2026).
+  const parsed = title.trim() ? parseQuickTask(title, new Date(serverNow())) : null;
   const save = async () => {
     const v = title.trim();
-    if (!v || busy) return;
+    if (!v || busy || !parsed) return;
     setBusy(true);
     try {
-      await post('/tasks', { title: v, assigneeId: me.user.id, dueAt: null });
+      const dueAt = parsed.date ? taskDueIso(parsed.date, parsed.time ?? TASK_DEFAULT_TIME) : null;
+      await post('/tasks', { title: parsed.title, assigneeId: me.user.id, dueAt, allDay: !!parsed.date && !parsed.time, recurrence: parsed.date ? parsed.recurrence : null });
       setTitle('');
       void qc.invalidateQueries({ queryKey: ['tasks'] });
       toast.success(t('created'));
@@ -280,7 +284,7 @@ function QuickAdd() {
   };
   return (
     <form
-      className="flex items-center gap-2 border-t border-line px-4 py-2.5"
+      className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         void save();
@@ -294,7 +298,7 @@ function QuickAdd() {
         aria-label={t('quickAdd')}
         maxLength={200}
         enterKeyHint="done"
-        className="h-10 border-transparent bg-transparent px-1 shadow-none focus:border-line"
+        className="h-10 min-w-0 flex-1 border-transparent bg-transparent px-1 shadow-none focus:border-line"
         data-testid="task-quick-add"
       />
       {title.trim() ? (
@@ -307,6 +311,23 @@ function QuickAdd() {
         </Button>
       )}
       {detail && <TaskDialog open onOpenChange={setDetail} />}
+      {parsed && parsed.matched.length > 0 && (
+        <div className="flex basis-full flex-wrap items-center gap-1.5 ps-7 text-xs" data-testid="task-quick-parsed" aria-live="polite">
+          {parsed.date && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 font-medium text-brand">
+              <CalendarDays className="size-3.5" aria-hidden />
+              {parsed.time ? d.dateTime(taskDueIso(parsed.date, parsed.time)) : `${d.date(taskDueIso(parsed.date, TASK_DEFAULT_TIME))} · ${t('allDay')}`}
+            </span>
+          )}
+          {parsed.recurrence && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 font-medium text-brand">
+              <Repeat className="size-3.5" aria-hidden />
+              {t(`recurrence.${parsed.recurrence}`)}
+            </span>
+          )}
+          <span className="text-muted">{t('quickParsedTitle', { title: parsed.title })}</span>
+        </div>
+      )}
     </form>
   );
 }

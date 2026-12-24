@@ -1,7 +1,7 @@
 'use client';
 import { addDays, istanbulDate, taskDueIso, taskGroup, taskSnoozeOptions, TASK_DEFAULT_TIME, type TaskGroup, type TaskPriority } from '@artlift/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlarmClock, Check, Ellipsis, ListChecks, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { AlarmClock, Check, Ellipsis, ListChecks, Paperclip, Pencil, Repeat, RotateCcw, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
@@ -47,6 +47,7 @@ export function useTaskActions(task: Task) {
   const t = useTranslations('tasks');
   const qc = useQueryClient();
   const errorText = useErrorText();
+  const d = useDate();
   const { confirm, dialog } = useConfirm();
   const { manage, meId } = useTaskScope();
   const open = task.status === 'OPEN';
@@ -67,9 +68,10 @@ export function useTaskActions(task: Task) {
   };
   const complete = async () => {
     try {
-      await post(`/tasks/${task.id}/complete`, { note: null });
+      const r = await post<{ next: { dueAt: string } | null }>(`/tasks/${task.id}/complete`, { note: null });
       refresh();
-      toast.success(t('completedToast', { title: task.title }), { action: { label: t('undo'), onClick: () => void reopen() }, duration: 6000 });
+      const msg = r?.next ? t('completedNextToast', { title: task.title, when: d.dateTime(r.next.dueAt) }) : t('completedToast', { title: task.title });
+      toast.success(msg, { action: { label: t('undo'), onClick: () => void reopen() }, duration: 6000 });
       return true;
     } catch (e) {
       toast.error(errorText(e));
@@ -296,6 +298,20 @@ export function TaskMeta({ task, hideRef }: { task: Task; hideRef?: boolean }) {
       <span key="subs" className="inline-flex items-center gap-1" data-testid="task-subtask-count">
         <ListChecks className="inline size-3.5" aria-hidden />
         {t('subtaskCount', { done: task.subtaskCount.done, total: task.subtaskCount.total })}
+      </span>,
+    );
+  if (task.recurrence && task.status === 'OPEN')
+    parts.push(
+      <span key="rec" className="inline-flex items-center gap-1" data-testid="task-recurrence-badge">
+        <Repeat className="inline size-3.5" aria-hidden />
+        {t(`recurrence.${task.recurrence}`)}
+      </span>,
+    );
+  if (task.files.length > 0)
+    parts.push(
+      <span key="files" className="inline-flex items-center gap-1" aria-label={t('files.count', { count: task.files.length })}>
+        <Paperclip className="inline size-3.5" aria-hidden />
+        {task.files.length}
       </span>,
     );
   const stop = (e: React.MouseEvent) => e.stopPropagation();

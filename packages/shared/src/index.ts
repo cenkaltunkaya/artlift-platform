@@ -35,6 +35,7 @@ export * from './diagnostics.js';
 export * from './scorecard.js';
 export * from './dispatch.js';
 export * from './task.js';
+export * from './task-extras.js';
 export * from './calendar.js';
 export * from './portal-documents.js';
 export * from './quick-menu.js';

@@ -9,7 +9,7 @@ import { useDeferredValue, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
 import { useUnsavedGuard } from '@/lib/unsaved';
@@ -333,9 +333,7 @@ export function ElevatorForm({
           {/* Ar-Ge tur 11: montaj teslim tarihi; garanti bitişi boşsa sunucu teslim + ayardaki ay olarak doldurur */}
           {text('handoverDate', t('elevators.form.handoverDate'), { type: 'date', hint: t('elevators.form.handoverDateHint') })}
           {text('warrantyUntil', t('elevators.form.warrantyUntil'), { type: 'date' })}
-          <div className="flex items-end pb-2.5">
-            <Checkbox label={t('elevators.form.detectionReportDone')} {...form.register('detectionReportDone')} />
-          </div>
+          {/* Denetim 24.12.2026 (urun-20): "Tespit raporu yapıldı" kutusu listede/raporda kullanılmıyor; formdan gizlendi (alan ve değer durur). */}
         </div>
         </FormSection>
       </fieldset>

@@ -8,6 +8,7 @@ import type { SessionState } from './auth/session';
 import { APP_VERSION, PLATFORM } from './config';
 import { heartbeat } from './device/device';
 import { versionState, type MobileConfig } from './lib/version';
+import { registerBackgroundSend, unregisterBackgroundSend } from './offline/background-task';
 import type { ResendResult } from './offline/outbox';
 import { SYNC_INTERVAL_MS } from './offline/sync';
 import { onNotificationReceived, pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
@@ -181,6 +182,13 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       setSyncing(false);
     }
   }, [svc, side]);
+
+  // mobil-04: giriş varken arka planda gönderim görevi kayıtlıdır; çıkışta / oturum silinince kaldırılır.
+  const sessionStatus = session.status;
+  useEffect(() => {
+    if (sessionStatus === 'signedIn') void registerBackgroundSend();
+    else if (sessionStatus === 'signedOut') void unregisterBackgroundSend();
+  }, [sessionStatus]);
 
   // mobil-02: uygulama açıkken bildirim gelince işler hemen yenilenir (yeni atanan arıza 15 dk'yı beklemez).
   useEffect(() => {

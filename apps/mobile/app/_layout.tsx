@@ -12,6 +12,8 @@ import type { Side } from '../src/auth/session';
 import { openWeb } from '../src/components/web-link';
 import { I18nProvider } from '../src/i18n';
 import { kv, KV } from '../src/lib/kv';
+// mobil-04: arka plan görevi modül yüklenirken tanımlanmalıdır (uygulama arka planda başlatıldığında da).
+import '../src/offline/background-task';
 import { appRouteForUrl } from '../src/push/channels';
 import { Button, H1, Loading, P } from '../src/ui/kit';
 import { T, useColors } from '../src/ui/theme';

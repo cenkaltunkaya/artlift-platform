@@ -422,3 +422,15 @@ html {
     }
   }
 }
+
+/*
+ * Açılış ekranı (gorsel-06): logonun altındaki ince ilerleme çizgisi. Hareket varken "Yükleniyor…" yazısı yalnız ekran
+ * okuyucuya; "hareketi azalt" açıkken çizgi durur ve yazı görünür.
+ */
+@keyframes boot-line { from { transform: translateX(0); } to { transform: translateX(150%); } }
+.boot-line { animation: boot-line 0.9s ease-in-out infinite alternate; }
+.boot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .boot-line { animation: none; }
+  .boot-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}

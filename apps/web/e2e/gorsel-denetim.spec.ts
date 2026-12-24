@@ -63,3 +63,19 @@ test('gorsel-05: giriş ekranında tablet ve telefonda koyu marka bandı var; bi
   await expect(page.getByTestId('auth-band')).toBeHidden();
   await expect(page.getByRole('complementary').getByText('Bakım, arıza ve montaj işleriniz tek yerde.')).toBeVisible();
 });
+
+test('gorsel-06: uygulama açılırken logo ve ilerleme çizgisi görünür (boş gri ekran değil)', async ({ page }) => {
+  await loginOwner(page);
+  // Oturum denetimi geciksin: açılış ekranı görünür kalsın.
+  await page.route(/\/api\/v1\/me$/, async (route) => {
+    await new Promise((r) => setTimeout(r, 2500));
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const splash = page.getByTestId('boot-splash');
+  await expect(splash).toBeVisible();
+  await expect(splash.getByRole('img', { name: 'Artlift' })).toBeVisible();
+  await expect(splash.locator('.boot-line')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(splash).toHaveCount(0);
+});

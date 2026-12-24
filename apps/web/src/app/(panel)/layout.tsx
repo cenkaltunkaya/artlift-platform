@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { BootSplash } from '@/components/boot-splash';
 import { PanelShell } from '@/components/panel-shell';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
@@ -34,12 +35,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     );
   }
   if (!data || data.user.mustChangePassword || data.twoFactorSetupRequired) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center" aria-busy="true">
-        <span className="size-6 animate-spin rounded-full border-2 border-line border-t-brand" />
-        <span className="sr-only">{t('loading')}</span>
-      </div>
-    );
+    return <BootSplash label={t('loading')} />;
   }
   return (
     <MeProvider me={data}>

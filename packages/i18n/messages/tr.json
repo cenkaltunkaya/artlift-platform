@@ -8342,13 +8342,20 @@
       "buildings": "Binalar",
       "staff": "Personel",
       "materials": "Malzemeler",
-      "recent": "Son açtıklarım"
+      "recent": "Son açtıklarım",
+      "contacts": "Rehber",
+      "portalUsers": "Portal kullanıcıları",
+      "maintenance": "Bakımlar",
+      "payments": "Tahsilatlar",
+      "inspections": "Denetimler",
+      "leaves": "İzinler"
     },
     "keys": {
       "move": "gezin",
       "open": "aç",
       "close": "kapat"
-    }
+    },
+    "managerOf": "Yönetici: {name}"
   },
   "staff": {
     "assetType": {

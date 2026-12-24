@@ -8342,13 +8342,20 @@
       "buildings": "Buildings",
       "staff": "Staff",
       "materials": "Materials",
-      "recent": "Recently opened"
+      "recent": "Recently opened",
+      "contacts": "Contacts",
+      "portalUsers": "Portal users",
+      "maintenance": "Maintenance",
+      "payments": "Payments",
+      "inspections": "Inspections",
+      "leaves": "Leave"
     },
     "keys": {
       "move": "move",
       "open": "open",
       "close": "close"
-    }
+    },
+    "managerOf": "Manager: {name}"
   },
   "staff": {
     "assetType": {

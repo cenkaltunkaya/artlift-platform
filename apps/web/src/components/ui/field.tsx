@@ -63,7 +63,9 @@ export const Checkbox = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInp
         {...rest}
       />
     );
-    if (!label) return box;
+    // Etiketsiz kutu (liste satırı seçimi): dokunmatikte görünüm aynı kalır, dokunma alanı 42 px'e büyür (denetim
+    // 24.12.2026, ekran-telefon-14: 18 px kutuya basarken yanlış satır açılıyordu).
+    if (!label) return <label className="relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center pointer-coarse:-m-3 pointer-coarse:p-3">{box}</label>;
     return (
       <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm select-none">
         {box}

@@ -129,3 +129,37 @@ test('ekran-telefon-07: arıza açarken 2. adımdan doğrudan kaydedilir (3. ad�
   await save.click();
   await expect(page.getByRole('heading', { level: 1, name: `Kısa ${tag} Blok – Yolcu` })).toBeVisible();
 });
+
+test('ekran-telefon-14: listede seçim kutusu ve küçük düğmelerin dokunma alanı en az 40 px, görünüm aynı', async ({ page }) => {
+  await loginOwner(page);
+  const H = { 'x-requested-with': 'artlift' };
+  const mk = async (url: string, data: object) => {
+    const r = await page.request.post(`/api/v1${url}`, { headers: H, data });
+    expect(r.status(), `${url}: ${await r.text()}`).toBe(201);
+    return r.json();
+  };
+  const tag = Date.now().toString(36).slice(-5);
+  const c = await mk('/customers', { name: `Dokun ${tag} Sitesi` });
+  const b = await mk('/buildings', { customerId: c.id, name: `Dokun ${tag} Blok` });
+  await mk('/elevators', { buildingId: b.id, name: `Dokun ${tag}` });
+  await page.goto(`/elevators?q=${tag}`);
+  const box = page.getByRole('checkbox', { name: `Dokun ${tag}` }).filter({ visible: true });
+  await expect(box).toBeVisible();
+  // Kutu 18 px çizilir; saran etiket (dokunma alanı) 40 px'ten büyük.
+  expect((await box.boundingBox())!.width).toBeLessThanOrEqual(20);
+  const area = (await box.locator('xpath=..').boundingBox())!;
+  expect(area.width).toBeGreaterThanOrEqual(40);
+  expect(area.height).toBeGreaterThanOrEqual(40);
+  // Etiketin kenarına dokunmak kutuyu işaretler, kaydı açmaz.
+  await page.touchscreen.tap(area.x + 4, area.y + 4);
+  await expect(box).toBeChecked();
+  await expect(page).toHaveURL(/\/elevators\?q=/);
+  // Başlıktaki ana düğme 36 px çizilir, dokunma payıyla 44 px.
+  const add = page.getByRole('link', { name: /Yeni asansör/ }).first();
+  const pad = await add.evaluate((el) => {
+    const s = getComputedStyle(el, '::before');
+    return s.content !== 'none' && s.position === 'absolute' ? -parseFloat(s.top) : 0;
+  });
+  expect((await add.boundingBox())!.height + 2 * pad).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

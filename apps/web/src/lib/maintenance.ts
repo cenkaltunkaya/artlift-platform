@@ -1,6 +1,7 @@
 'use client';
 import type { Checklist, CheckResult, FaultCause, LocationStatus, MaintenanceStatus, RunState, StockUnit } from '@artlift/shared';
 import { api, ApiError } from './api';
+import { createQueue, type OpMeta } from './offline-queue';
 
 export type MaintenanceRow = {
   id: string;
@@ -98,7 +99,6 @@ export type Draft = {
 export const emptyDraft = (): Draft => ({ answers: {}, faultyItems: [], runState: null, cause: null, parts: [], note: '', photos: [], signature: null, signerName: '', managerInformed: false });
 
 const draftKey = (kind: FieldKind, id: string) => (kind === 'maintenance' ? `artlift.mdraft.${id}` : `artlift.fdraft.${id}`);
-const OUTBOX = 'artlift.moutbox';
 
 export function loadDraft(id: string, kind: FieldKind = 'maintenance'): Draft {
   try {
@@ -121,20 +121,7 @@ export function saveDraft(id: string, d: Draft, kind: FieldKind = 'maintenance')
 export const clearDraft = (id: string, kind: FieldKind = 'maintenance') => localStorage.removeItem(draftKey(kind, id));
 
 /** Gönderilmeyi bekleyen tamamlanmış kayıtlar (çekim yokken "Tamamla"ya basıldı). */
-type Outgoing = { id: string; kind?: FieldKind; completedAt: string; draft: Draft; label: string };
-
-export function outbox(): Outgoing[] {
-  try {
-    return JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as Outgoing[];
-  } catch {
-    return [];
-  }
-}
-
-function setOutbox(list: Outgoing[]) {
-  localStorage.setItem(OUTBOX, JSON.stringify(list));
-  window.dispatchEvent(new Event('artlift-outbox'));
-}
+export type Outgoing = { id: string; kind?: FieldKind; completedAt: string; draft: Draft; label: string } & OpMeta;
 
 async function dataUrlToBlob(url: string): Promise<Blob> {
   return (await fetch(url)).blob();
@@ -154,6 +141,30 @@ export async function sendCompletion(kind: FieldKind, id: string, completedAt: s
 }
 
 /**
+ * Bakım/arıza formunun tekil kimliği yoktur; sunucu ikinci gönderimi "zaten tamamlanmış" diye reddeder. Kayıttaki
+ * tamamlanma saati bizim gönderdiğimizle aynıysa form aslında ulaşmıştır (yanıt yolda kaybolmuş): gönderilmiş sayılır.
+ * Başkası tamamladıysa kayıt silinmez; "gönderilemedi" olarak listede kalır.
+ */
+async function completionReached(o: Outgoing, e: ApiError): Promise<boolean> {
+  if (e.code !== 'MAINTENANCE_ALREADY_DONE' && e.code !== 'FAULT_CLOSED') return false;
+  const kind = o.kind ?? 'maintenance';
+  const rec = await api<{ completedAt?: string | null; resolvedAt?: string | null }>(`/${kind === 'maintenance' ? 'maintenance' : 'faults'}/${o.id}`);
+  const at = kind === 'maintenance' ? rec.completedAt : rec.resolvedAt;
+  return !!at && new Date(at).getTime() === new Date(o.completedAt).getTime();
+}
+
+/** Bakım ve arıza formu kuyruğu ("Bekleyen işlemler" bunu da listeler). */
+export const completionQueue = createQueue<Outgoing, { id: string; number: string }>({
+  key: 'artlift.moutbox',
+  event: 'artlift-outbox',
+  idOf: (o) => o.id,
+  send: (o) => sendCompletion(o.kind ?? 'maintenance', o.id, o.completedAt, o.draft),
+  alreadyApplied: completionReached,
+});
+
+export const outbox = (): Outgoing[] => completionQueue.list();
+
+/**
  * Tamamla: çevrimiçiyse hemen gönderir; ağ hatasında sıraya alır ve sonra tekrar dener.
  * Sunucu bir doğrulama hatası dönerse (ör. eksik madde) sıraya alınmaz, hata gösterilir.
  */
@@ -165,37 +176,19 @@ export async function completeOrQueue(id: string, d: Draft, label: string, kind:
     return { queued: false, number: r.number };
   } catch (e) {
     if (e instanceof ApiError && e.status === 0) {
-      setOutbox([...outbox().filter((o) => o.id !== id), { id, kind, completedAt, draft: d, label }]);
+      // Önce taslak silinir: fotoğraflar telefonda iki kez yer tutmasın (taslak + kuyruk), kuyruğa yer açılsın.
       clearDraft(id, kind);
+      completionQueue.add({ id, kind, completedAt, draft: d, label });
       return { queued: true };
     }
     throw e;
   }
 }
 
-let flushing = false;
-/** Bekleyenleri sırayla gönderir. Kalıcı hata alanlar (ör. zaten tamamlanmış) sıradan çıkar. */
+/** Bekleyenleri sırayla gönderir. Sunucunun reddettiği kayıt silinmez; "Bekleyen işlemler"de sebebiyle kalır. */
 export async function flushOutbox(): Promise<{ sent: number; failed: number }> {
-  if (flushing) return { sent: 0, failed: 0 };
-  flushing = true;
-  let sent = 0;
-  let failed = 0;
-  try {
-    for (const o of outbox()) {
-      try {
-        await sendCompletion(o.kind ?? 'maintenance', o.id, o.completedAt, o.draft);
-        sent++;
-        setOutbox(outbox().filter((x) => x.id !== o.id));
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 0) break; // hâlâ çekim yok
-        failed++;
-        if (e instanceof ApiError && (e.code === 'MAINTENANCE_ALREADY_DONE' || e.code === 'FAULT_CLOSED')) setOutbox(outbox().filter((x) => x.id !== o.id));
-      }
-    }
-  } finally {
-    flushing = false;
-  }
-  return { sent, failed };
+  const r = await completionQueue.flush();
+  return { sent: r.sent.length, failed: r.failed.length };
 }
 
 /** Fotoğrafı en uzun kenarı 1600 px olacak şekilde JPEG'e küçültür (depolama ve çekim için). */

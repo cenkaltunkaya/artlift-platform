@@ -22,6 +22,8 @@ import { useLocaleSync } from './locale-switcher';
 import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
+import { PendingNotice, PendingSync } from './pending-ops';
+import { usePendingOps } from '@/lib/pending-ops';
 import { QuickCreateButton, QuickCreateTab, useQuickCreate } from './quick-create';
 import { EmptyState } from './ui/misc';
 import { stopViewAs, ViewAsBanner, ViewAsDialog } from './view-as';
@@ -58,7 +60,9 @@ function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
   const inbox = useApprovalInbox();
   const portalMessages = usePortalInboxCount();
   const conversations = useConversationSummary();
-  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total, portalMessages, customerMessages: conversations.data?.unread ?? 0 };
+  // Bekleyen işlemler: sunucudan değil, bu telefondaki kuyruklardan sayılır.
+  const pendingOps = usePendingOps().length;
+  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total, portalMessages, customerMessages: conversations.data?.unread ?? 0, pendingOps };
 }
 
 function CountBadge({ n, label }: { n: number; label: string }) {
@@ -273,7 +277,7 @@ export function useMobileTabs(): Tab[] | null {
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
 }
 
-function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number }) {
+function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number; menuPending?: number }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
   const direct = activeHref(pathname, tabs.map((x) => x.href));
@@ -326,14 +330,16 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
       <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-white/60 transition-colors active:bg-white/5">
         <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
           <MenuIcon className="size-[22px]" strokeWidth={1.75} aria-hidden />
-          {menuBadge > 0 && (
-            <span aria-hidden className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
-              {menuBadge > 99 ? '99+' : menuBadge}
+          {menuBadge + menuPending > 0 && (
+            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-[10px] leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+              {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
             </span>
           )}
         </span>
         {t('menu')}
         {menuBadge > 0 && <span className="sr-only">, {t('menuBadge', { count: menuBadge })}</span>}
+        {/* 24.12.2026: telefonda kalan (gönderilmeyi bekleyen) işlemler de Menü rozetinde sayılır. */}
+        {menuPending > 0 && <span className="sr-only">, {t('menuPending', { count: menuPending })}</span>}
       </button>
     </nav>
   );
@@ -349,6 +355,7 @@ function pageWidth(pathname: string) {
     pathname.startsWith('/field/') ||
     pathname === '/profile' ||
     pathname === '/settings/quick-menu' ||
+    pathname === '/pending' ||
     pathname === '/me' ||
     pathname.startsWith('/me/')
   )
@@ -422,6 +429,7 @@ function Shell({ children }: { children: ReactNode }) {
   const scopedListBlocked = me.dataScope === 'ASSIGNED' && FLAT_HIDDEN.includes(pathname);
   const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || scopedListBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
   const inbox = useApprovalInbox();
+  const pendingCount = usePendingOps().length;
   const quick = useQuickCreate();
   const [quickSheet, setQuickSheet] = useState(false);
   // Kapanırken sayfa çubuğun arkasına insin diye çubuk kapanış animasyonu bitene kadar üstte kalır.
@@ -544,6 +552,9 @@ function Shell({ children }: { children: ReactNode }) {
       {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
       <main id="main" style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
+        {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
+        {!isCustomerUser && <PendingSync />}
+        {!isCustomerUser && <PendingNotice />}
         {!isCustomerUser && <PartRequestAlert />}
         {blocked ? (
           <EmptyState
@@ -561,7 +572,7 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
-      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet((o) => !o) : undefined} createOpen={quickRaised} menuBadge={inbox.total} />}
+      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet((o) => !o) : undefined} createOpen={quickRaised} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />}
     </div>
   );
 }

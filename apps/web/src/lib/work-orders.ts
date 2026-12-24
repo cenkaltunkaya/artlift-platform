@@ -11,7 +11,8 @@ import type {
   WorkOrderType,
 } from '@artlift/shared';
 import { useEffect, useState } from 'react';
-import { api, ApiError } from './api';
+import { api } from './api';
+import { createQueue, type OpMeta } from './offline-queue';
 import type { StaffRef } from './types';
 
 /**
@@ -324,34 +325,9 @@ export type FieldOp = {
   stepId?: string;
   taskId?: string;
   label: string;
-};
+} & OpMeta;
 
-const QUEUE = 'artlift.wo-outbox';
 const EVENT = 'artlift-wo-outbox';
-/** Telefona yazılamayan (depolama dolu) kayıtlar oturum boyunca bellekte bekler. */
-let memoryOnly: FieldOp[] = [];
-
-export function fieldQueue(): FieldOp[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(QUEUE) ?? '[]') as FieldOp[];
-    return [...stored, ...memoryOnly.filter((m) => !stored.some((s) => s.clientId === m.clientId))];
-  } catch {
-    return memoryOnly;
-  }
-}
-
-function writeQueue(list: FieldOp[]) {
-  try {
-    localStorage.setItem(QUEUE, JSON.stringify(list));
-    memoryOnly = [];
-  } catch {
-    // Depolama dolu (çok fotoğraf): fotoğraflı kayıtlar bellekte kalır.
-    memoryOnly = list;
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
-
-const remove = (clientId: string) => writeQueue(fieldQueue().filter((o) => o.clientId !== clientId));
 
 async function dataUrlToBlob(url: string): Promise<Blob> {
   return (await fetch(url)).blob();
@@ -370,58 +346,33 @@ async function send(op: FieldOp) {
   return api(op.path, { method: op.method, body: data });
 }
 
+/** İş emri saha kayıtları kuyruğu ("Bekleyen işlemler" bunu da listeler). Yer dolarsa fotoğraflı kayıt IndexedDB'de bekler. */
+export const fieldOpQueue = createQueue<FieldOp, unknown>({ key: 'artlift.wo-outbox', event: EVENT, idOf: (o) => o.clientId, send });
+
+export const fieldQueue = (): FieldOp[] => fieldOpQueue.list();
+
 export const newClientId = () => crypto.randomUUID();
 
 /**
  * Saha kaydını önce telefona yazar, sonra göndermeyi dener. Çekim yoksa kuyrukta bekler (queued: true).
- * Sunucu kaydı reddederse (ör. iş teslim edildi) kuyruktan çıkarılır ve hata fırlatılır.
+ * Sunucu kaydı reddederse (ör. iş teslim edildi) kuyruktan çıkarılır ve hata fırlatılır (kullanıcı ekranın başında).
  */
 export async function submitField(
   op: Omit<FieldOp, 'clientId' | 'occurredAt'> & { clientId?: string },
 ): Promise<{ queued: boolean }> {
-  const full: FieldOp = {
+  const r = await fieldOpQueue.submit({
     ...op,
     clientId: op.clientId ?? newClientId(),
     occurredAt: new Date().toISOString(),
-  };
-  writeQueue([...fieldQueue(), full]);
-  try {
-    await send(full);
-    remove(full.clientId);
-    return { queued: false };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 0) return { queued: true };
-    remove(full.clientId);
-    throw e;
-  }
+  });
+  return { queued: r.queued };
 }
 
-let flushing = false;
-/** Bekleyen saha kayıtlarını sırayla gönderir; çekim yoksa durur. Reddedilen kayıt kuyruktan çıkar. */
+/** Bekleyen saha kayıtlarını sırayla gönderir; çekim yoksa durur. Reddedilen kayıt silinmez; "Bekleyen işlemler"de sebebiyle kalır. */
 export async function flushFieldQueue(): Promise<{ sent: number; failed: number; workOrderIds: string[] }> {
-  if (flushing) return { sent: 0, failed: 0, workOrderIds: [] };
-  flushing = true;
-  let sent = 0;
-  let failed = 0;
-  const ids = new Set<string>();
-  try {
-    for (const op of fieldQueue()) {
-      try {
-        await send(op);
-        sent++;
-        ids.add(op.workOrderId);
-        remove(op.clientId);
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 0) break;
-        failed++;
-        ids.add(op.workOrderId);
-        remove(op.clientId);
-      }
-    }
-  } finally {
-    flushing = false;
-  }
-  return { sent, failed, workOrderIds: [...ids] };
+  const r = await fieldOpQueue.flush();
+  const ids = new Set([...r.sent, ...r.failed].map((x) => x.op.workOrderId));
+  return { sent: r.sent.length, failed: r.failed.length, workOrderIds: [...ids] };
 }
 
 /** Kuyruktaki kayıtlar (isteğe bağlı olarak tek iş emrinin); değiştikçe yeniden çizilir. */

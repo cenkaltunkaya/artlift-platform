@@ -1,6 +1,6 @@
 import type { Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, CloudUpload, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
 
 type Can = (p: Permission) => boolean;
 
@@ -33,7 +33,7 @@ export type NavItem = NavPage & {
   /** Yalnız teknisyenin düz menüsünde görünür (QR okut). */
   flatOnly?: true;
   /** Menüde sayı rozeti. */
-  count?: 'fieldUnprocessed' | 'approvals' | 'portalMessages' | 'customerMessages';
+  count?: 'fieldUnprocessed' | 'approvals' | 'portalMessages' | 'customerMessages' | 'pendingOps';
   /**
    * Bu maddede birleşen sayfalar (sekme ya da alt bölüm). Madde ilk izinli sayfaya gider ve bunların hepsinde
    * seçili görünür. Verilirse maddenin kendi href/permission'ı yerine bunlar geçerlidir.
@@ -51,6 +51,12 @@ export const APPROVAL_PERMS: Permission[] = ['leave.approve', 'advance.manage', 
 
 /** Benim işlerim sayfasındaki saha bağlantılarının izinleri (yetkilinin menüsünden kalkan saha listeleri buradan açılır). */
 export const FIELD_SHORTCUT_PERMS: Permission[] = ['fault.claim', 'maintenance.perform', 'workorder.perform', 'inspection.record', 'stock.read_own'];
+
+/**
+ * Çekim yokken telefonda kuyruğa giren saha işlemlerinin izinleri (bakım/arıza formu, iş emri, denetim, tahsilat,
+ * giriş-çıkış, harcama). Bunlardan biri olan herkes menüde "Bekleyen işlemler"i görür (24.12.2026).
+ */
+export const PENDING_OPS_PERMS: Permission[] = ['maintenance.perform', 'fault.claim', 'workorder.perform', 'inspection.record', 'payment.collect', 'attendance.record', 'expense.submit'];
 
 const reportsAllowed = (can: Can) => REPORT_MENU_PERMS.some((p) => can(p));
 /** Ofis denetim listesi: denetim yöneten veya yalnızca okuyan (sahadan kayıt girmeyen) personel. */
@@ -93,6 +99,8 @@ export const NAV: NavGroup[] = [
       { href: '/tasks', key: 'tasks', icon: ListTodo, permission: 'task.read' },
       // Çözüm ortakları (24.12.2026, Cenk): tedarikçi kartları rehberi (Ametal, Yükseliş...). Stok > Satın alma'da da sekme.
       { href: '/stock/suppliers', key: 'partners', icon: Handshake, permission: 'stock.read' },
+      // 24.12.2026 Cenk: çekim yokken telefonda kalan kayıtlar tek listede; bekleyen sayısı rozette.
+      { href: '/pending', key: 'pendingOps', icon: CloudUpload, when: (can) => PENDING_OPS_PERMS.some((p) => can(p)), count: 'pendingOps' },
       // Ar-Ge tur 7 (aşağıdaki ek kayıtlar): izin `when` ile verilir; yalnız aramayı süzer, sayfanın kendi yetki ekranı değişmez.
       // Menüde durmayan kişisel sayfalar Ctrl+K ile de bulunur (zil ve profil menüsünden açılırlar).
       { href: '/notifications', key: 'notifications', icon: Bell, audience: 'all', menu: false },
@@ -232,7 +240,7 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Teknisyenin düz menüsündeki sıra (grup başlığı yok). Listede olmayan izinli maddeler sona eklenir. */
-const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/calendar', '/me', '/tasks'];
+const FLAT_ORDER = ['/', '/field/scan', '/field/faults', '/field', '/field/work-orders', '/field/inspections', '/field/payments', '/stock/my', '/customer-messages', '/on-call', '/calendar', '/me', '/tasks', '/pending'];
 /**
  * Teknisyen menüsünde durmayan maddeler (asansöre QR, arama ya da iş kaydından ulaşılır). Ar-Ge tur 8 (22.12): ASSIGNED
  * kapsamlı kişi bu liste sayfalarını adresle de açamaz (yetki uyarısı; sunucu liste ucunda arama ister). Ayrıntı sayfaları açık.

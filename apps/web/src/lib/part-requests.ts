@@ -1,7 +1,8 @@
 'use client';
 import type { FaultStatus, PartRequestStatus, QuoteUnit, RunState, StockUnit } from '@artlift/shared';
 import { useEffect, useState } from 'react';
-import { api, ApiError } from './api';
+import { api } from './api';
+import { createQueue, type OpMeta } from './offline-queue';
 import type { QuoteDetail } from './quotes';
 
 /**
@@ -202,29 +203,9 @@ export const clearPartRequestDraft = (faultId: string) => {
 };
 
 /** Çekim yokken "Onaya gönder"e basılmış talep. Aynı clientId ile tekrar gönderilirse sunucu ikinci talep açmaz. */
-export type PartRequestOp = PartRequestDraft & { faultId: string; requestedAt: string; label: string };
+export type PartRequestOp = PartRequestDraft & { faultId: string; requestedAt: string; label: string } & OpMeta;
 
-const QUEUE = 'artlift.pr-outbox';
 const EVENT = 'artlift-pr-outbox';
-let memoryOnly: PartRequestOp[] = [];
-
-export function partRequestQueue(): PartRequestOp[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(QUEUE) ?? '[]') as PartRequestOp[];
-    return [...stored, ...memoryOnly.filter((m) => !stored.some((s) => s.clientId === m.clientId))];
-  } catch {
-    return memoryOnly;
-  }
-}
-function writeQueue(list: PartRequestOp[]) {
-  try {
-    localStorage.setItem(QUEUE, JSON.stringify(list));
-    memoryOnly = [];
-  } catch {
-    memoryOnly = list; // depolama dolu (büyük fotoğraf): bu oturumda bellekte bekler
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
 
 async function sendOp(op: PartRequestOp): Promise<FieldPartRequest & { duplicate: boolean }> {
   const form = new FormData();
@@ -247,45 +228,29 @@ async function sendOp(op: PartRequestOp): Promise<FieldPartRequest & { duplicate
   return api(`/faults/${op.faultId}/part-requests`, { method: 'POST', form });
 }
 
+/** Parça talebi kuyruğu ("Bekleyen işlemler" bunu da listeler). */
+export const partRequestOpQueue = createQueue<PartRequestOp, FieldPartRequest & { duplicate: boolean }>({
+  key: 'artlift.pr-outbox',
+  event: EVENT,
+  idOf: (o) => o.clientId,
+  send: sendOp,
+});
+
+export const partRequestQueue = (): PartRequestOp[] => partRequestOpQueue.list();
+
 /** "Onaya gönder": önce kuyruğa yazılır, gönderilince çıkar; çekim yoksa kuyrukta bekler. */
 export async function submitPartRequest(
   faultId: string,
   d: PartRequestDraft,
   label: string,
 ): Promise<{ queued: boolean; request?: FieldPartRequest }> {
-  const op: PartRequestOp = { ...d, faultId, requestedAt: new Date().toISOString(), label };
-  writeQueue([...partRequestQueue().filter((o) => o.clientId !== op.clientId), op]);
-  try {
-    const request = await sendOp(op);
-    writeQueue(partRequestQueue().filter((o) => o.clientId !== op.clientId));
-    return { queued: false, request };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 0) return { queued: true };
-    writeQueue(partRequestQueue().filter((o) => o.clientId !== op.clientId));
-    throw e;
-  }
+  const r = await partRequestOpQueue.submit({ ...d, faultId, requestedAt: new Date().toISOString(), label });
+  return r.queued ? { queued: true } : { queued: false, request: r.result };
 }
 
-let flushing = false;
-/** Bekleyen talepleri sırayla gönderir; kalıcı hata alan (ör. arıza iptal) kuyruktan çıkar. */
+/** Bekleyen talepleri sırayla gönderir. Sunucunun reddettiği talep silinmez; "Bekleyen işlemler"de sebebiyle kalır. */
 export async function flushPartRequests(): Promise<number> {
-  if (flushing) return 0;
-  flushing = true;
-  let sent = 0;
-  try {
-    for (const op of partRequestQueue()) {
-      try {
-        await sendOp(op);
-        sent++;
-      } catch (e) {
-        if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) break; // hâlâ çekim yok / sunucu geçici
-      }
-      writeQueue(partRequestQueue().filter((o) => o.clientId !== op.clientId));
-    }
-  } finally {
-    flushing = false;
-  }
-  return sent;
+  return (await partRequestOpQueue.flush()).sent.length;
 }
 
 export function usePartRequestQueue(faultId?: string): PartRequestOp[] {

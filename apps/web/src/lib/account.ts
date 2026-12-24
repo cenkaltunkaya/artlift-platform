@@ -2,6 +2,7 @@
 import type { AccountEntryKind, ChequeStatus, InvoiceStatus, OpeningRowStatus, PaymentMethod } from '@artlift/shared';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
+import { createQueue, type OpMeta } from './offline-queue';
 import type { Page } from './types';
 
 /**
@@ -325,66 +326,31 @@ export type FieldPaymentBody = {
   maintenanceId?: string;
   faultId?: string;
 };
-export type PaymentOp = { clientId: string; customerName: string; body: FieldPaymentBody; createdAt: string };
+export type PaymentOp = { clientId: string; customerName: string; body: FieldPaymentBody; createdAt: string } & OpMeta;
 export type CreatedPayment = (Payment | FieldPayment) & { receiptSmsSent?: boolean; duplicate?: boolean };
 
-const QUEUE_KEY = 'artlift.payment-queue';
 const QUEUE_EVENT = 'artlift-payment-queue';
 
-export function paymentQueue(): PaymentOp[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(QUEUE_KEY) ?? '[]');
-    return Array.isArray(v) ? (v as PaymentOp[]) : [];
-  } catch {
-    return [];
-  }
-}
+/** Saha tahsilatı kuyruğu ("Bekleyen işlemler" bunu da listeler). */
+export const paymentOpQueue = createQueue<PaymentOp, CreatedPayment>({
+  key: 'artlift.payment-queue',
+  event: QUEUE_EVENT,
+  idOf: (o) => o.clientId,
+  send: (op) => api<CreatedPayment>('/payments', { method: 'POST', body: { ...op.body, clientId: op.clientId } }),
+});
 
-function writeQueue(list: PaymentOp[]) {
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(list));
-  window.dispatchEvent(new Event(QUEUE_EVENT));
-}
-
-const removeOp = (clientId: string) => writeQueue(paymentQueue().filter((o) => o.clientId !== clientId));
-const sendOp = (op: PaymentOp) => api<CreatedPayment>('/payments', { method: 'POST', body: { ...op.body, clientId: op.clientId } });
+export const paymentQueue = (): PaymentOp[] => paymentOpQueue.list();
 
 /** Tahsilatı kuyruğa yazar ve göndermeyi dener. Çekim yoksa `queued: true`; sunucu reddederse kuyruktan çıkar ve hata fırlatır. */
 export async function submitPayment(op: Omit<PaymentOp, 'createdAt'>): Promise<{ queued: true } | { queued: false; payment: CreatedPayment }> {
-  const full: PaymentOp = { ...op, createdAt: new Date().toISOString() };
-  writeQueue([...paymentQueue().filter((o) => o.clientId !== full.clientId), full]);
-  try {
-    const payment = await sendOp(full);
-    removeOp(full.clientId);
-    return { queued: false, payment };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 0) return { queued: true };
-    removeOp(full.clientId);
-    throw e;
-  }
+  const r = await paymentOpQueue.submit({ ...op, createdAt: new Date().toISOString() });
+  return r.queued ? { queued: true } : { queued: false, payment: r.result };
 }
 
-let flushing = false;
-/** Bekleyen tahsilatları sırayla gönderir; çekim yoksa durur. Reddedilen kayıt kuyruktan çıkar (hata listesine). */
+/** Bekleyen tahsilatları sırayla gönderir; çekim yoksa durur. Reddedilen tahsilat silinmez; "Bekleyen işlemler"de sebebiyle kalır. */
 export async function flushPaymentQueue(): Promise<{ sent: CreatedPayment[]; failed: { op: PaymentOp; error: unknown }[] }> {
-  const sent: CreatedPayment[] = [];
-  const failed: { op: PaymentOp; error: unknown }[] = [];
-  if (flushing) return { sent, failed };
-  flushing = true;
-  try {
-    for (const op of paymentQueue()) {
-      try {
-        sent.push(await sendOp(op));
-        removeOp(op.clientId);
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 0) break;
-        failed.push({ op, error: e });
-        removeOp(op.clientId);
-      }
-    }
-  } finally {
-    flushing = false;
-  }
-  return { sent, failed };
+  const r = await paymentOpQueue.flush();
+  return { sent: r.sent.map((x) => x.result), failed: r.failed.map((x) => ({ op: x.op, error: x.error })) };
 }
 
 export function usePaymentQueue(): PaymentOp[] {

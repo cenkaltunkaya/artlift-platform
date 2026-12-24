@@ -202,7 +202,8 @@ test('randevu verilir, teknisyen görür; teknisyen sonucu çekimsiz girer, çek
   await expect(t.getByText('Telefonda bekliyor')).toBeVisible();
   await tech.ctx.setOffline(false);
   await t.getByRole('link', { name: 'Denetimlerime dön' }).click();
-  await expect(t.getByText(/1 kayıt gönderildi/)).toBeVisible({ timeout: 20_000 });
+  // 24.12.2026: gönderimi panel kabuğu da yapabilir ("Bekleyen 1 işlem gönderildi.").
+  await expect(t.getByText(/1 kayıt gönderildi|Bekleyen 1 işlem gönderildi/)).toBeVisible({ timeout: 20_000 });
   await expect(t.getByText(/telefonda gönderilmeyi bekliyor/)).toHaveCount(0);
   await expect(t.getByText('Onay bekliyor').first()).toBeVisible();
 

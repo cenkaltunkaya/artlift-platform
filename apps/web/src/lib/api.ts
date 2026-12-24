@@ -12,6 +12,8 @@ export type ApiErrorBody = {
   messageKey: string;
   fields?: Record<string, string>;
   meta?: Record<string, unknown>;
+  /** Beklenmeyen sunucu hatasında (500) hata numarası; kullanıcı aradığında kayıtta bu numarayla bulunur. */
+  errorId?: string;
 };
 
 export class ApiError extends Error {

@@ -1833,6 +1833,7 @@
     "role_required": "Binadaki görevinizi seçin.",
     "network": "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.",
     "internal": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
+    "internal_ref": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin. Hata no: {id}",
     "unauthorized": "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",
     "forbidden": "Bu işlem için yetkiniz yok.",
     "not_found": "Kayıt bulunamadı.",

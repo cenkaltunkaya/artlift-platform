@@ -989,6 +989,7 @@ Hepsi `tenant_id` + RLS politikası + `created_at`/`updated_at`; kayıt silinmez
 - **Web ortam değişkenleri** (`apps/web/.env.example`): `APPLE_TEAM_ID`, `MOBILE_BUNDLE_ID` (`tr.com.artlift.app`), `ANDROID_CERT_SHA256` (assetlinks için; gizli değil).
 - **Mobil ortam değişkenleri** (`apps/mobile/.env.example`, yeni): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_TENANT`. `EXPO_PUBLIC_*` değerleri uygulamanın içine gömülür; **gizli değer konmaz**.
 - Hata kayıt servisi (ör. Sentry) ilk sürümde yok; eklenirse kişisel veri göndermeyecek şekilde ayarlanır ve mağaza gizlilik formlarına eklenir.
+  - 24.12.2026 denetim (test-01): beklenmeyen her sunucu hatasına 8 haneli **hata numarası** verilir; yanıtta `errorId` olarak döner, web hata bildiriminde "Hata no" diye gösterilir ve sunucu kaydına `[numara] YÖNTEM yol` ile yazılır (sorgu ve gövde yazılmaz). Hataların bir yerde toplanıp sahibine bildirilmesi (dış servis mi, program içi mi) sahibin kararını bekliyor.
 
 #### M.13 Riskler ve dikkat
 

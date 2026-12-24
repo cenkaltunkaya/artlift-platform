@@ -16,6 +16,7 @@ import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/r
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Checkbox, Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -245,7 +246,31 @@ function ElevatorsList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<ElevatorIcon className="size-8" />} title={query || region || label || tech ? t('emptySearch') : t('empty')} />
+          <EmptyState
+            icon={<ElevatorIcon className="size-8" />}
+            title={query || region || label || tech || runState || warranty ? t('emptySearch') : t('empty')}
+            action={
+              (query || region || label || tech || runState || warranty) && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setRegion('');
+                    setLabel('');
+                    setTech('');
+                    setWarranty('');
+                    clearRunState();
+                  }}
+                >
+                  {can('elevator.create') && (
+                    <LinkButton href="/elevators/new">
+                      <Plus className="size-4" aria-hidden />
+                      {t('new')}
+                    </LinkButton>
+                  )}
+                </ClearSearch>
+              )
+            }
+          />
         ) : (
           <>
             <table className="hidden w-full text-sm md:table">

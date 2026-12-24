@@ -8,7 +8,7 @@ import { loginOwner } from './helpers';
 const LISTS = [
   { page: '/faults', api: /\/api\/v1\/faults\?/, empty: /Açık arıza yok/ },
   { page: '/maintenance', api: /\/api\/v1\/maintenance\?/, empty: /Bu süzgece uyan bakım yok/ },
-  { page: '/customers', api: /\/api\/v1\/customers\?/, empty: /Henüz cari yok|Aramaya uyan cari yok/ },
+  { page: '/customers', api: /\/api\/v1\/customers\?/, empty: /Henüz cari yok|Aramaya uyan cari bulunamadı/ },
   { page: '/quotes', api: /\/api\/v1\/quotes\?/, empty: /teklif yok/i },
 ];
 

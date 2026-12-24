@@ -13,6 +13,7 @@ import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/r
 import { BalanceText } from '@/components/account/parts';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Select } from '@/components/ui/field';
 import { SortTh } from '@/components/ui/sort-th';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, InitialsTile, ActionsTh } from '@/components/ui/misc';
@@ -163,7 +164,28 @@ function CustomersList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<Building className="size-8" />} title={query ? t('emptySearch') : t('empty')} description={query ? undefined : t('emptyHint')} />
+          <EmptyState
+            icon={<Building className="size-8" />}
+            title={query || cstatus !== 'ACTIVE' ? t('emptySearch') : t('empty')}
+            description={query || cstatus !== 'ACTIVE' ? undefined : t('emptyHint')}
+            action={
+              (query || cstatus !== 'ACTIVE') && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setCstatus('ACTIVE');
+                  }}
+                >
+                  {can('customer.create') && (
+                    <LinkButton href="/customers/new">
+                      <Plus className="size-4" aria-hidden />
+                      {t('new')}
+                    </LinkButton>
+                  )}
+                </ClearSearch>
+              )
+            }
+          />
         ) : (
           <>
             <table className="hidden w-full text-sm md:table">

@@ -164,3 +164,21 @@ test('gorsel-10: asansör simgesi kabin kapısıdır ("sırala" oku değil); pro
   expect(await cls('/faults')).toContain('lucide-triangle');
   expect(await cls('/maintenance')).toContain('lucide-wrench');
 });
+
+test('gorsel-12: arama sonuç vermeyince "Aramayı ve süzgeçleri temizle" düğmesi çıkar ve listeyi geri getirir', async ({ page }) => {
+  test.setTimeout(180_000);
+  await loginOwner(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of ['/customers', '/elevators', '/quotes', '/contracts', '/work-orders', '/contacts', '/stock/materials']) {
+    await page.goto(`${path}?q=zzzqqqx`);
+    const clear = page.getByTestId('clear-search');
+    await expect(clear, path).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('main').getByText(/^Aramaya uyan .+ bulunamadı$/), path).toBeVisible();
+    await clear.click();
+    await expect(clear, path).toHaveCount(0, { timeout: 20_000 });
+    await expect(page, path).not.toHaveURL(/q=zzzqqqx/);
+  }
+  // Uygun yerde yanında ilk adım düğmesi.
+  await page.goto('/customers?q=zzzqqqx');
+  await expect(page.getByTestId('clear-search').locator('..').getByRole('link', { name: 'Yeni cari' })).toBeVisible({ timeout: 30_000 });
+});

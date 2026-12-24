@@ -8,6 +8,7 @@ import { useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense, useDeferredValue, useState } from 'react';
 import { ContractStatusBadge, ProspectBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
@@ -260,7 +261,23 @@ function ContractsList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<FileSignature className="size-8" />} title={query || status || source || expiring ? t('emptySearch') : t('empty')} description={query || status || source || expiring ? undefined : t('emptyHint')} />
+          <EmptyState
+            icon={<FileSignature className="size-8" />}
+            title={query || status || source || expiring ? t('emptySearch') : t('empty')}
+            description={query || status || source || expiring ? undefined : t('emptyHint')}
+            action={
+              (query || status || source || expiring) && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setExpiring('');
+                    setStatus('');
+                    setSource('');
+                  }}
+                />
+              )
+            }
+          />
         ) : (
           <>
             <ul className="divide-y divide-line">

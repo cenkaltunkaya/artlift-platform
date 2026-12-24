@@ -100,7 +100,8 @@
     },
     "requiredMark": "zorunlu",
     "allColumns": "Tüm sütunlar",
-    "fewerColumns": "Az sütun"
+    "fewerColumns": "Az sütun",
+    "clearSearch": "Aramayı ve süzgeçleri temizle"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -2229,7 +2230,7 @@
     "search": "Ad, cari kodu, yetkili, telefon…",
     "empty": "Henüz cari yok",
     "emptyHint": "Tek tek ekleyebilir ya da Liftdesk/Excel listenizi aktarabilirsiniz.",
-    "emptySearch": "Aramanıza uyan cari bulunamadı",
+    "emptySearch": "Aramaya uyan cari bulunamadı",
     "notFound": "Cari bulunamadı",
     "col": {
       "name": "Cari",
@@ -2345,7 +2346,7 @@
     "kindsLabel": "Kişi türü",
     "empty": "Rehberde henüz kimse yok",
     "emptyHint": "Kişi ekleyin ya da bir cariye yetkili yazın; yetkili kendiliğinden rehbere girer.",
-    "emptySearch": "Aramaya uyan kişi yok",
+    "emptySearch": "Aramaya uyan kişi bulunamadı",
     "emptyArchived": "Arşivde kişi yok",
     "view": {
       "active": "Rehber",
@@ -2571,7 +2572,7 @@
     "create": "Asansörü kaydet",
     "search": "Asansör, bina, cari, kod, kimlik no…",
     "empty": "Henüz asansör yok",
-    "emptySearch": "Aramanıza uyan asansör bulunamadı",
+    "emptySearch": "Aramaya uyan asansör bulunamadı",
     "notFound": "Asansör bulunamadı",
     "info": "Asansör bilgileri",
     "code": "Sistem kodu",
@@ -4548,7 +4549,7 @@
       "belowCriticalFilter": "Kritik altında",
       "empty": "Henüz malzeme yok",
       "emptyHint": "Tek tek ekleyin veya Excel şablonuyla toplu yükleyin.",
-      "emptySearch": "Aramaya uygun malzeme bulunamadı",
+      "emptySearch": "Aramaya uyan malzeme bulunamadı",
       "col": {
         "code": "Kod",
         "name": "Malzeme",
@@ -5365,7 +5366,7 @@
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
       "search": "Teklif no, cari, bina, konu…",
-      "emptySearch": "Aramanıza uyan teklif yok",
+      "emptySearch": "Aramaya uyan teklif bulunamadı",
       "empty": {
         "all": "Henüz teklif yok",
         "awaiting": "Cevap bekleyen teklif yok",
@@ -5757,7 +5758,7 @@
       "source": "Kaynak",
       "allSources": "Tüm kaynaklar",
       "search": "Sözleşme no veya cari…",
-      "emptySearch": "Aramanıza uyan sözleşme yok",
+      "emptySearch": "Aramaya uyan sözleşme bulunamadı",
       "empty": "Henüz sözleşme yok",
       "emptyHint": "Onaylanan bakım tekliflerinden veya Liftdesk aktarımından oluşturabilirsiniz.",
       "select": "{number} sözleşmesini seç",
@@ -6101,7 +6102,7 @@
       "allHoldReasons": "Tüm sebepler",
       "search": "Şantiye no, cari, bina…",
       "empty": "Bu görünümde şantiye yok",
-      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye bulunamadı",
       "noTeam": "Ekip atanmadı",
       "notPlanned": "Planlanmadı",
       "planned": "{start} – {end}",
@@ -6522,7 +6523,7 @@
       },
       "showAll": "Tümünü göster ({count})",
       "empty": "Aktif şantiye yok",
-      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye bulunamadı",
       "emptyHint": "Onaylanan revizyon ve montaj teklifleri burada \"Planlanacak\" olarak görünür."
     },
     "repairParts": {

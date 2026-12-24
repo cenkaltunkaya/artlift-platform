@@ -100,7 +100,8 @@
     },
     "requiredMark": "required",
     "allColumns": "All columns",
-    "fewerColumns": "Fewer columns"
+    "fewerColumns": "Fewer columns",
+    "clearSearch": "Clear search and filters"
   },
   "locale": {
     "choose": "Choose language",
@@ -2345,7 +2346,7 @@
     "kindsLabel": "Contact type",
     "empty": "No contacts yet",
     "emptyHint": "Add a contact or enter a contact person on an account; they are added automatically.",
-    "emptySearch": "No contacts match the search",
+    "emptySearch": "No contacts match your search",
     "emptyArchived": "No archived contacts",
     "view": {
       "active": "Contacts",
@@ -4548,7 +4549,7 @@
       "belowCriticalFilter": "Below critical",
       "empty": "No materials yet",
       "emptyHint": "Add them one by one or import with the Excel template.",
-      "emptySearch": "No materials match",
+      "emptySearch": "No materials match your search",
       "col": {
         "code": "Code",
         "name": "Material",
@@ -6101,7 +6102,7 @@
       "allHoldReasons": "All reasons",
       "search": "Site no, customer, building…",
       "empty": "No sites in this view",
-      "emptySearch": "No sites match the search",
+      "emptySearch": "No sites match your search",
       "noTeam": "No team assigned",
       "notPlanned": "Not planned",
       "planned": "{start} – {end}",
@@ -6522,7 +6523,7 @@
       },
       "showAll": "Show all ({count})",
       "empty": "No active sites",
-      "emptySearch": "No sites match the search",
+      "emptySearch": "No sites match your search",
       "emptyHint": "Approved revision and installation quotes appear here as \"To plan\"."
     },
     "repairParts": {

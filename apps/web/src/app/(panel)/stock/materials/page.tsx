@@ -9,6 +9,7 @@ import { ARCHIVE_FILTERS, ListToolbar, type ArchiveFilter } from '@/components/r
 import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { FieldListTag, Qty, StockFlags } from '@/components/stock/badges';
 import { Button, LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -230,12 +231,21 @@ function MaterialsList() {
             title={filtered ? t('emptySearch') : t('empty')}
             description={filtered ? undefined : t('emptyHint')}
             action={
-              !filtered &&
-              can('stock.manage') && (
-                <LinkButton href="/stock/materials/new">
-                  <Plus className="size-4" aria-hidden />
-                  {t('new')}
-                </LinkButton>
+              filtered ? (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setCategory('');
+                    setCritical(false);
+                  }}
+                />
+              ) : (
+                can('stock.manage') && (
+                  <LinkButton href="/stock/materials/new">
+                    <Plus className="size-4" aria-hidden />
+                    {t('new')}
+                  </LinkButton>
+                )
               )
             }
           />

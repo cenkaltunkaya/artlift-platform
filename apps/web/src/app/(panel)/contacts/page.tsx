@@ -13,6 +13,7 @@ import { useRecordMenu } from '@/components/ui/record-menu';
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { ContactDialog } from '@/components/contacts/contact-dialog';
 import { Button } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Input } from '@/components/ui/field';
 import { Badge, Card, EmptyState, InitialsTile, PageHeader, Skeleton } from '@/components/ui/misc';
 import { LoadError } from '@/components/ui/load-error';
@@ -174,7 +175,21 @@ export default function ContactsPage() {
         ) : list.error ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => void list.refetch()} />
         ) : !items.length ? (
-          <EmptyState icon={<BookUser />} title={query || kind ? t('emptySearch') : archived === 'true' ? t('emptyArchived') : t('empty')} description={!query && !kind && archived === 'false' ? t('emptyHint') : undefined} />
+          <EmptyState
+            icon={<BookUser />}
+            title={query || kind ? t('emptySearch') : archived === 'true' ? t('emptyArchived') : t('empty')}
+            description={!query && !kind && archived === 'false' ? t('emptyHint') : undefined}
+            action={
+              (query || kind) && (
+                <ClearSearch
+                  onClear={() => {
+                    setQ('');
+                    setKind('');
+                  }}
+                />
+              )
+            }
+          />
         ) : (
           <ul className="divide-y divide-line" data-testid="contact-list">
             {items.map((c) => (

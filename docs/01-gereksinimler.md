@@ -1578,6 +1578,19 @@ Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) buluna
 - **Asansör kartında teknisyen:** kart doğrudan açılınca veya yenilenince kayıtlı bakım/arıza teknisyeni doğru görünür ("Atanmadı" görünmez); kişi artık personel listesinde değilse "Kayıtlı kişi (personel listesinde yok)" yazar ve kaydet değeri bozmaz.
 - **Değişmeyenler (portal kuralları):** müşteri rolleri yalnız portal uçlarını kullanır; sakin binasındaki tüm arıza ve bakımları görür; iç not hiçbir müşteri rolüne gitmez.
 
+### Bekleyen işlemler — web (24.12.2026, Cenk isteği)
+
+Cenk: "Eleman kuyuda internet hiç çekmeyebiliyor. İşlemini aynen sürdürsün, program eksiksiz kaydetsin, internet gelince göndersin. Gitmeyenler 'Bekleyen İşlemler' menüsünde listelensin; internet gelince hepsi kendiliğinden işlensin; işlenmeyene 'Yeniden gönder' düğmesi."
+
+- **Tek liste:** web'de çekim yokken telefonda kalan bütün saha kayıtları (bakım formu, arıza formu, iş emri kayıtları, parça talebi, denetim kaydı, saha tahsilatı, günü başlat/bitir, harcama, zimmet teslim imzası) **Bekleyen işlemler** sayfasında (`/pending`) tek listede görünür: ne olduğu, ne zaman kaydedildiği, kaç kez denendiği ve durumu (Bekliyor / Gönderiliyor / Gönderilemedi).
+- **Menü:** bu kayıtlardan birini girebilen herkesin menüsünde "Bekleyen işlemler" maddesi vardır; bekleyen sayısı rozette, telefonda "Menü" düğmesinin rozetinde de sayılır. Bekleyen varken her sayfanın üstünde ince bir uyarı durur ("3 işlem gönderilmeyi bekliyor"); dokununca liste açılır.
+- **Kendiliğinden gönderim:** sayfa açılınca, internet gelince, sekme öne gelince ve bekleyen varken 45 saniyede bir bütün kayıtlar sırayla gönderilir. Aynı kayıt iki kez yazılmaz (tekil kimlik kuralı değişmedi). Gönderilince kısa bildirim çıkar ve ilgili listeler tazelenir.
+- **Kayıt sessizce silinmez:** sunucunun kabul etmediği kayıt (ör. iş bu arada kapatılmış) eskiden telefondan sessizce siliniyordu. Artık **"Gönderilemedi"** olarak sebebiyle listede kalır; kişi "Yeniden gönder" der ya da onay vererek "Kaldır"ır. Sunucunun geçici hatasında kayıt bekler, kendiliğinden yeniden denenir. Kişi formun başındayken aldığı hata (eksik alan vb.) eskisi gibi formda gösterilir; taslak durur.
+- **Bakım/arıza formu:** sunucu "zaten tamamlanmış" derse ve kayıttaki tamamlanma saati telefondakiyle aynıysa form aslında ulaşmıştır (yanıt yolda kaybolmuş); gönderilmiş sayılır. Başkası tamamladıysa form "Gönderilemedi" olarak kalır.
+- **Fotoğraflar:** telefonun küçük deposu dolarsa fotoğraflı kayıt tarayıcının büyük deposuna (IndexedDB) taşar; sayfa kapansa da kaybolmaz.
+- **Ortak telefon:** kayıt, onu giren kişinin adına tutulur; aynı telefonda başka biri giriş yaparsa önceki kişinin bekleyen kaydı ona gösterilmez ve onun adına gönderilmez (sahibi yeniden girince gider). Müşteri tarafı kişiler bu sayfayı görmez.
+- **Sınır (değişmedi):** web'de internet yokken **yeni sayfa açılamaz**; yalnız açık ekrandaki kayıt kuyruğa girer. Çekimsiz yerde liste açmak, QR okutup bakım başlatmak ve arızaya varış kaydı telefon uygulamasının işidir (Aşama 14, B.4). Web saha ekranları yedek olarak kalır.
+
 ### Ofisin günlük hızı — saha ve satış (19.12.2026, Ar-Ge "hızlı kazanımlar" 4-7)
 
 - **Mahsur kalmada "Gördüm / Yola çıktım":** arızaya atanmış teknisyen, arıza ekranında (web ve telefon uygulaması) önce **Gördüm**, sonra **Yola çıktım** düğmesine basar. İkisinin de anı kaydedilir ve işlem geçmişine yazılır; "Yola çıktım"a doğrudan basılırsa "gördü" anı da o an sayılır. Havuzdan üstlenen ve kendi açtığı arıza kendisine atanan teknisyen işi görmüş sayılır. Ofis başka teknisyene devrederse iki an da sıfırlanır (yeni kişi yeniden basar). Varış (QR) akışı değişmez: teknisyen bu düğmelere basmadan da sahaya varabilir. Ofis arıza ayrıntısında "Teknisyen gördü 14:02 · yola çıktı 14:05" görür; mahsur arızada teknisyen henüz görmediyse "Teknisyen henüz görmedi (N dk)" uyarısı çıkar.

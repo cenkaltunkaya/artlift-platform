@@ -51,7 +51,9 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
       {!s ? (
         <Skeleton className="m-5 h-16" />
       ) : (
-        <dl className="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4">
+        {/* Açıklama satırı listenin dışında durur: tanım listesi yalnız başlık-değer çiftlerinden oluşur (hiz-erisilebilirlik-14). */}
+        <dl className="contents">
           <div>
             <dt className="text-muted">{t('summary.balance')}</dt>
             <dd>
@@ -70,6 +72,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
             <dt className="text-muted">{t('summary.lastPayment')}</dt>
             <dd className="font-medium">{s.lastPayment ? `${money(s.lastPayment.amount)} · ${day(s.lastPayment.paidOn)}` : '—'}</dd>
           </div>
+        </dl>
           <div className="col-span-2 sm:col-span-4 text-[13px] text-muted">
             {s.opening ? t('summary.openingShort', { number: s.opening.number, date: day(s.opening.date) }) : t('summary.noOpeningShort')}
             {/* Ar-Ge 19.12.2026: tıklanınca faturalanacaklar bu carinin bekleyen satırlarıyla açılır (aynı sayı). */}
@@ -86,7 +89,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
               </>
             )}
           </div>
-        </dl>
+        </div>
       )}
     </Card>
   );

@@ -638,6 +638,16 @@ export function EmptyState({ icon, title, description, action, ignoreErrors }: {
   );
 }
 
+/** İşlem (⋯) ya da seçim kutusu sütununun başlığı: görünmez, ekran okuyucu için adı vardır (hiz-erisilebilirlik-14). */
+export function ActionsTh({ className, select }: { className?: string; select?: boolean }) {
+  const t = useTranslations('common');
+  return (
+    <th className={className}>
+      <span className="sr-only">{t(select ? 'selectColumn' : 'tableActions')}</span>
+    </th>
+  );
+}
+
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-md bg-line/70', className)} />;
 }

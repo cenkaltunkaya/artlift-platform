@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { UserStatusBadge } from '@/components/users/status-badge';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -147,7 +147,7 @@ export default function UsersPage() {
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.roles')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.lastLogin')}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

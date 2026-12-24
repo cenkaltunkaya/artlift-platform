@@ -8,7 +8,7 @@ import { PurchaseOrderStatusBadge } from '@/components/stock/badges';
 import { PurchasingTabs } from '@/components/section-tabs';
 import { LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
@@ -109,7 +109,7 @@ export default function PurchaseOrdersPage() {
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.expected')}</th>
                   {withCost && <th className="px-4 py-2.5 text-end font-medium">{t('col.total')}</th>}
                   <th className="px-4 py-2.5 text-start font-medium">{t('col.created')}</th>
-                  <th className="w-8" />
+                  <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">

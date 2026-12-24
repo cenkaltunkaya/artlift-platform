@@ -481,3 +481,21 @@ test('hiz-erisilebilirlik-10: yan menü başlıkları, soluk yazı ve takvim eti
     expect(await contrastOf(chip, '#ffffff')).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test('hiz-erisilebilirlik-14: boş tablo başlığı kalmaz; arama düğmesi ve takvim gününün okunan adı görünen yazıyı içerir', async ({ page }) => {
+  test.setTimeout(120_000);
+  await loginOwner(page);
+  for (const url of ['/customers', '/elevators']) {
+    await page.goto(url);
+    await expect(page.locator('main table thead').first()).toBeVisible({ timeout: 30_000 });
+    const empty = await page.locator('main table thead th').evaluateAll((ths) => ths.filter((th) => !th.textContent?.trim() && !th.getAttribute('aria-label')).length);
+    expect(empty, url).toBe(0);
+  }
+  await expect(page.getByRole('button', { name: /Cari, asansör, iş emri ara/ })).toBeVisible();
+  await page.goto('/calendar');
+  const today = page.locator('[role=gridcell][aria-selected]').filter({ has: page.locator('.bg-brand') }).first();
+  await expect(today).toBeVisible({ timeout: 30_000 });
+  await expect(today).not.toHaveAttribute('aria-label', /.*/);
+  // Tam tarih (gün adıyla) ekran okuyucuya okunur.
+  await expect(today).toContainText(/Aralık|Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım/);
+});

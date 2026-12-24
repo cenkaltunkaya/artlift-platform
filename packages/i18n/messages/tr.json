@@ -76,6 +76,8 @@
     "pickerChange": "Değiştir",
     "pickerNoResult": "Sonuç yok",
     "unsavedLeave": "Kaydedilmemiş değişiklikler var. Sayfadan çıkarsanız yazdıklarınız silinir. Çıkılsın mı?",
+    "tableActions": "İşlemler",
+    "selectColumn": "Seç",
     "crashTitle": "Bir sorun oluştu",
     "crashText": "Beklenmeyen bir hata oluştu. Önce tekrar deneyin; düzelmezse ana sayfaya dönün. Sorun sürerse firmanızın yöneticisine haber verin.",
     "crashRetry": "Tekrar dene",

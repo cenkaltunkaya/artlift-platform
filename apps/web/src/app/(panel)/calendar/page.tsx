@@ -293,7 +293,6 @@ function CalendarView() {
                 type="button"
                 data-date={d}
                 aria-selected={selected === d}
-                aria-label={dayLabel(d)}
                 onClick={() => pick(d)}
                 className={cn(
                   'flex flex-col gap-1 border-e border-line p-1.5 text-start last:border-e-0 hover:bg-canvas/60',
@@ -303,7 +302,9 @@ function CalendarView() {
                   selected === d && 'ring-2 ring-brand ring-inset',
                 )}
               >
-                <span className={cn('inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums', d === today && 'bg-brand font-semibold text-on-brand')}>{Number(d.slice(8))}</span>
+                <span aria-hidden className={cn('inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums', d === today && 'bg-brand font-semibold text-on-brand')}>{Number(d.slice(8))}</span>
+                {/* Ekran okuyucu tam tarihi, ardından görünen etiketleri okur (hiz-erisilebilirlik-14). */}
+                <span className="sr-only">{dayLabel(d)}</span>
                 {chips.slice(0, full ? 12 : 4)}
                 {chips.length > (full ? 12 : 4) && <span className="text-[11px] text-muted">{t('more', { count: chips.length - (full ? 12 : 4) })}</span>}
               </button>

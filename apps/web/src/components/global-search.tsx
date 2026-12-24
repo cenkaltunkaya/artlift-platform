@@ -94,7 +94,8 @@ export function GlobalSearch() {
       >
         <Search className="size-4.5 shrink-0 md:size-4" aria-hidden />
         <span className="hidden min-w-0 flex-1 truncate text-start whitespace-nowrap md:block">{t('button')}</span>
-        <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-[11px] text-muted md:block">Ctrl K</kbd>
+        {/* Klavyesiz (dokunmatik) cihazda kısayol etiketi gösterilmez (ekran-tablet-19). */}
+        <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-[11px] text-muted md:pointer-fine:block">Ctrl K</kbd>
       </button>
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>

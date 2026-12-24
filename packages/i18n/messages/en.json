@@ -6054,7 +6054,8 @@
       "undo": "Undo",
       "addPhoto": "Add photo for {title}",
       "notNeededTitle": "Is this step not needed?",
-      "notNeededReason": "Short reason"
+      "notNeededReason": "Short reason",
+      "photoShort": "Photo"
     },
     "tasks": {
       "title": "Customer's tasks",

@@ -326,7 +326,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                   )}
                   <Button
                     variant="secondary"
-                    className="h-12 w-12 shrink-0 px-0 sm:h-10 sm:w-10"
+                    className="h-12 w-12 shrink-0 px-0 sm:h-10 sm:w-auto sm:px-3"
                     aria-label={t('addPhoto', { title: s.title })}
                     disabled={s.photoFileIds.length + v.localPhotos.length >= STEP_PHOTO_MAX}
                     onClick={() => {
@@ -334,7 +334,9 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                       fileInput.current?.click();
                     }}
                   >
-                    <Camera className="size-4" aria-hidden />
+                    {/* Tablet/bilgisayarda yazılı; telefonda belirgin simge (ekran-tablet-19: küçük simge anlaşılmıyordu). */}
+                    <Camera className="size-5 sm:size-4" aria-hidden />
+                    <span className="max-sm:hidden">{t('photoShort')}</span>
                   </Button>
                 </div>
               )}

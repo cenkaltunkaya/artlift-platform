@@ -6054,7 +6054,8 @@
       "undo": "Geri al",
       "addPhoto": "{title} için fotoğraf ekle",
       "notNeededTitle": "Bu adım gerekmiyor mu?",
-      "notNeededReason": "Kısa gerekçe"
+      "notNeededReason": "Kısa gerekçe",
+      "photoShort": "Fotoğraf"
     },
     "tasks": {
       "title": "Müşteriye ait işler",

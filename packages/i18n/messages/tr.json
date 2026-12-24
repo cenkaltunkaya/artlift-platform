@@ -68,7 +68,8 @@
       "hint": "Bu bir hata; kayıtlarınız silinmedi. Biraz sonra tekrar deneyin, sorun sürerse firmanızın yöneticisine haber verin.",
       "stale": "Liste yenilenemedi; ekrandaki bilgiler güncel olmayabilir.",
       "retry": "Tekrar dene",
-      "detailTitle": "Kayıt yüklenemedi"
+      "detailTitle": "Kayıt yüklenemedi",
+      "short": "Bilgi yüklenemedi."
     },
     "stepOf": "Adım {n} / {total}",
     "stepBack": "Geri",

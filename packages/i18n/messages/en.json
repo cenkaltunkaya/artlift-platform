@@ -68,7 +68,8 @@
       "hint": "This is an error; your records were not deleted. Try again shortly and tell your administrator if it continues.",
       "stale": "The list could not be refreshed; what you see may be out of date.",
       "retry": "Try again",
-      "detailTitle": "The record could not be loaded"
+      "detailTitle": "The record could not be loaded",
+      "short": "Could not load this information."
     },
     "stepOf": "Step {n} of {total}",
     "stepBack": "Back",

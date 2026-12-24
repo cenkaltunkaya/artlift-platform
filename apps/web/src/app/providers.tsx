@@ -1,9 +1,9 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { OfflineWorker } from '@/components/offline-boot';
-import { ApiError } from '@/lib/api';
+import { ApiError, WRITE_EVENT } from '@/lib/api';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [qc] = useState(
@@ -21,6 +21,13 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
+  // Kayıt açma/kapama gibi her yazmadan sonra ana sayfa kutuları bayat sayılır (denetim 24.12, web-kod-09):
+  // ana sayfaya dönüldüğünde sayılar 1 dakika beklemeden tazelenir. Açık değillerse istek gitmez.
+  useEffect(() => {
+    const stale = () => void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    window.addEventListener(WRITE_EVENT, stale);
+    return () => window.removeEventListener(WRITE_EVENT, stale);
+  }, [qc]);
   return (
     <QueryClientProvider client={qc}>
       <OfflineWorker />

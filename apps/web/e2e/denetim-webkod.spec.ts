@@ -61,3 +61,16 @@ test('web-kod-03: teknisyen listeleri yüklenemeyince "iş yok" demez', async ({
   await expectLoadError(page, '/field/faults', /\/api\/v1\/faults\/mine/, /arıza yok/i);
   await expectLoadError(page, '/field/work-orders', /\/api\/v1\/work-orders\?/, /iş emri yok|iş yok/i);
 });
+
+test('web-kod-09: ana sayfa kutusu hata olunca sonsuz gri kutu yerine "Tekrar dene" gösterir', async ({ page }) => {
+  test.setTimeout(90_000);
+  await loginOwner(page);
+  let fail = true;
+  await page.route(/\/api\/v1\/faults\?tab=open/, (route) => (fail ? route.fulfill(fail500) : route.continue()));
+  await page.goto('/');
+  const row = page.getByTestId('load-error-inline').first();
+  await expect(row).toBeVisible({ timeout: 40_000 });
+  fail = false;
+  await row.getByRole('button', { name: 'Tekrar dene' }).click();
+  await expect(page.getByTestId('load-error-inline')).toHaveCount(0, { timeout: 30_000 });
+});

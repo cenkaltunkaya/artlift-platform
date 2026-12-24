@@ -8,6 +8,7 @@ import {
   createQuoteSchema,
   increaseByPercent,
   istanbulDate,
+  LIST_CAP,
   maskPhone,
   monthlyPriceOf,
   quoteDecisionSchema,
@@ -1426,7 +1427,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   portalList(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const day = today();
-      const rows = await tx.quote.findMany({ where: await this.portalWhere(tx, auth), select: quoteSelect, orderBy: [{ sentAt: 'desc' }, { id: 'desc' }], take: 200 });
+      const rows = await tx.quote.findMany({ where: await this.portalWhere(tx, auth), select: quoteSelect, orderBy: [{ sentAt: 'desc' }, { id: 'desc' }], take: LIST_CAP.portalQuotes });
       return rows.map((q) => {
         const { lines: _l, terms: _t, en81Items: _e, customerTasks: _c, ...rest } = portalView(q, day);
         return rest;

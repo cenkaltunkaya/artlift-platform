@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -53,6 +55,7 @@ export default function PortalQuotesPage() {
             ))}
           </ul>
         )}
+        <ListCapNote count={q.data?.length} cap={LIST_CAP.portalQuotes} />
       </Card>
     </div>
   );

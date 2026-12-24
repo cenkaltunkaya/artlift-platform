@@ -106,7 +106,8 @@
     "noAccessCustomerTitle": "This section is not available to you",
     "noAccessCustomerStaffText": "This page is for company staff. Please contact us for details.",
     "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us.",
-    "clearSearch": "Clear search and filters"
+    "clearSearch": "Clear search and filters",
+    "listCapped": "Only {count} records are shown; there may be more that are not listed here."
   },
   "locale": {
     "choose": "Choose language",

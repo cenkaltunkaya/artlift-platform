@@ -1,3 +1,4 @@
+import { LIST_CAP } from '@artlift/shared';
 import { Injectable } from '@nestjs/common';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
@@ -125,7 +126,7 @@ export class AccountPortalService {
   async payments(auth: AuthContext, customerId: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       await this.require(tx, auth, customerId, 'FULL');
-      const rows = await tx.payment.findMany({ where: { customerId, deletedAt: null }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], take: 200, select: { id: true, number: true, paidOn: true, amount: true, currency: true, method: true, reversedAt: true } });
+      const rows = await tx.payment.findMany({ where: { customerId, deletedAt: null }, orderBy: [{ paidOn: 'desc' }, { createdAt: 'desc' }], take: LIST_CAP.portalPayments, select: { id: true, number: true, paidOn: true, amount: true, currency: true, method: true, reversedAt: true } });
       return rows.map((p) => ({ id: p.id, number: p.number, paidOn: day(p.paidOn), amount: money(p.amount), currency: p.currency, method: p.method, status: p.reversedAt ? 'REVERSED' : 'ACTIVE' }));
     });
   }

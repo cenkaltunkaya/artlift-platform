@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HandCoins } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -15,7 +17,7 @@ export default function MyAdvancesPage() {
   const t = useTranslations('hr.advance');
   const tm = useTranslations('hr.me');
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['advances', 'mine'], queryFn: () => api<Advance[]>('/advances?limit=50') });
+  const q = useQuery({ queryKey: ['advances', 'mine'], queryFn: () => api<Advance[]>(`/advances?limit=${LIST_CAP.myAdvances}`) });
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -32,6 +34,7 @@ export default function MyAdvancesPage() {
         <CardHeader title={t('mine')} />
         <PendingActionList kinds={['advance']} className="p-4 pb-0" />
         <AdvanceRows items={q.data} loading={q.isLoading} />
+        <ListCapNote count={q.data?.length} cap={LIST_CAP.myAdvances} />
       </Card>
     </div>
   );

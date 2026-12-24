@@ -106,7 +106,8 @@
     "noAccessCustomerTitle": "Bu bölüm size açık değil",
     "noAccessCustomerStaffText": "Bu sayfa firma personeli içindir. Bilgi için firmamızla görüşebilirsiniz.",
     "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz.",
-    "clearSearch": "Aramayı ve süzgeçleri temizle"
+    "clearSearch": "Aramayı ve süzgeçleri temizle",
+    "listCapped": "Yalnız {count} kayıt gösteriliyor; burada görünmeyen başka kayıtlar olabilir."
   },
   "locale": {
     "choose": "Dil seçin",

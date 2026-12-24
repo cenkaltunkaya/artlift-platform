@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { fieldLocationSchema } from './location.js';
 import { fx, fxAdd, fxCmp, fxDiv, fxIsZero, fxMin, fxNeg, fxSub, fxText, FX_ZERO, type Fixed } from './decimal.js';
 import { addYears, calendarDateText, decimalText, moneyDateText, moneyText } from './quote.js';
+import { LIST_CAP } from './account.js';
 import { phoneSchema } from './schemas.js';
 import { addDays, isHolidayDate, localParts, weekdayOf, weekStartOf, type WorkHours } from './workhours.js';
 
@@ -581,7 +582,7 @@ export const advanceCreateSchema = z.object({
 export const advanceApproveSchema = z.object({ note: z.string().trim().max(500, 'errors.too_long').default(''), installments: z.coerce.number().int().min(1).max(24).optional() });
 export const advancePaySchema = z.object({ cashAccountId: z.uuid(), paidOn: moneyDateText.optional(), firstDeductionMonth: monthText.optional() });
 export const advanceDeductionSchema = z.object({ month: monthText, amount: positiveMoney.optional() });
-export const advanceListSchema = z.object({ status: z.enum(ADVANCE_STATUSES).optional(), userId: z.uuid().optional(), limit: z.coerce.number().int().min(1).max(500).default(200) });
+export const advanceListSchema = z.object({ status: z.enum(ADVANCE_STATUSES).optional(), userId: z.uuid().optional(), limit: z.coerce.number().int().min(1).max(500).default(LIST_CAP.advances) });
 
 export const staffLedgerEntrySchema = z.object({
   kind: z.enum(['ASSET_DAMAGE', 'ADJUSTMENT']),

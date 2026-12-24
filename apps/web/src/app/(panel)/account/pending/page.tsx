@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpenCheck, ClipboardCheck, FileText, HardHat, ShieldAlert } from 'lucide-react';
 import { FieldCharges } from '@/components/account/field-charges';
@@ -48,6 +50,7 @@ function MissingPriceList() {
   if (q.isLoading) return <Skeleton className="m-4 h-32" />;
   if (!q.data?.length) return <EmptyState icon={<ClipboardCheck />} title={t('noMissing')} />;
   return (
+    <>
     <ul className="divide-y divide-line">
       {q.data.map((m) => (
         <li key={m.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -68,6 +71,8 @@ function MissingPriceList() {
         </li>
       ))}
     </ul>
+    <ListCapNote count={q.data?.length} cap={LIST_CAP.missingPrice} />
+    </>
   );
 }
 
@@ -137,6 +142,7 @@ function RedLabelHolds() {
           </li>
         ))}
       </ul>
+      <ListCapNote count={q.data?.length} cap={LIST_CAP.redLabelHolds} />
       <Dialog
         open={!!open}
         onOpenChange={(o) => !o && !busy && setOpen(null)}
@@ -230,6 +236,7 @@ function RepairQuotes() {
           </li>
         ))}
       </ul>
+      <ListCapNote count={q.data?.length} cap={LIST_CAP.repairQuotes} />
       <Dialog
         open={!!open}
         onOpenChange={(o) => !o && !busy && setOpen(null)}
@@ -267,6 +274,7 @@ function WorkOrders() {
   if (q.isLoading) return <Skeleton className="m-4 h-32" />;
   if (!q.data?.length) return <EmptyState icon={<HardHat />} title={t('noWorkOrders')} />;
   return (
+    <>
     <ul className="divide-y divide-line">
       {q.data.map((w) => (
         <li key={w.id}>
@@ -286,6 +294,8 @@ function WorkOrders() {
         </li>
       ))}
     </ul>
+    <ListCapNote count={q.data?.length} cap={LIST_CAP.workOrderBilling} />
+    </>
   );
 }
 

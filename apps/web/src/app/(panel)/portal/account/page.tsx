@@ -1,4 +1,6 @@
 'use client';
+import { LIST_CAP } from '@artlift/shared';
+import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, CreditCard, FileDown, Landmark, ReceiptText, ScrollText, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -302,6 +304,7 @@ function CustomerAccount({ c, onlinePayment, howToPay }: { c: PortalAccountHome[
               ))}
             </ul>
           )}
+          <ListCapNote count={receipts.data?.length} cap={LIST_CAP.portalPayments} />
         </Card>
       )}
       {paying && <PayDialog customer={c} open={paying} onOpenChange={setPaying} />}

@@ -550,6 +550,14 @@ function Shell({ children }: { children: ReactNode }) {
   const approvalsBlocked = matches(pathname, '/staff/approvals') && !APPROVAL_PERMS.some((p) => can(p));
   // Ar-Ge tur 8 (22.12): teknisyen (ASSIGNED) cari/asansör listesini açamaz; ayrıntı sayfası (QR) ve arama açık.
   const scopedListBlocked = me.dataScope === 'ASSIGNED' && FLAT_HIDDEN.includes(pathname);
+  // ekran-portal-14: müşteri portalında büyük yazı ölçeği (globals.css html[data-portal]).
+  useEffect(() => {
+    if (!isCustomerUser) return;
+    document.documentElement.dataset.portal = '';
+    return () => {
+      delete document.documentElement.dataset.portal;
+    };
+  }, [isCustomerUser]);
   const blocked = (!!pagePermission && !can(pagePermission)) || approvalsBlocked || scopedListBlocked || (isCustomerUser && isStaffOnlyPath(pathname));
   const inbox = useApprovalInbox({ defer: true });
   const pendingCount = usePendingOps().length;

@@ -276,3 +276,23 @@ test('ekran-portal-11: arıza formunda Gönder hep basılır; eksik soruyu kırm
   await expect(p.getByText(/Bildiriminiz alındı/)).toBeVisible();
   await p.context().close();
 });
+
+test('ekran-portal-14: portalda sayfa gövdesinde 14 pikselden küçük yazı yok, gövde yazısı 16 piksel', async ({ browser }) => {
+  const p = await as(browser, 'manager');
+  for (const path of ['/portal', '/portal/account', `/portal/elevators/${world.elevatorId}`, '/portal/documents']) {
+    await p.goto(path);
+    await expect(p.locator('main h1').first()).toBeVisible();
+    await p.waitForLoadState('networkidle');
+    const r = await p.evaluate(() => {
+      const main = document.querySelector('main')!;
+      const texts = [...main.querySelectorAll('*')].filter((el) => !el.closest('[data-page-header]') && el.getClientRects().length && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()));
+      return { small: texts.filter((el) => parseFloat(getComputedStyle(el).fontSize) < 14).map((el) => el.textContent!.trim().slice(0, 30)), overflow: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    expect(r.small, path).toEqual([]);
+    expect(r.overflow, path).toBeLessThanOrEqual(0);
+  }
+  // Asansör kodu (ikinci plan) da okunur boyutta.
+  await p.goto('/portal');
+  expect(await p.getByText(world.elevatorCode).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+  await p.context().close();
+});

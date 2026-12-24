@@ -1386,7 +1386,7 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 #### B.6 Giriş, oturum ve telefon kaybı
 
 - Giriş telefon + şifre (değişmez). İlk girişten sonra isteğe bağlı **yüz/parmak iziyle açma**. İki adımlı doğrulama kuralları aynen.
-- Oturum 30 gün açık kalır (mevcut kural); teknisyen her sabah şifre girmez.
+- Oturum 30 gün açık kalır (mevcut kural); teknisyen her sabah şifre girmez. *24.12.2026 denetim (mobil-15):* bugünkü kural "girişten tam 30 gün sonra yeniden giriş"tir. Telefon oturumunun **kullanıldıkça uzaması** (son kullanımdan 30 gün; her gün kullanan usta hiç atılmaz, bildirimi kesilmez) sunucu ayarı olarak hazırdır (`MOBILE_SESSION_SLIDING`), **varsayılan kapalıdır**; açılması proje sahibinin kararını bekler.
 - **Telefon kaybolursa / personel ayrılırsa:** ofis mevcut "tüm oturumları kapat" düğmesini kullanır. Telefon bir sonraki bağlantıda oturumun kapandığını görür ve **telefondaki iş verisini siler** (indirilen listeler, bekleyen kayıtlar, fotoğraflar). Ofis kapatmadan önce o telefonda bekleyen kayıt sayısını görür (B.4).
 - Uygulama fotoğrafları telefonun galerisine **kaydetmez** (müşteri binası, KVKK); yalnız uygulamanın kendi alanında tutar, gönderilince siler.
 - Konum yalnızca uygulama açıkken ve yalnızca belirtilen anlarda alınır (QR, başlat, varış, günü başlat/bitir). **Arka planda konum takibi yoktur** (Aşama 12 kapsam dışı kararı). İzin metni bunu açıkça söyler.

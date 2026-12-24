@@ -640,6 +640,8 @@ export default function DispatchPage() {
         )}
       </div>
       {canDrag && (b ? b.faults.some(faultAssignable) || (canPlanMaintenance && b.maintenances?.some(maintAssignable)) : q.isPending) && <p className="text-sm text-muted max-md:hidden">{t('assign.hint')}</p>}
+      {/* Başlıktaki açıklama sayaçlar varken gizlidir: dokunmatikte ne yapılacağı burada yazar (ekran-tablet-08). */}
+      {touchOnly && <p className="text-sm text-muted max-md:hidden">{t('descriptionTouch')}</p>}
       {day !== 'today' && <Alert tone="brand">{day === 'yesterday' ? t('pastDay') : t('futureDay')}</Alert>}
       {q.isError && <LoadError error={q.error} onRetry={() => void q.refetch()} />}
 

@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { WRITE_EVENT } from './api';
+import { onGuard } from './nav-stack';
 
 /**
  * Kaydedilmemiş değişiklik uyarısı (denetim 24.12.2026, web-kod-07): form değişmişken menüden/bağlantıdan başka sayfaya
@@ -28,6 +29,8 @@ function install() {
       if (!dirtyForms.size || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      // "‹ Geri" adımlı formda sayfadan çıkarmaz, bir önceki adıma döner (yazılanlar durur): sorulmaz.
+      if (a.hasAttribute('data-back-link') && onGuard()) return;
       let url: URL;
       try {
         url = new URL(a.href, window.location.href);

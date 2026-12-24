@@ -28,6 +28,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
     <Link
       href={target.href}
       onClick={target.onClick}
+      data-back-link=""
       data-testid="back-link"
       className={cn(
         'group mb-4 inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface ps-2 pe-3.5 text-sm font-medium text-ink shadow-xs transition-colors hover:border-brand/40 hover:text-brand-strong',

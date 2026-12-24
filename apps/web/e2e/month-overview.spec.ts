@@ -21,7 +21,7 @@ test('ay özeti: raporlardan açılır, kopyalanır, telefonda taşmaz', async (
   await expect(page.getByRole('heading', { name: 'Ay özeti' })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await page.getByLabel('Ay').fill('2026-01');
+  await page.getByLabel('Ay', { exact: true }).fill('2026-01');
   await expect(page.getByText('Geçmiş ay:', { exact: false })).toBeVisible();
 });
 

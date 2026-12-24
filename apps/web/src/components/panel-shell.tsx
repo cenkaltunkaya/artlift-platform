@@ -468,6 +468,7 @@ function HeaderBack({ back }: { back: BackTarget }) {
       href={target.href}
       onClick={target.onClick}
       data-testid="header-back"
+      data-back-link=""
       className="-ms-1 inline-flex h-10 max-w-[45vw] min-w-0 items-center gap-1 rounded-lg ps-1 pe-2.5 text-[15px] font-semibold text-brand active:bg-brand-soft lg:hidden"
     >
       <ChevronLeft className="size-6 shrink-0 rtl:rotate-180" aria-hidden />

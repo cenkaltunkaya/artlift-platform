@@ -118,7 +118,8 @@ test('dil İngilizceye çevrilir; eski Arapça çerezi Türkçeye düşer', asyn
 });
 
 /**
- * Geniş ekranda içerik kenarlara yayılmaz, ortalanır: listeler en çok 1280 px, formlar 960 px.
+ * Geniş ekranda içerik kenarlara yayılmaz, ortalanır: kayıt listeleri (Cariler, Arızalar...) 1920 px, diğer sayfalar
+ * 1280 px, formlar 960 px (ekran-masaustu-saha-02).
  * Normal ekranda (1280) liste alanın tamamını kullanır.
  */
 test('sayfa içeriği geniş ekranda ortalanır, normal ekranda alanı doldurur', async ({ page }) => {
@@ -134,6 +135,9 @@ test('sayfa içeriği geniş ekranda ortalanır, normal ekranda alanı doldurur'
   };
   await page.setViewportSize({ width: 2560, height: 900 });
   await page.goto('/customers');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await centered(1920);
+  await page.goto('/quotes');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await centered(1280);
   await page.goto('/customers/new');

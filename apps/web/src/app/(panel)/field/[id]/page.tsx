@@ -171,6 +171,9 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
           <MaintenanceStatusBadge status={m.status} />
         </p>
       </div>
+      {/* Tablet ve bilgisayarda iki sütun (denetim 24.12.2026, ekran-tablet-10): solda bakım bilgisi, sağda form. */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start md:gap-5">
+      <div className="flex flex-col gap-4 max-md:contents md:sticky md:top-20">
       <Card className="flex flex-wrap items-center gap-3 p-4">
         <Clock className="size-5 text-brand" aria-hidden />
         <div className="min-w-0 flex-1">
@@ -216,6 +219,8 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
           {t('collectPayment')}
         </LinkButton>
       )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 max-md:contents">
 
       {mineActive ? (
         <Form m={m} />
@@ -231,6 +236,8 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
       {mineActive || m.status === 'COMPLETED' ? null : (
         <Alert tone="warning">{t('notYours')}</Alert>
       )}
+      </div>
+      </div>
     </div>
   );
 }

@@ -410,6 +410,8 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
  * saha ekranları telefon düzeninde dar, formlar orta, listeler geniş kalır.
  */
 function pageWidth(pathname: string) {
+  // Saha arıza/bakım ayrıntısı tablet ve bilgisayarda iki sütundur (ekran-tablet-10).
+  if (/^\/field\/(faults\/)?[0-9a-f-]{36}$/.test(pathname)) return '64rem';
   if (
     pathname === '/field' ||
     pathname.startsWith('/field/') ||

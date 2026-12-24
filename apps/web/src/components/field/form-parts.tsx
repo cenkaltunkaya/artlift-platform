@@ -16,7 +16,7 @@ import { formatPhone } from '@/lib/format';
 import { compressImage, type Draft } from '@/lib/maintenance';
 import { toNumber, useStockFormat, type PartOption } from '@/lib/stock';
 
-const PHOTO_MAX = 3;
+export const PHOTO_MAX = 3;
 type Props = { draft: Draft; update: (patch: Partial<Draft>) => void };
 
 /**

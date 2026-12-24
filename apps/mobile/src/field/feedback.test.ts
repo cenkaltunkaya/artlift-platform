@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OutboxItem, OutboxStatus } from '../offline/types';
-import { awaitSubmit, latestRejection, rejectionMessage } from './feedback';
+import { awaitSubmit, latestRejection, rejectionMessage, supersededByLater } from './feedback';
 import { withLocalProgress } from './local-state';
 import type { FieldPackage } from './types';
 
@@ -155,5 +155,23 @@ describe('Ar-Ge tur 6 kalanları: kural reddi açıklaması', () => {
       params: { number: 'AR-2026-0009', faultId: 'x' },
     });
     expect(ruleHintMessage({ lastErrorCode: null, lastErrorMeta: null }).key).toBe('mobile.field.ruleHint.default');
+  });
+});
+
+describe('yeniden gönder gereksiz mi (24.12.2026)', () => {
+  it('aynı işlem sonradan yeniden kuyruğa girip reddedilmediyse eski ret yeniden gönderilmez', () => {
+    const old = ob({ action: 'MAINTENANCE_START', refId: 'm1', status: 'UNPROCESSED', path: '/maintenance/start' });
+    expect(supersededByLater([old], old)).toBe(false);
+    const again = ob({ action: 'MAINTENANCE_START', refId: 'm1', status: 'SENT', path: '/maintenance/start' });
+    expect(supersededByLater([old, again], old)).toBe(true);
+    expect(supersededByLater([old, again], again)).toBe(false);
+  });
+
+  it('başka kayıt, başka işlem ya da yine reddedilmiş deneme sayılmaz', () => {
+    const old = ob({ action: 'MAINTENANCE_START', refId: 'm1', status: 'UNPROCESSED', path: '/maintenance/start' });
+    const other = ob({ action: 'MAINTENANCE_START', refId: 'm2', status: 'SENT', path: '/maintenance/start' });
+    const complete = ob({ action: 'MAINTENANCE_COMPLETE', refId: 'm1', status: 'PENDING', path: '/maintenance/m1/complete' });
+    const rejected = ob({ action: 'MAINTENANCE_START', refId: 'm1', status: 'UNPROCESSED', path: '/maintenance/start' });
+    expect(supersededByLater([old, other, complete, rejected], old)).toBe(false);
   });
 });

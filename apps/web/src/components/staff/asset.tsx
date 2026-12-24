@@ -15,7 +15,7 @@ import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
 import { normDecimal } from '@/lib/quotes';
 import { useMe } from '@/lib/session';
-import { newClientId, type Asset, type AssetType, type Assignment } from '@/lib/staff';
+import { newClientId, submitAssetSign, type Asset, type AssetType, type Assignment } from '@/lib/staff';
 import type { StaffRef } from '@/lib/types';
 import { PdfButton } from '@/components/pdf-actions';
 
@@ -44,6 +44,7 @@ export function SignDialog({
 }) {
   const t = useTranslations('hr.asset');
   const tc = useTranslations('common');
+  const tp = useTranslations('pendingOps');
   const me = useMe();
   const errorText = useErrorText();
   const [name, setName] = useState(
@@ -56,11 +57,10 @@ export function SignDialog({
     if (!sig) return;
     setBusy(true);
     try {
-      const form = new FormData();
-      form.append('data', JSON.stringify({ signerName: name, clientId }));
-      form.append('signature', await blob(sig), 'imza.png');
-      await api(`/asset-assignments/${a.id}/sign`, { method: 'POST', form });
-      toast.success(t('signed'));
+      // Çekim yoksa imza telefonda bekler ve çekim gelince gönderilir (Bekleyen işlemler).
+      const r = await submitAssetSign({ clientId, assignmentId: a.id, signerName: name, signature: sig, label: `${a.number} ${a.asset?.name ?? ''}`.trim() });
+      if (r.queued) toast.warning(tp('queued'));
+      else toast.success(t('signed'));
       onOpenChange(false);
       onDone();
     } catch (e) {

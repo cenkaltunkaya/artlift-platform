@@ -13,7 +13,8 @@ import type {
 } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { api, ApiError } from './api';
+import { api } from './api';
+import { createQueue, type OpMeta } from './offline-queue';
 import type { StaffRef } from './types';
 
 /**
@@ -227,33 +228,9 @@ export type RecordOp = {
   /** data URL (küçültülmüş JPEG) */
   photos: string[];
   createdAt: string;
-};
+} & OpMeta;
 
-const QUEUE = 'artlift.insp-outbox';
 const EVENT = 'artlift-insp-outbox';
-let memoryOnly: RecordOp[] = [];
-
-export function recordQueue(): RecordOp[] {
-  try {
-    const stored = JSON.parse(localStorage.getItem(QUEUE) ?? '[]') as RecordOp[];
-    return [...stored, ...memoryOnly.filter((m) => !stored.some((s) => s.clientId === m.clientId))];
-  } catch {
-    return memoryOnly;
-  }
-}
-
-function writeQueue(list: RecordOp[]) {
-  try {
-    localStorage.setItem(QUEUE, JSON.stringify(list));
-    memoryOnly = [];
-  } catch {
-    // Depolama dolu (büyük fotoğraflar): kayıt bu oturum boyunca bellekte bekler.
-    memoryOnly = list;
-  }
-  window.dispatchEvent(new Event(EVENT));
-}
-
-const removeOp = (clientId: string) => writeQueue(recordQueue().filter((o) => o.clientId !== clientId));
 
 async function sendRecord(op: RecordOp) {
   const form = new FormData();
@@ -262,44 +239,21 @@ async function sendRecord(op: RecordOp) {
   return api<InspectionDetail>('/inspections/record', { method: 'POST', form });
 }
 
+/** Denetim kaydı kuyruğu ("Bekleyen işlemler" bunu da listeler). */
+export const recordOpQueue = createQueue<RecordOp, InspectionDetail>({ key: 'artlift.insp-outbox', event: EVENT, idOf: (o) => o.clientId, send: sendRecord });
+
+export const recordQueue = (): RecordOp[] => recordOpQueue.list();
+
 /** Kaydı kuyruğa yazar ve göndermeyi dener. Çekim yoksa `queued: true`; sunucu reddederse kuyruktan çıkar ve hata fırlatır. */
 export async function submitRecord(op: Omit<RecordOp, 'createdAt'>): Promise<{ queued: boolean; number?: string }> {
-  const full: RecordOp = { ...op, createdAt: new Date().toISOString() };
-  writeQueue([...recordQueue().filter((o) => o.clientId !== full.clientId), full]);
-  try {
-    const r = await sendRecord(full);
-    removeOp(full.clientId);
-    return { queued: false, number: r.number };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 0) return { queued: true };
-    removeOp(full.clientId);
-    throw e;
-  }
+  const r = await recordOpQueue.submit({ ...op, createdAt: new Date().toISOString() });
+  return r.queued ? { queued: true } : { queued: false, number: r.result.number };
 }
 
-let flushing = false;
-/** Bekleyen denetim kayıtlarını sırayla gönderir; çekim yoksa durur. Reddedilen kayıt kuyruktan çıkar. */
+/** Bekleyen denetim kayıtlarını sırayla gönderir; çekim yoksa durur. Reddedilen kayıt silinmez; "Bekleyen işlemler"de kalır. */
 export async function flushRecordQueue(): Promise<{ sent: number; failed: number }> {
-  if (flushing) return { sent: 0, failed: 0 };
-  flushing = true;
-  let sent = 0;
-  let failed = 0;
-  try {
-    for (const op of recordQueue()) {
-      try {
-        await sendRecord(op);
-        sent++;
-        removeOp(op.clientId);
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 0) break;
-        failed++;
-        removeOp(op.clientId);
-      }
-    }
-  } finally {
-    flushing = false;
-  }
-  return { sent, failed };
+  const r = await recordOpQueue.flush();
+  return { sent: r.sent.length, failed: r.failed.length };
 }
 
 export function useRecordQueue(): RecordOp[] {

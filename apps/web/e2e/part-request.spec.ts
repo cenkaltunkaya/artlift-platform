@@ -352,7 +352,8 @@ test('çekimsiz talep kuyrukta bekler ve bir kez gönderilir; portalda "Parça o
     // Çekim gelince bir kez gönderilir; tekrar açılan ekran ikinci talep oluşturmaz.
     await tech.ctx.setOffline(false);
     await t.evaluate(() => window.dispatchEvent(new Event('online')));
-    await expect(t.getByText('Bekleyen parça talebi gönderildi.')).toBeVisible();
+    // 24.12.2026: gönderimi panel kabuğu da yapabilir ("Bekleyen 1 işlem gönderildi.").
+    await expect(t.getByText(/Bekleyen parça talebi gönderildi\.|Bekleyen 1 işlem gönderildi\./)).toBeVisible();
     await expect(t.getByTestId('part-request').getByText('Fiyat bekliyor')).toBeVisible();
     await t.reload();
     await expect(t.getByTestId('part-request')).toHaveCount(1);

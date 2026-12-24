@@ -151,9 +151,10 @@ test('teknisyen sahadan nakit tahsilat alır (çekimsiz), ofis teslim alır', as
   await t.getByRole('button', { name: 'Tahsilatı kaydet' }).click();
   await expect(t.getByText('Kaydedildi, makbuz çekim gelince gönderilecek')).toBeVisible();
   await tech.ctx.setOffline(false);
+  // 24.12.2026: çekim gelince panel kabuğu bekleyenleri kendiliğinden gönderir (hangi sayfada olursa olsun).
+  await expect(t.getByText(/Bekleyen 1 işlem gönderildi|1 bekleyen tahsilat gönderildi/)).toBeVisible({ timeout: 20_000 });
 
   await t.goto('/field/payments');
-  await expect(t.getByText('1 bekleyen tahsilat gönderildi')).toBeVisible({ timeout: 20_000 });
   const row = t.locator('li', { hasText: `E2E Saha Cari ${tag}` });
   await expect(row.getByText(/MKB-\d{4}-\d{4}/)).toBeVisible();
   await expect(row.getByText('Üzerimde')).toBeVisible();

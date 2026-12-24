@@ -1317,7 +1317,7 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 - **QR okut:** asansörü açar; oradan bakım başlat, arıza varışı, iş emri varışı, denetim kaydı.
 - **Bakım formu**, **arıza** (üstlen, yola çıktım, varış, form, parça ekle / onaya gönder, sonra döneceğim), **iş emri adımları**, **denetim kaydı**, **tahsilat al / tahsilatlarım**, **araç stoğum** (salt okunur, fiyatsız).
 - **Ben:** izin iste + kalan günüm, harcama gir, avans iste, zimmetlerim (imzalı teslim alma), belgelerim, performansım, bildirim tercihlerim.
-- **Bekleyen gönderimler:** çekim gelince gidecek kayıtlar, her biri için durum (bekliyor / gönderiliyor / gönderildi / işlenemedi).
+- **Bekleyen işlemler** (24.12.2026; eski adı "Bekleyen gönderimler"): çekim gelince gidecek kayıtlar, her biri için durum (bekliyor / gönderiliyor / gönderildi / işlenemedi) ve "Yeniden gönder" düğmesi (B.4).
 
 **Ofis ve yetkili** (Karar 4): bildirimler, arıza listesi + aç/ata, acil parça talepleri (fiyatla, gönder, müşteri adına onayla/reddet), onay bekleyenler, bakım listesi (salt okuma) + "konum zorunlu" geçici kapatma, asansör/bina/cari arama (kart özeti + arama tuşu + yol tarifi), "Web'de aç".
 
@@ -1331,7 +1331,12 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 - **Çevrimdışı yapılabilenler:** QR okutma (asansör telefondaysa), bakım başlatma ve tamamlama, arıza varış ve form, parça talebi, iş emri adımı/fotoğraf/malzeme, denetim kaydı, tahsilat, giriş-çıkış, harcama, zimmet imzası. Bunların hepsi bugün web'de de kuyruğa giriyor; uygulama aynı tekil kimlik kuralını kullanır (bir kayıt iki kez yazılmaz).
 - **Çekim isteyenler:** havuzdan arıza üstlenme (aynı anda iki kişi alamasın diye), yeni arıza açma, ofis ekranları, müşteri ekranları, ödeme. Çekim yokken bu düğmeler sönük görünür ve sebebi yazar ("Üstlenmek için çekim gerekli — ofisi arayın").
 - **Konum:** GPS çekim istemez. Konum QR okutulduğu veya "Başlat/Varış" denildiği anda alınır. Makine dairesinde uydu görünmezse **son 10 dakika içinde alınmış konum** kullanılır ve kayıtta "önceki konum" işaretlenir (binaya girerken alınan konum). Konum zorunlu anahtarının kuralları değişmez.
-- **Gönderilemeyen kayıt:** sunucu bir kaydı kabul edemezse (ör. ofis o bakımı bu arada "revizyonda" diye kapattı, arıza başka teknisyene atandı) kayıt **silinmez**: teknisyenin "Bekleyen gönderimler" ekranında "işlenemedi" olarak kalır, fotoğraflarıyla birlikte sunucuda "İşlenemeyen saha kayıtları" listesine düşer ve ofise bildirim gider. Ofis kaydı doğru yere bağlar veya gerekçeyle kapatır. Saha emeği hiçbir durumda sessizce kaybolmaz.
+- **Gönderilemeyen kayıt:** sunucu bir kaydı kabul edemezse (ör. ofis o bakımı bu arada "revizyonda" diye kapattı, arıza başka teknisyene atandı) kayıt **silinmez**: teknisyenin "Bekleyen işlemler" ekranında "işlenemedi" olarak kalır, fotoğraflarıyla birlikte sunucuda "İşlenemeyen saha kayıtları" listesine düşer ve ofise bildirim gider. Ofis kaydı doğru yere bağlar veya gerekçeyle kapatır. Saha emeği hiçbir durumda sessizce kaybolmaz.
+- **"Bekleyen işlemler" ve "Yeniden gönder" (24.12.2026 kararı):** ekranın ve sekmenin adı her yerde **"Bekleyen işlemler"**dir; sekmede bekleyen / işlenemeyen kayıt sayısı rozet olarak görünür, ekranın üstünde "internet gelince kendiliğinden gönderilir" açıklaması yazar. Kayıtlar çekim **geri geldiği anda** ve uygulama öne gelince bekleme süresi beklenmeden gönderilir; gidemeyen kayıt artan aralıkla (30 sn → 15 dk) kendiliğinden yeniden denenir. Yine de gitmeyen her kayıtta **"Yeniden gönder"** düğmesi vardır:
+  - *Bekleyen kayıtta* bekleme süresini yok sayıp hemen dener. Sıra bozulmaz (başlatma, tamamlamadan önce gitmelidir): öndeki bekleyen kayıtlar da birlikte gider; öndeki gidemezse hangi kaydın beklettiği yazılır.
+  - *"İşlenemedi" kaydında* (ör. "binaya uzaksınız", "QR gerekli" reddi; teknisyen binaya yaklaştı ya da QR izni geldi) kayıt aynı tekil kimlikle yeniden denenir; yeni kayıt açılmaz, iş iki kez yazılmaz.
+  - *Ofise iletilmiş "işlenemedi" kaydında düğme yoktur:* o kayıt fotoğraflarıyla ofistedir ve ofis doğru yere bağlar; telefon da yeniden gönderirse aynı iş iki kez yazılabilir.
+  - Çekim yokken düğme sönüktür ve sebebi yazar. Aynı kayıt birkaç saniye içinde ikinci kez gönderilmez.
 - **Uzun süre gönderilemeyen kayıt:** 12 saatten uzun bekleyen kayıt için teknisyene "3 kayıt hâlâ gönderilmedi, çekimli bir yerde uygulamayı açın" hatırlatması. Uygulama her bağlantıda ofise bekleyen kayıt sayısını bildirir; ofis personel listesinde "telefonda bekleyen 3 kayıt, son görülme 14:20" görür.
 - **Çıkış ve güncelleme:** bekleyen kaydı olan kişi uygulamadan çıkış yapmak isterse "3 kayıt gönderilmedi, çıkarsanız kaybolur" uyarısı çıkar ve çıkış için ayrıca onay ister. Uygulama güncellemesi bekleyen kayıtları silmez.
 
@@ -1578,6 +1583,19 @@ Ar-Ge saha taramasında (arıza, bakım, nöbet, portal, asansör kartı) buluna
 - **"Konum zorunlu / QR zorunlu" anahtarları:** 08.12 kararıyla bakım listesinde kalır, yalnız ayar yetkisi olana görünür (sunucu da ayar yetkisi ister); tıklayınca "Bu ayar tüm firmada geçerli" onay penceresi çıkar, Vazgeç değiştirmez.
 - **Asansör kartında teknisyen:** kart doğrudan açılınca veya yenilenince kayıtlı bakım/arıza teknisyeni doğru görünür ("Atanmadı" görünmez); kişi artık personel listesinde değilse "Kayıtlı kişi (personel listesinde yok)" yazar ve kaydet değeri bozmaz.
 - **Değişmeyenler (portal kuralları):** müşteri rolleri yalnız portal uçlarını kullanır; sakin binasındaki tüm arıza ve bakımları görür; iç not hiçbir müşteri rolüne gitmez.
+
+### Bekleyen işlemler — web (24.12.2026, Cenk isteği)
+
+Cenk: "Eleman kuyuda internet hiç çekmeyebiliyor. İşlemini aynen sürdürsün, program eksiksiz kaydetsin, internet gelince göndersin. Gitmeyenler 'Bekleyen İşlemler' menüsünde listelensin; internet gelince hepsi kendiliğinden işlensin; işlenmeyene 'Yeniden gönder' düğmesi."
+
+- **Tek liste:** web'de çekim yokken telefonda kalan bütün saha kayıtları (bakım formu, arıza formu, iş emri kayıtları, parça talebi, denetim kaydı, saha tahsilatı, günü başlat/bitir, harcama, zimmet teslim imzası) **Bekleyen işlemler** sayfasında (`/pending`) tek listede görünür: ne olduğu, ne zaman kaydedildiği, kaç kez denendiği ve durumu (Bekliyor / Gönderiliyor / Gönderilemedi).
+- **Menü:** bu kayıtlardan birini girebilen herkesin menüsünde "Bekleyen işlemler" maddesi vardır; bekleyen sayısı rozette, telefonda "Menü" düğmesinin rozetinde de sayılır. Bekleyen varken her sayfanın üstünde ince bir uyarı durur ("3 işlem gönderilmeyi bekliyor"); dokununca liste açılır.
+- **Kendiliğinden gönderim:** sayfa açılınca, internet gelince, sekme öne gelince ve bekleyen varken 45 saniyede bir bütün kayıtlar sırayla gönderilir. Aynı kayıt iki kez yazılmaz (tekil kimlik kuralı değişmedi). Gönderilince kısa bildirim çıkar ve ilgili listeler tazelenir.
+- **Kayıt sessizce silinmez:** sunucunun kabul etmediği kayıt (ör. iş bu arada kapatılmış) eskiden telefondan sessizce siliniyordu. Artık **"Gönderilemedi"** olarak sebebiyle listede kalır; kişi "Yeniden gönder" der ya da onay vererek "Kaldır"ır. Sunucunun geçici hatasında kayıt bekler, kendiliğinden yeniden denenir. Kişi formun başındayken aldığı hata (eksik alan vb.) eskisi gibi formda gösterilir; taslak durur.
+- **Bakım/arıza formu:** sunucu "zaten tamamlanmış" derse ve kayıttaki tamamlanma saati telefondakiyle aynıysa form aslında ulaşmıştır (yanıt yolda kaybolmuş); gönderilmiş sayılır. Başkası tamamladıysa form "Gönderilemedi" olarak kalır.
+- **Fotoğraflar:** telefonun küçük deposu dolarsa fotoğraflı kayıt tarayıcının büyük deposuna (IndexedDB) taşar; sayfa kapansa da kaybolmaz.
+- **Ortak telefon:** kayıt, onu giren kişinin adına tutulur; aynı telefonda başka biri giriş yaparsa önceki kişinin bekleyen kaydı ona gösterilmez ve onun adına gönderilmez (sahibi yeniden girince gider). Müşteri tarafı kişiler bu sayfayı görmez.
+- **Sınır (değişmedi):** web'de internet yokken **yeni sayfa açılamaz**; yalnız açık ekrandaki kayıt kuyruğa girer. Çekimsiz yerde liste açmak, QR okutup bakım başlatmak ve arızaya varış kaydı telefon uygulamasının işidir (Aşama 14, B.4). Web saha ekranları yedek olarak kalır.
 
 ### Ofisin günlük hızı — saha ve satış (19.12.2026, Ar-Ge "hızlı kazanımlar" 4-7)
 

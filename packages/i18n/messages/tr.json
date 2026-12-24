@@ -159,7 +159,8 @@
       "badge": "bekleyen",
       "myWork": "Benim işlerim",
       "myWorkShort": "İşlerim",
-      "menuBadge": "{count} bekleyen onay"
+      "menuBadge": "{count} bekleyen onay",
+      "menuPending": "{count} bekleyen işlem"
     },
     "fieldInspections": "Denetimlerim",
     "inspections": "Denetim ve etiketler",
@@ -224,7 +225,8 @@
     "customerMessages": "Müşteri mesajları",
     "userMenu": "Hesap menüsü: {name}",
     "quickMenu": "Hızlı menü",
-    "partners": "Çözüm ortakları"
+    "partners": "Çözüm ortakları",
+    "pendingOps": "Bekleyen işlemler"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -10611,6 +10613,60 @@
       }
     }
   },
+  "pendingOps": {
+    "title": "Bekleyen işlemler",
+    "description": "Çekim yokken kaydettikleriniz burada bekler. İnternet gelince kendiliğinden gönderilir.",
+    "sendAll": "Hepsini şimdi gönder",
+    "resend": "Yeniden gönder",
+    "remove": "Kaldır",
+    "offline": "İnternet bağlantısı yok. Kayıtlarınız telefonda güvende; bağlantı gelince kendiliğinden gönderilir.",
+    "offlineHint": "İnternet yokken gönderilemez",
+    "listTitle": "{count, plural, =0 {Bekleyen yok} one {# işlem bekliyor} other {# işlem bekliyor}}",
+    "status": {
+      "waiting": "Bekliyor",
+      "sending": "Gönderiliyor",
+      "failed": "Gönderilemedi"
+    },
+    "kind": {
+      "maintenance": "{label} bakım formu",
+      "fault": "{label} arıza formu",
+      "workOrder": "İş emri kaydı: {label}",
+      "partRequest": "Parça talebi: {label}",
+      "inspection": "Denetim kaydı: {label}",
+      "payment": "Tahsilat {amount} · {label}",
+      "checkIn": "Günü başlat",
+      "checkOut": "Günü bitir",
+      "expense": "Harcama: {label}",
+      "assetSign": "Zimmet imzası: {label}"
+    },
+    "detail": {
+      "step": "Adım",
+      "arrive": "Sahaya varış",
+      "extra": "Ek iş",
+      "usage": "Malzeme kullanımı",
+      "task": "Müşteri işi",
+      "inspection": "Muayene",
+      "note": "Not"
+    },
+    "files": "{count, plural, one {# fotoğraf/imza} other {# fotoğraf/imza}}",
+    "attempts": "{count, plural, one {# kez denendi} other {# kez denendi}}",
+    "reason": "Sebep: {text}",
+    "transient": "Sunucu geçici bir hata verdi; kendiliğinden yeniden denenecek.",
+    "failedHelp": "Sunucu bu kaydı kabul etmedi. Sebebi düzeltip \"Yeniden gönder\"e basın; gerekirse ofisi arayın. Kayıt siz kaldırmadıkça silinmez.",
+    "empty": "Bekleyen işlem yok",
+    "emptyText": "Bütün kayıtlarınız sunucuya ulaştı.",
+    "notice": "{count, plural, one {# işlem gönderilmeyi bekliyor} other {# işlem gönderilmeyi bekliyor}}",
+    "noticeFailed": "{count, plural, one {# işlem gönderilemedi} other {# işlem gönderilemedi}}",
+    "noticeOpen": "Göster",
+    "sent": "{count, plural, one {Bekleyen # işlem gönderildi.} other {Bekleyen # işlem gönderildi.}}",
+    "rejected": "{count, plural, one {# işlem gönderilemedi. Bekleyen işlemler'e bakın.} other {# işlem gönderilemedi. Bekleyen işlemler'e bakın.}}",
+    "stillOffline": "Sunucuya ulaşılamadı; kayıtlar beklemeye devam ediyor.",
+    "nothingSent": "Gönderilemedi; kayıt beklemeye devam ediyor.",
+    "removeTitle": "Bu kayıt telefondan kaldırılsın mı?",
+    "removeText": "\"{name}\" sunucuya gönderilmeden silinir. Bu işlem geri alınamaz.",
+    "removed": "Kayıt kaldırıldı.",
+    "queued": "Çekim yok; kayıt telefonda saklandı, bağlantı gelince gönderilecek. Bekleyen işlemler'de görebilirsiniz."
+  },
   "mobile": {
     "appName": "Artlift",
     "permissions": {
@@ -10704,7 +10760,8 @@
     "tabs": {
       "today": "Bugün",
       "scan": "QR",
-      "outbox": "Bekleyen",
+      "outbox": "Bekleyen işlemler",
+      "outboxShort": "Bekleyen",
       "me": "Ben",
       "notifications": "Bildirimler",
       "faults": "Arızalar",
@@ -10728,8 +10785,8 @@
         "rejectedTitle": "Kayıt işlenemedi",
         "rejected": "{label}: sunucu bu kaydı kabul etmedi.\n\nSebep: {reason}",
         "rejectedShort": "{label} işlenemedi. Sebep: {reason}",
-        "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Gönderimler ekranında.",
-        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Gönderimler ekranında.",
+        "forwarded": "Kayıt ofise iletildi; ofis kontrol edip gerekirse sizi arayacak. Ayrıntı Bekleyen işlemler ekranında.",
+        "notForwarded": "Kayıt çekim gelince ofise iletilecek. Ayrıntı Bekleyen işlemler ekranında.",
         "ruleRejected": "Bu kayıt ofise gönderilmedi: düzeltmeyi siz yapabilirsiniz."
       },
       "start": {
@@ -10894,9 +10951,17 @@
         "done": "Denetim kaydı ofisin onayına gönderilecek."
       },
       "outbox": {
-        "title": "Bekleyen gönderimler",
-        "empty": "Gönderilmeyi bekleyen kayıt yok.",
-        "sendNow": "Şimdi gönder",
+        "title": "Bekleyen işlemler",
+        "intro": "İnternet yokken yaptığınız işlemler telefonda saklanır; internet gelince kendiliğinden gönderilir. Gitmeyen olursa \"Yeniden gönder\"e dokunun.",
+        "empty": "Bekleyen işlem yok. Hepsi gönderildi.",
+        "sendNow": "Hepsini şimdi gönder",
+        "resendOne": "Yeniden gönder",
+        "resend": {
+          "SENT": "Gönderildi.",
+          "WAITING": "Sunucuya ulaşılamadı. Kayıt telefonda duruyor; internet gelince kendiliğinden gönderilecek.",
+          "BLOCKED": "Önce sıradaki şu kayıt gitmeli: {label}. O gidince bu da gönderilir.",
+          "TOO_SOON": "Az önce denendi. Birkaç saniye sonra yeniden dokunun."
+        },
         "dismiss": "Listeden kaldır",
         "attempts": "{count} deneme",
         "lastError": "Son hata: {code}",

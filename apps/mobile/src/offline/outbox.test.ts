@@ -2,7 +2,7 @@ import type { OutboxResponse } from '@artlift/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryDb } from './memory-db';
 import { MemoryFileStore } from './memory-files';
-import { MIN_ATTEMPT_GAP_MS, Outbox, type OutboxTransport } from './outbox';
+import { MIN_ATTEMPT_GAP_MS, Outbox, canResend, type OutboxTransport } from './outbox';
 import { ApiOutboxTransport } from './transport';
 import type { NewOutboxItem, OutboxItem } from './types';
 import { json, makeApi } from '../test/fakes';
@@ -322,5 +322,153 @@ describe('döngü koruması ve ret sebebi', () => {
     expect(s.reported).toHaveLength(2);
     // Teknisyen kaldırabilir (ofise iletilmemiş olsa da).
     expect(await s.outbox.dismiss(arrive.clientId)).toBe(true);
+  });
+});
+
+describe('tek kaydı yeniden gönder (24.12.2026, Bekleyen işlemler)', () => {
+  const M = (n: number) => `/maintenance/m${n}/complete`;
+
+  it('bekleyen kayıt: bekleme süresi yok sayılır, hemen gönderilir; aynı tekil kimlik, tek satır', async () => {
+    const s = setup({ [M(1)]: [{ status: null }, { status: 200 }] });
+    const a = await s.add(1);
+    await s.outbox.flush(); // çekim yok: 30 sn sonra denenecek
+    s.tick(MIN_ATTEMPT_GAP_MS);
+    expect((await s.outbox.flush()).stopped).toBe('RETRY'); // kendiliğinden tur: süre dolmadı, denenmez
+    expect(s.sent).toHaveLength(1);
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('SENT');
+    expect(r.sent).toBe(1);
+    const rows = await s.outbox.list();
+    expect(rows).toHaveLength(1); // çift kayıt yok
+    expect(rows[0]).toMatchObject({ clientId: a.clientId, seq: a.seq, status: 'SENT', attempts: 2 });
+  });
+
+  it('sıra bozulmaz: öndeki bekleyen kayıtlar da birlikte gider', async () => {
+    const s = setup({ [M(1)]: [{ status: 503 }, { status: 200 }] });
+    await s.add(1);
+    const b = await s.add(2);
+    await s.add(3);
+    await s.outbox.flush();
+    s.tick(MIN_ATTEMPT_GAP_MS);
+    const r = await s.outbox.resend(b.clientId);
+    expect(r.kind).toBe('SENT');
+    expect(s.sent).toEqual([M(1), M(1), M(2), M(3)]);
+  });
+
+  it('öndeki kayıt gidemezse bu kayıt atlayıp gitmez; hangi kaydın beklettiği söylenir', async () => {
+    const s = setup({ [M(1)]: { status: null } });
+    const a = await s.add(1);
+    const b = await s.add(2);
+    await s.outbox.flush();
+    s.tick(MIN_ATTEMPT_GAP_MS);
+    const r = await s.outbox.resend(b.clientId);
+    expect(r.kind).toBe('BLOCKED');
+    expect(r.blockedBy?.clientId).toBe(a.clientId);
+    expect(s.sent).toEqual([M(1), M(1)]); // 2. kayıt hiç gönderilmedi
+    expect((await s.outbox.get(b.clientId))!.status).toBe('PENDING');
+  });
+
+  it('sunucuya ulaşılamazsa kayıt bekliyor kalır (silinmez), sonra kendiliğinden gider', async () => {
+    const s = setup({ [M(1)]: [{ status: null }, { status: null }, { status: 200 }] });
+    const a = await s.add(1);
+    await s.outbox.flush();
+    s.tick(MIN_ATTEMPT_GAP_MS);
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('WAITING');
+    expect(r.item).toMatchObject({ status: 'PENDING', attempts: 2 });
+    expect(r.item!.files).toHaveLength(1);
+    expect(await s.outbox.nextAttemptInMs()).toBe(60_000);
+    s.tick(60_000);
+    expect((await s.outbox.flush()).sent).toBe(1);
+  });
+
+  it('art arda dokunma: birkaç saniye içinde ikinci istek gitmez', async () => {
+    const s = setup({ [M(1)]: { status: null } });
+    const a = await s.add(1);
+    await s.outbox.flush();
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('TOO_SOON');
+    expect(s.sent).toHaveLength(1);
+  });
+
+  it('işlenemedi (kural reddi) yeniden denenir: aynı kimlik ve sırayla beklemeye alınır, gider; ofise iletilmez', async () => {
+    const s = setup({ '/maintenance/start': [{ status: 409, code: 'LOCATION_TOO_FAR' }, { status: 200 }] });
+    const a = await s.add(1, { action: 'MAINTENANCE_START', path: '/maintenance/start', multipart: false, files: [] });
+    const b = await s.add(2);
+    await s.outbox.flush();
+    expect(await s.outbox.get(a.clientId)).toMatchObject({ status: 'UNPROCESSED', ruleRejected: true, reported: false });
+    expect(canResend((await s.outbox.get(a.clientId))!)).toBe(true);
+    s.tick(60_000); // teknisyen binaya yaklaştı
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('SENT');
+    const rows = await s.outbox.list();
+    expect(rows.map((x) => [x.clientId, x.seq, x.status])).toEqual([
+      [a.clientId, a.seq, 'SENT'],
+      [b.clientId, b.seq, 'SENT'],
+    ]); // yeni satır açılmadı
+    expect(s.sent.filter((p) => p === '/maintenance/start')).toHaveLength(2);
+    expect(s.reported).toHaveLength(0);
+  });
+
+  it('işlenemedi yeniden denenince yine reddedilirse işlenemedi kalır ve sebep güncellenir', async () => {
+    const s = setup({ '/maintenance/start': [{ status: 409, code: 'LOCATION_TOO_FAR' }, { status: 409, code: 'QR_REQUIRED' }] });
+    const a = await s.add(1, { action: 'MAINTENANCE_START', path: '/maintenance/start', multipart: false, files: [] });
+    await s.outbox.flush();
+    s.tick(60_000);
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('UNPROCESSED');
+    expect(r.item).toMatchObject({ status: 'UNPROCESSED', ruleRejected: true, lastErrorCode: 'QR_REQUIRED', attempts: 2 });
+    expect(await s.outbox.list()).toHaveLength(1);
+  });
+
+  it('işlenemedi kaydı ofise henüz iletilememişse yeniden denenebilir; dosyaları durur ve giderse ofise iletilmez', async () => {
+    const s = setup({ [M(1)]: [{ status: 409, code: 'X' }, { status: 200 }] }, 'RETRY');
+    const a = await s.add(1);
+    await s.outbox.flush();
+    expect(await s.outbox.get(a.clientId)).toMatchObject({ status: 'UNPROCESSED', reported: false });
+    s.tick(60_000);
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('SENT');
+    s.tick(60_000);
+    await s.outbox.flush();
+    expect(s.reported).toHaveLength(1); // yalnız ilk (başarısız) iletme denemesi; gönderilen kayıt ofise "işlenemedi" düşmez
+  });
+
+  it('ofise iletilmiş işlenemedi kaydı yeniden gönderilmez (ofis bağlar; çift kayıt olmasın)', async () => {
+    const s = setup({ [M(1)]: { status: 409, code: 'X' } });
+    const a = await s.add(1);
+    await s.outbox.flush();
+    const row = (await s.outbox.get(a.clientId))!;
+    expect(row).toMatchObject({ status: 'UNPROCESSED', reported: true });
+    expect(canResend(row)).toBe(false);
+    s.tick(60_000);
+    const r = await s.outbox.resend(a.clientId);
+    expect(r.kind).toBe('NOT_ALLOWED');
+    expect(s.sent).toHaveLength(1);
+    expect((await s.outbox.get(a.clientId))!.status).toBe('UNPROCESSED');
+  });
+
+  it('gönderilmiş ya da olmayan kayıt yeniden gönderilmez', async () => {
+    const s = setup({});
+    const a = await s.add(1);
+    await s.outbox.flush();
+    expect((await s.outbox.resend(a.clientId)).kind).toBe('NOT_ALLOWED');
+    expect((await s.outbox.resend('yok')).kind).toBe('NOT_ALLOWED');
+    expect(s.sent).toHaveLength(1);
+  });
+
+  it('süren gönderim turu varken dokunulursa tur beklenir; kayıt iki kez gönderilmez', async () => {
+    const s = setup({});
+    const a = await s.add(1);
+    const [, r] = await Promise.all([s.outbox.flush(), s.outbox.resend(a.clientId)]);
+    expect(r.kind).toBe('NOT_ALLOWED'); // tur bitti, kayıt zaten gitti
+    expect(s.sent).toHaveLength(1);
+  });
+
+  it('sıradaki denemeye kalan süre: bekleyen yoksa boş, yeni kayıtta 0', async () => {
+    const s = setup({});
+    expect(await s.outbox.nextAttemptInMs()).toBeNull();
+    await s.add(1);
+    expect(await s.outbox.nextAttemptInMs()).toBe(0);
   });
 });

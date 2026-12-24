@@ -352,6 +352,8 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['part-requests'] });
     void qc.invalidateQueries({ queryKey: ['notifications'] });
+    // Menüdeki "Onaylar" sayısı hemen düşsün (denetim 24.12, web-kod-16).
+    void qc.invalidateQueries({ queryKey: ['approval-inbox'] });
   };
   const mineClaim = r.claimedBy?.id === me.user.id;
   const photo = (fid: string) => `/api/v1/fault-part-requests/${r.id}/photos/${fid}`;

@@ -277,3 +277,28 @@ test('web-kod-15: aylık özet raporunda bina yazarak aranır, klavyeyle seçili
   await expect(page).toHaveURL(new RegExp(`buildingId=${b.id}`));
   await expect(page.getByTestId('building-picked')).toContainText(`E2E Özet Blok ${tag}`);
 });
+
+test('web-kod-16: portal kaydı onaylanınca menüdeki Onaylar sayısı hemen tazelenir', async ({ page }) => {
+  test.setTimeout(90_000);
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const H = { 'x-requested-with': 'artlift' };
+  const post = async (url: string, data: object) => (await page.request.post(url, { headers: H, data })).json();
+  const c = await post('/api/v1/customers', { name: `E2E Rozet Sitesi ${tag}` });
+  const b = await post('/api/v1/buildings', { customerId: c.id, name: `E2E Rozet Blok ${tag}` });
+  const inv = await post('/api/v1/invite-codes', { scopeType: 'BUILDING', scopeId: b.id, roleKey: 'building_staff' });
+  const phone = `0539${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
+  const reg = await page.request.post('/api/v1/public/portal/register', { headers: H, data: { code: inv.code, firstName: 'Rozet', lastName: `Kapici${tag}`, phone, password: 'Kapici2026', kvkk: true } });
+  expect(reg.status(), await reg.text()).toBe(201);
+  await page.goto('/portal-users');
+  const row = page.locator('li, tr').filter({ hasText: `Kapici${tag}` }).first();
+  await expect(row).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500); // açılış sorguları bitsin
+  // Onaydan sonra aynı adres iki kez istenir: sayfanın kendi listesi + menü rozeti (60 sn'lik tazelemeyi beklemeden).
+  let hits = 0;
+  page.on('request', (r) => {
+    if (r.url().endsWith('/customer-users?status=PENDING')) hits++;
+  });
+  await row.getByRole('button', { name: 'Onayla' }).click();
+  await expect.poll(() => hits, { timeout: 8000 }).toBeGreaterThanOrEqual(2);
+});

@@ -458,7 +458,17 @@ function Detail({ id }: { id: string }) {
       )}
 
       {(mode === 'edit' || mode === 'correct') && <FieldsDialog r={r} mode={mode} onClose={() => setMode(null)} onSaved={set} />}
-      {mode === 'approve' && <ApproveDialog r={r} onClose={() => setMode(null)} onSaved={set} />}
+      {mode === 'approve' && (
+        <ApproveDialog
+          r={r}
+          onClose={() => setMode(null)}
+          onSaved={(x) => {
+            set(x);
+            // Menüdeki "Onaylar" sayısı hemen düşsün (denetim 24.12, web-kod-16).
+            void qc.invalidateQueries({ queryKey: ['approval-inbox'] });
+          }}
+        />
+      )}
     </div>
   );
 }

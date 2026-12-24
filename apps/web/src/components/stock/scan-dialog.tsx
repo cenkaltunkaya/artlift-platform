@@ -1,6 +1,5 @@
 'use client';
 import { materialCodeFromScan } from '@artlift/shared';
-import jsQR from 'jsqr';
 import { Loader2, ScanLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -81,6 +80,10 @@ export function ScanDialog({ open, onOpenChange, onFound }: { open: boolean; onO
     let stopped = false;
     let detector: Detector | null = null;
     let detecting = false;
+    // QR okuma kitaplığı (46 KB) sayfayla değil, pencere açılınca iner (hiz-erisilebilirlik-06). İnmezse yerleşik okuyucu
+    // ya da elle kod yazma çalışmaya devam eder.
+    let readQr: typeof import('jsqr').default | null = null;
+    void import('jsqr').then((m) => (readQr = m.default)).catch(() => undefined);
     const canvas = document.createElement('canvas');
     const ctx2d = canvas.getContext('2d', { willReadFrequently: true })!;
     // Aynı bulunamayan kod kamerada durdukça tekrar tekrar sorulmaz.
@@ -98,12 +101,12 @@ export function ScanDialog({ open, onOpenChange, onFound }: { open: boolean; onO
             .then((codes) => codes[0] && found(codes[0].rawValue))
             .catch(() => undefined)
             .finally(() => (detecting = false));
-        } else if (!detector) {
+        } else if (!detector && readQr) {
           canvas.width = v.videoWidth;
           canvas.height = v.videoHeight;
           ctx2d.drawImage(v, 0, 0);
           const img = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
-          const qr = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+          const qr = readQr(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
           if (qr?.data) found(qr.data);
         }
       }

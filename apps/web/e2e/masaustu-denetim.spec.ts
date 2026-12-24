@@ -203,3 +203,15 @@ test('para-06/11: ekstrede sütun başlıkları var; satırda çöp kutusu yok, 
   await page.getByTestId('delete-confirm').click();
   await page.waitForURL(/\/account\/customers\//);
 });
+
+test('saha-17: durak sayısı harf kabul etmez; rehberde telefon cari listesiyle aynı biçimde (+90 ...)', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/elevators/new');
+  const stops = page.locator('input[name=stopCount]');
+  await stops.fill('abc12x');
+  await expect(stops).toHaveValue('12');
+  const name = `E2E Rehber ${tag()}`;
+  await mk(page, '/contacts', { name, phone: '0532 420 30 04' });
+  await page.goto(`/contacts?q=${encodeURIComponent(name)}`);
+  await expect(page.getByText('+90 532 420 30 04').first()).toBeVisible();
+});

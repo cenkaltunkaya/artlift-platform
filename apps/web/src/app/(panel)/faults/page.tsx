@@ -211,7 +211,7 @@ function FaultsList() {
                   </button>
                 ))}
               </div>
-              <div className="relative min-w-52 flex-1">
+              <div className="relative min-w-52 flex-1 lg:min-w-[21rem]">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                 <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
               </div>

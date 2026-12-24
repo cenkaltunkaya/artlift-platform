@@ -97,6 +97,15 @@ describe('Firma ayarları', () => {
     expect((await office.client.post('/settings/sms-test')).status).toBe(403);
   });
 
+  it('backend-para-22: kullanılmayan "otomatik aylık hatırlatma" ayarı kalktı; eski istemci gönderse de saklanmaz', async () => {
+    expect((await owner.get('/account/settings')).body).not.toHaveProperty('autoReminder');
+    const r = await owner.put('/account/settings', { handoverDays: 4, autoReminder: true });
+    expect(r.status).toBe(200);
+    expect(r.body.handoverDays).toBe(4);
+    expect(r.body).not.toHaveProperty('autoReminder');
+    expect((await owner.get('/account/settings')).body).not.toHaveProperty('autoReminder');
+  });
+
   it('backend-para-16: eksik gelen ayar kaydı diğer alanları sıfırlamaz (cari, teklif, genel); geçersiz değer yine reddedilir', async () => {
     // Cari ayarları: IBAN ve başlangıç tarihi kayıtlıyken yalnız teslim süresi gönderilir.
     const acc0 = (await owner.get('/account/settings')).body;

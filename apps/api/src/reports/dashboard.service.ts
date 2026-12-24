@@ -263,7 +263,8 @@ export class DashboardService {
   async payments(tx: Tx, tenantId: string, r: DateRange) {
     const rows = await tx.payment.groupBy({
       by: ['method'],
-      where: { tenantId, reversedAt: null, paidOn: { gte: toDay(r.from), lte: toDay(r.to) } },
+      // Yalnız TL (ay özeti raporuyla aynı süzgeç; backend-para-22).
+      where: { tenantId, reversedAt: null, currency: 'TRY', paidOn: { gte: toDay(r.from), lte: toDay(r.to) } },
       _sum: { amount: true },
       _count: { _all: true },
     });

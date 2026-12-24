@@ -478,8 +478,6 @@ export const accountSettingsSchema = z.object({
   chequeReminderDays: z.coerce.number().int().min(0).max(60).default(3),
   /** Aynı cariye ikinci hatırlatma SMS'i için uyarı aralığı (gün) */
   reminderIntervalDays: z.coerce.number().int().min(1).max(90).default(7),
-  /** Aylık otomatik hatırlatma (kapsam dışı; ayar olarak tutulur, varsayılan kapalı) */
-  autoReminder: z.boolean().default(false),
   /**
    * Cari başlangıç tarihi: bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz (geçmiş borçlar BAYT
    * Açılış Fişiyle gelir). Açılış Fişi olan caride carinin açılış tarihi geçerlidir. Boşsa sınır yok.

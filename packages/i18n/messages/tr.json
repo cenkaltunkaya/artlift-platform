@@ -11605,7 +11605,13 @@
         "manager": "Bina yöneticisi",
         "delivered": "Teslim edildi · {name}",
         "webMore": "Diğer bölümler (web)",
-        "webMoreHint": "Müşteri işleri, montaj kontrol listesi, malzeme, ek iş ve geçmiş kayıtlar şimdilik web sayfasında.",
+        "webMoreHint": "Kuruluş muayenesi sonucu, ek teklif ve maliyet bilgileri web sayfasında.",
+        "inspectionSave": "{count, plural, one {1 cevabı kaydet} other {# cevabı kaydet}}",
+        "inspectionUnsaved": "Son muayenede kaydedilmemiş cevap var. Önce cevapları kaydedin.",
+        "inspectionStartOffline": "Formu başlatmak için çekim gerekli. Başlatılmış form çekimsiz doldurulabilir.",
+        "inspectionValue": "Ölçüm ({unit})",
+        "waiting": "Telefonda bekliyor",
+        "historyOffline": "Geçmiş kayıtlar çekim gelince görünür.",
         "deliverQueued": "Teslim kaydı telefonda bekliyor; çekim gelince gönderilecek."
       },
       "inspection": {

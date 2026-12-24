@@ -9,6 +9,7 @@ import { PhotoStrip } from '../../../src/components/photo-strip';
 import { SignaturePad } from '../../../src/components/signature-pad';
 import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../../src/components/submit-feedback';
+import { CustomerTasks, EntriesList, ExtraWorkForm, InspectionForm, InspectionStart, UsageForm } from '../../../src/components/work-order-sections';
 import { useOpenWeb } from '../../../src/components/use-open-web';
 import { arriveWorkOrder, deliverWorkOrder, markStep, workOrderNote } from '../../../src/field/actions';
 import { addressOf, pendingFor, useOutbox, usePackage } from '../../../src/field/data';
@@ -17,7 +18,8 @@ import { directionsUrl, formatPhone } from '../../../src/field/maintenance-form'
 import { takePhoto } from '../../../src/field/photos';
 import { signatureFile } from '../../../src/field/signature-file';
 import type { SyncWorkOrderStep } from '../../../src/field/types';
-import { completeState, deliverBody, deliverProblems, requiredStepsLeft, STEP_PHOTO_MAX, workOrderFromLive, type DeliverDraft, type WorkOrderLive } from '../../../src/field/work-order';
+import { useWorkOrderDraft } from '../../../src/field/work-order-draft';
+import { completeState, customerTasksWithQueue, deliverBody, FIELD_OPEN, inspectionRows, deliverProblems, requiredStepsLeft, STEP_PHOTO_MAX, workOrderFromLive, type DeliverDraft, type WorkOrderLive } from '../../../src/field/work-order';
 import { useErrorText } from '../../../src/i18n';
 import { newClientId } from '../../../src/lib/ids';
 import { hasInk, type Signature } from '../../../src/lib/signature-png';
@@ -31,8 +33,8 @@ const newStepDraft = (): StepDraft => ({ clientId: newClientId(), reason: '', no
 /**
  * İş emri (24.12.2026 denetim, mobil-06): varış + adımlar (yapıldı / gerek yok + gerekçe, adım notu ve FOTOĞRAFI) + not;
  * çekim varken "İşi tamamla" ve imzalı TESLİM (web saha ekranıyla aynı uçlar ve kurallar; kural sunucuda). Yöneticiyi ara,
- * yol tarifi. Henüz uygulamada olmayan bölümler (müşteri işleri, montaj kontrol listesi, malzeme, ek iş, geçmiş) için
- * "Web'de aç". Adım kayıtları istemci kimliğiyle tekilleşir ve çekimsiz çalışır.
+ * yol tarifi; müşteri işleri, son muayene formu, araçtan malzeme, ek iş ve geçmiş (`work-order-sections`). Kuruluş muayenesi
+ * sonucu ve ofis işleri için "Web'de aç". Adım kayıtları istemci kimliğiyle tekilleşir ve çekimsiz çalışır.
  */
 export default function WorkOrderScreen() {
   const { id, method, code } = useLocalSearchParams<{ id: string; method?: string; code?: string }>();
@@ -49,6 +51,7 @@ export default function WorkOrderScreen() {
   const ob = useOutbox();
   const [steps, setSteps] = useState<Record<string, StepDraft>>({});
   const [photoBusy, setPhotoBusy] = useState<string | null>(null);
+  const wd = useWorkOrderDraft(services.db, id);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -87,6 +90,12 @@ export default function WorkOrderScreen() {
   };
   const draftOf = (stepId: string) => steps[stepId] ?? newStepDraft();
   const setStep = (stepId: string, patch: Partial<StepDraft>) => setSteps((all) => ({ ...all, [stepId]: { ...(all[stepId] ?? newStepDraft()), ...patch } }));
+
+  // mobil-06: müşteri işleri ve muayene formu çekim varken sunucudan, yoksa saha paketinden; üstüne kuyruktakiler biner.
+  const src = online && fromLive ? fromLive.order : w;
+  const dataAt = online && fromLive ? new Date(live.dataUpdatedAt).toISOString() : (v.pkg?.generatedAt ?? null);
+  const inspection = src.inspection ?? null;
+  const onQueued = () => void flushNow().then(() => qc.invalidateQueries({ queryKey: ['work-order-live', id] }));
 
   const refreshLive = async () => {
     await syncNow();
@@ -131,6 +140,13 @@ export default function WorkOrderScreen() {
   const left = requiredStepsLeft(localSteps);
   const cs = completeState({ online, live: live.data, pendingForOrder: pendingCount });
   const liveStatus = live.data?.status ?? w.status;
+  const fieldOpen = FIELD_OPEN.includes(liveStatus) && (live.data?.permissions.field ?? true);
+  const elevators = w.elevatorIds.map((e) => {
+    const l = live.data?.elevators.find((x) => x.id === e);
+    const k = v.elevator(e);
+    return { id: e, label: l?.name ?? k?.name ?? l?.code ?? k?.code ?? '', driveType: l?.driveType ?? k?.driveType ?? null };
+  });
+  const common = { id, number: w.number, onQueued };
   const canDeliver = online && liveStatus === 'COMPLETED' && !!live.data?.permissions.deliver;
   const deliverQueued = queued.find((o) => o.path.endsWith('/deliver') && o.status !== 'SENT');
   const managerName = live.data?.building.managerName ?? b?.managerName ?? null;
@@ -143,7 +159,8 @@ export default function WorkOrderScreen() {
   };
   const problems = deliverProblems(draft);
 
-  const complete = () =>
+  const complete = () => {
+    if (Object.keys(wd.draft?.answers ?? {}).length) return setError(t('inspectionUnsaved'));
     confirmThen(t('complete'), t('completeConfirm'), t('complete'), tc('cancel'), () => {
       void (async () => {
         setBusy(true);
@@ -161,6 +178,7 @@ export default function WorkOrderScreen() {
         }
       })();
     });
+  };
 
   const deliver = async () => {
     setDeliverError(null);
@@ -245,6 +263,14 @@ export default function WorkOrderScreen() {
           );
         })}
       </View>
+      <CustomerTasks {...common} tasks={customerTasksWithQueue(src.customerTasks ?? [], queued, dataAt)} editable={fieldOpen || (liveStatus === 'COMPLETED' && !!live.data?.permissions.field)} />
+      {inspection && wd.draft ? (
+        <InspectionForm {...common} inspection={inspection} rows={inspectionRows(inspection, queued, dataAt, wd.draft.answers)} override={live.data?.inspection?.override?.reason ?? null} draft={wd.draft} patch={wd.patch} editable={fieldOpen} />
+      ) : !inspection && fieldOpen && elevators.length > 0 && src.inspectionRequired ? (
+        <InspectionStart id={id} elevators={elevators} onStarted={refreshLive} />
+      ) : null}
+      {fieldOpen && wd.draft && <UsageForm {...common} draft={wd.draft} patch={wd.patch} catalog={v.catalog?.items ?? []} elevatorId={w.elevatorIds.length === 1 ? w.elevatorIds[0]! : null} />}
+      {(fieldOpen || (liveStatus === 'COMPLETED' && !!live.data?.permissions.field)) && wd.draft && <ExtraWorkForm {...common} draft={wd.draft} patch={wd.patch} />}
       <Field label={t('note')} multiline value={note} onChangeText={setNote} />
       <Button
         variant="secondary"
@@ -292,6 +318,8 @@ export default function WorkOrderScreen() {
         </Card>
       )}
       {live.data?.delivery && <Banner tone="success" text={t('delivered', { name: live.data.delivery.receiverName ?? '' })} testID="wo-delivered" />}
+
+      {live.data ? <EntriesList live={live.data} /> : !online ? <P small muted>{t('historyOffline')}</P> : null}
 
       <Card>
         <P small muted>{t('webMoreHint')}</P>

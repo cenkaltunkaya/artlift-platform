@@ -112,8 +112,27 @@ export const syncWorkOrderSelect = {
       doneAt: true,
     },
   },
+  customerTasks: { orderBy: { position: 'asc' }, select: { id: true, title: true, status: true } },
+  inspection: { select: { elevatorId: true, driveType: true, items: true, answers: true } },
 } as const satisfies Prisma.WorkOrderSelect;
 export type SyncWorkOrderRow = Prisma.WorkOrderGetPayload<{ select: typeof syncWorkOrderSelect }>;
+/** mobil-06: başlatılmış son muayene formu (madde, bölüm, birim, cevap). Kim/ne zaman cevapladı pakete girmez. */
+const syncInspectionView = (i: SyncWorkOrderRow['inspection']) => {
+  if (!i) return null;
+  const answers = (i.answers ?? {}) as Record<string, { result?: string; value?: string } | undefined>;
+  return {
+    elevatorId: i.elevatorId,
+    driveType: i.driveType,
+    items: ((i.items ?? []) as { id: string; section: string; title: string; unit: string | null }[]).map((it) => ({
+      id: it.id,
+      section: it.section,
+      title: it.title,
+      unit: it.unit,
+      result: answers[it.id]?.result ?? null,
+      value: answers[it.id]?.value ?? '',
+    })),
+  };
+};
 export const syncWorkOrderView = (w: SyncWorkOrderRow, userId: string) => ({
   id: w.id,
   number: w.number,
@@ -136,6 +155,10 @@ export const syncWorkOrderView = (w: SyncWorkOrderRow, userId: string) => ({
     elevatorId: s.elevatorId,
     doneAt: s.doneAt,
   })),
+  // mobil-06: müşteri işleri ve son muayene formu çekimsizde de işaretlenebilsin.
+  customerTasks: w.customerTasks.map((x) => ({ id: x.id, title: x.title, status: x.status })),
+  inspectionRequired: w.type === 'INSTALLATION',
+  inspection: syncInspectionView(w.inspection),
 });
 
 export const syncAppointmentSelect = {

@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, ClipboardList, ListChecks, Package, PackagePlus, Pencil, Search, Star, Undo2 } from 'lucide-react';
+import { Warehouse, ArrowLeftRight, ClipboardList, ListChecks, Package, PackagePlus, Pencil, Search, Star, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -14,6 +14,7 @@ import { fillMissingHref, VehicleKitCard } from '@/components/stock/vehicle-kit'
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
@@ -65,17 +66,17 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="flex flex-col gap-6">
       {editing && <DepotDialog open onOpenChange={setEditing} depot={d} onSaved={refresh} />}
-      <div>
-        <BackLink href="/stock/depots">{t('title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {d.name}
-              {d.isDefault && <Badge tone="brand">{t('default')}</Badge>}
-              {archived && <Badge>{tc('archived')}</Badge>}
-            </h1>
-            <p className="mt-1 text-sm text-muted">{[ts(`depotType.${d.type}`), d.user && fullName(d.user), d.plate, d.note].filter(Boolean).join(' · ')}</p>
-          </div>
+      <RecordHeader
+        back={<BackLink href="/stock/depots">{t('title')}</BackLink>}
+        icon={<Warehouse />}
+        title={
+          <>
+            {d.name}
+            {d.isDefault && <Badge tone="brand">{t('default')}</Badge>}
+            {archived && <Badge>{tc('archived')}</Badge>}
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {can('stock.move') && !archived && d.type !== 'CENTRAL' && (
               <>
@@ -132,8 +133,10 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
               />
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 text-sm text-muted">{[ts(`depotType.${d.type}`), d.user && fullName(d.user), d.plate, d.note].filter(Boolean).join(' · ')}</p>
+      </RecordHeader>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {d.negativeCount > 0 && <Alert tone="danger">{t('negativeAlert', { count: d.negativeCount })}</Alert>}
 

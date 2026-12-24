@@ -17,7 +17,8 @@ import { EditRecordDialog, RecordInfoCard } from '@/components/registry/record-i
 import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -89,23 +90,16 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href={`/customers/${b.customerId}`}>{b.customer.name}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <Building2 />
-            </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {b.name}
-              {archived && <Badge>{tc('archived')}</Badge>}
-            </h1>
-            <p className="mt-1 text-sm text-muted">
-              {[b.region, b.address].filter(Boolean).join(' · ')}
-              {b.managerName && ` · ${b.managerName}`}
-              {b.managerPhone && <span className="ltr-nums"> · {formatPhone(b.managerPhone)}</span>}
-            </p>
-          </div>
+      <RecordHeader
+        back={<BackLink href={`/customers/${b.customerId}`}>{b.customer.name}</BackLink>}
+        icon={<Building2 />}
+        title={
+          <>
+            {b.name}
+            {archived && <Badge>{tc('archived')}</Badge>}
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {can('building.update') && !archived && (
               <Button variant="secondary" className="hidden lg:inline-flex" data-testid="record-edit" onClick={() => setEditing(true)}>
@@ -147,8 +141,14 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
               </DangerActions>
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 text-sm text-muted">
+          {[b.region, b.address].filter(Boolean).join(' · ')}
+          {b.managerName && ` · ${b.managerName}`}
+          {b.managerPhone && <span className="ltr-nums"> · {formatPhone(b.managerPhone)}</span>}
+        </p>
+      </RecordHeader>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       <Dialog
         open={resetOpen}
@@ -232,7 +232,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
                     </span>
                   </span>
                   <LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
-                  <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

@@ -22,10 +22,11 @@ import { EditRecordDialog, RecordInfoCard } from '@/components/registry/record-i
 import { PartWarrantyCard } from '@/components/registry/part-warranty-card';
 import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
 import { Button, buttonClass, LinkButton, DangerActions } from '@/components/ui/button';
-import { Alert, Badge, Card, EmptyState, FactStrip, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { Alert, Badge, Card, EmptyState, FactStrip, Skeleton } from '@/components/ui/misc';
 import { ElevatorWorkBadge } from '@/components/work-orders/badges';
 import { ElevatorWorkOrdersCard } from '@/components/work-orders/elevator-card';
 import { ElevatorInspectionCard } from '@/components/inspections/elevator-card';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, patch } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName } from '@/lib/format';
@@ -177,27 +178,17 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
   );
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href={`/buildings/${b.id}`}>{b.name}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <ElevatorIcon />
-            </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {e.name}
-              {archived && <Badge>{tc('archived')}</Badge>}
-              {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              <span className="font-mono">{e.code}</span>·<span>{t(`type.${e.type}`)}</span>·<LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
-              <RunStateBadge state={e.runState} />
-            </p>
-            <Link href={`/buildings/${b.id}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline">
-              <Building2 className="size-4" aria-hidden />
-              {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
-            </Link>
-          </div>
+      <RecordHeader
+        back={<BackLink href={`/buildings/${b.id}`}>{b.name}</BackLink>}
+        icon={<ElevatorIcon />}
+        title={
+          <>
+            {e.name}
+            {archived && <Badge>{tc('archived')}</Badge>}
+            {e.lifecycle === 'INSTALLING' && <ElevatorWorkBadge status="INSTALLING" />}
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {wide && canEdit && (
               <Button variant="secondary" data-testid="elevator-edit" onClick={() => setEditing(true)}>
@@ -231,8 +222,17 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
               </DangerActions>
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          <span className="font-mono">{e.code}</span>·<span>{t(`type.${e.type}`)}</span>·<LabelBadge color={e.labelColor} validUntil={e.labelValidUntil} />
+          <RunStateBadge state={e.runState} />
+        </p>
+        <Link href={`/buildings/${b.id}`} className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline">
+          <Building2 className="size-4" aria-hidden />
+          {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
+        </Link>
+      </RecordHeader>
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {e.lifecycle === 'INSTALLING' && <Alert tone="brand">{t('installingInfo')}</Alert>}
       {/* Ar-Ge tur 11: garanti takibi — garantideyken bilgi, bitişe 60 gün kala bakım sözleşmesi önerisi */}

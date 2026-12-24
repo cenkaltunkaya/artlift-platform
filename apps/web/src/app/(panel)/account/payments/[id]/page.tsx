@@ -9,7 +9,7 @@ import { ChequeStatusBadge, PaymentStatusBadge, ReasonDialog, useMoney } from '@
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteMenuButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button } from '@/components/ui/button';
-import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { type Payment } from '@/lib/account';
 import { api, post } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
@@ -17,6 +17,7 @@ import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 import { MediaLink } from '@/components/ui/media-viewer';
+import { RecordHeader } from '@/components/ui/record-header';
 
 /** Tahsilat ayrıntısı: makbuz PDF'i, eşleştirmeler, dekontlar, gerekçeli ters kayıt. */
 export default function PaymentDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -49,19 +50,16 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/account/payments">{t('payments.title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <ReceiptText />
-            </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {p.number}
-              <PaymentStatusBadge status={p.status} />
-            </h1>
-            <p className={`mt-1 text-2xl font-semibold tabular-nums ${reversed ? 'text-muted line-through' : ''}`}>{money(p.amount)}</p>
-          </div>
+      <RecordHeader
+        back={<BackLink href="/account/payments">{t('payments.title')}</BackLink>}
+        icon={<ReceiptText />}
+        title={
+          <>
+            {p.number}
+            <PaymentStatusBadge status={p.status} />
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             <PdfButton url={`/api/v1/payments/${id}/receipt.pdf`} filename={`${p.number}.pdf`} label={t('payments.receipt')} icon={<FileDown className="size-4" aria-hidden />} />
             {can('payment.manage') && !reversed && !deleted && (
@@ -72,8 +70,10 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
             )}
             {can('payment.manage') && !deleted && <DeleteMenuButton path={`/payments/${id}`} listHref="/account/payments" />}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className={`mt-1 text-2xl font-semibold tabular-nums ${reversed ? 'text-muted line-through' : ''}`}>{money(p.amount)}</p>
+      </RecordHeader>
       <DeletedBanner record={p} path={`/payments/${id}`} canRestore={can('payment.manage')} />
       {reversed && <Alert tone="danger">{t('payments.reversedText', { date: d.dateTime(p.reversedAt), reason: p.reverseReason ?? '' })}</Alert>}
       {p.undelivered && <Alert tone="warning">{t('payments.atStaffText', { days: p.daysAtStaff ?? 0 })}</Alert>}

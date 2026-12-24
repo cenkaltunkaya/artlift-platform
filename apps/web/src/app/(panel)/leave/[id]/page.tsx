@@ -6,7 +6,8 @@ import { use } from 'react';
 import { BackLink } from '@/components/registry/back-link';
 import { LeaveActions, LeaveWarnings } from '@/components/staff/leave';
 import { InfoRow, LeaveStatusBadge } from '@/components/staff/parts';
-import { Card, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Card, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
@@ -33,23 +34,22 @@ export default function LeaveDetailPage({ params }: { params: Promise<{ id: stri
   const l = q.data;
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <BackLink href={back}>{can('leave.read') ? t('listTitle') : t('mineTitle')}</BackLink>
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-          <HeaderIcon>
-            <CalendarDays />
-          </HeaderIcon>
-          <h1 className="title-record">
+      <RecordHeader
+        back={<BackLink href={back}>{can('leave.read') ? t('listTitle') : t('mineTitle')}</BackLink>}
+        icon={<CalendarDays />}
+        title={
+          <>
             {tt(l.type)}
             {l.subtype ? ` · ${ts.has(l.subtype) ? ts(l.subtype) : l.subtype}` : ''}
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span className="font-mono">{l.number}</span>
-            {l.user && <span>{fullName(l.user)}</span>}
-            <LeaveStatusBadge status={l.status} />
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="font-mono">{l.number}</span>
+          {l.user && <span>{fullName(l.user)}</span>}
+          <LeaveStatusBadge status={l.status} />
+        </p>
+      </RecordHeader>
       <Card className="divide-y divide-line px-4">
         <InfoRow label={t('dates')}>
           {day(l.startDate)}

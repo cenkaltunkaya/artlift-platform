@@ -25,9 +25,10 @@ import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/ac
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
-import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, HeaderIcon } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { CustomerOpenFaultsCard } from '@/components/faults/history-card';
 import { CustomerScorecardCard } from '@/components/reports/scorecard';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -144,86 +145,87 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/customers">{t('title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <BuildingIcon />
-            </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              {c.name}
-              <ProspectBadge status={c.status} />
-              {archived && <Badge>{tc('archived')}</Badge>}
-              {inactive && <Badge tone="warning">{ta('inactive')}</Badge>}
-            </h1>
-            <p className="mt-1 text-sm text-muted">
-              {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
-            </p>
-            {/* Kişi rehberi (20.12.2026): yetkili ve tek dokunuşla Ara / WhatsApp / E-posta */}
-            {c.contactName && (
-              <div className="col-span-2 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="customer-contact">
-                <span className="min-w-0 text-sm">
-                  <span className="text-muted">{c.contactRole ? tct(`kind.${c.contactRole}`) : t('form.contactName')}: </span>
-                  {c.contactId && can('contact.read') ? (
-                    <Link href={`/contacts/${c.contactId}`} className="font-medium text-ink hover:text-brand hover:underline">
-                      {c.contactName}
-                    </Link>
-                  ) : (
-                    <span className="font-medium">{c.contactName}</span>
-                  )}
-                </span>
-                <ContactActions compact name={c.contactName} phone={c.contact?.phone ?? c.phone} email={c.contact?.email ?? c.email} />
-              </div>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-          {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
-          {can('customer.archive') && !archived && !prospect && inactive && (
-            <Button variant="secondary" onClick={() => void setActive(true)}>
-              <PlayCircle className="size-4" aria-hidden />
-              {ta('customer.reactivate')}
-            </Button>
-          )}
-          {can('customer.archive') && archived && (
-            <ArchiveButton path={`/customers/${id}`} archived title={t('archiveTitle')} text="" doneArchive={t('archived')} doneRestore={t('restored')} onDone={refresh} />
-          )}
-          {/* 24.12.2026 denetim (ekran-masaustu-saha-09): kart önce bilgi gösterir; "Düzenle" forma götürür. */}
-          {can('customer.update') && !archived && (
-              <Button variant="secondary" className="hidden lg:inline-flex" data-testid="record-edit" onClick={() => setEditing(true)}>
-                <Pencil className="size-4" aria-hidden />
-                {tc('edit')}
+      <RecordHeader
+        back={<BackLink href="/customers">{t('title')}</BackLink>}
+        icon={<BuildingIcon />}
+        title={
+          <>
+            {c.name}
+            <ProspectBadge status={c.status} />
+            {archived && <Badge>{tc('archived')}</Badge>}
+            {inactive && <Badge tone="warning">{ta('inactive')}</Badge>}
+          </>
+        }
+        actions={
+          <>
+            <div className="flex flex-wrap gap-2">
+            {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
+            {can('customer.archive') && !archived && !prospect && inactive && (
+              <Button variant="secondary" onClick={() => void setActive(true)}>
+                <PlayCircle className="size-4" aria-hidden />
+                {ta('customer.reactivate')}
               </Button>
             )}
-          <DangerActions>
-            {can('customer.archive') && !archived && !prospect && !inactive && (
-              <Button variant="dangerOutline" onClick={() => askDeactivate()}>
-                <PauseCircle className="size-4" aria-hidden />
-                {ta('customer.deactivate')}
-              </Button>
+            {can('customer.archive') && archived && (
+              <ArchiveButton path={`/customers/${id}`} archived title={t('archiveTitle')} text="" doneArchive={t('archived')} doneRestore={t('restored')} onDone={refresh} />
             )}
-            {can('customer.archive') && !archived && (
-              <ArchiveButton
-                onError={(e) => {
-                  if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
-                    askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
-                    return true;
-                  }
-                  return false;
-                }}
-                path={`/customers/${id}`}
-                archived={false}
-                title={t('archiveTitle')}
-                text={t('archiveText', { buildings: c.buildingCount, elevators: c.elevatorCount })}
-                doneArchive={t('archived')}
-                doneRestore={t('restored')}
-                onDone={refresh}
-              />
-            )}
-          </DangerActions>
+            {/* 24.12.2026 denetim (ekran-masaustu-saha-09): kart önce bilgi gösterir; "Düzenle" forma götürür. */}
+            {can('customer.update') && !archived && (
+                <Button variant="secondary" className="hidden lg:inline-flex" data-testid="record-edit" onClick={() => setEditing(true)}>
+                  <Pencil className="size-4" aria-hidden />
+                  {tc('edit')}
+                </Button>
+              )}
+            <DangerActions>
+              {can('customer.archive') && !archived && !prospect && !inactive && (
+                <Button variant="dangerOutline" onClick={() => askDeactivate()}>
+                  <PauseCircle className="size-4" aria-hidden />
+                  {ta('customer.deactivate')}
+                </Button>
+              )}
+              {can('customer.archive') && !archived && (
+                <ArchiveButton
+                  onError={(e) => {
+                    if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
+                      askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
+                      return true;
+                    }
+                    return false;
+                  }}
+                  path={`/customers/${id}`}
+                  archived={false}
+                  title={t('archiveTitle')}
+                  text={t('archiveText', { buildings: c.buildingCount, elevators: c.elevatorCount })}
+                  doneArchive={t('archived')}
+                  doneRestore={t('restored')}
+                  onDone={refresh}
+                />
+              )}
+            </DangerActions>
+            </div>
+          </>
+        }
+        // Kişi rehberi (20.12.2026): yetkili ve tek dokunuşla Ara / WhatsApp / E-posta
+        below={c.contactName && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="customer-contact">
+            <span className="min-w-0 text-sm">
+              <span className="text-muted">{c.contactRole ? tct(`kind.${c.contactRole}`) : t('form.contactName')}: </span>
+              {c.contactId && can('contact.read') ? (
+                <Link href={`/contacts/${c.contactId}`} className="font-medium text-ink hover:text-brand hover:underline">
+                  {c.contactName}
+                </Link>
+              ) : (
+                <span className="font-medium">{c.contactName}</span>
+              )}
+            </span>
+            <ContactActions compact name={c.contactName} phone={c.contact?.phone ?? c.phone} email={c.contact?.email ?? c.email} />
           </div>
-        </div>
-      </div>
+        )}
+      >
+        <p className="mt-1 text-sm text-muted">
+          {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
+        </p>
+      </RecordHeader>
       <Dialog
         open={converting}
         onOpenChange={(o) => !convertBusy && setConverting(o)}
@@ -288,7 +290,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                   </span>
                   {b.latitude === null && <MapPin className="size-4 text-warning" aria-label={tb('noLocation')} />}
                   <span className="text-sm text-muted">{tb('elevatorCount', { count: b.elevatorCount ?? 0 })}</span>
-                  <ChevronRight className="size-4 text-muted rtl:rotate-180" aria-hidden />
+                  <ChevronRight className="size-4 text-muted" aria-hidden />
                 </Link>
               </li>
             ))}

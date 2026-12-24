@@ -255,3 +255,20 @@ test('gorsel-17: bağlantı paylaşılınca önizleme görseli çıkar (oturumsu
   expect(img.status()).toBe(200);
   expect(img.headers()['content-type']).toBe('image/png');
 });
+
+test('gorsel-18: "hareketi azalt" açıkken yanıp sönme ve geçişler durur', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/login');
+  const submit = page.getByRole('button', { name: 'Giriş yap' });
+  await expect(submit).toBeVisible();
+  expect(await submit.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
+  const pulse = await page.evaluate(() => {
+    const el = document.createElement('div');
+    el.className = 'animate-pulse';
+    document.body.append(el);
+    const name = getComputedStyle(el).animationName;
+    el.remove();
+    return name;
+  });
+  expect(pulse).toBe('none');
+});

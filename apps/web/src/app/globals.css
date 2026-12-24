@@ -146,6 +146,8 @@ html[data-theme='dark'] {
   .dialog-overlay, .dialog-content { animation: none !important; }
   /* Yanıp sönen iskelet kutuları ve noktalar durur (hiz-erisilebilirlik-16); dönen "bekleyin" işareti kalır. */
   .animate-pulse { animation: none !important; }
+  /* Renk/konum geçişleri de anında olur (gorsel-18); durum yine değişir, yalnız kayma ve solma görünmez. */
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 /* Koyu yan menüde ince kaydırma çubuğu: normalde görünmez, menünün üzerine gelince belirir. */

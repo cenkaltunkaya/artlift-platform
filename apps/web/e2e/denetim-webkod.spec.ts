@@ -66,13 +66,19 @@ test('web-kod-09: ana sayfa kutusu hata olunca sonsuz gri kutu yerine "Tekrar de
   test.setTimeout(90_000);
   await loginOwner(page);
   let fail = true;
-  await page.route(/\/api\/v1\/faults\?tab=open/, (route) => (fail ? route.fulfill(fail500) : route.continue()));
+  // Kutular tek istekten gelir (mimari-10): yalnız arıza kutusu alınamamış gibi yanıt verilir, öbür kutular gelir.
+  await page.route(/\/api\/v1\/home-summary$/, async (route) => {
+    if (!fail) return route.continue();
+    const response = await route.fetch();
+    return route.fulfill({ response, json: { ...(await response.json()), faults: null, failed: ['faults'] } });
+  });
   await page.goto('/');
   const row = page.getByTestId('load-error-inline').first();
   await expect(row).toBeVisible({ timeout: 40_000 });
   fail = false;
   await row.getByRole('button', { name: 'Tekrar dene' }).click();
   await expect(page.getByTestId('load-error-inline')).toHaveCount(0, { timeout: 30_000 });
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('web-kod-08: beklenmedik hatada çevrilmiş hata ekranı ve Tekrar dene çıkar, menü yerinde kalır', async ({ page }) => {

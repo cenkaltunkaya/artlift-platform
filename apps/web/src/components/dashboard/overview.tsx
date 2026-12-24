@@ -1,5 +1,4 @@
 'use client';
-import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
   CalendarClock,
@@ -25,23 +24,12 @@ import { WaitingPartsCard } from './waiting-parts';
 import { deadQuery, useTileStats } from './tile-stats';
 import { QueryPending } from '@/components/ui/load-error';
 import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
-import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
-import type { OverviewPage } from '@/lib/inspections';
-import type { ContractPage, NotStartedQuotes, QuoteListItem } from '@/lib/quotes';
+import { countText, useHomeSummary } from '@/lib/home-summary';
 import { useDay } from '@/lib/quotes';
 import { useApprovalInbox } from '@/lib/approval-inbox';
 import { useCan } from '@/lib/session';
-import type { Material } from '@/lib/stock';
-import type { Page } from '@/lib/types';
-import type { WorkOrderPage } from '@/lib/work-orders';
-
-const STALE = 60_000;
-
-/** Liste uzunluğu; sayfa dolduysa "50+" gibi gösterilir. */
-const countOf = (p: { items: unknown[]; nextCursor: string | null } | undefined) =>
-  p ? (p.nextCursor ? `${p.items.length}+` : p.items.length) : undefined;
 
 type Tone = 'danger' | 'warning';
 type Attention = { key: string; icon: ReactNode; tone: Tone; count: number | string; href: string };
@@ -72,45 +60,26 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   // Onaylar kutusuyla aynı sorgular (menü rozetiyle paylaşılır; yetkisi olmayan kaynak sorgulanmaz).
   const inbox = useApprovalInbox();
 
-  // Dört özet sayının sorguları karşılama kutusundaki sayılarla ortaktır (gorsel-09).
-  const { faults, maintenance, quoteStats } = useTileStats();
-  const expiringQuotes = useQuery({
-    queryKey: ['dashboard', 'quotes-expiring'],
-    queryFn: () => api<Page<QuoteListItem>>('/quotes?view=expiring&days=7&limit=50'),
-    enabled: seeQuotes,
-    staleTime: STALE,
-  });
+  // mimari-10: kutuların hepsi tek istekten gelir (`GET /home-summary`; karşılama kutusundaki sayılarla ortak).
+  const { box } = useHomeSummary();
+  const faults = box('faults');
+  const maintenance = box('maintenance');
+  const quoteStats = box('quoteStats');
+  const expiringQuotes = box('quotesExpiring');
   // Ar-Ge 19.12.2026: onaylanıp işe dönüşmemiş teklif (sözleşme/iş emri/arıza kaydı açılmamış) sahipsiz kalmasın.
-  const notStarted = useQuery({ queryKey: ['quotes', 'not-started'], queryFn: () => api<NotStartedQuotes>('/quotes/not-started'), enabled: seeQuotes, staleTime: STALE });
-  const contracts = useQuery({
-    queryKey: ['dashboard', 'contracts-expiring'],
-    queryFn: () => api<ContractPage>('/contracts?expiringWithin=30&limit=50'),
-    enabled: seeContracts,
-    staleTime: STALE,
-  });
-  const labels = useQuery({ queryKey: ['inspections', 'overview', 'summary'], queryFn: () => api<OverviewPage>('/inspections/overview?limit=1'), enabled: seeInspections, staleTime: STALE });
-  const critical = useQuery({
-    queryKey: ['dashboard', 'materials-critical'],
-    queryFn: () => api<Page<Material>>('/materials?archived=false&belowCritical=true&limit=50'),
-    enabled: seeStock,
-    staleTime: STALE,
-  });
-  const overdue = useQuery({
-    queryKey: ['dashboard', 'work-orders-overdue'],
-    queryFn: () => api<WorkOrderPage>('/work-orders?overdue=true&limit=50'),
-    enabled: seeWorkOrders,
-    staleTime: STALE,
-  });
+  const notStarted = box('quotesNotStarted');
+  const contracts = box('contracts');
+  const labels = box('labels');
+  const critical = box('stockCritical');
+  const overdue = box('workOrdersOverdue');
 
   const fc = faults.data?.counts;
   const openFaults = fc ? fc.OPEN + fc.ASSIGNED + fc.IN_PROGRESS : undefined;
-  // mimari-10: ana sayfa yalnız ilk 5 arızayı gösterir; 100 kaydı indirip saymak yerine sunucunun sayımı kullanılır
-  // (açık arıza 100'ü geçince mahsur sayısı eksik çıkıyordu).
   const trapped = fc?.TRAPPED ?? 0;
   const mc = maintenance.data?.counts;
   const mTotal = mc ? mc.PLANNED + mc.IN_PROGRESS + mc.COMPLETED : 0;
   const mPct = mc && mTotal ? Math.round((mc.COMPLETED / mTotal) * 100) : 0;
-  const overdueMaintenance = maintenance.data?.when?.OVERDUE;
+  const overdueMaintenance = maintenance.data?.overdue;
   // Veri hiç alınamadıysa sayı yerinde sonsuza dek "…" kalmaz: "—" ve altında "Bilgi yüklenemedi" (denetim 24.12, gorsel-01).
   const dead = deadQuery;
   const n = (v: number | string | undefined, q?: Parameters<typeof dead>[0]) => (v === undefined ? (q && dead(q) ? '—' : '…') : v);
@@ -131,12 +100,12 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
     seeApprovals && !inbox.loading && pendingApprovals > 0 && { key: 'approvals', icon: <Inbox />, tone: 'warning' as const, count: pendingApprovals, href: '/staff/approvals' },
     iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', icon: <CloudOff />, tone: 'warning' as const, count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
     seeInspections && labels.data && labels.data.counts.EXPIRED > 0 && { key: 'labelExpired', icon: <BadgeCheck />, tone: 'danger' as const, count: labels.data.counts.EXPIRED, href: '/inspections?labelStatus=EXPIRED' },
-    seeWorkOrders && overdue.data && overdue.data.items.length > 0 && { key: 'overdueWork', icon: <HardHat />, tone: 'danger' as const, count: countOf(overdue.data)!, href: '/work-orders?tab=overdue' },
+    seeWorkOrders && overdue.data && overdue.data.count > 0 && { key: 'overdueWork', icon: <HardHat />, tone: 'danger' as const, count: countText(overdue.data), href: '/work-orders?tab=overdue' },
     seeQuotes && notStarted.data && notStarted.data.count > 0 && { key: 'quotesNotStarted', icon: <FileText />, tone: 'warning' as const, count: notStarted.data.count, href: '/quotes?view=not_started' },
-    seeQuotes && expiringQuotes.data && expiringQuotes.data.items.length > 0 && { key: 'quotesExpiring', icon: <FileText />, tone: 'warning' as const, count: countOf(expiringQuotes.data)!, href: '/quotes?view=expiring' },
-    seeContracts && contracts.data && contracts.data.items.length > 0 && { key: 'contractsEnding', icon: <FileSignature />, tone: 'warning' as const, count: countOf(contracts.data)!, href: '/contracts' },
+    seeQuotes && expiringQuotes.data && expiringQuotes.data.count > 0 && { key: 'quotesExpiring', icon: <FileText />, tone: 'warning' as const, count: countText(expiringQuotes.data), href: '/quotes?view=expiring' },
+    seeContracts && contracts.data && contracts.data.count > 0 && { key: 'contractsEnding', icon: <FileSignature />, tone: 'warning' as const, count: countText(contracts.data), href: '/contracts' },
     seeInspections && labels.data && labels.data.counts.DUE_SOON > 0 && { key: 'labelDueSoon', icon: <BadgeCheck />, tone: 'warning' as const, count: labels.data.counts.DUE_SOON, href: '/inspections?labelStatus=DUE_SOON' },
-    seeStock && critical.data && critical.data.items.length > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countOf(critical.data)!, href: '/stock/materials?belowCritical=true' },
+    seeStock && critical.data && critical.data.count > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countText(critical.data), href: '/stock/materials?belowCritical=true' },
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
   // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09). gorsel-01: kutuyu
@@ -152,19 +121,19 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
       id: `q-${q.id}`,
       href: `/quotes/${q.id}`,
       kind: 'quote' as const,
-      number: q.displayNumber,
-      who: q.customer.name,
-      days: q.daysLeft ?? 0,
-      date: q.validUntil,
+      number: q.number,
+      who: q.customer,
+      days: q.days,
+      date: q.date,
     })),
     ...(contracts.data?.items ?? []).map((c) => ({
       id: `c-${c.id}`,
       href: `/contracts/${c.id}`,
       kind: 'contract' as const,
       number: c.number,
-      who: c.customer.name,
-      days: c.daysToEnd ?? 0,
-      date: c.endDate,
+      who: c.customer,
+      days: c.days,
+      date: c.date,
     })),
   ]
     .sort((a, b) => a.days - b.days)
@@ -213,12 +182,12 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               tone="danger"
               alert={!!overdueMaintenance}
               label={t('tile.overdueMaintenance')}
-              value={n(overdueMaintenance ?? (maintenance.data ? 0 : undefined), maintenance)}
+              value={n(overdueMaintenance, maintenance)}
             >
               {tileFailed(maintenance)}
             </StatTile>
           )}
-          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.byStatus.SENT ?? (quoteStats.data ? 0 : undefined), quoteStats)}>{tileFailed(quoteStats)}</StatTile>}
+          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.awaiting, quoteStats)}>{tileFailed(quoteStats)}</StatTile>}
         </div>
       )}
       {afterTiles}
@@ -332,7 +301,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                 <p className="px-5 py-6 text-sm text-muted">{t('faults.empty')}</p>
               ) : (
                 <ul className="divide-y divide-line">
-                  {faults.data.items.slice(0, 5).map((f) => (
+                  {faults.data.items.map((f) => (
                     <li key={f.id}>
                       <Link href={`/faults/${f.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
                         <span className="min-w-0 flex-1">

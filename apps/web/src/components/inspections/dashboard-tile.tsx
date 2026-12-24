@@ -1,20 +1,18 @@
 'use client';
 import { LABEL_STATUSES } from '@artlift/shared';
-import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Card } from '@/components/ui/misc';
-import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import type { OverviewPage } from '@/lib/inspections';
+import { useHomeSummary } from '@/lib/home-summary';
 
 const tone = { VALID: 'text-success', DUE_SOON: 'text-warning', EXPIRED: 'text-danger', NO_DATE: 'text-warning', NONE: 'text-muted' } as const;
 
 /** Ana sayfada etiket özeti: durumlara göre asansör sayısı; her sayı listeyi o durumla açar. */
 export function LabelSummaryTile({ href }: { href: string }) {
   const t = useTranslations('inspections');
-  const q = useQuery({ queryKey: ['inspections', 'overview', 'summary'], queryFn: () => api<OverviewPage>('/inspections/overview?limit=1'), staleTime: 60_000 });
+  const q = useHomeSummary().box('labels');
   return (
     <Card className="mb-8 p-4">
       <div className="mb-3 flex items-center gap-2">

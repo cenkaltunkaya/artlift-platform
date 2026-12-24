@@ -29,13 +29,23 @@ test('gorsel-01: sunucu hatasında ana sayfa "dikkat isteyen iş yok" demez; say
 test('gorsel-01: kaynaklardan yalnız biri (etiketler) alınamazsa da "iş yok" yazılmaz', async ({ page }) => {
   test.setTimeout(90_000);
   await loginOwner(page);
-  await page.route(/\/api\/v1\/faults\?tab=open/, (r) => r.fulfill(json({ ...emptyPage, counts: { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0 } })));
-  await page.route(/\/api\/v1\/quotes\?view=expiring/, (r) => r.fulfill(json(emptyPage)));
-  await page.route(/\/api\/v1\/quotes\/not-started/, (r) => r.fulfill(json({ count: 0, items: [] })));
-  await page.route(/\/api\/v1\/contracts\?expiringWithin/, (r) => r.fulfill(json(emptyPage)));
-  await page.route(/\/api\/v1\/work-orders\?overdue/, (r) => r.fulfill(json(emptyPage)));
-  await page.route(/\/api\/v1\/materials\?/, (r) => r.fulfill(json(emptyPage)));
-  await page.route(/\/api\/v1\/inspections\/overview/, (r) => r.fulfill(fail500));
+  const none = { count: 0, more: false };
+  await page.route(/\/api\/v1\/home-summary$/, (r) =>
+    r.fulfill(
+      json({
+        faults: { counts: { OPEN: 0, ASSIGNED: 0, IN_PROGRESS: 0, TRAPPED: 0 }, items: [] },
+        maintenance: { counts: { PLANNED: 0, IN_PROGRESS: 0, COMPLETED: 0 }, overdue: 0 },
+        quoteStats: { awaiting: 0 },
+        quotesNotStarted: { count: 0 },
+        quotesExpiring: { ...none, items: [] },
+        contracts: { ...none, items: [] },
+        labels: null,
+        stockCritical: none,
+        workOrdersOverdue: none,
+        failed: ['labels'],
+      }),
+    ),
+  );
   await page.goto('/');
   const card = page.getByTestId('attention-card');
   await expect(card.getByTestId('load-error-inline')).toBeVisible({ timeout: 40_000 });

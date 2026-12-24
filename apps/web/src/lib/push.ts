@@ -45,6 +45,64 @@ async function save(sub: PushSubscription) {
 
 export const pushConfigKey = ['me', 'push'] as const;
 
+/** Çıkışta bildirimi açık olan kişi: aynı kişi yeniden girince bildirim kendiliğinden geri açılır. */
+const WANTED_KEY = 'artlift.push.wanted';
+
+/**
+ * Çıkışta bu cihazın bildirim kaydı kaldırılır (denetim 24.12.2026, web-kod-18): çıkış yapılmış telefona ya da ortak
+ * bilgisayara o kişinin arıza/tahsilat bildirimleri müşteri adlarıyla gelmeye devam etmesin. Oturum kapanmadan ÖNCE çağrılır.
+ */
+export async function removePushOnLogout(userId: string): Promise<void> {
+  try {
+    const sub = await currentSubscription();
+    if (!sub) return;
+    try {
+      localStorage.setItem(WANTED_KEY, userId);
+    } catch {
+      /* depolama kapalı: yeniden girişte elle açılır */
+    }
+    await post('/me/push/subscriptions/remove', { endpoint: sub.endpoint }).catch(() => undefined);
+    // Sunucuya ulaşılamasa da cihazdaki kayıt silinir: gönderim adresi geçersizleşir, bildirim gelmez.
+    await sub.unsubscribe();
+  } catch {
+    /* bildirim desteklenmiyor ya da kayıt okunamadı */
+  }
+}
+
+/**
+ * Her uygulama açılışında sessiz eşitleme (web-kod-19): tarayıcı bildirim kaydını kendiliğinden yenilemişse yeni
+ * adres sunucuya yazılır; çıkışta kaldırılan kayıt, aynı kişi yeniden girince (izin duruyorsa) geri açılır.
+ * Kullanıcıdan izin İSTEMEZ; izin yoksa hiçbir şey yapmaz.
+ */
+export async function syncPushOnOpen(userId: string): Promise<void> {
+  try {
+    if (!supported() || Notification.permission !== 'granted') return;
+    let sub = await currentSubscription();
+    let wanted: string | null = null;
+    try {
+      wanted = localStorage.getItem(WANTED_KEY);
+    } catch {
+      /* depolama kapalı */
+    }
+    if (!sub && wanted === userId) {
+      const cfg = await api<PushConfig>('/me/push');
+      if (!cfg.configured || !cfg.publicKey) return;
+      const reg = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
+      await navigator.serviceWorker.ready;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(cfg.publicKey) });
+    }
+    if (!sub) return;
+    await save(sub);
+    try {
+      localStorage.removeItem(WANTED_KEY);
+    } catch {
+      /* depolama kapalı */
+    }
+  } catch {
+    /* sessiz: bildirim ayarı Profil > Bildirimler'den elle de eşitlenir */
+  }
+}
+
 /** Bu cihazın anlık bildirim durumu ve aç/kapa işlemleri. */
 export function usePush(enabled = true) {
   const qc = useQueryClient();

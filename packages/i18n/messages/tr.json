@@ -11171,7 +11171,9 @@
         "resumeMaintenance": "Bakıma devam et",
         "nothing": "Bu asansörde yapabileceğiniz açık iş yok.",
         "notFound": "Bu kodla asansör bulunamadı ya da görme yetkiniz yok."
-      }
+      },
+      "completedShow": "Tamamlananları göster ({count})",
+      "completedHide": "Tamamlananları gizle ({count})"
     },
     "office": {
       "notifications": "Bildirimler",

@@ -2,7 +2,7 @@ import { distanceM } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, Platform, View } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
@@ -13,11 +13,12 @@ import { localNewFaults } from '../../../src/field/new-fault';
 import { packageAge } from '../../../src/field/package-age';
 import { PendingFaultCard } from '../../../src/field/pending-fault-card';
 import { usePlanDates } from '../../../src/field/plan-dates';
+import { todayRows } from '../../../src/field/today-list';
 import { directionsUrl, formatPhone, maintenanceTapTarget, planChip, planRank, telUrl, type PlanChip } from '../../../src/field/today';
 import { useLocale } from '../../../src/i18n';
 import { dateTime, day, hhmm, todayIso } from '../../../src/lib/time';
 import { T } from '../../../src/ui/theme';
-import { Badge, Banner, Button, Card, Empty, H2, P, Row, Screen, Segmented } from '../../../src/ui/kit';
+import { Badge, Banner, Button, Card, Empty, H2, ListScreen, P, Row, Segmented } from '../../../src/ui/kit';
 import { FaultTargetBadge } from '../../../src/components/fault-target';
 
 /** Teknisyen "Bugün": telefondaki paketten (çekimsiz de açılır). */
@@ -96,8 +97,12 @@ export default function Today() {
 
   const done = local?.maintenances.filter((m) => m.status === 'COMPLETED').length ?? 0;
 
-  return (
-    <Screen refreshing={syncing} onRefresh={refresh} testID="field-today">
+  const [showCompleted, setShowCompleted] = useState(false);
+  // mobil-17: bakım listesi "görünen kadarını çiz" yöntemiyle çizilir; tamamlananlar kapalı gelir.
+  const rows = useMemo(() => (pkg && local ? todayRows(maint, showCompleted) : []), [pkg, local, maint, showCompleted]);
+
+  const header = (
+    <>
       <StatusBanners />
       <AttendanceCard />
       <Row style={{ justifyContent: 'space-between' }}>
@@ -209,9 +214,32 @@ export default function Today() {
               if (v === 'nearest' && !here) void services.location.forAction().then((l) => l && setHere(l));
             }}
           />
-          <View style={{ gap: T.space.sm }}>
-            {maint.map(({ m, e, b, dist, chip }) => (
-              <Card key={m.id} onPress={() => openMaintenance(m.id, m.status, e?.code)} tone={m.status === 'IN_PROGRESS' ? 'brand' : undefined} testID={`maintenance-${e?.code ?? m.id}`}>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <ListScreen
+      testID="field-today"
+      refreshing={syncing}
+      onRefresh={refresh}
+      header={header}
+      data={rows}
+      keyExtractor={(x) => x.key}
+      renderItem={(x) => {
+        if (x.kind === 'completedToggle')
+          return (
+            <Button
+              variant="ghost"
+              testID="today-completed-toggle"
+              title={t(x.open ? 'field.completedHide' : 'field.completedShow', { count: x.count })}
+              onPress={() => setShowCompleted((v) => !v)}
+            />
+          );
+        const { m, e, b, dist, chip } = x.row;
+        return (
+              <Card onPress={() => openMaintenance(m.id, m.status, e?.code)} tone={m.status === 'IN_PROGRESS' ? 'brand' : undefined} testID={`maintenance-${e?.code ?? m.id}`}>
                 <Row wrap>
                   <P bold>{elevatorTitle(e, b)}</P>
                 </Row>
@@ -223,10 +251,8 @@ export default function Today() {
                 </Row>
                 <P small muted numberOfLines={1}>{addressOf(b)}</P>
               </Card>
-            ))}
-          </View>
-        </>
-      )}
-    </Screen>
+        );
+      }}
+    />
   );
 }

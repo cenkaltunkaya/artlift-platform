@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -59,6 +61,60 @@ export function Screen({
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/**
+ * mobil-17 — uzun listeler için ekran kalıbı: yalnız görünen satırlar çizilir (FlatList). `header` listenin üstündeki
+ * sabit olmayan içerik (bantlar, başlıklar), `footer` altındaki. Çek-yenile, klavye boşluğu ve içerik genişliği
+ * `Screen` ile aynıdır.
+ */
+export function ListScreen<T>({
+  data,
+  keyExtractor,
+  renderItem,
+  header,
+  footer,
+  refreshing,
+  onRefresh,
+  onEndReached,
+  testID,
+}: {
+  data: readonly T[];
+  keyExtractor: (item: T) => string;
+  renderItem: (item: T) => ReactElement | null;
+  header?: ReactNode;
+  footer?: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  onEndReached?: () => void;
+  testID?: string;
+}) {
+  const c = useColors();
+  return (
+    <SafeAreaView edges={['bottom']} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID}>
+      <FlatList
+        data={data}
+        keyExtractor={keyExtractor}
+        renderItem={({ item }) => renderItem(item)}
+        ListHeaderComponent={header ? <View style={s.listEdge}>{header}</View> : undefined}
+        ListFooterComponent={footer ? <View style={[s.listEdge, { paddingTop: T.space.sm }]}>{footer}</View> : undefined}
+        ItemSeparatorComponent={ListGap}
+        contentContainerStyle={[s.pad, s.narrow]}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={9}
+        removeClippedSubviews={Platform.OS === 'android'}
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.6}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brand} /> : undefined}
+      />
+    </SafeAreaView>
+  );
+}
+
+function ListGap() {
+  return <View style={{ height: T.space.sm }} />;
 }
 
 export function Card({ children, onPress, tone, style, testID }: { children: ReactNode; onPress?: () => void; tone?: 'danger' | 'warning' | 'brand'; style?: ViewStyle; testID?: string }) {
@@ -260,6 +316,7 @@ const s = StyleSheet.create({
   pad: { padding: T.space.lg, paddingBottom: T.space.xxl },
   // mobil-14: geniş ekranda (Android tablet, yatay) içerik boydan boya uzamaz; ortada, okunur genişlikte kalır.
   narrow: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  listEdge: { gap: T.space.md, paddingBottom: T.space.sm },
   card: { borderWidth: 1, borderRadius: T.radius.lg, padding: T.space.lg, gap: T.space.sm },
   h1: { fontSize: T.font.xl, fontWeight: '700' },
   h2: { fontSize: T.font.lg, fontWeight: '700' },

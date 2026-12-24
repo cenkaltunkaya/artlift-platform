@@ -11171,7 +11171,9 @@
         "resumeMaintenance": "Continue maintenance",
         "nothing": "There is no open work you can do on this elevator.",
         "notFound": "No elevator was found with this code, or you are not allowed to see it."
-      }
+      },
+      "completedShow": "Show completed ({count})",
+      "completedHide": "Hide completed ({count})"
     },
     "office": {
       "notifications": "Notifications",

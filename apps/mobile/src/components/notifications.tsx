@@ -1,14 +1,12 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
 import { notificationTarget } from '../push/channels';
 import { flattenPages, notificationsPath, unreadOf, type NotificationPage } from '../push/notification-list';
 import { dateTime } from '../lib/time';
 import { useLocale } from '../i18n';
-import { T } from '../ui/theme';
-import { Button, Card, Empty, H2, P, Screen } from '../ui/kit';
+import { Button, Card, Empty, H2, ListScreen, P } from '../ui/kit';
 import { StatusBanners } from './banners';
 import { openWeb } from './web-link';
 
@@ -43,22 +41,33 @@ export function NotificationsScreen() {
     if ('app' in to) router.push(to.app as never);
     else void openWeb(to.web);
   };
+  // mobil-17: liste yalnız görünen satırlarıyla çizilir; sona yaklaşınca devamı kendiliğinden istenir (düğme de durur).
   return (
-    <Screen refreshing={q.isFetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()}>
-      <StatusBanners />
-      <H2 right={unread ? <Button small variant="ghost" title={t('markAllRead')} onPress={() => readAll.mutate()} /> : null}>{t('notifications')}</H2>
-      {q.data && items.length === 0 && <Empty text={t('noNotifications')} />}
-      {q.isError && <P tone="danger">{tAll('common.loadFailed')}</P>}
-      <View style={{ gap: T.space.sm }}>
-        {items.map((n) => (
-          <Card key={n.id} onPress={() => open(n)} tone={n.urgent ? 'danger' : !n.readAt ? 'brand' : undefined}>
+    <ListScreen
+      testID="notifications"
+      refreshing={q.isFetching && !q.isFetchingNextPage}
+      onRefresh={() => void q.refetch()}
+      onEndReached={() => {
+        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+      }}
+      header={
+        <>
+          <StatusBanners />
+          <H2 right={unread ? <Button small variant="ghost" title={t('markAllRead')} onPress={() => readAll.mutate()} /> : null}>{t('notifications')}</H2>
+          {q.data && items.length === 0 && <Empty text={t('noNotifications')} />}
+          {q.isError && <P tone="danger">{tAll('common.loadFailed')}</P>}
+        </>
+      }
+      footer={q.hasNextPage ? <Button variant="secondary" title={t('loadMore')} loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} testID="notifications-more" /> : undefined}
+      data={items}
+      keyExtractor={(n) => n.id}
+      renderItem={(n) => (
+          <Card onPress={() => open(n)} tone={n.urgent ? 'danger' : !n.readAt ? 'brand' : undefined}>
             <P bold={!n.readAt}>{title(n)}</P>
             {n.body ? <P small muted>{n.body}</P> : null}
             <P small muted>{dateTime(n.createdAt, locale)}</P>
           </Card>
-        ))}
-      </View>
-      {q.hasNextPage && <Button variant="secondary" title={t('loadMore')} loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} testID="notifications-more" />}
-    </Screen>
+      )}
+    />
   );
 }

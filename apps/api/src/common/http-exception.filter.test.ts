@@ -4,11 +4,11 @@ import { HttpExceptionFilter } from './http-exception.filter.js';
 
 // Denetim test-01: beklenmeyen hatada kullanıcıya hata numarası döner; aynı numara sunucu kaydında aranabilir.
 function run(exception: unknown, url = '/api/v1/customers/123?q=Ali+Veli&phone=05321112233') {
-  const json = vi.fn();
-  const status = vi.fn(() => ({ json }));
+  const json = vi.fn((_body: Record<string, unknown>) => undefined);
+  const status = vi.fn((_code: number) => ({ json }));
   const host = { switchToHttp: () => ({ getResponse: () => ({ status }), getRequest: () => ({ method: 'GET', originalUrl: url }) }) } as unknown as ArgumentsHost;
   new HttpExceptionFilter().catch(exception, host);
-  return { status: status.mock.calls[0]![0] as number, body: json.mock.calls[0]![0] as Record<string, unknown> };
+  return { status: status.mock.calls[0]![0], body: json.mock.calls[0]![0] };
 }
 
 describe('HttpExceptionFilter', () => {

@@ -27,7 +27,7 @@ export default function PortalInspectionPage({ params }: { params: Promise<{ id:
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href={`/portal/elevators/${r.elevator.id}`}>{r.elevator.name}</BackLink>
-        <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+        <h1 className="flex flex-wrap items-center gap-2 title-record">
           {t('detailTitle', { date: day(r.inspectedOn) })}
           <KindBadge kind={r.kind} />
         </h1>

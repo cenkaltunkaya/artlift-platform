@@ -266,7 +266,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       {dialog}
       <div>
         <BackLink href="/field/faults">{t('title')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight">{elevatorLabel(f.elevator)}</h1>
+        <h1 className="title-record">{elevatorLabel(f.elevator)}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-mono">{f.number}</span>·<span>{b.customer.name}</span>
           {/* Tur 6: "Yola çıktım"dan sonra "Yolda" (telefonla aynı); "Sonra döneceğim"den sonra yine "Atandı". */}

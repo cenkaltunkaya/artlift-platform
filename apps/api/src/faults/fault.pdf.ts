@@ -1,10 +1,10 @@
 import type { Checklist } from '@artlift/shared';
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type FaultPdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   openedAt: Date;
   arrivedAt: Date | null;
@@ -36,7 +36,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const ink = PDF_INK;
   const muted = PDF_MUTED;
   const line = PDF_LINE;
-  let { y } = drawHeader(doc, frame, d.company, t.f_title!, [{ text: `${t.number}: ${d.number}` }]);
+  let { y } = drawHeader(doc, frame, d.company, t.f_title!, [{ text: `${t.number}: ${d.number}` }, { text: `${t.f_resolvedAt}: ${fmt(d.resolvedAt, d.locale)}` }], { locale: d.locale });
 
   const info: [string, string][] = [
     [t.customer!, d.customer],
@@ -54,7 +54,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
     const cx = 48 + (i % 4) * infoW;
     const cy = y + 6 + Math.floor(i / 4) * 34;
     doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(k, d.locale), cx, cy, { width: infoW - 8 });
-    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 22, ellipsis: true });
+    doc.font('bold').fontSize(8.5).fillColor(ink).text(v, cx, cy + 9, { width: infoW - 8, height: 23.5, ellipsis: true });
   });
   y += 2 * 34 + 14;
 
@@ -106,7 +106,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   } else {
     doc.font('bold').fontSize(9).fillColor('#a15c07').text(t.unsigned!, 48 + half + 10, boxY + 28, { width: half - 30 });
   }
-  drawFooter(doc, frame, () => t.footer!);
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

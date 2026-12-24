@@ -19,7 +19,7 @@ export function ErrorScreen({ error, reset, full }: { error: Error & { digest?: 
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger ring-1 ring-danger/20">
         <TriangleAlert className="size-7" />
       </span>
-      <h1 className="mt-6 text-xl font-semibold tracking-tight sm:text-2xl">{t('crashTitle')}</h1>
+      <h1 className="mt-6 title-record">{t('crashTitle')}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">{t('crashText')}</p>
       {error.digest && <p className="mt-2 font-mono text-xs text-muted">{t('crashCode', { code: error.digest })}</p>}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

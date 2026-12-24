@@ -66,7 +66,7 @@ export default function BuildingDetailPage({ params }: { params: Promise<{ id: s
             <HeaderIcon>
               <Building2 />
             </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {b.name}
               {archived && <Badge>{tc('archived')}</Badge>}
             </h1>

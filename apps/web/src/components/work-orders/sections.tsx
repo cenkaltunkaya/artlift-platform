@@ -683,7 +683,7 @@ export function InspectionCard({ w, canAnswer }: { w: WorkOrderDetail; canAnswer
                                 ? 'border-success bg-success text-white'
                                 : k === 'NOT_OK'
                                   ? 'border-danger bg-danger text-white'
-                                  : 'border-muted bg-muted text-white'
+                                  : 'border-muted bg-muted text-surface'
                               : 'border-line bg-surface text-ink',
                           )}
                         >

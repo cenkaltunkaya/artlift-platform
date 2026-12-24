@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -9,7 +9,7 @@ import { tr } from '../messaging/texts.js';
  */
 export type MovementPdfData = {
   locale: string;
-  company: { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string };
+  company: PdfCompany;
   number: string;
   type: 'IN' | 'OUT' | 'TRANSFER' | 'COUNT' | 'USAGE' | 'REVERSAL';
   createdAt: Date;
@@ -42,7 +42,7 @@ export function renderMovementPdf(d: MovementPdfData): Promise<Buffer> {
   const line = PDF_LINE;
 
   // Başlık: logo + firma, sağda belge adı, numara ve tarih
-  let { y } = drawHeader(doc, frame, d.company, pdfUpper(title, d.locale), [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmt(d.createdAt, d.locale)}` }], { titleSize: 15 });
+  let { y } = drawHeader(doc, frame, d.company, title, [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmt(d.createdAt, d.locale)}` }], { locale: d.locale });
   const newPage = () => {
     doc.addPage();
     y = frame.top;
@@ -124,7 +124,7 @@ export function renderMovementPdf(d: MovementPdfData): Promise<Buffer> {
   sign(L, t('deliveredBy'), d.type === 'IN' ? d.supplier : (d.source?.person ?? d.createdBy));
   sign(L + boxW + gap, t('receivedBy'), d.type === 'OUT' ? null : (d.target?.person ?? null));
 
-  drawFooter(doc, frame, (i, n) => (n > 1 ? `${t('footer')}  ·  ${d.number}  ·  ${i}/${n}` : t('footer')));
+  drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();
   return done;
 }

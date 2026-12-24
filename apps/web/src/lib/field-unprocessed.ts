@@ -46,8 +46,8 @@ export type UnprocessedRelated = {
   workOrder: { id: string; number: string } | null;
 };
 
-export const UNPROCESSED_TONE: Record<FieldUnprocessedStatus, 'danger' | 'success' | 'neutral'> = {
-  OPEN: 'danger',
+export const UNPROCESSED_TONE: Record<FieldUnprocessedStatus, 'warning' | 'success' | 'neutral'> = {
+  OPEN: 'warning',
   LINKED: 'success',
   CLOSED: 'neutral',
 };

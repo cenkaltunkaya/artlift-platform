@@ -164,7 +164,7 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
       {dialog}
       <div>
         <BackLink href="/field">{t('title')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="title-record">
           {elevatorLabel(m.elevator)}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">

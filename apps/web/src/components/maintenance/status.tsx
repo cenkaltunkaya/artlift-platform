@@ -4,12 +4,12 @@ import { CalendarDays, MapPinOff, PenOff, QrCode, TriangleAlert } from 'lucide-r
 import { useFormatter, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
 import type { MaintenanceRow } from '@/lib/maintenance';
+import { MAINTENANCE_STATUS_TONE } from '@/lib/status-tones';
 
-const tone: Record<MaintenanceStatus, 'neutral' | 'brand' | 'success'> = { PLANNED: 'neutral', IN_PROGRESS: 'brand', COMPLETED: 'success' };
 
 export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
   const t = useTranslations('maintenance.status');
-  return <Badge tone={tone[status]}>{t(status)}</Badge>;
+  return <Badge tone={MAINTENANCE_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 
 /** Ofisin dikkat etmesi gerekenler: imzasız, QR atlandı, uzak konum, uygun olmayan madde. */

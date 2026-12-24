@@ -972,6 +972,8 @@
       "colorHint": "Buttons, the selected menu item and highlights use this colour. On light colours text turns dark automatically.",
       "colorHardToRead": "This colour is hard to read with both white and dark text. Pick a slightly darker or lighter shade.",
       "colorPreview": "Sample button",
+      "colorTextAdjusted": "This colour is light, so links and coloured text automatically use a darker shade of it; buttons keep the colour you picked.",
+      "colorLinkPreview": "Sample link",
       "nightPhone": "Night / on-call line",
       "nightPhoneHint": "Outside working hours, \"Call the company\" in the customer portal dials this number. If empty, the company phone is dialled."
     },
@@ -3308,6 +3310,10 @@
       "lineCount": "{count} items in total",
       "request": "Please deliver the items above to the address given and quote the order number on the delivery note and invoice.",
       "footer": "This document was generated electronically by Artlift."
+    },
+    "header": {
+      "taxOffice": "Tax office",
+      "taxNumber": "Tax no"
     },
     "contract": {
       "title": "ELEVATOR MAINTENANCE CONTRACT",
@@ -12822,6 +12828,8 @@
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
   },
   "formLink": {
+    "taxOffice": "Tax office",
+    "taxNumber": "Tax no",
     "expiredText": "Document links stay open for 12 months. Please call the company for a copy; you can also sign in to the customer portal to see all your documents.",
     "expiredTitle": "This link has expired",
     "loading": "Loading document",

@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 const style: Record<CheckResult, string> = {
   OK: 'border-success bg-success text-white',
   FAULT: 'border-danger bg-danger text-white',
-  NA: 'border-muted bg-muted text-white',
+  NA: 'border-muted bg-muted text-surface',
 };
 const icon: Record<CheckResult, React.ReactNode> = { OK: <Check className="size-4" />, FAULT: <X className="size-4" />, NA: <Minus className="size-4" /> };
 

@@ -71,7 +71,7 @@ export function InviteCard({ scopeType, scopeId }: { scopeType: 'BUILDING' | 'CU
           <ul className="divide-y divide-line rounded-lg border border-line">
             {q.data.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                <span className="font-mono text-base font-semibold tracking-wider">{i.code}</span>
+                <span className="font-code text-base font-semibold tracking-wider">{i.code}</span>
                 <span>{i.roleKey ? t(`roles.${i.roleKey}`) : ''}</span>
                 <span className="text-muted">
                   {t('usage', { used: i.usedCount, max: i.maxUses ?? '∞' })} · {t('until', { date: d.date(i.validUntil) })}

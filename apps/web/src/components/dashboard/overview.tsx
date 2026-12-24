@@ -137,9 +137,9 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
 
   const candidates: (Attention | false | 0 | undefined)[] = [
     seeFaults && trapped > 0 && { key: 'trapped', icon: <Siren />, tone: 'danger' as const, count: trapped, href: '/faults?trapped=true' },
-    seeFaults && fc && fc.OPEN > 0 && { key: 'pool', icon: <CircleAlert />, tone: 'danger' as const, count: fc.OPEN, href: '/faults?status=OPEN' },
+    seeFaults && fc && fc.OPEN > 0 && { key: 'pool', icon: <CircleAlert />, tone: 'warning' as const, count: fc.OPEN, href: '/faults?status=OPEN' },
     seeApprovals && !inbox.loading && pendingApprovals > 0 && { key: 'approvals', icon: <Inbox />, tone: 'warning' as const, count: pendingApprovals, href: '/staff/approvals' },
-    iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', icon: <CloudOff />, tone: 'danger' as const, count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
+    iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', icon: <CloudOff />, tone: 'warning' as const, count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
     seeInspections && labels.data && labels.data.counts.EXPIRED > 0 && { key: 'labelExpired', icon: <BadgeCheck />, tone: 'danger' as const, count: labels.data.counts.EXPIRED, href: '/inspections?labelStatus=EXPIRED' },
     seeWorkOrders && overdue.data && overdue.data.items.length > 0 && { key: 'overdueWork', icon: <HardHat />, tone: 'danger' as const, count: countOf(overdue.data)!, href: '/work-orders?tab=overdue' },
     seeQuotes && notStarted.data && notStarted.data.count > 0 && { key: 'quotesNotStarted', icon: <FileText />, tone: 'warning' as const, count: notStarted.data.count, href: '/quotes?view=not_started' },
@@ -193,7 +193,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
             <StatTile
               href="/faults"
               icon={<TriangleAlert />}
-              tone="danger"
+              // Kırmızı yalnız mahsur varken (marka-19): açık arıza sayısı sıfırdan büyük diye kırmızı yanmaz.
+              tone={trapped > 0 ? 'danger' : 'warning'}
               alert={!!fc?.OPEN}
               label={t('tile.openFaults')}
               value={n(openFaults)}

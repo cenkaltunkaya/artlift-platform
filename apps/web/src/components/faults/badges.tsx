@@ -3,19 +3,13 @@ import { activePostponement, type FaultStatus, type RunState } from '@artlift/sh
 import { CalendarClock, Moon, PackageSearch, Repeat, Siren, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/misc';
+import { FAULT_STATUS_TONE } from '@/lib/status-tones';
 import { todayIstanbul, usePostponeDate } from './postpone-dialog';
 
-const statusTone: Record<FaultStatus, 'neutral' | 'brand' | 'success' | 'warning' | 'danger'> = {
-  OPEN: 'danger',
-  ASSIGNED: 'warning',
-  IN_PROGRESS: 'brand',
-  RESOLVED: 'success',
-  CANCELLED: 'neutral',
-};
 
 export function FaultStatusBadge({ status }: { status: FaultStatus }) {
   const t = useTranslations('faults.status');
-  return <Badge tone={statusTone[status]}>{t(status)}</Badge>;
+  return <Badge tone={FAULT_STATUS_TONE[status]}>{t(status)}</Badge>;
 }
 
 const runTone: Record<RunState, 'success' | 'warning' | 'danger'> = { WORKING: 'success', WAITING_PARTS: 'warning', NOT_WORKING: 'danger' };

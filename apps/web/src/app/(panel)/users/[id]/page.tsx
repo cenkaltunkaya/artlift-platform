@@ -91,7 +91,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         <div className="flex flex-wrap items-center gap-4">
           <Avatar user={u} size="xl" tone="brand" />
           <div className="min-w-0 flex-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {fullName(u)}
               <UserStatusBadge status={u.status} />
               {u.mustChangePassword && <Badge tone="warning">{t('mustChange')}</Badge>}

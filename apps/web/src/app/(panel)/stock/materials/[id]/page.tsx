@@ -55,7 +55,7 @@ export default function MaterialDetailPage({ params }: { params: Promise<{ id: s
         <BackLink href="/stock/materials">{t('title')}</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {m.name}
               <StockFlags belowCritical={m.belowCritical} negative={m.negative} />
               {archived && <Badge>{tc('archived')}</Badge>}

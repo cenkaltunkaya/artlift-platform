@@ -56,7 +56,7 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
             <HeaderIcon>
               <ReceiptText />
             </HeaderIcon>
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <h1 className="flex flex-wrap items-center gap-2 title-record">
               {p.number}
               <PaymentStatusBadge status={p.status} />
             </h1>

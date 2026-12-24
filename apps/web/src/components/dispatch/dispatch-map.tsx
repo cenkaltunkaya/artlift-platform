@@ -1,15 +1,21 @@
 'use client';
+import { DESIGN_TOKENS } from '@artlift/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/misc';
 import { DEFAULT_CENTER, hasMapsKey, loadMaps } from '@/components/registry/location-picker';
 
-/** Ar-Ge tur 10: işaret renkleri (lejant da bunları kullanır). Mahsur kırmızı, acil turuncu, normal sarı, bakım mavi, teknisyen yeşil. */
+const T = DESIGN_TOKENS.light;
+/**
+ * İşaret renkleri (lejant da bunları kullanır): ortak tasarım belirteçlerinden (marka-06). Harita rengi CSS değişkeni
+ * okuyamadığı için değerler `DESIGN_TOKENS`'tan alınır. Mahsur kırmızı (danger), acil turuncu (warning), normal sarı,
+ * bakım mavi-gri (info), teknisyen yeşil (success; üstündeki beyaz harf 5:1).
+ */
 export const DISPATCH_COLORS = {
-  TRAPPED: '#dc2626',
-  URGENT: '#ea580c',
-  NORMAL: '#eab308',
-  MAINTENANCE: '#2563eb',
-  TECH: '#16a34a',
+  TRAPPED: T.danger,
+  URGENT: T.warning,
+  NORMAL: DESIGN_TOKENS.label.YELLOW,
+  MAINTENANCE: T.info,
+  TECH: T.success,
 } as const;
 export type MapPointKind = keyof typeof DISPATCH_COLORS;
 
@@ -38,7 +44,7 @@ function icon(maps: typeof google.maps, p: MapPoint, selected: boolean): google.
     scale: selected ? base + 5 : base,
     fillColor: DISPATCH_COLORS[p.kind],
     fillOpacity: 1,
-    strokeColor: selected ? '#111827' : '#ffffff',
+    strokeColor: selected ? T.ink : '#ffffff',
     strokeWeight: selected ? 3 : 2,
     ...(p.kind === 'TECH' ? { labelOrigin: new maps.Point(0, 0) } : {}),
   };
@@ -47,7 +53,7 @@ function icon(maps: typeof google.maps, p: MapPoint, selected: boolean): google.
 /** Bilgi penceresinin içeriği: metinler DOM düğümü olarak (kullanıcı verisi HTML olarak yorumlanmaz). */
 function infoContent(p: MapPoint, onAssign: (id: string) => void) {
   const root = document.createElement('div');
-  root.style.cssText = 'font: 13px/1.4 system-ui, sans-serif; color: #111827; max-inline-size: 240px';
+  root.style.cssText = `font: 14px/1.4 var(--font-sans); color: ${T.ink}; max-inline-size: 240px`;
   const title = document.createElement('strong');
   title.textContent = p.title;
   root.appendChild(title);
@@ -60,14 +66,14 @@ function infoContent(p: MapPoint, onAssign: (id: string) => void) {
     const a = document.createElement('a');
     a.href = p.href;
     a.textContent = p.linkLabel;
-    a.style.cssText = 'display: inline-block; margin-block-start: 6px; color: #2563eb; font-weight: 600';
+    a.style.cssText = `display: inline-block; margin-block-start: 6px; color: ${T.info}; font-weight: 600`;
     root.appendChild(a);
   }
   if (p.assignLabel) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = p.assignLabel;
-    btn.style.cssText = 'display: block; margin-block-start: 8px; padding: 6px 10px; border-radius: 8px; background: #2563eb; color: #fff; font-weight: 600; border: 0; cursor: pointer';
+    btn.style.cssText = 'display: block; margin-block-start: 8px; padding: 6px 10px; border-radius: 8px; background: var(--color-brand); color: var(--color-on-brand); font-weight: 600; border: 0; cursor: pointer';
     btn.addEventListener('click', () => onAssign(p.id));
     root.appendChild(btn);
   }

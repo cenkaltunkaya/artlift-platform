@@ -44,7 +44,7 @@ export default function AdvanceDetailPage({ params }: { params: Promise<{ id: st
           <HeaderIcon>
             <HandCoins />
           </HeaderIcon>
-          <h1 className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
+          <h1 className="title-record tabular-nums">
             {f.money(a.amount)}
           </h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">

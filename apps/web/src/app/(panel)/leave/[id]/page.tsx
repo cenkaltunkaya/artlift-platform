@@ -39,7 +39,7 @@ export default function LeaveDetailPage({ params }: { params: Promise<{ id: stri
           <HeaderIcon>
             <CalendarDays />
           </HeaderIcon>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="title-record">
             {tt(l.type)}
             {l.subtype ? ` · ${ts.has(l.subtype) ? ts(l.subtype) : l.subtype}` : ''}
           </h1>

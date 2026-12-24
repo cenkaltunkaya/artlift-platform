@@ -143,7 +143,7 @@ function FieldWorkOrder({ w }: { w: WorkOrderDetail }) {
       {dialog}
       <div>
         <BackLink href="/field/work-orders">{t('listTitle')}</BackLink>
-        <h1 className="text-xl font-semibold tracking-tight">{w.building.name}</h1>
+        <h1 className="title-record">{w.building.name}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-mono">{w.number}</span>
           <WorkOrderTypeBadge type={w.type} />

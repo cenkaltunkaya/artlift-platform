@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { Avatar } from './ui/avatar';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
+import { BrandLogo } from './ui/brand-logo';
 import { GlobalSearch } from './global-search';
 import { useLocaleSync } from './locale-switcher';
 import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
@@ -153,8 +154,8 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-white.svg" alt="Artlift" className="h-8 w-auto" />
+        {/* Firmanın yüklediği logo; yoksa hazır logo (marka-03). */}
+        <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="dark" size="md" />
       </div>
       <nav className="sidebar-scroll flex-1 overflow-y-auto px-3 py-2" aria-label={t('main')}>
         {menu.groups.map((g) => {
@@ -395,7 +396,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
  * dikey hali. En üstte "Menü" (tam menüyü çekmece olarak açar), altında kişinin kısa yolları. Dokunma alanları 56 px.
  * Telefonda alt çubuk, 1280 px ve üstünde tam yan menü kullanılır.
  */
-function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; menuBadge?: number; menuPending?: number }) {
+function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, name }: { tabs: Tab[]; onMenu: () => void; menuBadge?: number; menuPending?: number; logoUrl?: string | null; name?: string }) {
   const t = useTranslations('nav.tab');
   const tNav = useTranslations('nav');
   const pathname = usePathname();
@@ -407,8 +408,8 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0 }: { tabs: Ta
   return (
     <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex xl:hidden print:hidden">
       <div className="flex h-16 shrink-0 items-center justify-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon.svg" alt="Artlift" className="size-9 rounded-lg" />
+        {/* Dar şeritte logo küçük ama tam (marka-02): "LI" simgesi yerine firmanın logosu. */}
+        <BrandLogo logoUrl={logoUrl} name={name} surface="dark" size="rail" />
       </div>
       <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1.5 py-2">
         <button type="button" onClick={onMenu} aria-label={tNav('openMenu')} className={cn(cell, 'font-medium text-white/70 hover:bg-white/5 hover:text-white active:bg-white/10')}>
@@ -615,7 +616,7 @@ function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 bg-night xl:block print:hidden">
         <SidebarContent />
       </aside>
-      <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />
+      <TabletRail tabs={mobileTabs ?? []} onMenu={() => setOpen(true)} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} logoUrl={me.tenant.logoUrl} name={me.tenant.name} />
 
       <D.Root open={open} onOpenChange={(o) => (o ? setOpen(true) : dismissMenu())}>
         <D.Portal>
@@ -650,6 +651,12 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         {/* ekran-portal-10: müşteri telefonda/tablette hangi firmanın sayfasında olduğunu üst şeritte görür. */}
         {isCustomerUser && <PortalBrand name={me.tenant.name} />}
+        {/* Telefonda üst çubukta firma logosu (marka-02): personel hangi firmanın sayfasında olduğunu görür. Geri düğmesi varken yer açmak için gizlenir; tablette logo sol şeritte, bilgisayarda yan menüdedir. */}
+        {!back && !isCustomerUser && (
+          <Link href="/" aria-label={me.tenant.name} data-testid="topbar-logo" className="flex h-11 shrink-0 items-center px-1 md:hidden">
+            <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="light" size="sm" />
+          </Link>
+        )}
         {!isCustomerUser && <GlobalSearch />}
         {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={hasTabs} />}
         <div className="flex-1" />

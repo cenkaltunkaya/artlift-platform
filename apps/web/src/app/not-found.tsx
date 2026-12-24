@@ -17,7 +17,7 @@ export default function NotFound() {
         <SearchX className="size-7" />
       </span>
       <p className="mt-6 font-mono text-sm text-muted">404</p>
-      <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{t('title')}</h1>
+      <h1 className="mt-1 title-record">{t('title')}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">{t('text')}</p>
       <LinkButton href="/" className="mt-6">
         <House className="size-4" aria-hidden />

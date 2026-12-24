@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
 
 /**
  * Rapor PDF'leri (B.7): yönetim paneli özeti, puantaj, müşteri aylık bakım özeti. Hepsi aynı sade düzen: firma başlığı,
@@ -13,6 +13,8 @@ export type PdfBlock =
 
 export interface ReportPdfData {
   company: PdfCompany;
+  /** Antet etiketlerinin dili (verilmezse Türkçe). */
+  locale?: string;
   title: string;
   /** Başlığın sağ altındaki satırlar (dönem, basım zamanı). */
   lines: string[];
@@ -27,7 +29,7 @@ const LINE = PDF_LINE;
 export function renderReportPdf(d: ReportPdfData): Promise<Buffer> {
   const { doc, done, frame } = createPdf('A4', { Title: d.title, Author: d.company.name }, { bufferPages: true });
   const W = frame.width;
-  const head = drawHeader(doc, frame, d.company, d.title, d.lines.map((text) => ({ text })));
+  const head = drawHeader(doc, frame, d.company, d.title, d.lines.map((text) => ({ text })), { locale: d.locale });
   const brand = head.brand;
   let y = head.y;
   const bottom = () => frame.bottom;
@@ -106,7 +108,7 @@ export function renderReportPdf(d: ReportPdfData): Promise<Buffer> {
 
   // Alt bilgi her sayfada; eskiden alt kenar boşluğuna taştığı için boş bir sayfa daha açılıyordu.
   const footer = d.footer;
-  drawFooter(doc, frame, (i, n) => [footer, n > 1 ? `${i}/${n}` : ''].filter(Boolean).join('  ·  '));
+  drawFooter(doc, frame, footerLabel(d.company, null, footer));
   doc.end();
   return done;
 }

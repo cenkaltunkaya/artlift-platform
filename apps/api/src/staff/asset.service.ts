@@ -405,7 +405,7 @@ export class AssetService {
     };
     return {
       locale: s.defaultLocale,
-      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, logo, color: s.primaryColor },
+      company: { name: s.companyName, phone: s.phone, email: s.email, address: s.address, taxOffice: s.taxOffice, taxNumber: s.taxNumber, logo, color: s.primaryColor },
       number: a.number,
       asset: { code: a.asset.code, name: a.asset.name, type: a.asset.type, serial: a.asset.serial, plate: a.asset.plate },
       person: fullName(users.get(a.userId)),

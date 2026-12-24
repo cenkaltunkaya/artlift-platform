@@ -22,6 +22,7 @@ import { fullName, useDate } from '@/lib/format';
 import type { FaultRow } from '@/lib/faults';
 import { elevatorLabel } from '@/lib/maintenance';
 import { useCan } from '@/lib/session';
+import { FAULT_STATUS_TONE } from '@/lib/status-tones';
 import type { Page, StaffRef } from '@/lib/types';
 
 type ListResponse = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number; URGENT?: number; AWAITING_PARTS?: number; ELEVATORS_WAITING_PARTS?: number } };
@@ -160,7 +161,7 @@ function FaultsList() {
             key: st,
             label: t(`countLabel.${st}`),
             value: n(counts?.[st]),
-            tone: ({ OPEN: 'warning', ASSIGNED: 'brand', IN_PROGRESS: 'success' } as const)[st],
+            tone: FAULT_STATUS_TONE[st],
             active: tab === 'open' && status === st,
             onClick: () => pick(() => setStatus(status === st ? '' : st)),
           })),

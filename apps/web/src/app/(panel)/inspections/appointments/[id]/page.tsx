@@ -43,7 +43,7 @@ export default function AppointmentPage({ params }: { params: Promise<{ id: stri
               <CalendarClock />
             </HeaderIcon>
             <div className="min-w-0">
-              <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="flex flex-wrap items-center gap-2 title-record">
                 <span>{ta('title', { date: a.plannedOn ? day(a.plannedOn) : '—' })}</span>
                 <AppointmentStatusBadge status={a.status} />
               </h1>

@@ -14,7 +14,7 @@ export default function OfflinePage() {
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface text-muted shadow-sm">
         <WifiOff className="size-7" />
       </span>
-      <h1 className="mt-6 text-xl font-semibold tracking-tight sm:text-2xl">{t('pageTitle')}</h1>
+      <h1 className="mt-6 title-record">{t('pageTitle')}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">{t('pageText')}</p>
       <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
         <Button className="h-12 text-base" onClick={() => window.location.assign('/')}>

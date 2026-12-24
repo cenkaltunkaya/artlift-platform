@@ -87,7 +87,7 @@ export default function ContactPage({ params }: { params: Promise<{ id: string }
           <div className="flex min-w-0 items-center gap-3">
             <InitialsTile name={c.name} className="size-12 rounded-xl text-base" />
             <div className="min-w-0">
-              <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="flex flex-wrap items-center gap-2 title-record">
                 {c.name}
                 {c.archivedAt && <Badge>{tc('archived')}</Badge>}
               </h1>

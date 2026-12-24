@@ -119,7 +119,7 @@ function OverviewItem({ r }: { r: OverviewRow }) {
         aria-hidden
         className={cn(
           'mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl [&>svg]:size-5',
-          e.labelColor === 'NONE' ? 'border border-dashed border-ink/20 bg-canvas text-muted' : cn(LABEL_DOT[e.labelColor], 'text-white shadow-sm'),
+          e.labelColor === 'NONE' ? 'border border-dashed border-ink/20 bg-canvas text-muted' : cn(LABEL_DOT[e.labelColor], e.labelColor === 'YELLOW' ? 'text-night' : 'text-white', 'shadow-sm'),
         )}
       >
         <Tag />

@@ -17,7 +17,8 @@ const crashTexts = Object.fromEntries(
 );
 
 const config: NextConfig = {
-  env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID, NEXT_PUBLIC_CRASH_TEXTS: JSON.stringify(crashTexts) },
+  // SERVER_API_URL yalnız sunucu kodunda okunur (lib/share-metadata.ts); rewrites ile aynı, derlemede sabitlenir.
+  env: { SERVER_API_URL: API_URL, NEXT_PUBLIC_BUILD_ID: BUILD_ID, NEXT_PUBLIC_CRASH_TEXTS: JSON.stringify(crashTexts) },
   // API aynı adres üzerinden sunulur: çerezler ve CSRF koruması sade kalır.
   async rewrites() {
     return [

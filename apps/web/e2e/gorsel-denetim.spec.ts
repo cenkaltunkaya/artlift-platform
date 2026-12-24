@@ -251,6 +251,17 @@ test('gorsel-17: bağlantı paylaşılınca önizleme görseli çıkar (oturumsu
   expect(image).toBe(`${baseURL}/logo-paylasim.png`);
   expect(html).toContain('<meta property="og:description" content="Asansör bakım ve arıza takibi"');
   expect(html).toContain('<meta name="twitter:card" content="summary_large_image"');
+  // Müşterinin açtığı sayfalarda başlık firma adıyla gelir; belge ya da kişi bilgisi yazılmaz.
+  const { name } = (await (await request.get('/api/v1/public/branding')).json()) as { name: string };
+  for (const [path, label] of [
+    ['/anket/deneme', 'Memnuniyet anketi'],
+    ['/belge/deneme', 'Belgeniz'],
+    ['/q/AL-00001', 'Asansör bilgisi ve arıza bildirimi'],
+  ]) {
+    const page = await (await request.get(path!)).text();
+    expect(page, path).toContain(`<meta property="og:title" content="${name} · ${label}"`);
+    expect(page, path).toContain(`<meta property="og:image" content="${baseURL}/logo-paylasim.png"`);
+  }
   const img = await request.get('/logo-paylasim.png', { maxRedirects: 0 });
   expect(img.status()).toBe(200);
   expect(img.headers()['content-type']).toBe('image/png');

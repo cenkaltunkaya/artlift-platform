@@ -214,3 +214,23 @@ test('ekran-tablet-15: arıza istatistikleri tablosu tablette sığar, ilk sütu
   await expect(page.getByRole('button', { name: 'Az sütun' })).toBeHidden();
   await expect(table.getByRole('columnheader', { name: 'Cari' })).toBeVisible();
 });
+
+test('ekran-tablet-14: alçak ekranda (klavye açık) üst bant yer tutmaz, başlık tek satır, forma yer kalır', async ({ page }) => {
+  await loginOwner(page);
+  await page.setViewportSize({ width: 1180, height: 400 });
+  await page.goto('/faults/new');
+  const search = page.getByPlaceholder('Asansör, bina, cari veya kod ara');
+  await expect(search).toBeVisible();
+  expect(await page.locator('[data-shell-header]').evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  expect((await page.locator('[data-page-header]').boundingBox())!.height).toBeLessThanOrEqual(56);
+  // İlk alan ilk ekranda, Kaydet şeridinin üstünde.
+  const save = (await page.getByRole('button', { name: 'Arızayı kaydet' }).boundingBox())!;
+  const field = (await search.boundingBox())!;
+  expect(field.y + field.height).toBeLessThan(save.y);
+  // Sayfa kayınca üst bant gider: forma ekranın tamamı kalır.
+  await page.evaluate(() => window.scrollTo(0, 200));
+  expect((await page.locator('[data-shell-header]').boundingBox())!.y).toBeLessThan(-60);
+  // Normal yükseklikte üst bant yerinde durur.
+  await page.setViewportSize({ width: 1180, height: 820 });
+  expect(await page.locator('[data-shell-header]').evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+});

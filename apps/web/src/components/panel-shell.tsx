@@ -554,7 +554,7 @@ function Shell({ children }: { children: ReactNode }) {
         </D.Portal>
       </D.Root>
 
-      <header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
+      <header data-shell-header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
         {back && <HeaderBack back={back} />}
         {!(back && hasTabs) && (
           <button

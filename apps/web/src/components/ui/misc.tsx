@@ -229,7 +229,7 @@ export function PageHeader({
     if (n > 0 !== hasMore) setHasMore(n > 0);
   });
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:px-7 sm:py-6 md:max-xl:mb-4 md:max-xl:px-5 md:max-xl:py-4 dark:ring-1 [.gap-6>&]:mb-0">
+    <section data-page-header className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:px-7 sm:py-6 md:max-xl:mb-4 md:max-xl:px-5 md:max-xl:py-4 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
       <div data-testid="page-header-row" className="relative flex flex-wrap items-center justify-between gap-x-1.5 max-sm:justify-start gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
         <div className="flex min-w-0 items-center gap-2.5 max-sm:min-w-min max-sm:flex-1 max-sm:basis-0 sm:gap-4">

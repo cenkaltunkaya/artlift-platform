@@ -314,3 +314,37 @@ html {
     break-after: page;
   }
 }
+
+/*
+ * Alçak ekran (yatay tablette ekran klavyesi açıkken; denetim 24.12.2026, ekran-tablet-14): üst bant sayfayla birlikte
+ * kayar (yerinde durup yer tutmaz), koyu başlık tek satıra iner, alttaki Kaydet şeridi incelir. Odaklanan alan
+ * alttaki şeridin arkasında kalmasın diye kaydırma payı bırakılır. Telefon (dikey) ve bilgisayar değişmez.
+ */
+@media (max-height: 31.25rem) and (min-width: 48rem) {
+  html {
+    scroll-padding-block: 0.75rem 4.5rem;
+  }
+  [data-shell-header] {
+    position: static;
+  }
+  [data-page-header] {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+  [data-page-header] h1 {
+    font-size: 1.0625rem;
+  }
+  [data-page-header] h1 + p {
+    display: none;
+  }
+  [data-page-header] [data-testid='page-header-row'] > div:first-child > span:first-child {
+    width: 2rem;
+    height: 2rem;
+  }
+  [data-testid='back-link'] {
+    margin-bottom: 0.5rem;
+  }
+  [class*='bottom-(--tabbar-h)'] {
+    padding-block: 0.375rem;
+  }
+}

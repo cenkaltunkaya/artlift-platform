@@ -1,14 +1,16 @@
 # Artlift Platform — Mimari Doküman
 
-Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
+Sürüm: 1.0 (24.12.2026 denetimi, mimari-19: ilk bölümler bugünkü kodla eşitlendi) · İlk sürüm: 06.12.2026
 
 > **Proje sahibi için kısa özet** (teknik bölümleri okumanıza gerek yok):
-> - Tek bir merkez sistem (API) olacak; web paneli, müşteri portalı, saha ekranları ve ileride mobil uygulama hep bu merkeze bağlanacak. İş kuralları tek yerde yazılacak.
-> - Her kayıt "hangi firmaya ait" bilgisini taşıyacak. Bugün tek firma Artlift; yarın yazılımı satarsanız her firma yalnızca kendi verisini görecek.
+> - Tek bir merkez sistem (API) var; web paneli, müşteri portalı, saha ekranları ve telefon uygulaması hep bu merkeze bağlanır. İş kuralları tek yerde yazılıdır.
+> - Her kayıt "hangi firmaya ait" bilgisini taşır. Bugün tek firma Artlift; yarın yazılımı satarsanız her firma yalnızca kendi verisini görür (satıştan önce yapılacaklar: §4).
 > - Yetkiler iki katmanlı: **ne yapabilir** (ör. "asansör ekleyebilir") ve **hangi kayıtlarda** (ör. "sadece kendi binası"). Bir apartman sakini başka binanın kaydını teknik olarak hiçbir şekilde göremez.
 > - Hiçbir kayıt gerçekten silinmez, arşivlenir; kimin neyi ne zaman değiştirdiği kayıt altında tutulur.
 > - 20.12.2026 "Sil": `deleted_at` / `deleted_by_id` (gizleme). Yalnız hiç işlenmemiş taslak teklif gerçekten silinir. Ayrıntı docs/01 "Sil düğmesi".
-> - Aşama 0 sonunda göreceğiniz şey: giriş ekranı, ana panel iskeleti (menü, üst bar, dil seçimi TR/EN/AR), kullanıcı ve rol/yetki yönetimi ekranları. Modüller (müşteri, asansör, bakım…) sonraki aşamalarda bu iskelete eklenecek.
+> - Her şey tek bir sunucuda çalışır (veritabanı, program, dosyalar); her gece şifreli yedek alınır. Ayrıntı: "Aşama 15 — Canlıya geçiş".
+
+> **Bu doküman nasıl okunur:** §1–§12 bugünkü yapıyı anlatır. Sonraki başlıklar ("Aşama 10'da eklenenler" vb.) tarih sırasıyla eklenen modül ayrıntılarıdır. İlk plandaki olup **yapılmayan** şeyler §15 "İleride" başlığındadır; neden böyle yapıldığı `docs/adr/` karar kayıtlarındadır.
 
 ---
 
@@ -16,63 +18,74 @@ Sürüm: 0.3 (Aşama 0 — kodla eşitlendi) · Tarih: 06.12.2026
 
 ```
                  ┌──────────────── İstemciler ────────────────┐
-                 │  Web (Next.js)                              │
+                 │  Web (Next.js, tek uygulama)                │
                  │   ├─ Personel paneli   panel.artlift.com.tr │
-                 │   ├─ Saha ekranları (PWA, telefonda)        │
-                 │   └─ Müşteri portalı   portal.artlift.com.tr│
-                 │  Mobil (Expo) — Aşama 14                    │
+                 │   ├─ Saha ekranları (PWA, çevrimdışı kuyruk)│
+                 │   └─ Müşteri portalı (aynı adres, role göre)│
+                 │  Mobil (Expo / React Native, iOS + Android) │
                  └───────────────┬─────────────────────────────┘
-                                 │ HTTPS /api/v1 (REST + OpenAPI)
+                                 │ HTTPS /api/v1 (REST, JSON)
                  ┌───────────────▼─────────────────────────────┐
-                 │  API (NestJS)                                │
+                 │  API (NestJS) — TEK süreç                    │
                  │   kimlik · yetki · modüller · audit          │
-                 └──┬──────────────┬───────────────┬────────────┘
-                    │              │               │
-             PostgreSQL        Redis + BullMQ   S3 uyumlu depolama
-             (veri, RLS)       (kuyruk işleri)  (foto, imza, PDF)
-                                   │
-                           Worker (aynı kod tabanı)
-                           PDF · e-posta · SMS · WhatsApp · push · BAYT
+                 │   + zamanlanmış işler (setInterval)          │
+                 │   + giden kutusu işçisi (SMS/e-posta/push)   │
+                 │   + PDF (pdfkit) ve Excel üretimi            │
+                 └──┬───────────────────────────┬───────────────┘
+                    │                           │
+             PostgreSQL 17                 Sunucu diski (STORAGE_DIR)
+             (veri, RLS, kuyruk tabloları) (foto, imza, belge, rapor)
 ```
 
-Panel ve portal aynı Next.js uygulamasıdır; alt alan adına göre farklı düzen ve menü yüklenir. Bu sayede bileşenler ve çeviriler tek yerde kalır.
+- Panel, saha ve portal aynı Next.js uygulamasıdır; kişinin rolüne göre farklı düzen ve menü yüklenir. Bileşenler ve çeviriler tek yerdedir.
+- **Ayrı işçi süreci, Redis ve dosya sunucusu yoktur.** Arka plan işleri API sürecinin içinde çalışır; kuyruk veritabanı tablolarıdır (`message` giden kutusu, `report_export` rapor kuyruğu). Gerekçe: docs/adr/0008. Sonuç: API tek kopya çalışmalıdır (iki kopya aynı işi iki kez çalıştırır); yatay ölçekleme gerekirse önce işler ayrı sürece alınır.
+- Zamanlanmış işlerin listesi ve sağlık izlemesi: `apps/api/src/common/job-heartbeat.ts` (`JOB_NAMES`); iş hata verir ya da gecikirse yetkiliye zil gider (mimari-03), "Ayarlar > Sorunları tara" aynı kaydı okur.
 
 ## 2. Depo Yapısı (monorepo)
 
 ```
 artlift-platform/
 ├─ apps/
-│  ├─ api/            NestJS API + worker (ayrı süreç olarak başlar)
-│  ├─ web/            Next.js (panel, saha, portal)
-│  └─ mobile/         Expo — Aşama 14'te eklenir
+│  ├─ api/            NestJS API (zamanlanmış işler ve giden kutusu işçisi aynı süreçte)
+│  │   ├─ prisma/     şema, migration'lar (adlandırma kuralı: prisma/README.md), kontrol SQL'leri
+│  │   ├─ src/        modül başına klasör (faults, maintenance, quotes, account, staff, reports, …)
+│  │   └─ test/       uçtan uca API testleri (gerçek PostgreSQL)
+│  ├─ web/            Next.js (panel, saha, portal) + Playwright e2e
+│  └─ mobile/         Expo (iOS/Android); kendi API istemcisi `src/api/client.ts`, çevrimdışı depo
 ├─ packages/
-│  ├─ shared/         zod şemaları, tipler, izin anahtarları, enum'lar (API+web+mobil ortak)
-│  ├─ i18n/           tr.json, en.json, ar.json + yardımcılar
+│  ├─ shared/         zod şemaları, tipler, izin anahtarları, iş kuralı yardımcıları (API + web + mobil ortak)
+│  ├─ i18n/           tr.json, en.json + çeviri denetimi (`pnpm i18n:check`)
 │  └─ config/         ortak tsconfig
-│  api-client/      Aşama 14: istek sarmalayıcı + tipler (mobil). ui/ açılmaz, yalnız tasarım token'ları shared'da (ADR-0006)
 ├─ infra/
-│  ├─ docker-compose.yml        geliştirme: postgres (redis, minio, mailpit gerektiği aşamada)
-│  └─ deploy/                   üretim compose + nginx/caddy + yedekleme betikleri
-├─ docs/                        gereksinimler, mimari, modüller, ADR'ler
-└─ .github/workflows/ci.yml     lint · typecheck · test · build
+│  ├─ docker-compose.yml   geliştirme: PostgreSQL
+│  ├─ postgres/            rol kurulum betiği
+│  └─ ci/                  CI yardımcıları (gizli bilgi taraması, migration sırası)
+├─ deploy/                 üretim: Dockerfile, docker-compose.yml, Caddyfile, deploy.sh, yedek/, sunucu/, systemd/, bakim/
+├─ docs/                   gereksinimler, mimari, yapılacaklar, adr/ (karar kayıtları), hukuk/
+└─ .github/workflows/      ci.yml (denetimler ve testler), yayinla.yml (sunucuya yayın)
 ```
 
-Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17 (16 ile de çalışır), Redis 7 (henüz kullanılmıyor). Kesin sürümler kurulumda `package.json`/compose dosyalarına sabitlenir.
+Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17. Kesin sürümler `package.json` ve compose dosyalarında sabittir.
+`packages/api-client` ve `packages/ui` **yoktur**: mobil kendi ince istemcisini kullanır, ortak olan tipler ve kurallar `packages/shared`'dadır (ADR-0006).
 
 ## 3. Teknoloji Seçimleri ve Gerekçeleri
 
 | Konu | Seçim | Neden |
 |---|---|---|
 | API çatısı | NestJS | Modüler, yaygın, dışarıdan gelen yazılımcının hızlı anlayacağı yapı |
-| ORM | Prisma | Okunaklı şema dosyası, güvenli migration |
+| ORM | Prisma (pg bağdaştırıcısı) | Okunaklı şema dosyası; migration'lar elle yazılır ve gözden geçirilir |
 | Doğrulama | zod (`packages/shared`) | Aynı kural web formunda, API'de ve mobilde |
 | Web | Next.js (App Router) + Tailwind + Radix tabanlı bileşenler | Erişilebilirlik, SSR |
-| Çeviri | next-intl (web), aynı JSON'lar mobilde | Tek çeviri kaynağı |
-| Kuyruk | BullMQ + Redis | Bildirim/SMS/PDF işlerinin kullanıcıyı bekletmemesi, tekrar deneme |
-| PDF | HTML şablon → Chromium (worker) | Logo/çok dilli düzgün PDF |
-| Dosya | S3 API (geliştirmede MinIO; üretimde VPS'te MinIO veya harici) | Sağlayıcı değişse kod değişmez |
-| Harita | Leaflet + OpenStreetMap (varsayılan); Google Maps anahtarla opsiyonel | Ücretsiz başlangıç |
-| Test | Vitest (birim), Supertest + gerçek Postgres (API), Playwright (web) | |
+| Mobil | Expo / React Native | Tek kod tabanıyla iOS + Android (ADR-0006) |
+| Çeviri | next-intl (web), aynı JSON'lar mobilde ve sunucuda | Tek çeviri kaynağı |
+| Arka plan işleri | API süreci içinde `setInterval` taramaları + veritabanı kuyruk tabloları | Tek sunucu, az bileşen; Redis/BullMQ gereksiz (ADR-0008) |
+| PDF | `pdfkit` (sunucuda doğrudan çizim, DejaVu yazı tipi) | Chromium gerektirmez; imaj küçük, bellek düşük (ADR-0009) |
+| Excel | `fflate` ile doğrudan xlsx yazımı; okuma `read-excel-file` | Hafif |
+| Dosya | Sunucunun yerel diski (`StorageService`, `STORAGE_DIR`) | Tek sunucu; yedekle birlikte taşınır (ADR-0007) |
+| SMS / e-posta / push | Verimor / SMTP (nodemailer) / Web Push + Expo push; hepsi arayüz arkasında | Sağlayıcı değişse kod değişmez; testte sahte sağlayıcı |
+| Online ödeme | iyzico | Aşama 10 kararı |
+| Harita | Google Maps (anahtarla; anahtar yoksa harita gizlenir) | |
+| Test | Vitest (birim; API testleri gerçek PostgreSQL'de), Playwright (web) | |
 
 ## 4. Çok Firmalı Yapı (Multi-tenancy)
 
@@ -291,6 +304,8 @@ Not: Müşteri tarafı kapsamlar (`CUSTOMER`, `BUILDING`) binalar eklendiğinde 
 
 ## 7. Veri Modeli (Aşama 0 çekirdeği)
 
+> **Güncel kaynak `apps/api/prisma/schema.prisma` dosyasıdır** (120'den fazla tablo; her modelin üstünde açıklama). Aşağıdaki özet ilk aşamanın çekirdeğini Türkçe adlarla anlatır ve okunabilirlik içindir. Şemada tanımlı olmayan, elle yönetilen nesneler (RLS kuralları, tetikleyiciler, kısmi dizinler, `NOT VALID` yabancı anahtarlar) migration dosyalarındadır; bkz. `apps/api/prisma/README.md`.
+
 ```
 tenant(id, ad, alt_alan_adi, durum, olusturma)
 tenant_ayar(tenant_id, anahtar, deger jsonb)
@@ -316,18 +331,18 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 ## 8. API Kuralları
 
-- Yol: `/api/v1/<kaynak>`; JSON; OpenAPI dokümanı `/api/docs` (yalnızca geliştirme/yetkili) — mobil istemci ihtiyacı doğduğunda eklenecek; Aşama 0'da yok.
+- Yol: `/api/v1/<kaynak>`; JSON. **OpenAPI/Swagger dokümanı yoktur**: uçların sözleşmesi `packages/shared`'daki zod şemaları ve tiplerdir (web ve mobil aynı şemaları içe aktarır); uç listesi için denetleyici dosyalarına (`*.controller.ts`) bakılır. Dış bir istemci gerekirse OpenAPI üretimi §15'tedir.
 - Liste uç noktaları: sayfalama (imleç tabanlı), sıralama, arama, filtre parametreleri standart.
 - Hata biçimi: `{ code, messageKey, fields?, meta? }` — `messageKey` (ör. `errors.phone_taken`) istemcide kullanıcının dilinde gösterilir.
 - Kısmi güncelleme (PATCH): gönderilmeyen alan değişmez; varsayılan değerler yalnızca oluşturmada uygulanır.
 - Eşzamanlı düzenleme: kayıtlarda `version` alanı; eski sürümle güncelleme 409 döner ("bu kayıt siz düzenlerken değişti").
-- Saha ekranlarından gelen form gönderimlerinde `istemci_id` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez.
+- Saha ekranlarından ve çevrimdışı kuyruktan gelen gönderimlerde `clientId` (idempotency) — çekim kesilip tekrar gönderilen form iki kez kaydedilmez (tablolarda `(tenant_id, client_id)` tekil dizini).
 
 ## 9. Çoklu Dil
 
 - Diller: `tr` (varsayılan), `en`. Kullanıcının dili profilinde saklanır. (16.12.2026: Arapça ve sağdan sola düzen kaldırıldı; daha önce `ar` seçmiş kullanıcılar `tr`'ye döner.)
 - Yön bağımsız CSS (`ms-/me-/ps-/pe-`) yazım alışkanlığı olarak korunur, ama sağdan sola testi yapılmaz.
-- Tarih, sayı, para biçimi dile göre (`Intl`); saat dilimi firma ayarından.
+- Tarih, sayı, para biçimi dile göre (`Intl`); saat dilimi bugün kodda `Europe/Istanbul` sabittir (firma ayarına alınması §4 "ikinci firma hazırlığı").
 - Kullanıcının girdiği veriler (müşteri adı, not) çevrilmez; sabit listeler (asansör tipi, durumlar, revizyon maddeleri) çeviri anahtarlıdır.
 - Eksik çeviri CI'da hata verir.
 
@@ -359,9 +374,9 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 
 ## 12. Ortamlar, Yedekleme, Yayına Alma
 
-- **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Redis, MinIO ve Mailpit ihtiyaç duyulan aşamada eklenecek. Kurulum: README.
-- **CI:** her push'ta lint, typecheck, test, build.
-- **Test sunucusu (Aralık 2026'dan beri, `https://panel.artlift.com.tr`):** Turhost bulut sunucu (Ubuntu, 92.119.79.183, SSH 23422). Aşama 15'te canlıya dönüşür.
+- **Geliştirme:** `docker compose -f infra/docker-compose.yml up -d` ile PostgreSQL (uygulama rolü ve test veritabanı otomatik kurulur). Başka servis gerekmez (SMS/e-posta/push geliştirmede konsola yazan sahte sağlayıcılardır). Kurulum: README.
+- **CI (`.github/workflows/ci.yml`):** her push'ta gizli bilgi taraması, paket açık taraması (yalnız uyarı), migration sırası, çeviri denetimi, tip kontrolü, kod denetimi (ESLint; yalnız web), shellcheck, yedek betiklerinin yerel denemesi, birim testleri (ortak paket, mobil), API testleri (gerçek PostgreSQL), derleme ve Playwright uçtan uca testleri.
+- **Sunucu (Aralık 2026'dan beri, `https://panel.artlift.com.tr`):** Turhost bulut sunucu (Ubuntu, 92.119.79.183, SSH 23422). Bugün hem deneme hem canlı olarak tek ortamdır (ayrı deneme ortamı: aşağıda mimari-16).
   - Dosyalar `deploy/`: tek Docker imajı (API ve web), `docker-compose.yml` (PostgreSQL, API, web, Caddy), `Caddyfile` (otomatik HTTPS; `/api/*` ve `/f/*` doğrudan API'ye, gerisi web'e), `server-setup.sh` (Docker, güvenlik duvarı, fail2ban, takas alanı; tekrar çalıştırmak güvenli), `deploy.sh`, `server.conf`; yedek ve sunucu betikleri Aşama 15'te `deploy/yedek/`, `deploy/sunucu/`, `deploy/systemd/`, `deploy/bakim/` altına taşındı (bkz. Aşama 15 bölümü) (gizli olmayan sunucu bilgileri).
   - Yayın: `.github/workflows/yayinla.yml`, main'e her birleştirmede ve elle. GitHub çalıştırıcısı sunucuya root şifresiyle bağlanır (gizli ayar `SERVER_ROOT_PASSWORD`), sürümü `git archive` ile gönderir; derleme sunucuda yapılır, ardından migration + seed + yeniden başlatma + sağlık kontrolü.
   - Gizli değerler: veritabanı şifreleri, JWT ve şifreleme anahtarı sunucuda bir kez üretilir (`/opt/artlift/.env.secrets`) ve sunucudan çıkmaz. Verimor şifresi, ilk yetkili telefonu ve şifresi, harita anahtarı GitHub gizli ayarlarından her yayında `/opt/artlift/.env.runtime` dosyasına yazılır. `VERIMOR_PASSWORD` boşsa SMS gönderilmez (console).
@@ -371,6 +386,8 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 - **Deneme ortamı (mimari-16, 24.12.2026 denetimi) — TASARIM, KURULMADI (sahibin kararı ve DNS kaydı bekliyor):** bugün tek ortam vardır; `panel.artlift.com.tr` hem deneme hem canlıdır ve telefon uygulamasının `development`/`preview`/`production` profillerinin üçü de oraya bağlanır (`apps/mobile/eas.json`). Canlıya geçişle birlikte önerilen en küçük kurulum: aynı sunucuda **ikinci bir Compose projesi** (`/opt/artlift-deneme`, proje adı `artlift-deneme`), **ayrı veritabanı ve ayrı dosya dizini**, adres `deneme.artlift.com.tr` (Caddy'ye ikinci site bloğu), SMS/e-posta/push sağlayıcıları `console`/`fake` (deneme ortamından müşteriye hiçbir ileti gitmez), online ödeme sandbox. Yayın sırası: main'e birleşen sürüm önce deneme ortamına hemen, canlıya gece 22:30'da (`DEPLOY_MODE=nightly`; düzenek hazır, bkz. 15.5). Uygulamanın `development` ve `preview` profilleri deneme adresine çevrilir; `production` canlıda kalır. Sunucu belleği (iki API + iki web + iki PostgreSQL şeması) kurulumdan önce ölçülür; yetmiyorsa deneme ortamı yalnız yayın denemesi sırasında ayağa kaldırılır. **Karar gelmeden hiçbir yayın/Compose dosyası değiştirilmedi** (yayın akışını kırma riski; canlı sunucu ayarı).
 
 ## 13. Aşama 0 Teslimatları ve Kabul Kriterleri
+
+> **Tarihsel bölüm (06.12.2026):** Aşama 0'ın o günkü teslimat listesidir; bugünkü yapıyı anlatmaz. Arapça/RTL maddeleri 16.12.2026'da kaldırıldı (ADR-0005 "yerine geçti"), `@Izin()` dekoratörünün koddaki adı `@RequirePermission()`'dır.
 
 **Teslimatlar**
 1. Monorepo iskeleti, docker compose, CI.
@@ -396,11 +413,23 @@ Kod içi adlandırma: tablo ve alan adları İngilizce yazılacak (`customer`, `
 2. İki adımlı doğrulama: isteğe bağlı.
 3. Çalışma düzeni: her aşama ayrı dalda geliştirilir, pull request ile proje sahibinin onayına sunulur.
 
-## 15. Bekleyen
+## 15. İleride (ilk planda olup yapılmayanlar ve bilinen sınırlar)
 
-- Aşama 0'da bilerek ertelenenler: OpenAPI dokümanı, e-posta ile şifre sıfırlama, SMS ile ikinci adım doğrulama, kişinin kendi telefonunu SMS ile değiştirmesi (üçü de SMS/e-posta sağlayıcısına bağlı), Redis/MinIO/Mailpit (henüz kullanan modül yok).
+İlk mimari planda yer alan ama **bilerek yapılmayan** ya da ertelenen şeyler. Hiçbiri bugün kodda yoktur; ihtiyaç doğarsa buradan alınır.
 
-- SMS sağlayıcı seçimi (şifre sıfırlama SMS'e bağlı olduğu için canlıya geçişten ve Liftdesk paralel kullanımından önce gerekli).
+| Konu | İlk plan | Bugün | Ne zaman gerekir |
+|---|---|---|---|
+| Kuyruk | Redis + BullMQ, ayrı işçi süreci | API içinde zamanlayıcılar + veritabanı kuyruk tabloları (ADR-0008) | API'yi birden çok kopya çalıştırmak ya da ağır raporları ayırmak gerektiğinde |
+| Dosya deposu | S3 uyumlu depo (MinIO) | Sunucu diski (ADR-0007) | Disk yetmediğinde ya da ikinci sunucuya geçildiğinde; `StorageService` arayüzü dardır |
+| PDF | HTML şablon → Chromium | `pdfkit` (ADR-0009) | Müşteriye özel serbest tasarımlı şablon istenirse |
+| API dokümanı | OpenAPI + `packages/api-client` | Yok; sözleşme `packages/shared` zod şemaları | Dış entegrasyon/üçüncü taraf istemci istenirse |
+| Arapça ve sağdan sola | `ar.json`, RTL | Kaldırıldı (16.12.2026); CSS yön bağımsız yazılmaya devam eder | Arapça pazar kararı verilirse |
+| Kod denetimi (lint) | Tüm paketlerde | Yalnız web'de ESLint | API ve mobil için kural seti yazıldığında |
+| Deneme ortamı | Ayrı test sunucusu | Tek ortam (§12, mimari-16) | Canlıya geçişle birlikte (karar bekliyor) |
+| Firma başına ayarlar | Saat dilimi, para birimi, marka, sağlayıcılar firma ayarından | Çoğu ortam değişkeni/sabit (§4, mimari-17) | İkinci firmaya satış kararıyla |
+| Kimlik | E-posta ile şifre sıfırlama, SMS ile ikinci adım, kişinin kendi telefonunu SMS ile değiştirmesi | Yok (şifre sıfırlama SMS koduyla; ikinci adım TOTP) | İstenirse |
+
+Performansla ilgili bilinen sınırlar (cari bakiye listesi, bakım listesi, ana sayfa sayaçları, ağır raporlar) ilgili bölümlerde "Bilinen sınır" başlığıyla yazılıdır (mimari-07, -08, -09, -10).
 
 ## Aşama 10'da eklenenler (16.12.2026) — cari, tahsilat, online ödeme, BAYT
 
@@ -816,7 +845,7 @@ apps/mobile/                Expo (React Native, TypeScript strict), expo-router
   src/push/                 izin, kanal kurulumu, token kaydı
 packages/shared/            mevcut: zod şemaları, izin anahtarları, saf hesaplar (+ design-tokens.ts, outbox-rules.ts)
 packages/i18n/              mevcut: tr.json / en.json (yeni anahtarlar `mobile.*`)
-packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır; web'in `lib/api.ts`'e geçişi ayrı iş)
+apps/mobile/src/api/client.ts  istek sarmalayıcı (ayrı `packages/api-client` paketi AÇILMADI; tipler packages/shared'dan)
 ```
 
 - **Kütüphaneler** (Expo SDK ile uyumlu sürümler): expo-router, @tanstack/react-query (web'deki desen), expo-secure-store, expo-local-authentication, expo-sqlite, expo-file-system, expo-camera (QR + fener), expo-image-manipulator (fotoğraf 1600 px JPEG, web'le aynı), expo-location, expo-notifications, expo-updates, expo-background-fetch, use-intl.
@@ -830,7 +859,7 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
 #### M.2 Kimlik doğrulama ve oturum
 
 - Mevcut mobil yol kullanılır: `X-Client: mobile` başlığıyla `POST /auth/login` token'ları gövdede döner (`auth.controller.ts`), istekler `Authorization: Bearer`. Rolün `mobile_access` bayrağı girişte zaten denetleniyor (`NO_CLIENT_ACCESS`); uygulama bu kodu "Bu hesap için mobil uygulama kapalı" metniyle gösterir. Yenilemede de bayrak yeniden denetlenir (bayrak sonradan kapatılırsa oturum düşer).
-- Token'lar expo-secure-store'da (`AFTER_FIRST_UNLOCK`: arka planda gönderim yapılabilsin). Erişim token'ı yalnız bellekte; yenileme `packages/api-client`'ta **tek uçuş** (aynı anda 5 istek 401 alırsa tek yenileme yapılır; dönüşümlü token'ın 30 sn tolerans kuralı ADR-0003'te).
+- Token'lar expo-secure-store'da (`AFTER_FIRST_UNLOCK`: arka planda gönderim yapılabilsin). Erişim token'ı yalnız bellekte; yenileme `apps/mobile/src/api/client.ts`'te **tek uçuş** (aynı anda 5 istek 401 alırsa tek yenileme yapılır; dönüşümlü token'ın 30 sn tolerans kuralı ADR-0003'te).
 - **Yüz/parmak izi:** uygulama içi kilit (expo-local-authentication). Açılınca token okunur; sunucuya biyometrik bilgi gitmez. Kapatılabilir.
 - **Oturum 30 gün** (mevcut). Süre dolunca veya kişi şifresini sıfırlayınca yalnız yeniden giriş istenir; telefondaki veri **silinmez** (aynı kişi girerse bekleyen kayıtlar gönderilmeye devam eder).
 - **Telefondaki veriyi silme sinyali:** `session` tablosuna `revoke_reason` eklenir: `LOGOUT`, `PASSWORD_CHANGE`, `REUSE_DETECTED`, `ADMIN` (yönetici "tüm oturumları kapat"), `USER_ARCHIVED`, `ACCOUNT_DELETED`, `MOBILE_ACCESS_OFF`. Yenileme isteği oturum `ADMIN`/`USER_ARCHIVED`/`ACCOUNT_DELETED` ile kapatılmışsa 401 `SESSION_WIPE` döner; uygulama indirilen paketi, kuyruğu ve dosyaları siler, giriş ekranına döner. Diğer sebeplerde 401 `UNAUTHORIZED` (yalnız yeniden giriş). Pasife alınan kişinin oturumu her istekte zaten düşüyor; o yanıt da `SESSION_WIPE` olur.
@@ -967,7 +996,7 @@ packages/api-client/        YENİ: istek sarmalayıcı + tipler (mobil kullanır
 | `POST /auth/refresh` (değişir) | — | Silme sinyali `SESSION_WIPE` |
 | Web: `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json`, `/hesap-silme` | Oturumsuz | Uygulama bağlantıları, hesap silme sayfası |
 
-Tüm uçlar OpenAPI'ye girer (mimari §8'deki "mobil istemci ihtiyacı doğduğunda" koşulu bu aşamada gerçekleşti); `packages/api-client` tipleri zod şemalarından türetilir.
+OpenAPI dokümanı üretilmedi (§8, §15): mobil istemcinin tipleri doğrudan `packages/shared` zod şemalarından gelir.
 
 #### M.9a Tur 6 eklemeleri (19.12.2026)
 - Saha paketi (`/field/sync`, `syncFaultView(f, userId)`): her arızada `reporterName`, `reporterPhone` ve `partRequests` (kimlik, durum, tarih, `mine`, kalemler; fiyat ve talep notu YOK). Yeni tablo yok.

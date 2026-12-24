@@ -1,4 +1,5 @@
 'use client';
+import { ProblemElevatorsTabs } from '@/components/section-tabs';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronRight, Repeat, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -37,6 +38,7 @@ function RepeatView() {
     <div className="flex flex-col gap-6">
       <div>
         <ReportsBack />
+        <ProblemElevatorsTabs />
         <PageHeader icon={<Repeat />} title={t('title')} description={t('description')} actions={<ExportButton reportKey="repeat-faults" query={() => query} disabled={!d} />} />
       </div>
       <Card className="flex flex-col gap-4 p-4 sm:p-5">

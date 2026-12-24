@@ -112,6 +112,13 @@
     "switchTo": "Change language: {locale}"
   },
   "nav": {
+    "monthOverviewTab": "Month overview",
+    "problemElevators": "Problem elevators",
+    "topFaultsTab": "Most faults",
+    "repeatFaultsTab": "Repeat faults",
+    "revenueTabs": "Revenue",
+    "revenueTab": "Revenue entries",
+    "maintenanceRevenueTab": "Maintenance revenue (per elevator)",
     "main": "Main menu",
     "openMenu": "Open menu",
     "group": {

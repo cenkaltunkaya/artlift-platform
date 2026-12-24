@@ -112,6 +112,13 @@
     "switchTo": "Dili değiştir: {locale}"
   },
   "nav": {
+    "monthOverviewTab": "Ay özeti",
+    "problemElevators": "Sorunlu asansörler",
+    "topFaultsTab": "En çok arıza yapanlar",
+    "repeatFaultsTab": "Tekrar eden arızalar",
+    "revenueTabs": "Gelir",
+    "revenueTab": "Ciro",
+    "maintenanceRevenueTab": "Bakım geliri (asansör başına)",
     "main": "Ana menü",
     "openMenu": "Menüyü aç",
     "group": {

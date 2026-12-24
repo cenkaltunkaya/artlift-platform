@@ -1,4 +1,5 @@
 'use client';
+import { ProblemElevatorsTabs } from '@/components/section-tabs';
 import { FAULT_STATS_PERIODS, type FaultStatsPeriod } from '@artlift/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
@@ -309,6 +310,7 @@ function FaultStats() {
     <div className="flex flex-col gap-6">
       <div>
         <BackLink href="/faults">{t('back')}</BackLink>
+        <ProblemElevatorsTabs />
         <PageHeader
           icon={<BarChart3 />}
           title={t('title')}

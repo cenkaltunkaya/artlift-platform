@@ -1,4 +1,5 @@
 'use client';
+import { RevenueTabs } from '@/components/section-tabs';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowUpDown, Banknote, CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -42,6 +43,7 @@ function RevenueListView() {
     <div className="flex flex-col gap-6">
       <div>
         <ReportsBack />
+        <RevenueTabs />
         <PageHeader icon={<Banknote />} title={t('title')} description={t('description')} actions={<ExportButton reportKey="maintenance-revenue" query={() => query} disabled={!d} />} />
       </div>
       <Card className="flex flex-col gap-4 p-4 sm:flex-row sm:items-end sm:p-5">

@@ -343,6 +343,11 @@ describe('Tahsilat', () => {
     expect((await tech2.client.get(`/payments/${p.body.id}`)).status).toBe(404);
     expect((await tech2.client.get(`/payments/${p.body.id}/receipt.pdf`)).status).toBe(404);
     expect((await tech2.client.get('/payments')).body.items).toHaveLength(0);
+    // gorsel-13: liste üstündeki özet sayılar listeyle aynı kapsamda (başka teknisyen sıfır görür).
+    expect((await owner.get(`/payments/summary?customerId=${s.c.id}`)).body).toEqual({ count: 1, total: '2000.00', cash: '2000.00', transferCard: '0.00', cheque: '0.00', staffHeld: '2000.00', staffHeldCount: 1 });
+    expect((await owner.get(`/payments/summary?customerId=${s.c.id}&method=TRANSFER`)).body).toMatchObject({ count: 0, total: '0.00', staffHeld: '0.00' });
+    expect((await tech2.client.get('/payments/summary')).body).toMatchObject({ count: 0, total: '0.00', staffHeld: '0.00', staffHeldCount: 0 });
+    expect((await client(app).get('/payments/summary')).status).toBe(401);
     expect((await tech2.client.get('/payments/mine')).body.account.balance).toBe('0.00');
     // Aynı clientId başka kişiden gelirse çakışma.
     expect((await tech2.client.post('/payments', body)).status).toBe(409);

@@ -7265,7 +7265,14 @@
       "willCollect": "{amount} tahsil edilecek",
       "newAnother": "Yeni tahsilat",
       "enterHint": "Enter ile kaydedilir",
-      "atStaffToday": "Personelde (bugün alındı)"
+      "atStaffToday": "Personelde (bugün alındı)",
+      "sum": {
+        "total": "toplam tahsilat",
+        "period": "dönem toplamı",
+        "cash": "nakit",
+        "transferCard": "havale / kart",
+        "staffHeld": "personelde bekleyen"
+      }
     },
     "cheque": {
       "title": "Çek",

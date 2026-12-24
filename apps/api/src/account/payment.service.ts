@@ -598,6 +598,41 @@ export class PaymentService {
     });
   }
 
+  /**
+   * Tahsilat listesinin üstündeki özet sayılar (denetim 24.12.2026, gorsel-13): listedeki süzgeçlerle (cari, tür, kaynak,
+   * dönem) toplam, nakit, havale/kart ve personelin üzerinde bekleyen (teslim edilmemiş) tutar. Geri alınan ve silinen
+   * tahsilat sayılmaz. Kapsam listeyle aynıdır: ofis hepsini, teknisyen yalnız kendi aldıklarını toplar.
+   */
+  async summary(auth: AuthContext, q: ListQuery) {
+    const office = has(auth, 'payment.read');
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const where: Prisma.PaymentWhereInput = {
+        ...(q.customerId ? { customerId: q.customerId } : {}),
+        ...(q.method ? { method: q.method } : {}),
+        ...(q.cashAccountId ? { cashAccountId: q.cashAccountId } : {}),
+        ...(q.collectedById ? { collectedById: q.collectedById } : {}),
+        ...(q.source ? { source: q.source } : {}),
+        paidOn: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00Z`) } : {}), ...(q.to ? { lte: new Date(`${q.to}T00:00:00Z`) } : {}) },
+        ...(office ? {} : { collectedById: auth.userId }),
+        reversedAt: null,
+        deletedAt: null,
+      };
+      const staffHeldWhere: Prisma.PaymentWhereInput = { ...where, handedOverAt: null, cashAccount: { type: 'STAFF' } };
+      const byMethod = await tx.payment.groupBy({ by: ['method'], where: q.undelivered ? staffHeldWhere : where, _sum: { amount: true }, _count: { _all: true } });
+      const held = await tx.payment.aggregate({ where: staffHeldWhere, _sum: { amount: true }, _count: { _all: true } });
+      const sum = (...methods: string[]) => byMethod.filter((r) => !methods.length || methods.includes(r.method)).reduce((a, r) => a.plus(r._sum.amount ?? ZERO), ZERO);
+      return {
+        count: byMethod.reduce((a, r) => a + r._count._all, 0),
+        total: money(sum()),
+        cash: money(sum('CASH')),
+        transferCard: money(sum('TRANSFER', 'CARD', 'ONLINE')),
+        cheque: money(sum('CHEQUE')),
+        staffHeld: money(held._sum.amount ?? ZERO),
+        staffHeldCount: held._count._all,
+      };
+    });
+  }
+
   /** Ofis her tahsilatı görür; teknisyen yalnızca kendi aldığını (başkasınınki 404). */
   async get(auth: AuthContext, id: string) {
     const office = has(auth, 'payment.read');

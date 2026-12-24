@@ -7265,7 +7265,14 @@
       "willCollect": "{amount} will be collected",
       "newAnother": "New payment",
       "enterHint": "Press Enter to save",
-      "atStaffToday": "With staff (collected today)"
+      "atStaffToday": "With staff (collected today)",
+      "sum": {
+        "total": "total collected",
+        "period": "period total",
+        "cash": "cash",
+        "transferCard": "transfer / card",
+        "staffHeld": "held by staff"
+      }
     },
     "cheque": {
       "title": "Cheque",

@@ -504,7 +504,8 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="@container">
+      <div className="grid gap-6 lg:@3xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardHeader
@@ -721,6 +722,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
             </Card>
           )}
         </div>
+      </div>
       </div>
 
       {quote && canDecide && (

@@ -18,6 +18,8 @@ import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import { Avatar } from './ui/avatar';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
+import { RecordSplit, useRecordSplit } from './record-split';
+import { SavedViewScope } from './saved-views';
 import { BrandLogo } from './ui/brand-logo';
 import { GlobalSearch } from './global-search';
 import { useLocaleSync } from './locale-switcher';
@@ -548,6 +550,8 @@ function Shell({ children }: { children: ReactNode }) {
   // Bazı alt sayfaların izni listeninkinden farklıdır (teknisyen arıza listesini görmez ama arıza açabilir).
   const pagePermission = SUBPAGE_PERMISSIONS[pathname] ?? currentItem?.permission;
   const isCustomerUser = useIsCustomer();
+  // Yatay tablet ve bilgisayar: listeden açılan kaydın solunda dar liste durur (ekran-tablet-09).
+  const split = useRecordSplit();
   // Müşteri tarafı kişi (yönetici, görevli, sakin) personelin kişisel/saha sayfalarını adresle de açamaz (kullanıcı
   // denemesi: kapıcı /me'de "izin, avans, zimmet" görüyordu). Sunucu bu uçları zaten reddeder.
   // Onaylar sayfası menüdeki kuralla açılır: onay kaynağı izinlerinden biri yoksa (ör. teknisyen) yetki uyarısı (hata avı H9).
@@ -713,7 +717,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <ViewAsBanner me={me} />
       {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
-      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-6 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: split ? '100rem' : pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-6 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
         {!isCustomerUser && <OfflineWarm />}
@@ -733,7 +737,9 @@ function Shell({ children }: { children: ReactNode }) {
             }
           />
         ) : (
-          children
+          <RecordSplit split={split}>
+            <SavedViewScope>{children}</SavedViewScope>
+          </RecordSplit>
         )}
         </div>
       </main>

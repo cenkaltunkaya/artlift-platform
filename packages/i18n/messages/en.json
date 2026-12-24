@@ -1,6 +1,15 @@
 {
   "common": {
     "shareDescription": "Elevator maintenance and fault tracking",
+    "share": {
+      "elevator": "Elevator info and fault report",
+      "survey": "Satisfaction survey",
+      "document": "Your document",
+      "portal": "Customer page",
+      "register": "Customer page sign-up",
+      "unsubscribe": "Email preference",
+      "deleteAccount": "Account deletion request"
+    },
     "shareImageAlt": "Artlift: elevator maintenance and fault tracking",
     "close": "Close",
     "cancel": "Cancel",
@@ -106,7 +115,9 @@
     "noAccessCustomerTitle": "This section is not available to you",
     "noAccessCustomerStaffText": "This page is for company staff. Please contact us for details.",
     "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us.",
-    "clearSearch": "Clear search and filters"
+    "clearSearch": "Clear search and filters",
+    "recordInfo": "Details",
+    "recordInfoEdit": "Edit details"
   },
   "locale": {
     "choose": "Choose language",
@@ -2539,7 +2550,13 @@
     },
     "archiveConfirm": "Archive {name}?",
     "archiveConfirmText": "The contact leaves the directory and stays in the Archive tab; you can restore it any time.",
-    "restoreConfirm": "Restore {name} from the archive?"
+    "restoreConfirm": "Restore {name} from the archive?",
+    "col": {
+      "name": "Contact",
+      "role": "Role / place",
+      "phone": "Phone",
+      "email": "Email"
+    }
   },
   "calls": {
     "title": "Calls",
@@ -4138,7 +4155,15 @@
       "DAMAGED": "Label damaged / unreadable",
       "CAMERA": "Camera not working"
     },
-    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}"
+    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}",
+    "col": {
+      "elevator": "Elevator",
+      "status": "Status",
+      "description": "Problem",
+      "technician": "Technician",
+      "region": "Region",
+      "opened": "Opened"
+    }
   },
   "fieldFaults": {
     "title": "My faults",
@@ -13217,6 +13242,13 @@
     "namePlaceholder": "E.g. Overdue maintenance this month",
     "saved": "View saved.",
     "deleted": "View deleted.",
-    "delete": "Delete view {name}"
+    "delete": "Delete view {name}",
+    "section": "Saved views"
+  },
+  "recordSplit": {
+    "label": "Side list",
+    "hide": "Hide list",
+    "show": "Show list beside",
+    "empty": "No records in the list."
   }
 }

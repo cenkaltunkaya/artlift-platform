@@ -1,6 +1,15 @@
 {
   "common": {
     "shareDescription": "Asansör bakım ve arıza takibi",
+    "share": {
+      "elevator": "Asansör bilgisi ve arıza bildirimi",
+      "survey": "Memnuniyet anketi",
+      "document": "Belgeniz",
+      "portal": "Müşteri sayfası",
+      "register": "Müşteri sayfasına kayıt",
+      "unsubscribe": "E-posta tercihi",
+      "deleteAccount": "Hesap silme talebi"
+    },
     "shareImageAlt": "Artlift: asansör bakım ve arıza takibi",
     "close": "Kapat",
     "cancel": "Vazgeç",
@@ -106,7 +115,9 @@
     "noAccessCustomerTitle": "Bu bölüm size açık değil",
     "noAccessCustomerStaffText": "Bu sayfa firma personeli içindir. Bilgi için firmamızla görüşebilirsiniz.",
     "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz.",
-    "clearSearch": "Aramayı ve süzgeçleri temizle"
+    "clearSearch": "Aramayı ve süzgeçleri temizle",
+    "recordInfo": "Bilgiler",
+    "recordInfoEdit": "Bilgileri düzenle"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -2539,7 +2550,13 @@
     },
     "archiveConfirm": "{name} arşivlensin mi?",
     "archiveConfirmText": "Kişi rehberden kalkar, Arşiv sekmesinde durur; istediğinizde geri alırsınız.",
-    "restoreConfirm": "{name} arşivden çıkarılsın mı?"
+    "restoreConfirm": "{name} arşivden çıkarılsın mı?",
+    "col": {
+      "name": "Kişi",
+      "role": "Görevi / yeri",
+      "phone": "Telefon",
+      "email": "E-posta"
+    }
   },
   "calls": {
     "title": "Görüşmeler",
@@ -4138,7 +4155,15 @@
       "DAMAGED": "Etiket bozuk / okunmuyor",
       "CAMERA": "Kamera çalışmıyor"
     },
-    "repeatReports": "{count, plural, one {Bu arızayı # kişi daha bildirdi} other {Bu arızayı # kişi daha bildirdi}}"
+    "repeatReports": "{count, plural, one {Bu arızayı # kişi daha bildirdi} other {Bu arızayı # kişi daha bildirdi}}",
+    "col": {
+      "elevator": "Asansör",
+      "status": "Durum",
+      "description": "Şikâyet",
+      "technician": "Teknisyen",
+      "region": "Bölge",
+      "opened": "Açılış"
+    }
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -13217,6 +13242,13 @@
     "namePlaceholder": "Örn. Bu ay geciken bakımlar",
     "saved": "Görünüm kaydedildi.",
     "deleted": "Görünüm silindi.",
-    "delete": "{name} görünümünü sil"
+    "delete": "{name} görünümünü sil",
+    "section": "Kayıtlı görünümler"
+  },
+  "recordSplit": {
+    "label": "Yandaki liste",
+    "hide": "Listeyi gizle",
+    "show": "Listeyi yanda göster",
+    "empty": "Listede kayıt yok."
   }
 }

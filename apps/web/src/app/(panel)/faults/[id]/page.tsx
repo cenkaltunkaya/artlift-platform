@@ -349,7 +349,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="@container">
+      <div className="grid gap-6 lg:@3xl:grid-cols-[1fr_20rem]">
         <Card>
           <CardHeader icon={<Info />} title={t('info')} />
           <div className="flex flex-col gap-3 p-5 text-sm">
@@ -435,6 +436,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
           )}
         </Card>
       </div>
+      </div>
       <RecordTasksCard refType="FAULT" refId={f.id} label={f.number} />
 
       {f.survey && <FaultSurveyCard survey={f.survey} />}
@@ -484,7 +486,8 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
       <FaultMessagesCard f={f} />
 
       {f.status === 'RESOLVED' && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="@container">
+        <div className="grid gap-6 lg:@3xl:grid-cols-2">
           <Card>
             <CardHeader icon={<ClipboardCheck />} title={t('result')} />
             <div className="flex flex-col gap-3 p-5 text-sm">
@@ -536,6 +539,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
               )}
             </div>
           </Card>
+        </div>
         </div>
       )}
 

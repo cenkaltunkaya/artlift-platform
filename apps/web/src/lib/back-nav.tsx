@@ -32,7 +32,8 @@ export function BackNavProvider({ children }: { children: ReactNode }) {
 
 export const useBackNav = () => useContext(BackNav);
 
-const PAGE_KEYS = new Map(ALL_PAGES.map((p) => [p.href, p.key]));
+/** Aynı adresi paylaşan maddelerde ilki sayfanın kendisidir (Asansörler; "QR etiketi yazdır" kısayolu değil). */
+const PAGE_KEYS = new Map([...ALL_PAGES].reverse().map((p) => [p.href, p.key]));
 
 /** Geri düğmesinin gerçek hedefi ve etiketi; `go` tıklamada (ve soldan çekmede) hedefe döner. */
 export function useBackTarget(fallback: BackTarget | null) {

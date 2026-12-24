@@ -7,7 +7,7 @@ import { useCategoryText, useLeaveDays } from '@/components/staff/parts';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
-import { useApprovalInbox } from '@/lib/approval-inbox';
+import { useApprovalInboxLists } from '@/lib/approval-inbox';
 import { BulkBar, DecisionRow, RejectDialog, useDecisions, type DecisionItem } from '@/components/staff/approval-actions';
 import { Checkbox } from '@/components/ui/field';
 import { useCan, useMe } from '@/lib/session';
@@ -112,7 +112,7 @@ export default function ApprovalsPage() {
   const tq = useTranslations('quotes.type');
   const dt = useDate();
   const can = useCan();
-  const inbox = useApprovalInbox();
+  const inbox = useApprovalInboxLists();
   const d = inbox.data.staff;
   const { counts, visible, total } = inbox;
   const kinds = KINDS.filter((k) => visible[k]);

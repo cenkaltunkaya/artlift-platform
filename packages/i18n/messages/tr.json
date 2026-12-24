@@ -6932,7 +6932,8 @@
       "appCount": "{users, plural, one {# kişi} other {# kişi}} ({customers, plural, one {# cari} other {# cari}}) · {pushOn} telefonda bildirim açık",
       "appUnavailable": "Pasif: seçili carilerin ödeme yetkililerinden kimse telefon uygulamasına giriş yapmamış (uygulama kurulu değil).",
       "appNoProvider": "Telefon bildirim hesabı henüz açılmadı: hatırlatma uygulamanın Bildirimler bölümünde görünür, telefona bildirim sesi gelmez.",
-      "appChecking": "Uygulama durumu kontrol ediliyor…"
+      "appChecking": "Uygulama durumu kontrol ediliyor…",
+      "total": "Toplam ({count} cari)"
     },
     "summary": {
       "title": "Cari hesap",

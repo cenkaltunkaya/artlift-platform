@@ -277,10 +277,16 @@ export const entryListSchema = z.object({
 
 export const statementQuerySchema = z.object({ from: isoDate.optional(), to: isoDate.optional() });
 
+export const BALANCE_SORTS = ['name', '-name', 'balance', '-balance', 'd0_30', '-d0_30', 'd31_60', '-d31_60', 'd61_90', '-d61_90', 'd90_plus', '-d90_plus', 'oldest'] as const;
 export const balanceListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   /** all: tüm cariler; debt: borçlu; credit: alacaklı; nonzero: bakiyesi olan */
   filter: z.enum(['all', 'debt', 'credit', 'nonzero']).default('nonzero'),
+  /**
+   * 24.12.2026 denetim (ekran-masaustu-para-07): sütuna göre sıralama. Verilmezse ada göre (eski davranış).
+   * "-" azalan. `oldest`: vadesi en eski açık borç en üstte.
+   */
+  sort: z.enum(BALANCE_SORTS).optional(),
   ...list,
 });
 

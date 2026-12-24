@@ -1069,3 +1069,43 @@ describe('24.12.2026 denetim — tahsilat formu (ekran-masaustu-para-01)', () =>
     expect(card.status).toBe(201);
   });
 });
+
+describe('24.12.2026 denetim (ekran-masaustu-para-07) — cari bakiyeleri: sıralama ve genel toplam', () => {
+  it('bakiyeye ve en eski borca göre sıralanır; toplam satırı süzgece uyan tüm carileri kapsar (sayfadan bağımsız); izinsiz rol göremez', async () => {
+    const s = await setup();
+    const c2 = (await owner.post('/customers', { name: 'Akasya Sitesi' })).body;
+    const c3 = (await owner.post('/customers', { name: 'Zambak Sitesi' })).body;
+    await manualDebit(s.c.id, '300', TODAY); // Gençsa: 300, yeni
+    await manualDebit(c2.id, '100', addDays(TODAY, -100)); // Akasya: 100, 90+ gün
+    await manualDebit(c3.id, '900', addDays(TODAY, -45)); // Zambak: 900, 31-60 gün
+    type Row = { customer: { name: string }; balance: string };
+    type Body = { items: Row[]; nextCursor: string | null; totals?: { count: number; balance: string; aging: Record<string, string> } };
+    const names = (b: Body) => b.items.map((r) => r.customer.name);
+
+    const byName = (await owner.get('/account/customers?filter=debt')).body as Body;
+    expect(names(byName)).toEqual(['Akasya Sitesi', 'Gençsa Sitesi', 'Zambak Sitesi']);
+    expect(byName.totals).toMatchObject({ count: 3, balance: '1300.00' });
+    const sumAging = Object.values(byName.totals!.aging).reduce((a, v) => a + Number(v), 0);
+    expect(sumAging).toBe(1300);
+    expect(byName.totals!.aging.d90_plus).toBe('100.00');
+    expect(byName.totals!.aging.d31_60).toBe('900.00');
+
+    expect(names((await owner.get('/account/customers?filter=debt&sort=-balance')).body)).toEqual(['Zambak Sitesi', 'Gençsa Sitesi', 'Akasya Sitesi']);
+    expect(names((await owner.get('/account/customers?filter=debt&sort=balance')).body)).toEqual(['Akasya Sitesi', 'Gençsa Sitesi', 'Zambak Sitesi']);
+    expect(names((await owner.get('/account/customers?filter=debt&sort=oldest')).body)).toEqual(['Akasya Sitesi', 'Zambak Sitesi', 'Gençsa Sitesi']);
+    expect(names((await owner.get('/account/customers?filter=debt&sort=-d90_plus')).body)[0]).toBe('Akasya Sitesi');
+    expect((await owner.get('/account/customers?filter=debt&sort=sql')).status).toBe(422);
+
+    // Sayfalama sıralıyken de bozulmaz; toplam yalnız ilk sayfada gelir ve tümünü kapsar.
+    const p1 = (await owner.get('/account/customers?filter=debt&sort=-balance&limit=2')).body as Body;
+    expect(names(p1)).toEqual(['Zambak Sitesi', 'Gençsa Sitesi']);
+    expect(p1.totals).toMatchObject({ count: 3, balance: '1300.00' });
+    const p2 = (await owner.get(`/account/customers?filter=debt&sort=-balance&limit=2&cursor=${encodeURIComponent(p1.nextCursor!)}`)).body as Body;
+    expect(names(p2)).toEqual(['Akasya Sitesi']);
+    expect(p2.nextCursor).toBeNull();
+    expect(p2.totals).toBeUndefined();
+
+    // Yetki: cari hesabı göremeyen teknisyen listeyi (ve toplamı) alamaz.
+    expect((await s.tech.client.get('/account/customers?filter=debt&sort=-balance')).status).toBe(403);
+  });
+});

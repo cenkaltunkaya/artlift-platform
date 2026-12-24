@@ -6932,7 +6932,8 @@
       "appCount": "{users, plural, one {# person} other {# people}} ({customers, plural, one {# account} other {# accounts}}) · notifications on for {pushOn}",
       "appUnavailable": "Unavailable: none of the paying users of the selected accounts is signed in to the phone app (app not installed).",
       "appNoProvider": "Phone notification account not set up yet: the reminder appears in the app's Notifications, no phone alert is shown.",
-      "appChecking": "Checking app status…"
+      "appChecking": "Checking app status…",
+      "total": "Total ({count} accounts)"
     },
     "summary": {
       "title": "Customer account",

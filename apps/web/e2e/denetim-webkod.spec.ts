@@ -259,3 +259,21 @@ test('web-kod-17: bekleyen kayıt varken çıkışta sorulur; başka kişi girin
   expect(page.url()).not.toContain('/login');
   await page.evaluate(() => localStorage.removeItem('artlift.payment-queue'));
 });
+
+test('web-kod-15: aylık özet raporunda bina yazarak aranır, klavyeyle seçilir', async ({ page }) => {
+  test.setTimeout(90_000);
+  const tag = String(Date.now()).slice(-6);
+  await loginOwner(page);
+  const H = { 'x-requested-with': 'artlift' };
+  const c = (await (await page.request.post('/api/v1/customers', { headers: H, data: { name: `E2E Özet Cari ${tag}` } })).json()) as { id: string };
+  const b = (await (await page.request.post('/api/v1/buildings', { headers: H, data: { customerId: c.id, name: `E2E Özet Blok ${tag}` } })).json()) as { id: string };
+  await page.goto('/reports/monthly-summary');
+  const search = page.getByTestId('building-search');
+  await search.fill(tag);
+  await expect(page.getByRole('option', { name: new RegExp(`E2E Özet Blok ${tag}`) })).toBeVisible({ timeout: 20_000 });
+  await search.press('ArrowDown');
+  await search.press('ArrowUp');
+  await search.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`buildingId=${b.id}`));
+  await expect(page.getByTestId('building-picked')).toContainText(`E2E Özet Blok ${tag}`);
+});

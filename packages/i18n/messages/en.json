@@ -72,6 +72,9 @@
       "short": "Could not load this information."
     },
     "stepOf": "Step {n} of {total}",
+    "buildingSearch": "Type a building name",
+    "pickerChange": "Change",
+    "pickerNoResult": "No results",
     "unsavedLeave": "You have unsaved changes. If you leave this page, what you typed will be lost. Leave anyway?",
     "crashTitle": "Something went wrong",
     "crashText": "Something unexpected went wrong. Try again first; if it does not help, go back to the home page. If it keeps happening, tell your administrator.",

@@ -13,6 +13,8 @@ for f in "$DEPLOY"/yedek/*.sh; do
   install -m 700 -o root -g root "$f" "$A/bin/yedek/"
 done
 install -m 700 -o root -g root "$DEPLOY/sunucu/imaj-guncelle.sh" "$DEPLOY/sunucu/yeniden-baslat.sh" "$A/bin/"
+# guvenlik-15: takılan program kutusunu yeniden başlatan sağlık kontrolü
+install -m 700 -o root -g root "$DEPLOY/sunucu/saglik-izle.sh" "$A/bin/"
 
 # Paylaşılan dizinler: durum (root yazar, API salt okur), istek (yalnız API yazar: kapsayıcıdaki node = uid 1000)
 install -d -m 700 -o root -g root "$A/backups"
@@ -46,4 +48,6 @@ done
 [ -n "$degisti" ] && systemctl daemon-reload
 systemctl enable --now artlift-yedek.timer artlift-yedek-izle.timer artlift-yedek-deneme.timer \
   artlift-yeniden-baslat.timer artlift-imaj-guncelle.timer artlift-geri-yukleme.path >/dev/null 2>&1
+# guvenlik-15: ayrı satırda ve hataya dayanıklı (bu zamanlayıcı açılamazsa yayın durmaz).
+systemctl enable --now artlift-saglik-izle.timer >/dev/null 2>&1 || echo "UYARI: artlift-saglik-izle zamanlayıcısı açılamadı"
 echo "== Yedek zamanlayıcıları: $(systemctl list-timers --no-legend 'artlift-*' 2>/dev/null | wc -l) etkin, sıradaki gece yedeği: $(systemctl show -p NextElapseUSecRealtime --value artlift-yedek.timer 2>/dev/null || echo '?')"

@@ -1055,6 +1055,7 @@ Kararlar ve kabul kriterleri: `docs/01-gereksinimler.md` "Aşama 15 kararları".
 - `unattended-upgrades` yalnız güvenlik deposu, kendiliğinden yeniden başlatma kapalı; `artlift-yeniden-baslat.timer` pazar 04:00 İstanbul, yalnız `/var/run/reboot-required` varsa.
 - journald 500 MB; Docker kayıtları `docker-compose.yml`'de (`json-file`, 10 MB × 5); `security_opt: no-new-privileges`.
 - `artlift-imaj-guncelle.timer` pazar 03:30: `docker compose pull postgres caddy` + yeniden başlatma + sağlık kontrolü + kullanılmayan imaj temizliği.
+- **Takılan kutu (24.12.2026 denetimi, guvenlik-15):** `api` ve `web` kapsayıcılarında Docker sağlık denetimi (30 sn'de bir, art arda 5 hata = "unhealthy"). `artlift-saglik-izle.timer` 2 dakikada bir `saglik-izle.sh` çalıştırır: sağlıksız kutuyu `docker compose restart` ile yeniden başlatır; yedek/geri dönüş/yayın kilidi doluysa dokunmaz; aynı kutuyu 30 dakikada en çok bir kez başlatır. Yayın betiği bu denetimi beklemez (kendi sağlık kontrolü sürer). Bellek üst sınırı henüz konmadı (sunucunun belleği ve canlı kullanım ölçülmeden sınır koymak programı gereksiz yere öldürebilir).
 - Paketler: `jq`, `gnupg`, `rsync` eklenir.
 
 ### 15.7 Ortam değişkenleri (Aşama 15)

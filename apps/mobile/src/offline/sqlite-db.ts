@@ -42,6 +42,11 @@ export class SqliteDb implements LocalDb {
     if (value === null) await this.db.runAsync('DELETE FROM meta WHERE key = ?', key);
     else await this.db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', key, value);
   }
+  async listMeta(prefix: string) {
+    // LIKE joker karakterleri kaçırılır (anahtar öneki sabit metindir).
+    const like = `${prefix.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+    return this.db.getAllAsync<{ key: string; value: string }>("SELECT key, value FROM meta WHERE key LIKE ? ESCAPE '\\'", like);
+  }
   async outboxInsert(item: OutboxItem) {
     await this.db.runAsync(
       'INSERT INTO outbox (client_id, seq, status, created_at, item) VALUES (?, ?, ?, ?, ?)',

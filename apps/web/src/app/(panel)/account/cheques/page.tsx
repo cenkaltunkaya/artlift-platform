@@ -87,7 +87,7 @@ export default function ChequesPage() {
             <option value="">{t('cheque.dueAll')}</option>
             {['0', '7', '30'].map((d) => (
               <option key={d} value={d}>
-                {t('cheque.dueWithin', { days: Number(d) })}
+                {d === '0' ? t('cheque.dueToday') : t('cheque.dueWithin', { days: Number(d) })}
               </option>
             ))}
           </Select>

@@ -189,8 +189,20 @@ export class PaymentService {
       }
       if (!customerId) throw Errors.badRequest('CUSTOMER_REQUIRED');
       if (!q.maintenanceId && !q.faultId) await this.assertCustomerScope(tx, auth, customerId);
-      const c = await tx.customer.findUniqueOrThrow({ where: { id: customerId }, select: { id: true, name: true } });
-      return { customer: c, balance: money(await balanceOf(tx, customerId)) };
+      const c = await tx.customer.findUniqueOrThrow({
+        where: { id: customerId },
+        select: { id: true, name: true, phone: true, email: true, contactName: true, smsEnabled: true, emailEnabled: true, buildings: { where: { archivedAt: null }, select: { managerName: true, managerPhone: true, managerEmail: true }, take: 2 } },
+      });
+      const base = { customer: { id: c.id, name: c.name }, balance: money(await balanceOf(tx, customerId)) };
+      // Ofis formu: makbuzun kime gideceği kaydetmeden görünür ve "ödeyen kişi" yetkilinin adıyla dolu gelir
+      // (24.12.2026 denetim, ekran-masaustu-para-01/-03). Hedef kuralı queueReceipt ile aynıdır. Teknisyene dönmez.
+      if (!this.isOffice(auth)) return base;
+      const single = c.buildings.length === 1 ? c.buildings[0]! : null;
+      return {
+        ...base,
+        receipt: { phone: c.smsEnabled ? (c.phone ?? single?.managerPhone ?? null) : null, email: c.emailEnabled ? (c.email ?? single?.managerEmail ?? null) : null, smsEnabled: c.smsEnabled },
+        payerSuggestion: c.contactName ?? single?.managerName ?? null,
+      };
     });
   }
 
@@ -248,6 +260,17 @@ export class PaymentService {
       const bal = new Map(sums.map((s) => [s.cashAccountId, s._sum.amount ?? ZERO]));
       const undelivered = await tx.payment.groupBy({ by: ['cashAccountId'], where: { reversedAt: null, handedOverAt: null, cashAccount: { type: 'STAFF' } }, _count: { _all: true } });
       const und = new Map(undelivered.map((u) => [u.cashAccountId, u._count._all]));
+      // Tahsil edilmemiş çekler (denetim backend-para-15): bakiyenin içindedir ama elde nakit değildir; ayrı gösterilir.
+      // Çek bulunduğu hesapta sayılır (teslim alındıysa teslim alınan hesap). Para hareketi kuralı değişmedi.
+      const cheques = await tx.payment.findMany({
+        where: { method: 'CHEQUE', reversedAt: null, cheque: { status: { in: ['IN_PORTFOLIO', 'DEPOSITED'] } } },
+        select: { amount: true, spentAmount: true, cashAccountId: true, handedOverAt: true, handoverAccountId: true },
+      });
+      const chq = new Map<string, Prisma.Decimal>();
+      for (const c of cheques) {
+        const at = c.handedOverAt && c.handoverAccountId ? c.handoverAccountId : c.cashAccountId;
+        chq.set(at, (chq.get(at) ?? ZERO).plus(c.amount.minus(c.spentAmount)));
+      }
       const users = await this.users(tx, rows.map((r) => r.userId));
       return rows.map((a) => ({
         id: a.id,
@@ -258,6 +281,9 @@ export class PaymentService {
         isDefault: a.isDefault,
         user: a.userId ? (users.get(a.userId) ?? null) : null,
         balance: money(bal.get(a.id) ?? ZERO),
+        /** Bakiyenin içindeki tahsil edilmemiş çek tutarı ve çek hariç (nakit/banka) kısım */
+        chequeBalance: money(chq.get(a.id) ?? ZERO),
+        cashBalance: money((bal.get(a.id) ?? ZERO).minus(chq.get(a.id) ?? ZERO)),
         undeliveredCount: und.get(a.id) ?? 0,
         archivedAt: a.archivedAt,
         version: a.version,
@@ -353,6 +379,9 @@ export class PaymentService {
       const target = input.targetAccountId ? await tx.cashAccount.findUnique({ where: { id: input.targetAccountId } }) : await this.centralCash(tx);
       if (!target) throw Errors.notFound();
       if (target.archivedAt || target.type === 'STAFF' || target.type === 'ONLINE') throw Errors.conflict('CASH_ACCOUNT_INVALID_TARGET');
+      // Satır kilidi (denetim backend-para-10): aynı tahsilat için eşzamanlı ikinci "teslim aldım" (çift tıklama, iki ofis
+      // çalışanı) ya da aynı ana denk gelen harcama onayı sıraya girer; ikincisi güncel durumu ("zaten teslim alındı") görür.
+      await tx.$queryRaw`SELECT id FROM payment WHERE id = ANY(${[...new Set(input.paymentIds)]}::uuid[]) ORDER BY id FOR UPDATE`;
       const pays = await tx.payment.findMany({ where: { id: { in: input.paymentIds } }, include: paymentInclude });
       if (pays.length !== new Set(input.paymentIds).size) throw Errors.notFound();
       const now = new Date();
@@ -451,10 +480,11 @@ export class PaymentService {
           action: 'payment.create',
           entityType: 'payment',
           entityId: id,
-          after: { number, customerId: c.id, amount: input.amount, method: input.method, account: account.name, source: office ? 'OFFICE' : 'FIELD', clientId: input.clientId ?? null, allocations: input.allocations },
+          after: { number, customerId: c.id, amount: input.amount, method: input.method, account: account.name, source: office ? 'OFFICE' : 'FIELD', clientId: input.clientId ?? null, allocations: input.allocations, ...(input.sendReceipt === false ? { sendReceipt: false } : {}) },
           ip,
         });
-        const smsSent = await this.queueReceipt(tx, auth.tenantId, id);
+        // Ofis "makbuz gönder" kutucuğunu kapattıysa müşteriye SMS/e-posta gitmez (ekran-masaustu-para-01).
+        const smsSent = input.sendReceipt === false ? false : await this.queueReceipt(tx, auth.tenantId, id);
         return { id, smsSent };
       });
     } catch (e) {
@@ -615,18 +645,19 @@ export class PaymentService {
     const isImage = Boolean(IMAGE_TYPES[f.mimetype]) && matchesImageSignature(f.buffer, f.mimetype);
     if (!isPdf && !isImage) throw Errors.badRequest('INVALID_FILE_TYPE');
     if (f.size > RECEIPT_FILE_MAX) throw Errors.badRequest('FILE_TOO_LARGE');
-    return this.prisma.tx(auth.tenantId, async (tx) => {
+    // İşlem hata verirse yazılan dosya diskten silinir (backend-para-21).
+    return this.storage.withCleanup((put) => this.prisma.tx(auth.tenantId, async (tx) => {
       const p = await tx.payment.findUnique({ where: { id }, select: { id: true, collectedById: true, fileIds: true } });
       if (!p || (!has(auth, 'payment.read') && p.collectedById !== auth.userId)) throw Errors.notFound();
       if (p.fileIds.length >= 3) throw Errors.badRequest('TOO_MANY_PHOTOS', { max: 3 });
       const fileId = uuidv7();
       const key = `${auth.tenantId}/payments/${id}/${fileId}.${isPdf ? 'pdf' : IMAGE_TYPES[f.mimetype]}`;
-      await this.storage.put(key, f.buffer);
+      await put(key, f.buffer);
       await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name: f.originalname.slice(0, 200), mime: f.mimetype, size: f.size, uploadedBy: auth.userId } });
       await tx.payment.update({ where: { id }, data: { fileIds: [...p.fileIds, fileId] } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.file', entityType: 'payment', entityId: id, after: { fileId }, ip });
       return { fileId };
-    });
+    }));
   }
 
   async file(auth: AuthContext, id: string, fileId: string) {
@@ -653,14 +684,18 @@ export class PaymentService {
     await tx.cashMovement.create({ data: { tenantId: ctx.tenantId, cashAccountId: accountId, amount: p.amount.negated(), kind: 'REVERSAL', paymentId: p.id, movedOn: new Date(`${todayIso()}T00:00:00Z`), description: reason.slice(0, 300), createdById: ctx.userId } });
     await tx.payment.update({ where: { id }, data: { reversedAt: new Date(), reversedById: ctx.userId, reverseReason: reason, reversalEntryId: r.reversal.id, version: { increment: 1 } } });
     await tx.notification.updateMany({ where: { type: 'payment.handover_overdue', readAt: null, data: { path: ['paymentId'], equals: p.id } }, data: { readAt: new Date() } });
-    await this.audit.log(tx, { tenantId: ctx.tenantId, userId: ctx.userId, action: 'payment.reverse', entityType: 'payment', entityId: id, before: { number: p.number, amount: money(p.amount) }, after: { reversal: r.reversal.number, reason }, ip: ctx.ip });
-    return r;
+    // Muhasebeye (BAYT) aktarılmış tahsilat geri alındı (denetim backend-para-13): ofise uyarı + aktarım yetkililerine
+    // bildirim; tahsilat bir sonraki aktarım dosyasının "İptal edilen tahsilatlar" bölümüne girer.
+    const baytCorrection = Boolean(p.exportBatchId);
+    await this.audit.log(tx, { tenantId: ctx.tenantId, userId: ctx.userId, action: 'payment.reverse', entityType: 'payment', entityId: id, before: { number: p.number, amount: money(p.amount) }, after: { reversal: r.reversal.number, reason, ...(baytCorrection ? { baytCorrection } : {}) }, ip: ctx.ip });
+    if (baytCorrection) await notifyUsers(tx, ctx.tenantId, await usersWithPermission(tx, 'account.export'), 'payment.bayt_correction', { paymentId: id, number: p.number });
+    return { ...r, baytCorrection };
   }
 
   async reverse(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.account.locale(auth.tenantId);
-    await this.account.run(auth.tenantId, (tx) => this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason));
-    return this.get(auth, id);
+    const r = await this.account.run(auth.tenantId, (tx) => this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason));
+    return { ...(await this.get(auth, id)), warning: r.baytCorrection ? ('BAYT_CORRECTION_REQUIRED' as const) : null };
   }
 
   /**
@@ -669,8 +704,7 @@ export class PaymentService {
    */
   async delete(auth: AuthContext, id: string, reason: string, ip: string) {
     const locale = await this.account.locale(auth.tenantId);
-    await this.account.run(auth.tenantId, (tx) => this.deleteInTx(tx, auth, locale, id, reason, ip));
-    return { ok: true };
+    return this.account.run(auth.tenantId, (tx) => this.deleteInTx(tx, auth, locale, id, reason, ip));
   }
 
   async deleteInTx(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
@@ -678,14 +712,14 @@ export class PaymentService {
     const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, reversedAt: true, deletedAt: true } });
     if (!p) throw Errors.notFound();
     if (p.deletedAt) throw alreadyDeleted();
-    if (!p.reversedAt) await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
+    const rev = p.reversedAt ? null : await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, id, reason);
     const fresh = await tx.payment.findUniqueOrThrow({ where: { id }, select: { entryId: true, reversalEntryId: true } });
     const stamp = deleteStamp(auth.userId);
     await tx.payment.update({ where: { id }, data: { ...stamp, version: { increment: 1 } } });
     const entryIds = [fresh.entryId, fresh.reversalEntryId].filter((v): v is string => Boolean(v));
     if (entryIds.length) await tx.accountEntry.updateMany({ where: { id: { in: entryIds } }, data: stamp });
     await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'payment.delete', entityType: 'payment', entityId: id, before: { number: p.number, reversed: Boolean(p.reversedAt) }, after: { reason, ...(opts.chain ? { chain: true } : {}) }, ip });
-    return { ok: true };
+    return { ok: true, warning: rev?.baytCorrection ? ('BAYT_CORRECTION_REQUIRED' as const) : null };
   }
 
   async restore(auth: AuthContext, id: string, ip: string) {
@@ -737,12 +771,13 @@ export class PaymentService {
       if (c.payment.reversedAt) throw Errors.conflict('PAYMENT_REVERSED');
       await tx.cheque.update({ where: { id }, data: { status: input.status, statusChangedAt: new Date(), version: { increment: 1 } } });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'cheque.status', entityType: 'cheque', entityId: id, before: { status: c.status }, after: { status: input.status, note: input.note }, ip });
+      let bounce: { baytCorrection: boolean } | null = null;
       if (input.status === 'BOUNCED') {
-        await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, c.paymentId, `${serverText(locale, 'd_bounced', { chequeNo: c.chequeNo })}${input.note ? ` – ${input.note}` : ''}`);
+        bounce = await this.reverseTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, c.paymentId, `${serverText(locale, 'd_bounced', { chequeNo: c.chequeNo })}${input.note ? ` – ${input.note}` : ''}`);
         await notifyUsers(tx, auth.tenantId, await usersWithPermission(tx, 'payment.manage'), 'payment.cheque_bounced', { chequeId: id, chequeNo: c.chequeNo, number: c.payment.number, customer: c.payment.customer.name });
       }
       const fresh = await tx.cheque.findUniqueOrThrow({ where: { id } });
-      return { ...chequeView(fresh), paymentId: c.paymentId };
+      return { ...chequeView(fresh), paymentId: c.paymentId, warning: bounce?.baytCorrection ? ('BAYT_CORRECTION_REQUIRED' as const) : null };
     });
   }
 }

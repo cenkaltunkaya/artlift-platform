@@ -1,7 +1,7 @@
 'use client';
 import { LABEL_COLORS, LABEL_STATUSES, type LabelColor, type LabelStatus } from '@artlift/shared';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { BadgeCheck, CalendarClock, CalendarX, CircleAlert, ClipboardPen, Plus, ShieldCheck, Tag } from 'lucide-react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BadgeCheck, CalendarClock, CalendarPlus, CalendarX, CircleAlert, ClipboardPen, Plus, ShieldCheck, Tag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,10 +11,13 @@ import { AppointmentList, elevatorText, RecordsList, SearchBox } from '@/compone
 import { ColorName, LabelStatusBadge } from '@/components/inspections/badges';
 import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Button, LinkButton } from '@/components/ui/button';
-import { Field, Select } from '@/components/ui/field';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Select } from '@/components/ui/field';
+import { toast } from 'sonner';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
+import { useErrorText } from '@/lib/errors';
 import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
 import type { InspectionPage, OverviewPage, OverviewRow } from '@/lib/inspections';
@@ -33,9 +36,74 @@ const STATUS_ICON: Record<LabelStatus, ReactNode> = {
   VALID: <BadgeCheck />,
   DUE_SOON: <CalendarClock />,
   EXPIRED: <CalendarX />,
+  NO_DATE: <CalendarPlus />,
   NONE: <Tag />,
 };
-const STATUS_TONE = { VALID: 'success', DUE_SOON: 'warning', EXPIRED: 'danger', NONE: 'neutral' } as const;
+const STATUS_TONE = { VALID: 'success', DUE_SOON: 'warning', EXPIRED: 'danger', NO_DATE: 'warning', NONE: 'neutral' } as const;
+
+/**
+ * Rengi girilmiş ama geçerlilik tarihi boş etikete tek pencereden tarih girme (24.12.2026 denetim,
+ * ekran-masaustu-saha-01). Etiket son onaylı denetim kaydından türediği için o kayıtta gerekçeli düzeltme yapılır.
+ */
+function SetValidUntilButton({ inspectionId, label }: { inspectionId: string; label: string }) {
+  const t = useTranslations('inspections');
+  const tc = useTranslations('common');
+  const errorText = useErrorText();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!date || busy) return;
+    setBusy(true);
+    try {
+      const cur = await api<{ version: number }>(`/inspections/${inspectionId}`);
+      await api(`/inspections/${inspectionId}/correct`, { method: 'POST', body: { validUntil: date, version: cur.version, reason: t('overview.setValidUntilReason') } });
+      toast.success(t('overview.setValidUntilDone'));
+      await qc.invalidateQueries({ queryKey: ['inspections'] });
+      setOpen(false);
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Button variant="secondary" size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => setOpen(true)}>
+        <CalendarPlus className="size-4" aria-hidden />
+        {t('overview.setValidUntil')}
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t('overview.setValidUntilTitle')}
+        description={label}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              {tc('cancel')}
+            </Button>
+            <Button disabled={!date} loading={busy} onClick={save}>
+              {tc('save')}
+            </Button>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <Field label={t('overview.setValidUntilTitle')} hint={t('overview.setValidUntilHint')}>
+            {(id, d) => <Input id={id} aria-describedby={d} type="date" autoFocus value={date} onChange={(e) => setDate(e.target.value)} />}
+          </Field>
+        </form>
+      </Dialog>
+    </>
+  );
+}
 
 function OverviewItem({ r }: { r: OverviewRow }) {
   const t = useTranslations('inspections');
@@ -93,6 +161,7 @@ function OverviewItem({ r }: { r: OverviewRow }) {
       </div>
       {can('inspection.manage') && (
         <div className="flex shrink-0 flex-wrap gap-2">
+          {e.labelStatus === 'NO_DATE' && r.lastInspection && <SetValidUntilButton inspectionId={r.lastInspection.id} label={label} />}
           <LinkButton href={`/inspections/new?elevator=${e.id}`} variant="secondary" className="h-11 flex-1 sm:h-9 sm:flex-none" size="sm">
             <ClipboardPen className="size-4" aria-hidden />
             {t('overview.record')}
@@ -141,7 +210,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <>
-      <StatTileRow className="border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
+      <StatTileRow className="border-b border-line p-3 sm:grid-cols-2 lg:grid-cols-5">
         {LABEL_STATUSES.map((s) => (
           <StatTile
             key={s}

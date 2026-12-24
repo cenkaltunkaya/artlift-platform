@@ -35,3 +35,14 @@ export function displayPhone(raw: string) {
   const m = /^(?:\+90|90|0)?(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(d);
   return m ? `0${m[1]} ${m[2]} ${m[3]} ${m[4]}` : raw;
 }
+
+/**
+ * 24.12.2026 denetim (ekran-masaustu-saha-17): ekranda gösterilen telefon tek biçimde yazılır (+90 532 111 22 33; cari,
+ * bina ve personel listeleriyle aynı). Türkiye numarası değilse yazıldığı gibi kalır. Form alanlarını doldurmak için
+ * `displayPhone` kullanılmaya devam eder.
+ */
+export function showPhone(raw: string) {
+  const d = raw.replace(/[^\d+]/g, '');
+  const m = /^(?:\+90|90|0)?(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(d);
+  return m ? `+90 ${m[1]} ${m[2]} ${m[3]} ${m[4]}` : raw;
+}

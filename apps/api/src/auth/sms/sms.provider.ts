@@ -40,7 +40,9 @@ export class ConsoleSmsProvider implements SmsProvider {
     if (fail === 'transient') throw new SmsSendError(503, 'SERVICE_UNAVAILABLE');
     this.outbox.push({ phone, text, at: new Date() });
     if (this.outbox.length > 100) this.outbox.shift();
-    this.logger.log(`[SAHTE SMS] ${phone}: ${text}`);
+    // guvenlik-28: canlıda sağlayıcı bağlı değilse mesaj metni (şifre kodu, bağlantı) ve numara sunucu kaydına YAZILMAZ.
+    if (process.env.NODE_ENV === 'production') this.logger.error(`[SAHTE SMS] SMS sağlayıcısı bağlı değil: mesaj GÖNDERİLMEDİ (***${phone.slice(-4)}, ${text.length} karakter)`);
+    else this.logger.log(`[SAHTE SMS] ${phone}: ${text}`);
     return { id: `console-${++this.seq}` };
   }
 }

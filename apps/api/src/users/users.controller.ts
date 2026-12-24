@@ -1,16 +1,22 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { createUserSchema, listQuerySchema, updateUserSchema } from '@artlift/shared';
+import { createUserSchema, listQuerySchema, reauthSchema, updateUserSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { UsersService } from './users.service.js';
+import { AuthService } from '../auth/auth.service.js';
+import { limit } from '../common/throttle.js';
 
 /** Aşama 12: açık işten ayrılış maddesi varsa gerekçe zorunlu (gövde boş da gelebilir — eski istemciler). */
 const archiveBody = z.preprocess((v) => v ?? {}, z.object({ reason: z.string().trim().max(500, 'errors.too_long').default(''), successorId: z.string().uuid('errors.invalid').nullish() }));
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly authService: AuthService,
+  ) {}
 
   @Get()
   @RequirePermission('user.read')
@@ -61,6 +67,15 @@ export class UsersController {
   @RequirePermission('user.reset_password')
   resetPassword(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     return this.users.resetPassword(auth, id, requestMeta(req).ip);
+  }
+
+  /** guvenlik-18: telefonunu kaybeden kişinin iki adımlı doğrulamasını yalnız yetkili (kendi şifresiyle) sıfırlar. */
+  @Post(':id/2fa/reset')
+  @RequirePermission('user.reset_password')
+  @Throttle({ default: { limit: limit(5), ttl: 60_000 } })
+  @HttpCode(204)
+  async resetTwoFactor(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(reauthSchema)) body: z.output<typeof reauthSchema>, @Req() req: AppRequest) {
+    await this.authService.totpAdminReset(auth, id, body, requestMeta(req).ip);
   }
 
   @Get(':id/sessions')

@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
     return (
       <AuthShell title={t('emailSentTitle')} subtitle={t('emailSentSubtitle')}>
         <Alert tone="brand">{t('emailSentInfo')}</Alert>
-        <button type="button" className="mt-4 text-sm font-medium text-brand hover:underline" onClick={() => setEmailSent(false)}>
+        <button type="button" className="mt-4 tap-44 text-sm font-medium text-brand hover:underline" onClick={() => setEmailSent(false)}>
           {t('tryAgain')}
         </button>
         <div>{back}</div>
@@ -133,7 +133,7 @@ export default function ForgotPasswordPage() {
         <Button type="submit" loading={conf.formState.isSubmitting} className="h-11">
           {t('resetPassword')}
         </Button>
-        <button type="button" className="text-sm font-medium text-brand hover:underline" onClick={() => setPhone(null)}>
+        <button type="button" className="tap-44 text-sm font-medium text-brand hover:underline" onClick={() => setPhone(null)}>
           {t('resendCode')}
         </button>
       </form>

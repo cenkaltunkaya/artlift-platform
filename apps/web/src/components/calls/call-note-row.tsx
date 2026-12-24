@@ -16,7 +16,7 @@ import { post } from '@/lib/api';
 import { callWho, type CallNote } from '@/lib/calls';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
-import { displayPhone, useDate } from '@/lib/format';
+import { showPhone, useDate } from '@/lib/format';
 import { useCan } from '@/lib/session';
 
 /**
@@ -83,7 +83,7 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
           )}
           {!person && !place && phone && (
             <span className="font-medium" dir="ltr">
-              {displayPhone(phone)}
+              {showPhone(phone)}
             </span>
           )}
           <Badge>{t(`topic.${n.topic}`)}</Badge>
@@ -106,7 +106,7 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
       {(open || phone || can('call.manage')) && (
         <div className={cn('flex shrink-0 items-start gap-2', (open || phone) && 'max-sm:w-full max-sm:ps-12')}>
           {phone && (
-            <a href={`tel:${phone}`} className={buttonClass({ variant: 'secondary', size: 'sm' })} aria-label={t('callBack', { name: person ?? displayPhone(phone) })}>
+            <a href={`tel:${phone}`} className={buttonClass({ variant: 'secondary', size: 'sm' })} aria-label={t('callBack', { name: person ?? showPhone(phone) })}>
               {t('call')}
             </a>
           )}
@@ -142,8 +142,8 @@ export function CallNoteRow({ n, hideCustomer }: { n: CallNote; hideCustomer?: b
         <TaskDialog
           open
           onOpenChange={setTasking}
-          refTo={{ type: 'CALL', id: n.id, label: callWho(n) || (phone ? displayPhone(phone) : null) }}
-          defaultTitle={tt('fromCallTitle', { who: callWho(n) || (phone ? displayPhone(phone) : '') })}
+          refTo={{ type: 'CALL', id: n.id, label: callWho(n) || (phone ? showPhone(phone) : null) }}
+          defaultTitle={tt('fromCallTitle', { who: callWho(n) || (phone ? showPhone(phone) : '') })}
         />
       )}
       {dialog}

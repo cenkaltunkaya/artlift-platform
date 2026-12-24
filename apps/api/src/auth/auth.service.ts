@@ -6,6 +6,8 @@ import {
   loginSchema,
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
+  TOTP_RECOVERY_CODE_COUNT,
+  TOTP_RECOVERY_CODE_LENGTH,
 } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
@@ -22,6 +24,8 @@ import { enqueue, notifyUsers } from '../messaging/outbox.js';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCK_MINUTES = 15;
+/** guvenlik-19: aynı hesap 24 saatte bu kadar kilitlenirse firma sahibine bildirim. */
+const LOCK_REPEAT_ALERT = 3;
 const RESET_CODE_TTL_MIN = 5;
 const RESET_CODE_MAX_ATTEMPTS = 5;
 const RESET_MAX_PER_WINDOW = 3;
@@ -74,13 +78,20 @@ export class AuthService {
         return { error: 'ACCOUNT_LOCKED' as const, meta: { until: user.lockedUntil.toISOString() } };
       }
       const passwordOk = await verifyPassword(user.passwordHash, input.password);
-      if (!passwordOk) return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_CREDENTIALS');
+      if (!passwordOk) return this.registerFailure(tx, tenant.id, user, 'INVALID_CREDENTIALS', meta.ip);
       if (user.status === 'PENDING' && !user.archivedAt) return { error: 'ACCOUNT_PENDING' as const };
       if (user.status !== 'ACTIVE' || user.archivedAt) return { error: 'ACCOUNT_INACTIVE' as const };
       if (user.totpEnabled) {
         if (!input.totp) return { error: 'TOTP_REQUIRED' as const };
-        if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.totp))
-          return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_TOTP');
+        if (input.totp.length === TOTP_RECOVERY_CODE_LENGTH) {
+          // guvenlik-18: tek kullanımlık yedek kod (telefon kaybolduğunda). Kullanılan kod listeden düşer.
+          const hash = recoveryHash(user.id, input.totp);
+          if (!user.totpRecoveryHashes.some((h) => safeEqualHex(h, hash))) return this.registerFailure(tx, tenant.id, user, 'INVALID_TOTP', meta.ip);
+          const left = user.totpRecoveryHashes.filter((h) => h !== hash);
+          await tx.user.update({ where: { id: user.id }, data: { totpRecoveryHashes: left } });
+          await this.audit.log(tx, { tenantId: tenant.id, userId: user.id, action: 'auth.2fa_recovery_used', entityType: 'user', entityId: user.id, after: { left: left.length }, ip: meta.ip });
+        } else if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.totp))
+          return this.registerFailure(tx, tenant.id, user, 'INVALID_TOTP', meta.ip);
       }
       const access = await this.perms.effective(tx, user.id);
       if (meta.client === 'web' ? !access.webAccess : !access.mobileAccess) {
@@ -109,14 +120,35 @@ export class AuthService {
     });
   }
 
-  private async registerFailure(tx: Tx, userId: string, current: number, error: 'INVALID_CREDENTIALS' | 'INVALID_TOTP') {
-    const count = current + 1;
+  private async registerFailure(
+    tx: Tx,
+    tenantId: string,
+    user: { id: string; failedLoginCount: number; firstName: string; lastName: string },
+    error: 'INVALID_CREDENTIALS' | 'INVALID_TOTP',
+    ip: string,
+  ) {
+    const userId = user.id;
+    const count = user.failedLoginCount + 1;
     const lock = count >= MAX_FAILED_LOGINS;
     const lockedUntil = lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null;
     await tx.user.update({
       where: { id: userId },
       data: { failedLoginCount: lock ? 0 : count, lockedUntil },
     });
+    if (lock) {
+      // Denetim guvenlik-19: kilitlenme iz bırakır (kim, hangi adresten), kişi kendisi haberdar olur; aynı hesap
+      // 24 saatte LOCK_REPEAT_ALERT kez kilitlenirse (birinin bilerek uğraştığı işaret) firma sahibine bildirim gider.
+      await this.audit.log(tx, { tenantId, userId, action: 'auth.account_locked', entityType: 'user', entityId: userId, after: { attempts: MAX_FAILED_LOGINS, minutes: LOCK_MINUTES, reason: error }, ip });
+      await notifyUsers(tx, tenantId, [userId], 'security.account_locked', { minutes: LOCK_MINUTES });
+      const recent = await tx.auditLog.count({ where: { action: 'auth.account_locked', entityId: userId, createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } } });
+      if (recent === LOCK_REPEAT_ALERT) {
+        const owners = await tx.user.findMany({
+          where: { status: 'ACTIVE', archivedAt: null, id: { not: userId }, roleAssignments: { some: { role: { systemKey: 'owner' } } } },
+          select: { id: true },
+        });
+        await notifyUsers(tx, tenantId, owners.map((o) => o.id), 'security.account_locked_repeat', { name: `${user.firstName} ${user.lastName}`, count: recent, link: `/users/${userId}` });
+      }
+    }
     if (lock) return { error: 'ACCOUNT_LOCKED' as const, meta: { until: lockedUntil!.toISOString() } };
     // Kalan deneme sayısı bilerek dönülmez: kayıtlı olmayan numarayla aynı cevap verilmeli.
     return { error };
@@ -179,7 +211,14 @@ export class AuthService {
       const next = this.tokens.newRefresh(s.id);
       await tx.session.update({
         where: { id: s.id },
-        data: { prevRefreshHash: s.refreshHash, refreshHash: next.hash, lastUsedAt: new Date(), ip: meta.ip },
+        data: {
+          prevRefreshHash: s.refreshHash,
+          refreshHash: next.hash,
+          lastUsedAt: new Date(),
+          ip: meta.ip,
+          // mobil-15 (ayar açıkken): telefon oturumu kullanıldıkça uzar; kapalıyken bitiş girişteki gibi kalır.
+          ...(this.env.MOBILE_SESSION_SLIDING && meta.client === 'mobile' && s.client === 'mobile' ? { expiresAt: new Date(Date.now() + REFRESH_TTL_SEC * 1000) } : {}),
+        },
       });
       const access = await this.tokens.signAccess({ sub: s.userId, tid: tenant.id, sid: s.id });
       return { access, refresh: next.raw, mustChangePassword: user.mustChangePassword };
@@ -388,7 +427,7 @@ export class AuthService {
       if (!user.totpEnabled || !user.totpSecretEnc) throw Errors.conflict('TOTP_NOT_ENABLED');
       if (!(await verifyPassword(user.passwordHash, input.password))) return 'password' as const;
       if (!verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.code)) return 'code' as const;
-      await tx.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecretEnc: null } });
+      await tx.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecretEnc: null, totpRecoveryHashes: [] } });
       await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_disabled', entityType: 'user', entityId: userId, ip });
       await notifyUsers(tx, tenantId, [userId], 'security.two_factor_disabled', {});
       await enqueue(tx, tenantId, {
@@ -409,4 +448,52 @@ export class AuthService {
       });
     }
   }
+
+  /**
+   * guvenlik-18 (24.12.2026 denetimi): yedek kodlar. Kişi şifresiyle 10 adet tek kullanımlık kod üretir; kodlar yalnız
+   * bir kez gösterilir, veritabanında özetleri durur. Yeniden üretmek eskileri geçersiz kılar.
+   */
+  async totpRecoveryGenerate(tenantId: string, userId: string, password: string, ip: string) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (!user.totpEnabled) throw Errors.conflict('TOTP_NOT_ENABLED');
+      if (!(await verifyPassword(user.passwordHash, password)))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+      const codes = Array.from({ length: TOTP_RECOVERY_CODE_COUNT }, () => randomDigits(TOTP_RECOVERY_CODE_LENGTH));
+      await tx.user.update({ where: { id: userId }, data: { totpRecoveryHashes: codes.map((c) => recoveryHash(userId, c)) } });
+      await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_recovery_generated', entityType: 'user', entityId: userId, after: { count: codes.length }, ip });
+      return { codes };
+    });
+  }
+
+  /**
+   * guvenlik-18: yetkili, telefonunu kaybeden kişinin iki adımlı doğrulamasını sıfırlar (kendi şifresi + açıksa kendi
+   * koduyla). Kişinin açık oturumları kapanır; kişiye zil bildirimi ve SMS gider; işlem geçmişine yazılır. Kişi bir
+   * sonraki girişte yalnız şifresiyle girer ve iki adımlı doğrulamayı yeniden kurar.
+   */
+  async totpAdminReset(auth: { tenantId: string; userId: string; isOwner: boolean }, targetId: string, input: { password: string; totp?: string }, ip: string) {
+    if (!auth.isOwner) throw Errors.forbidden();
+    if (targetId === auth.userId) throw Errors.conflict('TOTP_RESET_SELF');
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const me = await tx.user.findUniqueOrThrow({ where: { id: auth.userId } });
+      if (!(await verifyPassword(me.passwordHash, input.password)))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+      if (me.totpEnabled) {
+        if (!input.totp) throw new AppError(HttpStatus.UNAUTHORIZED, 'TOTP_REQUIRED');
+        if (!me.totpSecretEnc || !verifyTotp(this.cipher.decrypt(me.totpSecretEnc), input.totp))
+          throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { totp: 'errors.invalid_code' } });
+      }
+      const target = await tx.user.findUnique({ where: { id: targetId } });
+      if (!target) throw Errors.notFound();
+      if (!target.totpEnabled) throw Errors.conflict('TOTP_NOT_ENABLED');
+      await tx.user.update({ where: { id: targetId }, data: { totpEnabled: false, totpSecretEnc: null, totpRecoveryHashes: [], version: { increment: 1 } } });
+      await tx.session.updateMany({ where: { userId: targetId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'ADMIN' } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.2fa_reset', entityType: 'user', entityId: targetId, ip });
+      await notifyUsers(tx, auth.tenantId, [targetId], 'security.two_factor_disabled', {});
+      await enqueue(tx, auth.tenantId, { kind: 'SECURITY_2FA_DISABLED', channels: ['SMS'], target: { type: 'USER', userId: targetId }, urgent: true, ref: { type: 'user', id: targetId } });
+    });
+  }
 }
+
+/** Yedek kod özeti (kişiye bağlı; aynı kod başka kişide aynı özeti vermez). */
+const recoveryHash = (userId: string, code: string) => sha256(`2fa-recovery:${userId}:${code}`);

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useApplyServerError } from '@/lib/errors';
@@ -98,6 +99,7 @@ export function CustomerForm({
 }) {
   const t = useTranslations();
   const form = useForm<CustomerFormValues, unknown, CustomerFormOutput>({ resolver: zodResolver(createCustomerSchema), defaultValues });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const [linked, setLinked] = useState<ContactRef | null>(linkedContact ?? null);
   const contactName = form.watch('contactName') ?? '';

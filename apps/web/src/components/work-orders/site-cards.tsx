@@ -31,7 +31,7 @@ export function EndingSitesCard() {
         icon={<Hourglass />}
         title={t('title')}
         actions={
-          <Link href="/work-orders?tab=ending" className="text-sm font-medium text-brand hover:underline">
+          <Link href="/work-orders?tab=ending" className="tap-44 text-sm font-medium text-brand hover:underline">
             {t('seeAll', { count: total })}
           </Link>
         }

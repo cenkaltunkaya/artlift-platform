@@ -64,6 +64,8 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
 
   if (!v) {
     const missing = q.error instanceof ApiError && q.error.status === 404;
+    // guvenlik-21: bağlantı belge tarihinden 12 ay sonra kapanır.
+    const expired = q.error instanceof ApiError && q.error.status === 410;
     return (
       <Paper>
         <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 py-12 text-center">
@@ -76,8 +78,8 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
           <span className="flex size-14 items-center justify-center rounded-2xl bg-canvas text-muted">
             <FileX2 className="size-7" aria-hidden />
           </span>
-          <h1 className="mt-5 text-xl font-semibold text-balance">{missing ? t('notFoundTitle') : t('errorTitle')}</h1>
-          <p className="mt-2 text-[15px] text-pretty text-muted">{missing ? t('notFoundText') : t('errorText')}</p>
+          <h1 className="mt-5 text-xl font-semibold text-balance">{expired ? t('expiredTitle') : missing ? t('notFoundTitle') : t('errorTitle')}</h1>
+          <p className="mt-2 text-[15px] text-pretty text-muted">{expired ? t('expiredText') : missing ? t('notFoundText') : t('errorText')}</p>
           {!missing && (
             <button type="button" onClick={() => void q.refetch()} className="mt-6 h-11 rounded-xl border border-line px-5 text-[15px] font-medium">
               {t('retry')}

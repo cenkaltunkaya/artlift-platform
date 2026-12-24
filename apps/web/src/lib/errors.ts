@@ -10,6 +10,8 @@ export function useErrorText() {
   return (err: unknown): string => {
     if (err instanceof ApiError) {
       const key = err.body.messageKey;
+      // Denetim test-01: beklenmeyen sunucu hatasında hata numarası da gösterilir.
+      if (err.body.code === 'INTERNAL' && typeof err.body.errorId === 'string') return t('errors.internal_ref', { id: err.body.errorId });
       if (t.has(key)) return t(key, (err.body.meta ?? {}) as Record<string, string | number>);
     }
     return t('errors.internal');

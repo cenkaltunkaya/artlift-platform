@@ -21,6 +21,27 @@ type StaffOptionsQuery = z.output<typeof staffOptionsSchema>;
 type CreateInput = z.output<typeof createElevatorSchema>;
 type UpdateInput = z.output<typeof updateElevatorSchema>;
 type ListQuery = z.output<typeof registryListSchema>;
+
+/** Asansör listesinde sütuna göre sıralama (ekran-masaustu-saha-04); bilinmeyen anahtar varsayılan sıra (bina, ad). */
+function elevatorOrder(sort: string | undefined): Prisma.ElevatorOrderByWithRelationInput[] {
+  const dir: Prisma.SortOrder = sort?.startsWith('-') ? 'desc' : 'asc';
+  const tail: Prisma.ElevatorOrderByWithRelationInput[] = [{ building: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }];
+  switch (sort?.replace(/^-/, '')) {
+    case 'name':
+      return [{ name: dir }, { building: { name: 'asc' } }, { id: 'asc' }];
+    case 'building':
+      return [{ building: { name: dir } }, { name: 'asc' }, { id: 'asc' }];
+    case 'region':
+      return [{ building: { region: { sort: dir, nulls: 'last' } } }, ...tail];
+    case 'label':
+      // Kırmızı → sarı → ... sırası (labelRank), sonra geçerlilik bitişi.
+      return [{ labelRank: dir }, { labelValidUntil: { sort: dir, nulls: 'last' } }, ...tail];
+    case 'technician':
+      return [{ maintenanceTechnician: { firstName: dir } }, { maintenanceTechnician: { lastName: dir } }, ...tail];
+    default:
+      return tail;
+  }
+}
 type AssignInput = z.output<typeof assignTechnicianSchema>;
 type MatchInput = z.output<typeof technicianMatchSchema>;
 
@@ -80,7 +101,7 @@ export class ElevatorsService {
       const rows = await tx.elevator.findMany({
         where,
         select: elevatorSelect,
-        orderBy: [{ building: { name: 'asc' } }, { name: 'asc' }, { id: 'asc' }],
+        orderBy: elevatorOrder(q.sort),
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });

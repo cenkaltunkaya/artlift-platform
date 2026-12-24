@@ -4,6 +4,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST, DEFAULT_WORK_HOURS, localParts } from '@artlift/shared';
+import { ENV, type Env } from '../src/config/env.js';
 import { PrismaService } from '../src/db/prisma.service.js';
 import { notifyUsers } from '../src/messaging/outbox.js';
 import { MOBILE_PUSH_PROVIDER, type FakeMobilePushProvider } from '../src/messaging/mobile-push.js';
@@ -288,6 +289,44 @@ describe('Aşama 14: uygulama sürümü, cihaz kaydı, oturum', () => {
     const r2 = await mobile().post('/auth/refresh', { refreshToken: b.refresh });
     expect(r2.status).toBe(401);
     expect(r2.body.code).not.toBe('SESSION_WIPE');
+  });
+
+  it('mobil-15: telefon oturumu varsayılan olarak girişten 30 gün sonra biter; ayar açıkken kullanıldıkça uzar, web oturumu uzamaz', async () => {
+    await setup();
+    const env = app.get<Env>(ENV);
+    const expiry = async (client: string) =>
+      (await sql<{ expires_at: Date }>(`SELECT expires_at FROM session WHERE client = $1 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, [client]))[0]!.expires_at.getTime();
+    const a = await mobileLogin('0533 111 11 11');
+    // Oturum 20 gün önce açılmış gibi: bitişe 10 gün kaldı.
+    await sql(`UPDATE session SET expires_at = now() + interval '10 days' WHERE client = 'mobile' AND revoked_at IS NULL`);
+    const before = await expiry('mobile');
+    try {
+      env.MOBILE_SESSION_SLIDING = false;
+      const r1 = await mobile().post('/auth/refresh', { refreshToken: a.refresh });
+      expect(r1.status).toBe(200);
+      expect(await expiry('mobile')).toBe(before);
+
+      env.MOBILE_SESSION_SLIDING = true;
+      const r2 = await mobile().post('/auth/refresh', { refreshToken: r1.body.refreshToken });
+      expect(r2.status).toBe(200);
+      const after = await expiry('mobile');
+      expect(after - Date.now()).toBeGreaterThan(29 * 24 * 3_600_000);
+      expect(after - Date.now()).toBeLessThanOrEqual(30 * 24 * 3_600_000 + MIN);
+
+      // Süresi dolmuş oturum ayar açık olsa da geri gelmez (yeniden giriş ister; veri silinmez).
+      await sql(`UPDATE session SET expires_at = now() - interval '1 minute' WHERE client = 'mobile' AND revoked_at IS NULL`);
+      const r3 = await mobile().post('/auth/refresh', { refreshToken: r2.body.refreshToken });
+      expect(r3.status).toBe(401);
+      expect(r3.body.code).not.toBe('SESSION_WIPE');
+
+      // Web oturumu (çerez) ayardan etkilenmez.
+      await sql(`UPDATE session SET expires_at = now() + interval '10 days' WHERE client = 'web' AND revoked_at IS NULL`);
+      const webBefore = await expiry('web');
+      expect((await owner.post('/auth/refresh')).status).toBeLessThan(300);
+      expect(await expiry('web')).toBe(webBefore);
+    } finally {
+      env.MOBILE_SESSION_SLIDING = false;
+    }
   });
 
   it('rolün mobil erişimi kapatılınca uygulama oturumu yenilenemez (403 NO_CLIENT_ACCESS); web devam eder', async () => {

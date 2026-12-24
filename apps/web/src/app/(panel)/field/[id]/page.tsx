@@ -1,5 +1,5 @@
 'use client';
-import { unansweredItems, type Checklist } from '@artlift/shared';
+import { checklistNaDefaults, unansweredItems, type Checklist } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck, CheckCircle2, Clock, HandCoins, ListChecks, Navigation, QrCode } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { offlineToast } from '@/lib/offline';
 import { useConfirm } from '@/components/confirm';
 import { ChecklistEditor } from '@/components/maintenance/checklist';
-import { CompleteBar, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
+import { CompleteBar, MANAGER_CARD_ID, ManagerCard, managerReady, NoteCard, PartsCard, PhotosCard } from '@/components/field/form-parts';
 import { MaintenanceStatusBadge } from '@/components/maintenance/status';
 import { BackLink } from '@/components/registry/back-link';
 import { directionsUrl } from '@/components/registry/location-picker';
@@ -29,10 +29,12 @@ function Form({ m }: { m: MaintenanceDetail }) {
   const qc = useQueryClient();
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
-  const { draft, setDraft, storageFull } = useFieldDraft(m.id);
+  const checklist = (m.checklist ?? []) as Checklist;
+  // Asansörün tipine uymayan bölümler (makine daireli asansörde "Makine dairesiz ise", "Hidrolik kontrolü") "bu asansörde
+  // yok" olarak hazır gelir; "Kalan maddeler uygun" bunlara dokunmaz. Teknisyenin kendi işaretlediği cevap korunur.
+  const { draft, setDraft, storageFull } = useFieldDraft(m.id, 'maintenance', (d) => ({ ...d, answers: { ...checklistNaDefaults(checklist, m.elevator.driveType), ...d.answers } }));
   const [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
-  const checklist = (m.checklist ?? []) as Checklist;
   const missing = unansweredItems(checklist, draft.answers);
   const total = checklist.reduce((a, g) => a + g.items.length, 0);
 
@@ -45,7 +47,8 @@ function Form({ m }: { m: MaintenanceDetail }) {
       const r = await completeOrQueue(m.id, draft, elevatorLabel(m.elevator));
       void qc.invalidateQueries({ queryKey: ['maintenance'] });
       if (r.queued) offlineToast(t('queued'));
-      else toast.success(t('done', { number: r.number ?? '' }));
+      // Gönderildiyse ayrıca bildirim gösterilmez: açılan sayfadaki "Bakım tamamlandı" kartı yeter; bildirim telefonda
+      // "sıradaki bakım" düğmelerinin üstünü kapatıyordu (denetim 24.12.2026, ekran-telefon-04).
       router.replace(r.queued ? '/field' : `/field/${m.id}`);
     } catch (e) {
       toast.error(errorText(e));
@@ -94,6 +97,7 @@ function Form({ m }: { m: MaintenanceDetail }) {
         ready={ready}
         busy={busy}
         hint={missing.length ? t('missing', { count: missing.length }) : t('needManager')}
+        hintTarget={missing.length ? undefined : MANAGER_CARD_ID}
         onComplete={() => confirm({ title: t('complete'), description: t('completeConfirm'), confirmLabel: t('complete'), run: finish })}
       />
     </div>
@@ -168,6 +172,9 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
           <MaintenanceStatusBadge status={m.status} />
         </p>
       </div>
+      {/* Tablet ve bilgisayarda iki sütun (denetim 24.12.2026, ekran-tablet-10): solda bakım bilgisi, sağda form. */}
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start md:gap-5">
+      <div className="flex flex-col gap-4 max-md:contents md:sticky md:top-20">
       <Card className="flex flex-wrap items-center gap-3 p-4">
         <Clock className="size-5 text-brand" aria-hidden />
         <div className="min-w-0 flex-1">
@@ -213,6 +220,8 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
           {t('collectPayment')}
         </LinkButton>
       )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 max-md:contents">
 
       {mineActive ? (
         <Form m={m} />
@@ -228,6 +237,8 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
       {mineActive || m.status === 'COMPLETED' ? null : (
         <Alert tone="warning">{t('notYours')}</Alert>
       )}
+      </div>
+      </div>
     </div>
   );
 }

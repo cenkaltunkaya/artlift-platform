@@ -409,7 +409,7 @@ function Detail({ id }: { id: string }) {
                 {images.map((f, i) => (
                   <MediaLink key={f.id} items={images.map((x, k) => ({ url: inspectionFileUrl(r.id, x.id), label: td('photoN', { n: k + 1 }) }))} index={i} className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={inspectionFileUrl(r.id, f.id)} alt={td('photoN', { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 ))}
               </div>
@@ -458,7 +458,17 @@ function Detail({ id }: { id: string }) {
       )}
 
       {(mode === 'edit' || mode === 'correct') && <FieldsDialog r={r} mode={mode} onClose={() => setMode(null)} onSaved={set} />}
-      {mode === 'approve' && <ApproveDialog r={r} onClose={() => setMode(null)} onSaved={set} />}
+      {mode === 'approve' && (
+        <ApproveDialog
+          r={r}
+          onClose={() => setMode(null)}
+          onSaved={(x) => {
+            set(x);
+            // Menüdeki "Onaylar" sayısı hemen düşsün (denetim 24.12, web-kod-16).
+            void qc.invalidateQueries({ queryKey: ['approval-inbox'] });
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -173,7 +173,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
         </Button>
       )}
 
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         {!ready && <p className="mb-2 text-center text-[13px] text-muted">{t('required')}</p>}
         <Button className="h-14 w-full text-base" loading={busy} disabled={!ready} onClick={send}>
           <Send className="size-5" aria-hidden />

@@ -176,3 +176,49 @@ describe('Geri dönüşü gelmeyen online ödeme (arka plan sorgusu)', () => {
     expect(await balance()).toBe('2500.00');
   });
 });
+
+describe('Art arda / aynı anda başlatılan online ödeme (backend-para-19)', () => {
+  const pay = (amount?: string) => manager.post('/portal/account/pay', { customerId, ...(amount ? { amount } : {}) });
+
+  it('bekleyen girişimin tutarı sınırdan düşülür: borcun tamamı için ödeme açıkken ikinci ödeme başlatılamaz', async () => {
+    await start('2500');
+    const again = await pay('100');
+    expect(again.status).toBe(409);
+    expect(again.body.code).toBe('ONLINE_PAYMENT_IN_PROGRESS');
+    expect(again.body.meta).toEqual({ pending: '2500.00', available: '0.00' });
+    expect((await pay()).body.code).toBe('ONLINE_PAYMENT_IN_PROGRESS');
+    expect(await sql(`SELECT count(*)::int AS n FROM online_payment`)).toEqual([{ n: 1 }]);
+  });
+
+  it('kısmi ödeme açıkken kalan kadar ikinci ödeme başlatılabilir, fazlası başlatılamaz', async () => {
+    await start('1000');
+    expect((await pay('1500.01')).body).toMatchObject({ code: 'ONLINE_PAYMENT_IN_PROGRESS', meta: { pending: '1000.00', available: '1500.00' } });
+    await start('1500');
+    expect((await pay('1')).body.code).toBe('ONLINE_PAYMENT_IN_PROGRESS');
+  });
+
+  it('diğer sekmede ödenmiş ama geri dönüşü gelmemiş girişim, yeni ödeme başlatılırken sorulur: tahsilat yazılır, ikinci kez ödetilmez', async () => {
+    const a = await start('2500');
+    fake.complete(a.token);
+    expect((await pay()).body.code).toBe('NOTHING_TO_PAY');
+    expect((await attempt(a.id)).status).toBe('SUCCEEDED');
+    expect(await payments()).toHaveLength(1);
+    expect(await balance()).toBe('0.00');
+  });
+
+  it('yarım bırakılan girişimin süresi dolunca yeni ödeme başlatılır (eski girişim kapanır)', async () => {
+    const a = await start('2500');
+    await sql(`UPDATE online_payment SET created_at = now() - interval '61 minutes' WHERE id = $1`, [a.id]);
+    const b = await pay();
+    expect(b.status).toBe(201);
+    expect((await attempt(a.id)).status).toBe('EXPIRED');
+    expect(b.body.amount).toBe('2500.00');
+  });
+
+  it('aynı anda iki "Öde": yalnız biri başlar', async () => {
+    const rs = await Promise.all([pay(), pay()]);
+    expect(rs.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(rs.find((r) => r.status === 409)!.body.code).toBe('ONLINE_PAYMENT_IN_PROGRESS');
+    expect(await sql(`SELECT count(*)::int AS n FROM online_payment WHERE status = 'PENDING'`)).toEqual([{ n: 1 }]);
+  });
+});

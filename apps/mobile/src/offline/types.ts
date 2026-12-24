@@ -57,6 +57,20 @@ export type OutboxItem = {
    * (teknisyenin bildirdiği arıza sessizce telefonda kalmasın).
    */
   alwaysReport?: boolean;
+  /**
+   * 24.12.2026 denetim (mobil-03): art arda alınan sunucu hatası (5xx) sayısı ve ilkinin anı. Sınır aşılınca kayıt
+   * "işlenemedi" olur (`stuck`), ofise iletilir ve sıra devam eder (`outboxStuck`, packages/shared).
+   */
+  serverErrors?: number;
+  serverErrorSince?: string | null;
+  stuck?: boolean;
+  /**
+   * 24.12.2026 denetim (mobil-10): ofise iletme kalıcı hata aldı (ör. kayıt çok büyük). Yeniden denenmez; teknisyen
+   * içeriği görür ve onaylayarak listeden kaldırabilir.
+   */
+  reportFailed?: boolean;
+  /** mobil-10: içerik iletilemedi ama ofise kısa (içeriksiz) uyarı düştü. */
+  officeNotified?: boolean;
   /** Sunucunun başarı yanıtından saklanan kısa özet (ör. açılan arızanın kimliği ve numarası). */
   result?: OutboxResult | null;
   sentAt: string | null;
@@ -71,6 +85,8 @@ export type NewOutboxItem = Pick<OutboxItem, 'clientId' | 'action' | 'method' | 
 export interface LocalDb {
   getMeta(key: string): Promise<string | null>;
   setMeta(key: string, value: string | null): Promise<void>;
+  /** Anahtarı `prefix` ile başlayan kayıtlar (ör. `draft:` taslakları). */
+  listMeta(prefix: string): Promise<{ key: string; value: string }[]>;
   outboxInsert(item: OutboxItem): Promise<void>;
   /** `seq` sırasıyla. */
   outboxList(statuses?: OutboxStatus[]): Promise<OutboxItem[]>;

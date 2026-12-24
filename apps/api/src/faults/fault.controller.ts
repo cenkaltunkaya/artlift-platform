@@ -29,7 +29,7 @@ import {
   deleteRecordSchema,
 } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
-import { sendPdf } from '../common/send-file.js';
+import { sendPdf, pipeFile } from '../common/send-file.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, CurrentTenant, Public, RequirePermission, requestMeta, type AppRequest, type AuthContext, type TenantContext, AllowOutdatedApp } from '../common/request.js';
@@ -268,7 +268,7 @@ export class FaultController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 
   @Get(':id/pdf')

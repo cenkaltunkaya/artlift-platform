@@ -270,7 +270,7 @@ function NewPurchaseOrder() {
         </Card>
 
         {error && <Alert>{error}</Alert>}
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 [&>*]:w-full [&>*]:max-w-(--page-w)">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-3">
             {!ready && <p className="me-auto text-[13px] text-muted">{!supplier.trim() ? t('needSupplier') : !lines.length ? t('needLines') : t('needQuantity')}</p>}
             <Button className="h-12 px-6 text-base" disabled={!ready} loading={busy} onClick={submit}>

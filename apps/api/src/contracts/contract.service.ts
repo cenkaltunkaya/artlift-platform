@@ -5,11 +5,13 @@ import { z } from 'zod';
 import {
   addContractElevatorSchema,
   addDays,
+  contractBulkPriceSchema,
   contractListSchema,
   contractPriceChangeSchema,
   createContractSchema,
   daysBetween,
   defaultContractEnd,
+  increaseByPercent,
   istanbulDate,
   searchKey,
   terminateContractSchema,
@@ -26,6 +28,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { dayOrNull, dayText, moneyText, notifyUsers, priceAt, toDay, today, usersWithPermission } from './common.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { maintenancePriceDay } from '../maintenance/scope.js';
 
 type ListQuery = z.output<typeof contractListSchema>;
 type CreateInput = z.output<typeof createContractSchema>;
@@ -461,6 +464,115 @@ export class ContractService implements OnModuleInit, OnModuleDestroy {
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'contract.price_change', entityType: 'contract', entityId: id, after: input, ip });
       return contractView(await this.load(tx, id));
     });
+  }
+
+  /**
+   * Toplu ücret güncelle (denetim 24.12.2026, backend-para-04): seçilen sözleşmelere yüzde + geçerlilik tarihi.
+   * `apply=false` yalnız önizlemedir (hiçbir şey yazılmaz). Yeni ücret = geçerlilik tarihinde yürürlükteki ücret × (1 + %).
+   * Tek sözleşmedeki "Ücret değişikliği" ile aynı satırı yazar (eski fiyat korunur). Uygun olmayan sözleşme atlanır
+   * (nedeniyle döner); geçerlilik tarihinden sonra eski fiyattan yazılmış bakımlar liste olarak döner (yeniden fiyatlanmaz).
+   */
+  bulkPrice(auth: AuthContext, input: z.output<typeof contractBulkPriceSchema>, apply: boolean, ip: string) {
+    return this.prisma.tx(
+      auth.tenantId,
+      async (tx) => {
+        const ids = [...new Set(input.contractIds)];
+        const rows = await tx.contract.findMany({ where: { id: { in: ids } }, select: contractSelect, orderBy: [{ number: 'asc' }] });
+        const found = new Set(rows.map((r) => r.id));
+        const skipped: { contractId: string; number: string | null; customer: string | null; reason: string }[] = ids.filter((id) => !found.has(id)).map((id) => ({ contractId: id, number: null, customer: null, reason: 'NOT_FOUND' }));
+        const contracts: {
+          contractId: string;
+          number: string;
+          customer: { id: string; name: string };
+          monthlyBefore: string;
+          monthlyAfter: string;
+          elevators: { contractElevatorId: string; elevatorId: string; name: string; building: string; oldPrice: string; newPrice: string }[];
+        }[] = [];
+        let before = new Prisma.Decimal(0);
+        let after = new Prisma.Decimal(0);
+        for (const c of rows) {
+          const skip = (reason: string) => skipped.push({ contractId: c.id, number: c.number, customer: c.customer.name, reason });
+          if (c.status !== 'DRAFT' && c.status !== 'ACTIVE') {
+            skip('CONTRACT_CLOSED');
+            continue;
+          }
+          if (!c.autoRenew && input.validFrom > dayText(c.endDate)) {
+            skip('AFTER_END');
+            continue;
+          }
+          const live = c.elevators.filter((ce) => !ce.removedOn && ce.prices.length > 0);
+          if (!live.length) {
+            skip('NO_PRICE');
+            continue;
+          }
+          if (live.some((ce) => ce.prices.some((p) => dayText(p.validFrom) === input.validFrom))) {
+            skip('CONTRACT_PRICE_DATE_EXISTS');
+            continue;
+          }
+          let cb = new Prisma.Decimal(0);
+          let ca = new Prisma.Decimal(0);
+          const elevators = live.map((ce) => {
+            const old = priceAt(ce.prices, input.validFrom)!.monthlyPrice;
+            const next = increaseByPercent(old.toFixed(2), input.increasePercent);
+            cb = cb.plus(old);
+            ca = ca.plus(next);
+            return { contractElevatorId: ce.id, elevatorId: ce.elevator.id, name: ce.elevator.name, building: ce.elevator.building.name, oldPrice: old.toFixed(2), newPrice: new Prisma.Decimal(next).toFixed(2) };
+          });
+          before = before.plus(cb);
+          after = after.plus(ca);
+          contracts.push({ contractId: c.id, number: c.number, customer: { id: c.customer.id, name: c.customer.name }, monthlyBefore: cb.toFixed(2), monthlyAfter: ca.toFixed(2), elevators });
+        }
+
+        // Geçerlilik tarihinden sonra eski fiyattan yazılmış bakımlar (ücret günü kuralı bakım tamamlamayla aynı).
+        const newPriceOf = new Map(contracts.flatMap((c) => c.elevators.map((e) => [e.elevatorId, { price: e.newPrice, number: c.number, customer: c.customer.name }] as const)));
+        const done = newPriceOf.size
+          ? await tx.maintenance.findMany({
+              where: { elevatorId: { in: [...newPriceOf.keys()] }, status: 'COMPLETED', price: { not: null }, completedAt: { gte: new Date(toDay(input.validFrom).getTime() - 86_400_000) } },
+              select: { id: true, number: true, period: true, completedAt: true, price: true, elevatorId: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
+              orderBy: [{ completedAt: 'asc' }],
+              take: 2000,
+            })
+          : [];
+        const oldPriceMaintenances = done
+          .map((m) => {
+            const completedDay = istanbulDate(m.completedAt!);
+            const target = newPriceOf.get(m.elevatorId)!;
+            return { m, completedDay, target, priceDay: maintenancePriceDay(dayText(m.period).slice(0, 7), completedDay) };
+          })
+          .filter((x) => x.priceDay >= input.validFrom && !x.m.price!.eq(x.target.price))
+          .map((x) => ({
+            maintenanceId: x.m.id,
+            number: x.m.number,
+            contractNumber: x.target.number,
+            customer: x.target.customer,
+            elevator: x.m.elevator.name,
+            building: x.m.elevator.building.name,
+            completedOn: x.completedDay,
+            chargedPrice: x.m.price!.toFixed(2),
+            newPrice: x.target.price,
+            difference: new Prisma.Decimal(x.target.price).minus(x.m.price!).toFixed(2),
+          }));
+
+        if (apply) {
+          for (const c of contracts) {
+            await this.insertPrices(tx, auth, c.elevators.map((e) => ({ contractElevatorId: e.contractElevatorId, monthlyPrice: e.newPrice })), input.validFrom, 'CHANGE');
+            await tx.contract.update({ where: { id: c.contractId }, data: { version: { increment: 1 } } });
+            await this.audit.log(tx, {
+              tenantId: auth.tenantId,
+              userId: auth.userId,
+              action: 'contract.price_change',
+              entityType: 'contract',
+              entityId: c.contractId,
+              before: { monthlyTotal: c.monthlyBefore },
+              after: { bulk: true, validFrom: input.validFrom, increasePercent: input.increasePercent, monthlyTotal: c.monthlyAfter, prices: c.elevators.map((e) => ({ contractElevatorId: e.contractElevatorId, monthlyPrice: e.newPrice })) },
+              ip,
+            });
+          }
+        }
+        return { applied: apply, validFrom: input.validFrom, increasePercent: input.increasePercent, contracts, skipped, totals: { before: before.toFixed(2), after: after.toFixed(2) }, oldPriceMaintenances };
+      },
+      { timeoutMs: 60_000 },
+    );
   }
 
   /** Fesih (tarih = kapsamın son günü). Asansörler arşivlenmez; arşive alma önerisi için kimlikleri döner. */

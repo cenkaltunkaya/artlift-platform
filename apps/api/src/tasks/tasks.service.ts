@@ -7,7 +7,9 @@ import {
   snoozeTaskSchema,
   TASK_ALERT_MAX_LATE_MS,
   TASK_ALL_DAY_GRACE_MS,
+  TASK_ASSIGNED_NOTIFICATION,
   TASK_DUE_NOTIFICATION,
+  TASK_REF_CANCELLED_NOTIFICATION,
   TASK_REF_PERMISSION,
   TASK_FILE_MAX,
   TASK_FILE_MAX_BYTES,
@@ -99,6 +101,22 @@ const taskUserWhere: Prisma.UserWhereInput = {
  * Kapsamı "kendi işleri" olan kişi (hazır Teknisyen) yalnız kendisine atanmış görevleri görür ve tamamlar; başkasının
  * görevi ona "bulunamadı"dır. Görüşme notuna bağlı (CALL) görev görüşmenin "Geri dönüldü"süyle birlikte kapanır.
  */
+/**
+ * Denetim 24.12.2026 (backend-saha-18): bağlı kayıt (arıza, teklif) iptal edilince ona bağlı AÇIK görevlerin sahiplerine
+ * haber. Görev kapatılmaz (iptal edilen görev geri açılamıyor; kişi yapılacak bir şey kalıp kalmadığına kendisi karar
+ * verir). İptali yapan kişinin kendisine gitmez. Aynı işlemde çağrılır. Dönen: haber verilen görev sayısı.
+ */
+export async function notifyTasksOfCancelledRef(tx: Tx, tenantId: string, ref: { type: 'FAULT' | 'QUOTE'; id: string; number: string }, actorId: string | null) {
+  const open = await tx.task.findMany({ where: { refType: ref.type, refId: ref.id, status: 'OPEN', archivedAt: null, deletedAt: null }, select: { id: true, title: true, assigneeId: true }, take: 50 });
+  let n = 0;
+  for (const t of open) {
+    if (t.assigneeId === actorId) continue;
+    await notifyUsers(tx, tenantId, [t.assigneeId], TASK_REF_CANCELLED_NOTIFICATION, { taskId: t.id, title: t.title, number: ref.number, refType: ref.type, url: '/tasks?view=mine' });
+    n++;
+  }
+  return n;
+}
+
 @Injectable()
 export class TasksService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Görev');
@@ -258,6 +276,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         },
         select: taskSelect,
       });
+      // Denetim 24.12.2026 (backend-saha-18): görev verilen kişiye haber (kendine açtığı görev ve alt görev hariç).
+      if (!parent && assigneeId !== auth.userId) await notifyUsers(tx, auth.tenantId, [assigneeId], TASK_ASSIGNED_NOTIFICATION, { taskId: created.id, title: created.title, url: '/tasks?view=mine' });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,
@@ -331,6 +351,10 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       // Üst görevin kişisi değişince alt görevleri de ona geçer.
       if (assigneeId && assigneeId !== before.assigneeId && !parentId) await tx.task.updateMany({ where: { parentId: id }, data: { assigneeId, version: { increment: 1 } } });
       const after = await tx.task.findUniqueOrThrow({ where: { id }, select: taskSelect });
+      // Denetim 24.12.2026 (backend-saha-18): görev başka birine geçince yeni kişiye haber (son zaman bildirimi eski
+      // kişiye gitmiş olsa da yeni kişi habersiz kalmasın). Devreden kişi kendine veriyorsa gitmez.
+      if (after.assignee.id !== before.assigneeId && after.assignee.id !== auth.userId)
+        await notifyUsers(tx, auth.tenantId, [after.assignee.id], TASK_ASSIGNED_NOTIFICATION, { taskId: id, title: after.title, url: '/tasks?view=mine' });
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,

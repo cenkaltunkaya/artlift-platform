@@ -53,6 +53,8 @@ import { AppError } from '../common/errors.js';
 import { isUniqueClientId, occurredAtOr } from '../common/offline.js';
 import { PENDING_PART_REQUEST_STATUSES, type FaultSmsInput } from '@artlift/shared';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
+import { reachableAlertUsers } from './alert-users.js';
+import { notifyTasksOfCancelledRef } from '../tasks/tasks.service.js';
 import { approvedFaultParts } from './approved-parts.js';
 import { fieldSelect as partRequestSelect, fieldView as partRequestFieldView } from './part-request-views.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -385,7 +387,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.deletedAt) throw Errors.notFound();
-      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, ...rest } = this.detail(f);
+      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, repeatReports: _reports, ...rest } = this.detail(f);
       return rest;
     });
   }
@@ -395,7 +397,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { publicToken: token }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.status !== 'RESOLVED' || f.deletedAt) throw Errors.notFound();
-      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, ...rest } = this.detail(f);
+      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, repeatReports: _reports, ...rest } = this.detail(f);
       return rest;
     });
   }
@@ -438,18 +440,13 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   /**
    * Mahsur kalma/nöbetçisiz arızada SMS alacak yetkililer: ayardakiler, yoksa firma yetkilileri.
    * Denetim 24.12.2026: ayardaki pasif/ayrılmış kişiler atlanır; aktif kimse kalmadıysa firma yetkililerine dönülür.
+   * Denetim 24.12.2026 (backend-saha-21): bugün onaylı izinde olanlar da atlanır (havuz bildirimleriyle aynı kural);
+   * listede ulaşılabilir kimse kalmadıysa uyarı firma yetkililerine gider. Yetkililerin hepsi izindeyse yine de onlara
+   * gider (uyarı sahipsiz kalmasın).
    */
-  private async alertUserIds(tenantId: string) {
+  private async alertUserIds(tenantId: string, now = new Date()) {
     const cfg = await this.settings.faultSettings(tenantId);
-    return this.prisma.tx(tenantId, async (tx) => {
-      if (cfg.alertUserIds.length) {
-        const active = new Set((await tx.user.findMany({ where: { ...staffWhere, id: { in: cfg.alertUserIds } }, select: { id: true } })).map((u) => u.id));
-        const ids = cfg.alertUserIds.filter((id) => active.has(id));
-        if (ids.length) return ids;
-      }
-      const owners = await tx.user.findMany({ where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } }, select: { id: true } });
-      return owners.map((o) => o.id);
-    });
+    return this.prisma.tx(tenantId, (tx) => reachableAlertUsers(tx, cfg.alertUserIds, now));
   }
 
   private notifyUsers(tx: Tx, tenantId: string, userIds: string[], type: string, data: Record<string, unknown>) {
@@ -477,6 +474,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (dup) return dup;
     }
     if (self) input = { ...input, assigneeId: auth.userId };
+    // Denetim 24.12.2026 (backend-saha-09): portaldan gelen bildirim, asansörde açık arıza varsa ona eklenir.
+    if (source === 'PORTAL') {
+      const merged = await this.mergePortalReport(auth, input, ip);
+      if (merged) return merged;
+    }
     const now = new Date();
     // Telefonda açıldığı an (çekimsizken geç gelebilir): açılış anı odur; yönlendirme (mesai/nöbet) sunucu anına göredir.
     const openedAt = occurredAtOr(input.occurredAt, now);
@@ -632,6 +634,50 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     if ('duplicate' in created) return created;
 
     return { id: created.id, number: created.number, status: created.status, assigneeId: created.assigneeId, outOfHours, duplicate: false };
+  }
+
+  /**
+   * Denetim 24.12.2026 (backend-saha-09): asansörde açık arıza varken portaldan gelen bildirim yeni arıza açmaz (beş
+   * sakin bildirirse beş arıza, beş bildirim, gece beş SMS çıkıyordu). Bildiren kişi ve yazdığı, mevcut arızaya "bir
+   * kişi daha bildirdi" notu olarak eklenir; personele yeni bildirim/SMS gitmez. Bildirene "arızanız alındı" e-postası
+   * yine gider (kişi başına bir kez). İstisna: yeni bildirim MAHSUR diyorsa ve mevcut arıza mahsur değilse birleştirilmez;
+   * olağan akışla yeni (mahsur) arıza açılır, uyarılar eksiksiz çıkar. Dönen null: birleştirilecek arıza yok.
+   */
+  private async mergePortalReport(auth: AuthContext, input: CreateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const open = await tx.fault.findFirst({
+        where: { elevatorId: input.elevatorId, status: { in: [...OPEN_FAULT_STATUSES] }, deletedAt: null, ...(input.trapped ? { trapped: true } : {}) },
+        orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
+        select: { id: true },
+      });
+      if (!open) return null;
+      // Satır kilidi: aynı anda gelen iki bildirim birbirinin notunu ezmesin.
+      await tx.$queryRaw`SELECT id FROM fault WHERE id = ${open.id}::uuid FOR UPDATE`;
+      const f = await tx.fault.findUniqueOrThrow({
+        where: { id: open.id },
+        select: { id: true, number: true, status: true, assigneeId: true, outOfHours: true, repeatReports: true, priorRunState: true, elevator: { select: { name: true, runState: true, buildingId: true, building: { select: { name: true, customerId: true } } } } },
+      });
+      if (!(OPEN_FAULT_STATUSES as readonly string[]).includes(f.status)) return null;
+      const reports = Array.isArray(f.repeatReports) ? (f.repeatReports as Prisma.JsonArray) : [];
+      const report = { at: new Date().toISOString(), userId: auth.userId, name: input.reporterName, phone: input.reporterPhone ?? null, description: input.description, trapped: input.trapped };
+      // İlk bildiren "çalışıyor" demiş, sonraki "çalışmıyor" diyorsa asansör "Çalışmıyor" olur (iptalde geri dönülecek durum saklanır).
+      const stops = input.notWorking && f.elevator.runState !== 'NOT_WORKING';
+      await tx.fault.update({
+        where: { id: f.id },
+        data: { repeatReports: [...reports, report] as Prisma.InputJsonValue, ...(stops && !f.priorRunState ? { priorRunState: f.elevator.runState } : {}), version: { increment: 1 } },
+      });
+      if (stops) await tx.elevator.update({ where: { id: input.elevatorId }, data: { runState: 'NOT_WORKING' } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.repeat_report', entityType: 'fault', entityId: f.id, after: { number: f.number, reporter: input.reporterName, description: input.description, count: reports.length + 1, ...(stops ? { runState: 'NOT_WORKING' } : {}) }, ip });
+      await this.messages.enqueue(tx, auth.tenantId, {
+        kind: 'FAULT_RECEIVED',
+        channels: ['EMAIL'],
+        target: { type: 'USER', userId: auth.userId, customerId: f.elevator.building.customerId, buildingId: f.elevator.buildingId },
+        params: { building: f.elevator.building.name, elevator: f.elevator.name, number: f.number },
+        ref: { type: 'fault', id: f.id },
+        dedupe: `FAULT_RECEIVED:${f.id}:${auth.userId}`,
+      });
+      return { id: f.id, number: f.number, status: f.status, assigneeId: f.assigneeId, outOfHours: f.outOfHours, duplicate: false, merged: true as const };
+    });
   }
 
   /**
@@ -923,6 +969,10 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (!f) throw Errors.notFound();
       if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
       if (input.technicianId) await this.assertStaff(tx, input.technicianId);
+      // Denetim 24.12.2026 (backend-saha-08): açık parça talebi sessizce bırakılmaz. Ofis ya talepleri iptal ederek
+      // kapatır ya da vazgeçip arızayı açık bırakır (kapalı arızada talep şeritte ve uyarı taramasında asılı kalıyordu).
+      const openParts = await tx.faultPartRequest.count({ where: { faultId: id, deletedAt: null, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } } });
+      if (openParts && input.openPartRequests !== 'CANCEL') throw new AppError(HttpStatus.CONFLICT, 'FAULT_HAS_OPEN_PART_REQUESTS', { meta: { count: openParts } });
       const now = new Date();
       const assigneeId = input.technicianId ?? f.assigneeId;
       await tx.fault.update({
@@ -948,9 +998,10 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
         entityType: 'fault',
         entityId: id,
         before: { status: f.status, assigneeId: f.assigneeId },
-        after: { number: f.number, runState: input.runState, cause: input.cause, assigneeId },
+        after: { number: f.number, runState: input.runState, cause: input.cause, assigneeId, ...(openParts ? { partRequestsCancelled: openParts } : {}) },
         ip,
       });
+      if (openParts) await this.cancelPartRequests(tx, auth, id, ip, 'FAULT_OFFICE_RESOLVED');
       // Denetim 24.12.2026 (backend-saha-07): işi üzerinde taşıyan teknisyene haber (boşuna yola çıkmasın). Kapatan
       // kişinin kendisine gitmez. Arıza başka teknisyenin adına kapatıldıysa eski atanan arızayı açamaz: bağlantı yok.
       if (f.assigneeId && f.assigneeId !== auth.userId)
@@ -985,6 +1036,8 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     }
     await this.cancelPartRequests(tx, auth, f.id, ip);
     await this.restoreRunStateAfterCancel(tx, auth, f, ip);
+    // Denetim 24.12.2026 (backend-saha-18): bu arızaya bağlı açık görevlerin sahiplerine haber (görev açık kalır).
+    await notifyTasksOfCancelledRef(tx, auth.tenantId, { type: 'FAULT', id: f.id, number: f.number }, auth.userId);
   }
 
   /**
@@ -1082,8 +1135,12 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
             where: { elevatorId: e.id, OR: [{ status: 'OPEN' }, { assigneeId: auth.userId, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } }] },
             orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
           });
-      if (input.faultId) {
-        if (!f) throw Errors.notFound();
+      if (input.faultId && !f) throw Errors.notFound();
+      // Denetim 24.12.2026 (backend-saha-10): satır kilidiyle yeniden okunur. Aynı anda iki teknisyen okutursa ikincisi
+      // ilkinin yazdığını görür ("başkası almış"); eskiden sonuncusu kaydın üzerine yazıyor, ikisi de "başladı" sanıyordu.
+      if (f) {
+        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${f.id}::uuid FOR UPDATE`;
+        f = await tx.fault.findUniqueOrThrow({ where: { id: f.id } });
         if (f.elevatorId !== e.id) throw Errors.badRequest('FAULT_ELEVATOR_MISMATCH');
         if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
         if (f.assigneeId && f.assigneeId !== auth.userId) throw Errors.conflict('FAULT_ALREADY_TAKEN');
@@ -1110,6 +1167,15 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
 
       let created = false;
       if (!f) {
+        // Denetim 24.12.2026 (backend-saha-09): asansörde başkasına atanmış açık arıza varken yeni arıza sessizce açılmaz.
+        if (!input.confirmNew) {
+          const taken = await tx.fault.findFirst({
+            where: { elevatorId: e.id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] }, deletedAt: null },
+            orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
+            select: { number: true, assignee: { select: { firstName: true, lastName: true } } },
+          });
+          if (taken) throw new AppError(HttpStatus.CONFLICT, 'ELEVATOR_HAS_OPEN_FAULT', { meta: { number: taken.number, assignee: taken.assignee ? `${taken.assignee.firstName} ${taken.assignee.lastName}` : '' } });
+        }
         created = true;
         f = await tx.fault.create({
           data: {
@@ -1243,14 +1309,14 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Arıza iptal edilince açık parça talepleri ve bağlı (dönüşmemiş) teklifleri iptal olur. */
-  private async cancelPartRequests(tx: Tx, auth: AuthContext, faultId: string, ip: string) {
+  private async cancelPartRequests(tx: Tx, auth: AuthContext, faultId: string, ip: string, reason: 'FAULT_CANCELLED' | 'FAULT_OFFICE_RESOLVED' = 'FAULT_CANCELLED') {
     const open = await tx.faultPartRequest.findMany({ where: { faultId, status: { in: ['AWAITING_PRICE', 'QUOTED', 'APPROVED'] } }, select: { id: true, status: true, quoteId: true } });
     const now = new Date();
     for (const r of open) {
-      await tx.faultPartRequest.update({ where: { id: r.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: auth.userId, cancelReason: 'FAULT_CANCELLED', version: { increment: 1 } } });
+      await tx.faultPartRequest.update({ where: { id: r.id }, data: { status: 'CANCELLED', cancelledAt: now, cancelledById: auth.userId, cancelReason: reason, version: { increment: 1 } } });
       if (r.quoteId)
-        await tx.quote.updateMany({ where: { id: r.quoteId, status: { in: ['DRAFT', 'SENT', 'APPROVED', 'EXPIRED'] }, workDoneAt: null }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: 'FAULT_CANCELLED', version: { increment: 1 } } });
-      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.cancel', entityType: 'fault_part_request', entityId: r.id, before: { status: r.status }, after: { status: 'CANCELLED', reason: 'FAULT_CANCELLED', quoteId: r.quoteId }, ip });
+        await tx.quote.updateMany({ where: { id: r.quoteId, status: { in: ['DRAFT', 'SENT', 'APPROVED', 'EXPIRED'] }, workDoneAt: null }, data: { status: 'CANCELLED', cancelledAt: now, cancelReason: reason, version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault_part_request.cancel', entityType: 'fault_part_request', entityId: r.id, before: { status: r.status }, after: { status: 'CANCELLED', reason, quoteId: r.quoteId }, ip });
     }
     if (open.length) await refreshFaultAwaitingParts(tx, faultId);
   }
@@ -1262,6 +1328,9 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     const r = await this.prisma.tx(
       auth.tenantId,
       async (tx) => {
+        // Denetim 24.12.2026 (backend-saha-10): satır kilidi. Aynı formun çift gönderiminde ikinci istek ilkini bekler ve
+        // "kapanmış" yanıtını alır (parça stoktan iki kez düşmez, bildirim iki kez gitmez).
+        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
         const f = await tx.fault.findUnique({ where: { id } });
         if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
         if (f.status === 'RESOLVED') throw Errors.conflict('FAULT_CLOSED');

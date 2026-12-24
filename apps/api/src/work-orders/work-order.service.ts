@@ -77,6 +77,7 @@ import {
   type DetailRow,
   type InspectionAnswer,
 } from './views.js';
+import { inStaffReminderWindow } from '../common/reminder-window.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type ListQuery = z.output<typeof workOrderListSchema>;
@@ -194,7 +195,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     registerJob('work_orders', 60 * 60_000, 30_000);
     // 24.12.2026: eski onaylı revizyon/montaj teklifleri bir kerelik iş emrine (firma başına işaretli; tekrar güvenli).
     setTimeout(() => void this.backfillApprovedQuotes().catch((e) => this.logger.error(e)), 15_000).unref();
-    const run = () => void trackJob('work_orders', () => this.scan()).catch((e) => this.logger.error(e));
+    const run = () => void trackJob('work_orders', () => this.scheduledScan()).catch((e) => this.logger.error(e));
     setTimeout(run, 30_000).unref();
     this.timer = setInterval(run, 60 * 60_000);
   }
@@ -1253,6 +1254,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   async dispatch(auth: AuthContext, id: string, input: DispatchInput, ip: string) {
     const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
     return this.run(auth.tenantId, async (tx) => {
+      // Denetim 24.12.2026 (backend-saha-10): aynı anda iki sevk aynı kalemi oku-topla-yaz ile ezmesin.
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
       const { w } = await this.loadWithAccess(tx, auth, id);
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
       this.assertStatus(w, FIELD_OPEN);
@@ -1286,7 +1289,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       });
       for (const l of input.lines) {
         const row = w.materials.find((m) => m.materialId === l.materialId);
-        if (row) await tx.workOrderMaterial.update({ where: { id: row.id }, data: { dispatchedQty: row.dispatchedQty.plus(dec(l.quantity)), updatedAt: new Date() } });
+        if (row) await tx.workOrderMaterial.update({ where: { id: row.id }, data: { dispatchedQty: { increment: dec(l.quantity) }, updatedAt: new Date() } });
         else
           await tx.workOrderMaterial.create({
             data: { tenantId: auth.tenantId, workOrderId: id, materialId: l.materialId, dispatchedQty: dec(l.quantity), outOfQuote: true, unitCost: materials.get(l.materialId)!.purchasePrice },
@@ -1308,6 +1311,8 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   /** İş emrinden merkez depoya iade (GİRİŞ hareketi, ref_type WORK_ORDER_RETURN). İşte olandan fazlası iade edilemez. */
   async returnMaterials(auth: AuthContext, id: string, input: DispatchInput, ip: string) {
     return this.run(auth.tenantId, async (tx) => {
+      // Denetim 24.12.2026 (backend-saha-10): aynı anda iki iade "işte olandan fazlası" denetimini birlikte aşmasın.
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
       const { w } = await this.loadWithAccess(tx, auth, id);
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
       this.assertStatus(w, [...FIELD_OPEN, 'COMPLETED', 'CANCELLED']);
@@ -1345,7 +1350,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       });
       for (const l of input.lines) {
         const row = w.materials.find((m) => m.materialId === l.materialId)!;
-        await tx.workOrderMaterial.update({ where: { id: row.id }, data: { returnedQty: row.returnedQty.plus(dec(l.quantity)), updatedAt: new Date() } });
+        await tx.workOrderMaterial.update({ where: { id: row.id }, data: { returnedQty: { increment: dec(l.quantity) }, updatedAt: new Date() } });
       }
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
@@ -1898,6 +1903,16 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    * planlanan bitişi geçen iş için ofise uyarı; onaylı revizyon/montaj teklifi 3 gün iş emrine dönüşmediyse ofise
    * hatırlatma; planlanmış işte malzeme eksikse ofise bir kez "malzeme eksik".
    */
+  /**
+   * Zamanlayıcının çağırdığı tarama. Denetim 24.12.2026 (backend-saha-11): hatırlatmalar acil değildir; gece yarısı
+   * telefona düşmesin diye yalnız 08:30–21:00 (Türkiye saati) arasında çalışır. Pencere dışında null döner; işaretler
+   * yazılmadığı için hatırlatma sabahki ilk taramada gider.
+   */
+  async scheduledScan(now = new Date()) {
+    if (!inStaffReminderWindow(now)) return null;
+    return this.scan(now);
+  }
+
   async scan(now = new Date()) {
     const result = { startReminders: 0, overdue: 0, quoteReminders: 0, materialMissing: 0 };
     const day = istanbulDate(now);

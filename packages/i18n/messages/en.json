@@ -68,9 +68,21 @@
       "hint": "This is an error; your records were not deleted. Try again shortly and tell your administrator if it continues.",
       "stale": "The list could not be refreshed; what you see may be out of date.",
       "retry": "Try again",
-      "detailTitle": "The record could not be loaded"
+      "detailTitle": "The record could not be loaded",
+      "short": "Could not load this information."
     },
     "stepOf": "Step {n} of {total}",
+    "buildingSearch": "Type a building name",
+    "pickerChange": "Change",
+    "pickerNoResult": "No results",
+    "unsavedLeave": "You have unsaved changes. If you leave this page, what you typed will be lost. Leave anyway?",
+    "tableActions": "Actions",
+    "selectColumn": "Select",
+    "crashTitle": "Something went wrong",
+    "crashText": "Something unexpected went wrong. Try again first; if it does not help, go back to the home page. If it keeps happening, tell your administrator.",
+    "crashRetry": "Try again",
+    "crashHome": "Back to home",
+    "crashCode": "Error code: {code}",
     "stepBack": "Back",
     "next": "Next",
     "nextTo": "Next: {title}",
@@ -85,7 +97,10 @@
       "next": "Next",
       "failed": "The file could not be opened. Check your connection and try again.",
       "shareAgain": "The file is ready. Tap Share once more to send it."
-    }
+    },
+    "requiredMark": "required",
+    "allColumns": "All columns",
+    "fewerColumns": "Fewer columns"
   },
   "locale": {
     "choose": "Choose language",
@@ -238,10 +253,13 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "totpCode": "Verification code",
-    "totpHint": "Enter the 6-digit code from your authenticator app.",
+    "totpHint": "Enter the 6-digit code from your authenticator app. If you do not have your phone, enter one of your 10-digit backup codes.",
     "forgotPassword": "Forgot password?",
     "login": "Sign in",
     "logout": "Sign out",
+    "sessionExpiredTitle": "Your session has ended",
+    "sessionExpiredText": "What you typed is still on the screen. Enter your password to continue where you left off.",
+    "sessionExpiredLeave": "Go to the sign-in page",
     "forgotTitle": "Forgot your password?",
     "forgotSubtitle": "Enter your registered phone number and we'll text you a code.",
     "sendCode": "Send code",
@@ -434,6 +452,15 @@
     }
   },
   "users": {
+    "reset2fa": {
+      "action": "Reset two-step verification",
+      "title": "Reset two-step verification for {name}?",
+      "text": "Use this when the person lost their phone or cannot reach their authenticator app. After the reset they sign in with their password only, their open sessions are closed and they get an SMS notice. This is written to the activity history.",
+      "password": "Your own password",
+      "totp": "Your own verification code (6 digits)",
+      "confirm": "Reset",
+      "done": "Two-step verification was reset."
+    },
     "title": "Staff",
     "description": "Team members who can sign in to the system.",
     "new": "New staff member",
@@ -826,6 +853,14 @@
     }
   },
   "settings": {
+    "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
+    "retentionMessageMonths": "Message texts (months)",
+    "retentionSessionHint": "Device details and IP address of ended sessions are cleared after this many months. 0 = indefinitely.",
+    "retentionSessionMonths": "Sign-in records (months)",
+    "retentionText": "Under data protection law personal data is kept only as long as needed. When the period entered here passes the record is not deleted; the personal details in it are hidden permanently and cannot be brought back. 0 means keep indefinitely. Decide the periods with your lawyer.",
+    "retentionTitle": "Personal data retention periods",
+    "portalRegisterPhoneCodeText": "When on, a person registering by elevator QR or invite code must enter the code sent by SMS to the number they typed; nobody can register with someone else's number. One SMS is sent per registration.",
+    "portalRegisterPhoneCode": "Send a verification code to the phone at portal registration",
     "title": "Settings",
     "description": "Used on the sign-in screen, on documents and in messages to customers.",
     "companyTitle": "Company details",
@@ -902,6 +937,18 @@
     "sessionsText": "Devices signed in to your account. If you don't recognise one, close it and change your password.",
     "endSession": "Sign out",
     "twoFactor": {
+      "recovery": {
+        "title": "Backup codes",
+        "left": "You have {count} backup codes left. If your phone is lost or broken, you sign in with one of these codes.",
+        "none": "You have no backup codes. If you lose your phone you cannot sign in; generate backup codes now and keep them somewhere safe.",
+        "generate": "Generate backup codes",
+        "regenerate": "Generate new codes",
+        "askText": "Enter your password to confirm. Generating new codes cancels the old ones.",
+        "shownText": "These codes are shown only now. Write them down or save them somewhere safe. Each code works once.",
+        "copy": "Copy codes",
+        "copied": "Codes copied.",
+        "done": "I saved them"
+      },
       "title": "Two-step verification",
       "text": "When signing in you'll be asked for a code from an authenticator app (such as Google Authenticator) in addition to your password.",
       "on": "On",
@@ -1039,6 +1086,7 @@
       "bayt_correction": "Line {number}, already exported to BAYT, was reversed; a credit/correction invoice is needed in BAYT."
     },
     "payment": {
+      "bayt_correction": "Payment {number}, already exported to accounting (BAYT), was reversed; it must be cancelled in accounting too. It will be listed under \"Cancelled payments\" in the next export file.",
       "handover_overdue": "Payment {number} has been in a staff cash account for {days} days: {customer}, {amount}",
       "cheque_due": "Cheque due soon: {chequeNo} ({bank}), {dueOn} — {customer}, {amount}",
       "cheque_bounced": "Bounced cheque: {chequeNo} — {customer} ({number}); the payment was reversed.",
@@ -1049,6 +1097,7 @@
       "sms_limit": "{percent}% of this month's SMS limit is used ({used} / {limit})."
     },
     "push": {
+      "payment_bayt_correction": "Exported payment reversed: {number}",
       "portal_pending": "A new portal registration is waiting for approval",
       "quote_reminder": "Quote awaiting reply: {number}, no reply for {days} days",
       "quote_decided": "Quote answered in the portal: {number}",
@@ -1144,6 +1193,7 @@
       "deletion_requested": "{name} asked for their account to be deleted"
     },
     "system": {
+      "backup_test_failed": "The monthly restore test failed",
       "backup_restored": "The system was restored to the selected backup",
       "backup_restore_failed": "Restoring the backup failed; the system is unchanged",
       "backup_restore_rejected": "A restore request was rejected",
@@ -1159,7 +1209,9 @@
     "repeated": "×{count}",
     "repeatedLabel": "received {count} times",
     "task": {
-      "due": "Task due: {title}"
+      "due": "Task due: {title}",
+      "assigned": "A task was assigned to you: {title}",
+      "ref_cancelled": "The record this task is linked to ({number}) was cancelled; the task is still open: {title}"
     },
     "elevator": {
       "warranty_expiring": "{code} warranty ends on {until}, offer a maintenance contract · {building} {elevator}"
@@ -1167,10 +1219,22 @@
     "conversation": {
       "new": "New customer message {number} ({building})",
       "reply": "Customer replied {number} ({building})",
-      "assigned": "Customer message assigned to you {number} ({building})"
+      "assigned": "Customer message assigned to you {number} ({building})",
+      "unanswered": "A customer message has been waiting for a reply for {days} day(s): {number} ({building})"
     },
     "security": {
+      "account_locked_repeat": "{name}'s account was locked {count} times in the last 24 hours by failed sign-ins. Someone may be trying on purpose.",
+      "account_locked": "Your account was locked for {minutes} minutes after repeated failed sign-in attempts. If this was not you, tell your manager.",
       "two_factor_disabled": "Two-step verification was turned off on your account. If this wasn't you, change your password now."
+    },
+    "settings": {
+      "holidays_check": "Check the {year} holidays: {missing, plural, =0 {add the religious holiday dates under Settings > Working hours} other {# fixed public holiday(s) (first: {first}) are not on the list; add them together with the religious holidays}}. A day that is not listed counts as working time and faults do not go to the on-call person."
+    },
+    "oncall": {
+      "assigned": "You are on call for the week {weekStart} – {weekEnd}",
+      "assigned_many": "On-call plan: you were given {count} on-call weeks (first: {weekStart} – {weekEnd})",
+      "removed": "Your on-call duty for the week {weekStart} – {weekEnd} was removed",
+      "next_week_empty": "There is no on-call person next week ({weekStart} – {weekEnd}). Out-of-hours faults will not be assigned to anyone; pick someone in the on-call calendar."
     }
   },
   "audit": {
@@ -1182,6 +1246,9 @@
     "loadMore": "Show more",
     "actions": {
       "auth": {
+        "account_locked": "Account locked after failed sign-in attempts",
+        "2fa_recovery_generated": "Two-step verification backup codes generated",
+        "2fa_recovery_used": "Signed in with a backup code",
         "login": "Signed in",
         "password_change": "Password changed",
         "password_reset": "Password reset via SMS",
@@ -1198,6 +1265,7 @@
         "notification_preferences": "Notification preferences changed"
       },
       "user": {
+        "2fa_reset": "Staff member's two-step verification reset",
         "create": "Staff member added",
         "update": "Staff member updated",
         "archive": "Staff member deactivated",
@@ -1283,9 +1351,11 @@
         "price": "Maintenance fee entered",
         "reassign": "Maintenance given to another technician",
         "delete": "Maintenance deleted",
-        "restore": "Maintenance restored"
+        "restore": "Maintenance restored",
+        "skip": "Maintenance closed as \"not done\""
       },
       "fault": {
+        "portal_repeat": "Customer added a note to the open fault (no new record)",
         "create": "Fault opened",
         "claim": "Fault claimed",
         "assign": "Fault assigned",
@@ -1310,7 +1380,8 @@
         "postpone": "Fault postponed",
         "unpostpone": "Fault postponement removed",
         "rescued": "Passengers rescued",
-        "handover": "Fault handed over (staff departure)"
+        "handover": "Fault handed over (staff departure)",
+        "repeat_report": "Fault: reported by one more person"
       },
       "portal": {
         "register": "Registered to portal",
@@ -1346,6 +1417,8 @@
         "suppression_lift": "Email block removed"
       },
       "system": {
+        "retention_cleanup": "Personal data past its retention period was hidden",
+        "backup_test_failed": "Monthly restore test failed: alert sent",
         "backup_restore_requested": "Restore requested",
         "backup_restored": "System restored to a backup",
         "backup_restore_failed": "Restore failed",
@@ -1375,6 +1448,7 @@
         "restore": "Account entry restored"
       },
       "advance": {
+        "unpay": "Advance payment undone",
         "approve": "Advance request approved",
         "cancel": "Advance request cancelled",
         "deduct": "Advance deducted from salary",
@@ -1433,6 +1507,7 @@
         "targets": "Vehicle required-items list changed"
       },
       "expense": {
+        "unapprove": "Expense approval undone",
         "approve": "Expense approved",
         "create": "Expense entered",
         "reject": "Expense rejected",
@@ -1645,7 +1720,8 @@
         "file_remove": "File removed from task"
       },
       "announcement": {
-        "send": "Announcement sent to customers"
+        "send": "Announcement sent to customers",
+        "withdraw": "Announcement withdrawn"
       },
       "conversation": {
         "create": "Customer opened a new message",
@@ -1724,6 +1800,20 @@
     }
   },
   "errors": {
+    "advance_has_movements": "This advance has deductions, cash repayments or offsets. Undo those first.",
+    "expense_cash_handed_over": "The collection this expense was deducted from has been handed over; the approval cannot be undone automatically. Enter a manual adjustment on the staff account.",
+    "expense_already_reimbursed": "This expense has already been reimbursed to the employee or offset against an advance. Undo that payment first (from the staff account).",
+    "expense_not_approved": "This expense is not approved; the approval cannot be undone.",
+    "date_too_old": "The date cannot be more than 5 years old. Check the year.",
+    "date_too_future": "The date can be at most 31 days in the future. Check the year.",
+    "work_order_already_charged": "This work order has already been charged; nothing remains.",
+    "invalid_phone_code": "The verification code is wrong or expired. Request a new one.",
+    "phone_code_required": "Enter the verification code sent to your phone.",
+    "totp_reset_self": "You cannot reset your own two-step verification here; turn it off from My profile.",
+    "cleanup_needs_backup": "There is no healthy backup from the last 26 hours. Bulk cleanup will not start without a recent backup so that it can be undone. Check the Backups page first.",
+    "form_link_expired": "This link has expired. Please call the company for the document.",
+    "file_missing": "File not found. If the problem continues, tell your administrator.",
+    "portal_fault_limit": "You reported many faults in the last hour. For emergencies please call the company.",
     "required": "This field is required.",
     "invalid": "Invalid value.",
     "invalid_phone": "Enter a valid mobile number.",
@@ -1743,6 +1833,7 @@
     "role_required": "Select your role in the building.",
     "network": "Can't reach the server. Check your internet connection.",
     "internal": "Something went wrong. Please try again.",
+    "internal_ref": "Something went wrong. Please try again. Error no: {id}",
     "unauthorized": "Your session has expired. Please sign in again.",
     "forbidden": "You don't have permission to do this.",
     "not_found": "Record not found.",
@@ -1942,6 +2033,7 @@
     "nothing_to_export": "There is nothing to export in the selected period.",
     "nothing_to_pay": "There is no balance to pay.",
     "online_payment_disabled": "Online payment is currently disabled.",
+    "online_payment_in_progress": "An online payment for this account has been started and is not finished yet. To avoid paying twice, a new payment of this amount cannot be started now. If the payment page is still open, finish it there; an abandoned payment closes by itself within an hour, then you can try again.",
     "online_payment_not_configured": "Payment keys for this mode are not configured on the server.",
     "online_payment_provider_error": "The payment page could not be opened. Please try again shortly.",
     "opening_column_not_found": "The selected column was not found in the file.",
@@ -2060,6 +2152,7 @@
     "quote_not_parts": "Only a spare parts quote can be delivered.",
     "quote_deliver_on_quote": "A spare parts quote with materials is recorded with \"Delivered\" on the quote page, so the material is also deducted from stock.",
     "purchase_order_closed": "This order is closed.",
+    "purchase_order_over_receipt": "This receipt exceeds the order: more than ordered or an item that is not on the order. It is not saved without confirmation.",
     "purchase_order_received": "The whole order has arrived; no need to close it.",
     "purchase_order_central_only": "Orders can only go to a central depot. Vans are stocked by transfer.",
     "view_as_read_only": "Changes are not allowed while viewing as another user. Use \"Back to my account\" in the banner above.",
@@ -2070,7 +2163,7 @@
     "contact_no_phone": "This contact has no phone number. Add one first.",
     "phone_taken_staff": "This phone number belongs to a staff account; it cannot be added to the portal.",
     "already_in_portal": "This contact is already in the portal for this place.",
-    "record_not_deletable": "This record cannot be deleted on its own in this state. If it has linked records, use \"Cancel / delete with links\" in the \"Linked records\" band at the top.",
+    "record_not_deletable": "This record cannot be deleted on its own in this state. If it has linked records, use \"Cancel together with linked records\" in the \"Linked records\" band at the top.",
     "record_already_deleted": "This record is already deleted.",
     "record_not_deleted": "This record is not deleted.",
     "maintenance_deleted": "This month's maintenance was deleted by the office. Ask the office to restore it.",
@@ -2123,9 +2216,13 @@
     "task_place_locked": "This task's customer comes from the linked record or parent task and cannot be changed.",
     "task_customer": "The selected customer was not found.",
     "task_partner": "The selected partner was not found or is archived.",
-    "task_recurrence": "A recurring task needs a date; subtasks cannot recur."
+    "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
+    "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open.",
+    "elevator_has_open_fault": "This elevator already has an open fault ({number}).",
+    "maintenance_period_not_plannable": "Maintenance cannot be planned for this month. Handover works only for the current and the next month."
   },
   "customers": {
+    "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
     "title": "Customers",
     "description": "The customers you serve. Each customer has buildings, each building has elevators.",
     "new": "New customer",
@@ -2141,7 +2238,8 @@
       "contact": "Contact",
       "phone": "Phone",
       "buildings": "Buildings",
-      "elevators": "Elevators"
+      "elevators": "Elevators",
+      "balance": "Balance"
     },
     "counts": "{buildings} buildings · {elevators} elevators",
     "type": {
@@ -2598,7 +2696,16 @@
     "openFault": "Open fault",
     "installingInfo": "This elevator is being installed: until delivery it is not in the maintenance list, contracts or the portal.",
     "warrantyInfo": "Under warranty until {date} ({days} days left).",
-    "warrantyOfferContract": "Offer a maintenance contract"
+    "warrantyOfferContract": "Offer a maintenance contract",
+    "summary": {
+      "status": "Status",
+      "label": "Label",
+      "maintenance": "Maintenance",
+      "fault": "Fault technician",
+      "dayOfMonth": "day {day} of each month",
+      "unassigned": "Unassigned"
+    },
+    "editInfo": "Edit details"
   },
   "labels": {
     "title": "QR labels",
@@ -2723,7 +2830,9 @@
       "democracy": "Democracy and National Unity Day",
       "victory": "Victory Day",
       "republic": "Republic Day"
-    }
+    },
+    "autoNational": "Count fixed public holidays as holidays every year automatically",
+    "autoNationalHint": "1 January, 23 April, 1 May, 19 May, 15 July, 30 August and 29 October count as holidays even if they are not on the list: on those days faults go to the on-call person and out-of-hours SMS are sent. Religious holidays are added by hand every year."
   },
   "onCall": {
     "title": "On-call schedule",
@@ -2935,6 +3044,10 @@
       "method_ONLINE": "Online payment"
     },
     "accountExport": {
+      "cancelReason": "Reason",
+      "exportNo": "Exported in",
+      "cancelledOn": "Cancelled on",
+      "sheetCancelledPayments": "Cancelled payments",
       "sheetInvoices": "Invoices",
       "sheetPayments": "Payments",
       "sheetCustomers": "Customers",
@@ -3222,6 +3335,19 @@
       "saveTech": "Assign",
       "selectedShort": "{count} selected",
       "carriedOver": "{month} maintenance, not done"
+    },
+    "skip": {
+      "button": "Not done",
+      "title": "Close as not done",
+      "description": "Of the {count} selected maintenance visits, those left over from earlier months and never started are closed as \"not done\": they leave the technician's list and the QR queue, and nothing is charged to the customer. This month's visits and started visits are not closed. A closed visit can be restored from Management > Deleted.",
+      "reason": "Reason",
+      "reasonPlaceholder": "E.g. building was under renovation, customer declined",
+      "submit": "Close as not done",
+      "back": "Back",
+      "done": "{skipped} maintenance visit(s) closed as not done.",
+      "doneIgnored": "{skipped} maintenance visit(s) closed as not done; {ignored} were left because they belong to this month or have been started.",
+      "closed": "This maintenance visit was closed as not done. Reason: {reason}",
+      "none": "None of the selected visits can be closed (only never-started visits left over from earlier months)."
     }
   },
   "field": {
@@ -3286,7 +3412,11 @@
       "confirmTitle": "Open fault",
       "trapped": "Trapped",
       "scanAgain": "Scan again",
-      "referenceSet": "This building had no location; your current location was saved as the building location."
+      "referenceSet": "This building had no location; your current location was saved as the building location.",
+      "openFaultTitle": "This elevator already has an open fault",
+      "openFaultText": "Fault {number} is open and assigned to {assignee}. If this is the same problem, do not open a new fault; call the office to have it reassigned to you. If it is a different problem, you can open a new fault.",
+      "openFaultNew": "Open a new fault anyway",
+      "openFaultBack": "Back"
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -3685,7 +3815,9 @@
         "NOT_WORKING": "Fault closed; elevator out of service.",
         "WAITING_PARTS": "Fault closed; elevator waiting for parts."
       },
-      "closedBy": "Closed from the office by {name}"
+      "closedBy": "Closed from the office by {name}",
+      "openParts": "This fault has {count} unresolved part request(s) (waiting for a price, the customer's approval or installation). If you close the fault, these requests and the quotes sent to the customer are cancelled. If you do not want that, press \"Back\"; the fault stays open.",
+      "submitCancelParts": "Cancel requests and resolve fault"
     },
     "customerHistory": "Past faults",
     "internalNote": {
@@ -3850,7 +3982,8 @@
       "NO_LABEL": "No label",
       "DAMAGED": "Label damaged / unreadable",
       "CAMERA": "Camera not working"
-    }
+    },
+    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -3920,7 +4053,8 @@
     "targetsHint": "Time (minutes) within which a technician should reach the site after a fault is opened. Nights and holidays count too. When exceeded, the assigned technician and dispatchers are alerted once.",
     "targetTrapped": "Trapped passenger (min)",
     "targetUrgent": "Urgent (min)",
-    "targetNormal": "Normal (min)"
+    "targetNormal": "Normal (min)",
+    "alertInactive": "{count, plural, one {# selected person is no longer active and will not be alerted.} other {# selected people are no longer active and will not be alerted.}} They are removed when you save. People on leave are not alerted that day either; if nobody is reachable the alert goes to the company owner."
   },
   "dispatch": {
     "title": "Dispatch board",
@@ -3947,7 +4081,9 @@
       "pool": "In pool",
       "open": "Open faults",
       "maintenance": "Maintenance today",
-      "overdue": "Overdue maintenance"
+      "overdue": "Overdue maintenance",
+      "maintenancePending": "Maintenance due today",
+      "maintenanceDone": "Maintenance done today"
     },
     "faults": {
       "title": "Open faults",
@@ -4019,7 +4155,9 @@
         "NORMAL": "Normal fault",
         "MAINTENANCE": "Maintenance",
         "TECH": "Technician"
-      }
+      },
+      "show": "Show map",
+      "hide": "Hide map"
     },
     "assign": {
       "toTechnician": "Assign to technician",
@@ -4033,11 +4171,12 @@
       "notSaved": "Could not assign {job}.",
       "onLeaveToday": "{name} is on leave today",
       "onLeaveDay": "{name} is on leave that day"
-    }
+    },
+    "descriptionTouch": "Open faults, today’s maintenance and technicians on one screen. To assign a job, tap “Assign” on its card."
   },
   "calendar": {
     "title": "Calendar",
-    "description": "Maintenance plan, inspection appointments, leave, on-call and public holidays in one calendar. Filter by technician.",
+    "description": "Maintenance plan, inspection appointments, work orders, tasks, leave, on-call and public holidays in one calendar. Filter by technician.",
     "selfNote": "You see only your own maintenance, inspection appointments, leave and on-call duty.",
     "view": {
       "label": "View",
@@ -4062,13 +4201,16 @@
       "INSPECTION": "Inspection appointment",
       "LEAVE": "Leave",
       "ONCALL": "On-call",
-      "HOLIDAY": "Public holiday"
+      "HOLIDAY": "Public holiday",
+      "WORKORDER": "Work order (revision / installation)",
+      "TASK": "Task"
     },
     "legend": "Colour legend",
     "legendConflict": "Technician on leave that day",
     "count": {
       "maintenance": "{count, plural, one {# maintenance} other {# maintenance}}",
-      "inspection": "{count, plural, one {# inspection} other {# inspections}}"
+      "inspection": "{count, plural, one {# inspection} other {# inspections}}",
+      "task": "{count, plural, one {# task} other {# tasks}}"
     },
     "more": "+{count} more",
     "onCallLine": "On call: {name}",
@@ -4090,10 +4232,24 @@
       "maintenance": "Maintenance",
       "inspection": "Inspections",
       "leave": "Leave",
-      "conflicts": "Clashing with leave"
-    }
+      "conflicts": "Clashing with leave",
+      "workOrder": "Work orders",
+      "task": "Tasks"
+    },
+    "workOrderType": {
+      "REVISION": "Revision",
+      "INSTALLATION": "Installation"
+    },
+    "workOrderLeaveWarning": "The responsible technician is on leave during this job"
   },
   "register": {
+    "phoneCode": "6-digit code from the SMS",
+    "phoneCodeSent": "If the number is eligible, the code arrives by SMS within a few minutes. If not, check the number and request again; if you already have an account with this number, sign in.",
+    "phoneCodeResend": "Send the code again",
+    "phoneCodeSend": "Send verification code",
+    "phoneCodeText": "To confirm the number is yours we will text a code to your phone.",
+    "donePlace": "Registered for: {name}",
+    "codeValid": "The code is valid. The building is shown after you submit your registration.",
     "title": "Customer portal registration",
     "subtitle": "See your elevator's maintenance and fault status and report faults.",
     "code": "Registration code",
@@ -4148,6 +4304,7 @@
     "faultItems": "{count} items not OK",
     "unsigned": "unsigned",
     "report": {
+      "sentExisting": "There is already an open fault for this elevator ({number}). Your note was added to it; no new record was opened.",
       "button": "Report fault",
       "title": "Report fault",
       "description": "Your report reaches our technical team immediately.",
@@ -4174,7 +4331,8 @@
       "workingQuestion": "Is the elevator working right now?",
       "workingYes": "Yes, it is working",
       "workingNo": "No, it is not working",
-      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company."
+      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company.",
+      "merged": "There was already an open fault for this elevator ({number}); your report was added to it."
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",
@@ -4583,6 +4741,11 @@
       "alreadyAdded": "{name} is already in the list."
     },
     "newMovement": {
+      "overTitle": "Receipt exceeds order {number}",
+      "overIntro": "The lines below do not match the order. If it is a typo, cancel and fix it; if it is correct, save.",
+      "overMore": "{name}: {over} more than ordered (ordered {ordered}, received before {received}, now {quantity})",
+      "overNotOrdered": "{name}: not on this order ({quantity} being received)",
+      "overConfirm": "Save anyway",
       "back": "Stock movements",
       "title": "New stock movement",
       "type": "Movement type",
@@ -4633,7 +4796,10 @@
       "pickDepot": "Choose a depot",
       "needTarget": "Choose the receiving depot",
       "fillReason": "Vehicle restock",
-      "receivingOrder": "You are receiving order {number} ({supplier}). Adjust quantities to the delivery note; anything missing stays on order."
+      "receivingOrder": "You are receiving order {number} ({supplier}). Adjust quantities to the delivery note; anything missing stays on order.",
+      "updateCardPrice": "{count, plural, one {Also save the changed purchase price to the material card} other {Also save the # changed purchase prices to the material cards}}",
+      "updateCardPriceOn": "After saving, stock value and profitability use the new price.",
+      "updateCardPriceOff": "If left unticked the card price stays the same; this price is recorded for this entry only."
     },
     "movement": {
       "back": "Stock movements",
@@ -5062,6 +5228,9 @@
     "editor": {
       "back": "Quotes",
       "newTitle": "New quote",
+      "draftFound": "You have an unfinished quote ({when}). What you typed was kept on this device.",
+      "draftRestore": "Continue where I left off",
+      "draftDiscard": "Discard draft",
       "newDescription": "Choose the customer and add items; totals are calculated instantly.",
       "needCustomer": "Choose a customer first",
       "needLineFix": "Fix the item marked in red",
@@ -5539,6 +5708,32 @@
     }
   },
   "contracts": {
+    "bulkPrice": {
+      "button": "Bulk price update",
+      "title": "Bulk price update",
+      "description": "The monthly maintenance fee of {count, plural, one {# contract} other {# contracts}} is increased by the same percent.",
+      "percent": "Increase (%)",
+      "percentHint": "New fee = fee on the effective date + this percent.",
+      "validFrom": "Effective date",
+      "validFromHint": "The new fee applies to maintenance done from this date on (e.g. 01.01.2027).",
+      "noApproval": "This changes the fee without waiting for customer approval (quote). Check the preview first.",
+      "preview": "Preview",
+      "back": "Back",
+      "apply": "Apply to {count, plural, one {# contract} other {# contracts}}",
+      "applied": "The fee of {count, plural, one {# contract} other {# contracts}} was updated effective {date}.",
+      "total": "Monthly total: {before} → {after}",
+      "skipped": "Skipped ({count})",
+      "skip": {
+        "NOT_FOUND": "contract not found",
+        "CONTRACT_CLOSED": "expired or terminated",
+        "AFTER_END": "the contract ends before this date and does not auto-renew",
+        "NO_PRICE": "no priced elevators",
+        "CONTRACT_PRICE_DATE_EXISTS": "a price change already exists on this date"
+      },
+      "oldPriceTitle": "Maintenance charged at the old fee ({count})",
+      "oldPriceHint": "These were done after the effective date but charged at the old fee. They are not corrected automatically; you can charge the difference manually.",
+      "oldPriceRow": "{number} · {customer} – {elevator} · {date}: charged {charged}, should be {price} (difference {diff})"
+    },
     "status": {
       "DRAFT": "Draft",
       "ACTIVE": "Active",
@@ -5756,7 +5951,8 @@
       "emptySearch": "No elevators match your search",
       "lastContract": "Last contract {number}, ended {date}",
       "never": "Never had a contract",
-      "quote": "Maintenance quote"
+      "quote": "Maintenance quote",
+      "draftContract": "Draft contract in preparation: {number} (not in force yet)"
     },
     "settings": {
       "title": "Contract settings",
@@ -6049,7 +6245,8 @@
       "undo": "Undo",
       "addPhoto": "Add photo for {title}",
       "notNeededTitle": "Is this step not needed?",
-      "notNeededReason": "Short reason"
+      "notNeededReason": "Short reason",
+      "photoShort": "Photo"
     },
     "tasks": {
       "title": "Customer's tasks",
@@ -6372,7 +6569,8 @@
       "VALID": "Valid",
       "DUE_SOON": "Due soon",
       "EXPIRED": "Expired",
-      "NONE": "No label"
+      "NONE": "No label",
+      "NO_DATE": "Date missing"
     },
     "labelColor": {
       "GREEN": "Green",
@@ -6467,7 +6665,12 @@
       "noAppointment": "No appointment",
       "record": "Record inspection",
       "appointmentLink": "View appointment",
-      "empty": "No elevators match this filter."
+      "empty": "No elevators match this filter.",
+      "setValidUntil": "Enter date",
+      "setValidUntilTitle": "Label valid-until date",
+      "setValidUntilHint": "The label colour is set but the valid-until date is empty. Enter it so reminders can work.",
+      "setValidUntilReason": "Valid-until date entered later",
+      "setValidUntilDone": "Valid-until date saved"
     },
     "records": {
       "empty": "No inspection records.",
@@ -6903,7 +7106,8 @@
       "appCount": "{users, plural, one {# person} other {# people}} ({customers, plural, one {# account} other {# accounts}}) · notifications on for {pushOn}",
       "appUnavailable": "Unavailable: none of the paying users of the selected accounts is signed in to the phone app (app not installed).",
       "appNoProvider": "Phone notification account not set up yet: the reminder appears in the app's Notifications, no phone alert is shown.",
-      "appChecking": "Checking app status…"
+      "appChecking": "Checking app status…",
+      "total": "Total ({count} accounts)"
     },
     "summary": {
       "title": "Customer account",
@@ -6921,6 +7125,7 @@
       "toInvoice": "{count} lines to invoice"
     },
     "statement": {
+      "truncated": "There are {count} movements in this period; only the latest {shown} are listed. Totals and the closing balance cover all of them. Narrow the period to see older ones.",
       "title": "Statement",
       "notFound": "Customer not found",
       "customerCard": "Customer card",
@@ -6940,7 +7145,9 @@
       "paymentHint": "Payment lines are reversed from the payments screen.",
       "paymentsLink": "Payments of this customer",
       "emailTitle": "Email this statement?",
-      "emailText": "The statement for the selected dates goes to the customer's email as a PDF and is recorded in the message log."
+      "emailText": "The statement for the selected dates goes to the customer's email as a PDF and is recorded in the message log.",
+      "colRecord": "Date · Document no · Description",
+      "colActions": "Actions"
     },
     "manual": {
       "open": "Manual debit / credit",
@@ -6995,6 +7202,7 @@
       "baytWarning": "Reversal recorded. This line had been exported to BAYT: a credit/correction invoice is needed in BAYT."
     },
     "payments": {
+      "baytWarning": "Payment reversed. It had been exported to accounting (BAYT): cancel it there too. It will be listed under \"Cancelled payments\" in the next export file.",
       "title": "Payments",
       "description": "Office, field and online payments; receipts, allocations and hand-over status.",
       "new": "Record payment",
@@ -7048,7 +7256,16 @@
       "files": "Attachments",
       "fileN": "File {n}",
       "pickAccount": "Choose an account",
-      "noAccountForMethod": "No account for this type (add one under Cash and banks)"
+      "noAccountForMethod": "No account for this type (add one under Cash and banks)",
+      "sendReceipt": "Send the receipt to the customer",
+      "sendReceiptTo": "Sent on save to: {to}",
+      "sendReceiptNone": "This customer has no phone or e-mail on file (or SMS is off); no receipt will be sent.",
+      "sendReceiptOff": "No SMS or e-mail will be sent to the customer for this payment.",
+      "payerOptionalHint": "May be left empty for transfer and card.",
+      "willCollect": "{amount} will be collected",
+      "newAnother": "New payment",
+      "enterHint": "Press Enter to save",
+      "atStaffToday": "With staff (collected today)"
     },
     "cheque": {
       "title": "Cheque",
@@ -7073,9 +7290,11 @@
       "confirm": "Confirm",
       "note": "Note",
       "changed": "Cheque status updated",
-      "bouncedWarning": "Marking as bounced reverses the payment and reopens the customer's debt."
+      "bouncedWarning": "Marking as bounced reverses the payment and reopens the customer's debt.",
+      "dueToday": "Due today or overdue"
     },
     "cash": {
+      "chequeSplit": "Cash {cash} · uncollected cheques {cheque}",
       "title": "Cash & banks",
       "description": "Description",
       "addAccount": "Add account",
@@ -7125,9 +7344,13 @@
         "HANDOVER_OUT": "Handed over",
         "HANDOVER_IN": "Received",
         "REVERSAL": "Reversal"
-      }
+      },
+      "pageDescription": "Cash, bank and staff-held money; transfers between accounts."
     },
     "pending": {
+      "chargeRemainingDone": "Remaining amount charged",
+      "chargeRemainingText": "The work order is delivered but not charged (e.g. the charge was reversed). The remaining {amount} will be charged to the customer.",
+      "chargeRemaining": "Charge the remaining amount",
       "title": "To be charged",
       "description": "Maintenance without a price, repair quotes waiting for the work and work order charge status.",
       "tab": {
@@ -7441,7 +7664,8 @@
       "receipt": "Open receipt",
       "toMine": "My collections",
       "back": "Go back",
-      "contextFailed": "Customer details could not be loaded; pick from the list."
+      "contextFailed": "Customer details could not be loaded; pick from the list.",
+      "payerManager": "Manager: {name}"
     },
     "portal": {
       "title": "My account",
@@ -7502,10 +7726,13 @@
       "reversal": "Open reversal",
       "allocations": "Allocations",
       "allocationsHint": "Entries that settle this line or that this line settles."
-    }
+    },
+    "reasonMin": "Required, at least 3 letters."
   },
   "messageTemplates": {
     "sms": {
+      "PORTAL_REGISTER_CODE": "Your Artlift registration code: {code}. Valid for 10 minutes. Do not share it.",
+      "BACKUP_TEST_FAILED": "Artlift WARNING: the monthly backup restore test failed. Please contact technical support. {link}",
       "MAINTENANCE_UNSIGNED": "{company}: maintenance of the elevator at {building} was done on {date}. We could not get a signature as you were away. Report: {link}",
       "FAULT_UNSIGNED": "{company}: the fault ({number}) on the elevator at {building} was fixed on {date}. No signature was obtained. Report: {link}",
       "FAULT_ON_THE_WAY": "{company}: our team is on the way to the elevator at {building}. Fault no: {number}",
@@ -7623,6 +7850,8 @@
   "messages": {
     "title": "Message log",
     "kind": {
+      "PORTAL_REGISTER_CODE": "Portal registration code",
+      "BACKUP_TEST_FAILED": "Restore test failure alert",
       "MAINTENANCE_UNSIGNED": "Maintenance (unsigned) SMS",
       "MAINTENANCE_FORM": "Maintenance report e-mail",
       "FAULT_UNSIGNED": "Fault (unsigned) SMS",
@@ -8316,13 +8545,20 @@
       "buildings": "Buildings",
       "staff": "Staff",
       "materials": "Materials",
-      "recent": "Recently opened"
+      "recent": "Recently opened",
+      "contacts": "Contacts",
+      "portalUsers": "Portal users",
+      "maintenance": "Maintenance",
+      "payments": "Payments",
+      "inspections": "Inspections",
+      "leaves": "Leave"
     },
     "keys": {
       "move": "move",
       "open": "open",
       "close": "close"
-    }
+    },
+    "managerOf": "Manager: {name}"
   },
   "staff": {
     "assetType": {
@@ -8560,6 +8796,10 @@
       "onCall": "On call: {name}"
     },
     "expense": {
+      "unapproved": "Approval undone",
+      "unapproveText": "The expense goes back to \"pending approval\". The amount taken from cash and the amount owed to the employee are reversed; no record is deleted.",
+      "unapproveTitle": "Undo the approval of expense {number}?",
+      "unapprove": "Undo approval",
       "mineTitle": "My expenses",
       "newTitle": "Add expense",
       "newHint": "Take a photo of the receipt, enter the amount and pick a category.",
@@ -8608,6 +8848,10 @@
       "createdAt": "Entered on",
       "decidedBy": "Decided by",
       "listHint": "Expenses entered by staff; pending ones first",
+      "totalApproved": "Approved",
+      "totalSubmitted": "Pending approval",
+      "totalRejected": "Rejected (not in total)",
+      "shownOf": "Showing the first {shown} of {count} records; totals cover all of them.",
       "statusFilter": "Status",
       "all": "All",
       "allSources": "All payment sources",
@@ -8857,7 +9101,9 @@
       "time": "Time",
       "reason": "Reason",
       "requestHint": "Describe the wrong or missing record; the office will fix it.",
-      "requestNote": "What should be corrected?"
+      "requestNote": "What should be corrected?",
+      "noRecordMonth": "No records this month.",
+      "showEmptyDays": "Show {count} workdays without records"
     },
     "timesheets": {
       "title": "Timesheet summary",
@@ -8921,7 +9167,10 @@
       "listHint": "Numbers per person; tap a number to open its records",
       "noAutoDecision": "This table is not for automatic decisions; numbers do not account for leave, on-call or area differences.",
       "groupLabel": "Indicator group",
-      "person": "Person"
+      "person": "Person",
+      "showIdle": "Also show people with no field work this period ({count})",
+      "scrollHint": "Scroll right for more columns",
+      "allIdle": "Nobody has field work in this period."
     },
     "metric": {
       "maintCompleted": "Completed maintenance",
@@ -8974,7 +9223,8 @@
       "to": "To",
       "submit": "Hand over",
       "done": "{count} maintenance moved",
-      "onLeave": "on leave"
+      "onLeave": "on leave",
+      "otherStaff": "Non-field staff (only to take their jobs over)"
     },
     "profile": {
       "hireDate": "Hire date",
@@ -9048,6 +9298,15 @@
         "documents": "Documents",
         "performance": "Performance",
         "offboarding": "Leaving"
+      },
+      "col": {
+        "name": "Name",
+        "title": "Job title",
+        "phone": "Phone",
+        "role": "Role",
+        "leave": "Leave left (days)",
+        "pending": "Pending requests",
+        "assets": "Assets held"
       }
     },
     "approvals": {
@@ -9127,7 +9386,9 @@
         "ATTENDANCE_NOT_PENDING": "This check-out time is no longer waiting for approval.",
         "other": "The request could not be approved."
       },
-      "allLists": "All records"
+      "allLists": "All records",
+      "leaveOnCall": "On call on these dates",
+      "leaveOthers": "Also on leave: {names}"
     },
     "settings": {
       "title": "Staff settings",
@@ -9180,7 +9441,8 @@
       "end": "Shift end",
       "hint": "The \"Start day\" reminder on the home page appears 15 minutes before this time. Working days and holidays come from company settings.",
       "useFirm": "Use company hours"
-    }
+    },
+    "durationHours": "{h} h"
   },
   "notFound": {
     "title": "Page not found",
@@ -9338,7 +9600,11 @@
       "recordDecision": "Record customer decision",
       "decided": "Decision: {time}",
       "decisionSaved": "Decision recorded: {status}",
-      "noQuote": "No quote for this request."
+      "noQuote": "No quote for this request.",
+      "cancelReasons": {
+        "FAULT_CANCELLED": "The fault was cancelled",
+        "FAULT_OFFICE_RESOLVED": "The fault was closed from the office"
+      }
     }
   },
   "faultStats": {
@@ -10034,7 +10300,8 @@
         "VALID": "Valid",
         "DUE_SOON": "Expiring soon",
         "EXPIRED": "Expired",
-        "NONE": "No label"
+        "NONE": "No label",
+        "NO_DATE": "Date missing"
       },
       "definitions": "Definitions: Uptime is the share of time outside the periods in which the elevator was stopped by a fault (entrapment, reported not working or closed as not working); it is estimated from fault records. Cancelled faults and false reports are excluded. Arrival time runs from the fault being opened until the technician arrives on site. Targets: entrapment {trapped} min, urgent {urgent} min, normal {normal} min. Maintenance counts as on time when done within its own month; the current month's maintenance counts as pending. Forms are completed maintenance visits and faults closed on site.",
       "footer": "This scorecard is generated automatically from fault, maintenance and inspection records.",
@@ -10608,6 +10875,7 @@
   },
   "pendingOps": {
     "title": "Pending operations",
+    "logoutPending": "{count, plural, one {# record is still waiting to be sent.} other {# records are still waiting to be sent.}} If you sign out they stay on this phone and are sent when you sign in again. Sign out anyway?",
     "description": "Records you saved without signal wait here. They are sent automatically when the internet is back.",
     "sendAll": "Send all now",
     "resend": "Resend",
@@ -10713,7 +10981,10 @@
       "required": "Required",
       "webNeedsInternet": "This opens on the website and needs internet. Try again when you are back online. Maintenance, faults, collections and start/end day work without internet.",
       "staleHours": "The list on this phone is {count, plural, one {# hour} other {# hours}} old. It will refresh by itself when internet is back.",
-      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\"."
+      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\".",
+      "qrLinkTitle": "Elevator QR",
+      "qrOpenedInWeb": "The elevator page was opened in the browser.",
+      "home": "Back to home"
     },
     "auth": {
       "title": "Sign in",
@@ -10722,7 +10993,7 @@
       "phonePlaceholder": "05xx xxx xx xx",
       "password": "Password",
       "totpTitle": "Two-step verification",
-      "totpHint": "Enter the 6-digit code from your authenticator app.",
+      "totpHint": "Enter the 6-digit code from your authenticator app. If you do not have your phone, enter one of your 10-digit backup codes.",
       "totpCode": "Verification code",
       "login": "Sign in",
       "forgot": "Forgot password",
@@ -10755,7 +11026,11 @@
       "minVersion": "Minimum version: {version}",
       "store": "Open store",
       "pending": "Records waiting to be sent: {count}",
-      "available": "A new version is available in the store."
+      "available": "A new version is available in the store.",
+      "optionalTitle": "A new version is available",
+      "optionalBody": "This version keeps working; the new one has fixes and improvements. Update when it suits you.",
+      "later": "Later",
+      "noStore": "Open your phone's app store (App Store / Google Play), search for \"Artlift\" and tap Update."
     },
     "push": {
       "off": "Urgent fault notifications are off. Tap to turn them on.",
@@ -10906,7 +11181,9 @@
         "partsRequired": "Add at least one part.",
         "notInPackage": "This fault is not on the phone. Refresh where you have signal.",
         "seen": "Seen",
-        "seenAt": "Seen: {time}"
+        "seenAt": "Seen: {time}",
+        "completeConfirm": "The fault will be closed and the form sent to the office. Are you sure?",
+        "rejectedKept": "The server did not accept the closure; what you entered is kept. The reason is in the red banner above. You may need to retake the photos."
       },
       "mobileFault": {
         "reporter": "Reported by",
@@ -10947,13 +11224,23 @@
           "TODO": "To do",
           "DONE": "Done",
           "NOT_NEEDED": "Not needed"
-        }
+        },
+        "stepNote": "Step note (optional)",
+        "stepPhoto": "Add photo ({count}/{max})",
+        "complete": "Complete the job",
+        "completeConfirm": "The job will be marked as completed. You can then prepare the handover record.",
+        "completeOffline": "Completing and handing over the job needs a connection. You can still mark steps offline.",
+        "manager": "Building manager",
+        "delivered": "Handed over · {name}",
+        "webMore": "Other sections (web)",
+        "webMoreHint": "Customer tasks, installation checklist, materials, extra work and history are on the web page for now.",
+        "deliverQueued": "The handover is saved on the phone and will be sent when you are back online."
       },
       "inspection": {
         "title": "Inspection record",
-        "inspectedOn": "Inspection date (YYYY-MM-DD)",
+        "inspectedOn": "Inspection date",
         "labelColor": "Label colour",
-        "validUntil": "Valid until (YYYY-MM-DD)",
+        "validUntil": "Valid until",
         "bodyName": "Inspection body",
         "inspectorName": "Inspector",
         "reportNo": "Report no.",
@@ -10961,7 +11248,8 @@
         "files": "Report or label photo (1–5)",
         "filesRequired": "Add at least one photo.",
         "save": "Send record",
-        "done": "The inspection record will be sent for office approval."
+        "done": "The inspection record will be sent for office approval.",
+        "dateRequired": "Enter the inspection date and the label colour."
       },
       "outbox": {
         "title": "Pending operations",
@@ -10992,9 +11280,20 @@
           "SENDING": "Sending",
           "SENT": "Sent",
           "UNPROCESSED": "Not processed",
-          "RULE": "Needs your action"
+          "RULE": "Needs your action",
+          "FAILED": "Could not reach the office"
         },
-        "ruleRejected": "Not sent to the office; remove it from the list once fixed."
+        "ruleRejected": "Not sent to the office; remove it from the list once fixed.",
+        "handOver": "Hand over to office and continue",
+        "handOverConfirm": "The server could not process this record several times and it is holding up the records behind it. It will be handed over to the office with its photos; the office will process it manually. The remaining records will keep sending.",
+        "handOverHint": "This record keeps getting a server error and is holding up the records behind it.",
+        "stuckReason": "The server could not process this record after repeated tries (server error). It was handed over to the office so the queue is not held up.",
+        "reportFailed": "This record could not be handed over to the office (too large or not accepted). Its details are still on this phone: call the office and report them, then remove it from the list.",
+        "officeNotified": "A short notice was sent to the office; they are expecting the details from you.",
+        "failedNote": "You wrote: {text}",
+        "dismissFailedTitle": "Delete this record?",
+        "dismissFailedText": "This record did not reach the office. If you remove it, its details and {count, plural, one {# photo} other {# photos}} are deleted from this phone and cannot be recovered.",
+        "dismissFailed": "Delete"
       },
       "me": {
         "profile": "Profile",
@@ -11009,7 +11308,19 @@
         "deleteAccount": "Delete my account",
         "version": "Version {version}",
         "web": "Other tasks (web)",
-        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now.",
+        "logoutConfirmTitle": "Sign out?",
+        "logoutConfirm": "Your session on this phone will be closed. You will need your phone number and password to sign in again.",
+        "logoutRiskTitle": "Signing out will delete these",
+        "logoutRiskPending": "{count, plural, one {# record is} other {# records are}} waiting to be sent",
+        "logoutRiskUnreported": "{count, plural, one {# unprocessed record has} other {# unprocessed records have}} not reached the office yet",
+        "logoutRiskDrafts": "{count, plural, one {# unfinished form} other {# unfinished forms}} (checked items, notes, photos, signature)",
+        "logoutRiskHint": "Where you have internet, send them from Pending actions and finish the unfinished forms first. Once you sign out they cannot be recovered.",
+        "logoutDelete": "Delete and sign out",
+        "theme": "Appearance",
+        "themeSystem": "Same as phone",
+        "themeLight": "Light",
+        "themeDark": "Dark"
       },
       "mobileMaintenance": {
         "torchOn": "Torch: on",
@@ -11069,7 +11380,6 @@
           "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",
           "savedShort": "Payment saved.",
           "label": "Payment · {name}",
-          "dueOnHint": "YYYY-MM-DD, e.g. 2027-01-31",
           "another": "New payment"
         },
         "me": {
@@ -11126,6 +11436,25 @@
         "CUSTOMER_IS_PROSPECT": "This customer is still a prospect; maintenance cannot start.",
         "TIMESHEET_LOCKED": "This month's timesheet is locked. Write to the office for a correction.",
         "LOCATION_INACCURATE": "The location is not precise enough. Wait a few seconds in the open and save the location again."
+      },
+      "remote": {
+        "title": "Elevator",
+        "notMine": "This elevator is not in the list on your phone; details were fetched from the server.",
+        "checking": "Looking up the elevator on the server…",
+        "claim": "Claim fault · {number}",
+        "openFault": "Go to fault · {number}",
+        "startMaintenance": "Start maintenance",
+        "resumeMaintenance": "Continue maintenance",
+        "nothing": "There is no open work you can do on this elevator.",
+        "notFound": "No elevator was found with this code, or you are not allowed to see it."
+      },
+      "completedShow": "Show completed ({count})",
+      "completedHide": "Hide completed ({count})",
+      "cash": {
+        "link": "My cash",
+        "waiting": "{count, plural, one {# collection is} other {# collections are}} waiting on this phone; they appear here once sent.",
+        "offline": "Your cash is shown when you are online. Pull down to refresh once connected.",
+        "handoverHint": "Collections marked \"With me\" are expected to be handed over to the office."
       }
     },
     "office": {
@@ -11172,9 +11501,11 @@
         "stock": "Stock",
         "reports": "Reports",
         "settings": "Settings"
-      }
+      },
+      "loadMore": "Show older notifications"
     },
     "portal": {
+      "reportedExisting": "There is already an open fault for this elevator ({number}). Your note was added to it.",
       "home": "My elevators",
       "noElevators": "No elevators are linked to you.",
       "lastMaintenance": "Last maintenance: {date}",
@@ -11197,7 +11528,7 @@
         "CANCELLED": "Cancelled"
       },
       "pendingApprovals": "{count} records are waiting for your approval (open in web).",
-      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now.",
+      "webHint": "Work orders, inspections, account and payments open in the browser for now.",
       "account": {
         "title": "My account",
         "none": "There is no account statement you can view.",
@@ -11209,7 +11540,20 @@
         "invoice": "Invoice {no}",
         "openStatement": "Full statement and PDF (web)"
       },
-      "accountLink": "My account: balance and statement"
+      "accountLink": "My account: balance and statement",
+      "quotes": {
+        "link": "My quotes",
+        "awaitingBanner": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer. Tap to review.",
+        "lines": "Items",
+        "qty": "{quantity} × {price}",
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "vat": "VAT",
+        "total": "Total",
+        "openPdf": "PDF and details (web)",
+        "approvedAlert": "Quote approved. Thank you!",
+        "rejectedAlert": "Your answer was sent to the company."
+      }
     },
     "account": {
       "deleteTitle": "Delete my account",
@@ -11228,6 +11572,26 @@
       "camera": "Take photo",
       "gallery": "Choose from library",
       "cameraDenied": "Camera permission was not given. You can allow it for Artlift in your phone's Settings, or choose from your library."
+    },
+    "permissionDenied": {
+      "cameraTitle": "Camera permission is off",
+      "cameraText": "Taking photos and scanning QR codes needs camera permission. Allow camera access for Artlift in your phone's Settings.",
+      "locationTitle": "Location permission is off",
+      "locationText": "Location could not be taken because location permission is off. Allow location access for Artlift in your phone's Settings.",
+      "openSettings": "Open Settings",
+      "later": "Later",
+      "cameraScan": "Camera permission is off. Because it was denied once, the phone no longer asks; turn it on in Settings."
+    },
+    "date": {
+      "placeholder": "DD.MM.YYYY",
+      "pick": "Calendar",
+      "invalid": "Type the date as day.month.year (e.g. 24.12.2026) or pick it from the calendar.",
+      "today": "Today",
+      "close": "Close"
+    },
+    "legal": {
+      "privacy": "Privacy policy",
+      "support": "Support"
     }
   },
   "quickCreate": {
@@ -11286,6 +11650,10 @@
       "text": "After the first deployment, nightly backups start automatically and are listed here."
     },
     "status": {
+      "restoreTestFailedText": "The last restore test failed: backups may exist but might not be restorable. Please contact technical support.",
+      "restoreTestFailed": "Failed",
+      "restoreTestOk": "Passed",
+      "restoreTest": "Last monthly restore test",
       "title": "Backup status",
       "lastSuccess": "Last successful nightly backup",
       "never": "None yet",
@@ -11531,7 +11899,7 @@
     "summaryBlocked": "A linked record cannot be undone; see the order.",
     "summaryNone": "No linked record needs to be undone first.",
     "rootDeleted": "This record was deleted; linked records are listed below.",
-    "open": "Cancel / delete with links",
+    "open": "Cancel together with linked records",
     "showOrder": "In what order are they undone?",
     "hideOrder": "Hide order",
     "deleted": "Deleted",
@@ -11899,6 +12267,7 @@
       "NO_JOBS": "Scheduled jobs do not run in this environment (trial/test)."
     },
     "jobs": {
+      "retention": "Retention clean-up",
       "messages": "Message sending (SMS, e-mail, notifications)",
       "fault_escalation": "Trapped passenger repeat alert",
       "part_requests": "Part request reminders",
@@ -11926,6 +12295,13 @@
     },
     "checks": {
       "server": {
+        "safety": {
+          "title": "Live safety settings",
+          "OK": "Protection settings are in place: rate limiting is on and the session cookie is secure.",
+          "WARN": "A protection setting needs attention.",
+          "ERROR": "{count} protection settings are wrong on the live server ({list}). Rate-limit test settings are ignored; if no SMS provider is connected, SMS messages are not sent.",
+          "action": "Technical support must fix the server settings: enter the SMS provider (Verimor) details, remove test settings (rate limit) and make the session cookie secure."
+        },
         "database": {
           "title": "Database connection",
           "OK": "The database answers quickly ({ms} ms). Open connections: {connections}/{max}.",
@@ -12139,6 +12515,8 @@
     "okChecks": "{n, plural, one {# check without problems} other {# checks without problems}}"
   },
   "formLink": {
+    "expiredText": "Document links stay open for 12 months. Please call the company for a copy; you can also sign in to the customer portal to see all your documents.",
+    "expiredTitle": "This link has expired",
     "loading": "Loading document",
     "print": "Print",
     "pdf": "PDF",
@@ -12249,7 +12627,20 @@
       "confirmText": "A sent announcement cannot be edited. App and portal notifications are free.",
       "confirmSms": "SMS will also go: {count} people, about {segments} SMS (paid). A sent announcement cannot be edited."
     },
-    "new_badge": "New"
+    "new_badge": "New",
+    "withdraw": {
+      "button": "Withdraw",
+      "title": "Withdraw announcement",
+      "description": "The announcement disappears from the customers’ portal and app; notifications not yet sent and queued SMS are cancelled. Notifications already delivered and SMS already sent cannot be recalled.",
+      "reason": "Reason (optional)",
+      "back": "Back",
+      "submit": "Withdraw",
+      "done": "Announcement withdrawn."
+    },
+    "withdrawn": "Withdrawn",
+    "withdrawnAt": "This announcement was withdrawn on {at}; customers no longer see it.",
+    "pending": "Sending to {count} recipient(s) is still in progress; it will finish within a few minutes.",
+    "duplicate": "This announcement had just been sent; it was not sent a second time."
   },
   "portalMessages": {
     "title": "Messages",

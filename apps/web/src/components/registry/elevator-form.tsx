@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useRevealInvalid, useStepValidation } from '@/components/ui/accordion';
 import { FormActions, FormSection } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useApplyServerError } from '@/lib/errors';
@@ -165,6 +166,7 @@ export function ElevatorForm({
 }) {
   const t = useTranslations();
   const form = useForm<ElevatorFormValues, unknown, ElevatorFormOutput>({ resolver: zodResolver(createElevatorSchema), defaultValues });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
 
@@ -196,7 +198,20 @@ export function ElevatorForm({
   const text = (k: TextKey, label: string, opts: { hint?: string; type?: string; numeric?: boolean; className?: string } = {}) => (
     <Field label={label} error={e[k]?.message} hint={opts.hint} className={opts.className}>
       {(id, d) => (
-        <Input id={id} aria-describedby={d} aria-invalid={!!e[k]} type={opts.type ?? 'text'} inputMode={opts.numeric ? 'numeric' : undefined} autoComplete="off" {...form.register(k)} />
+        <Input
+          id={id}
+          aria-describedby={d}
+          aria-invalid={!!e[k]}
+          type={opts.type ?? 'text'}
+          inputMode={opts.numeric ? 'numeric' : undefined}
+          autoComplete="off"
+          {...form.register(k)}
+          // 24.12.2026 denetim (ekran-masaustu-saha-17): sayı alanı yalnız rakam kabul eder (harf yazılınca silinir).
+          onChange={(ev) => {
+            if (opts.numeric) ev.target.value = ev.target.value.replace(/\D/g, '');
+            return form.register(k).onChange(ev);
+          }}
+        />
       )}
     </Field>
   );

@@ -1,12 +1,12 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, ClipboardCheck, FilePenLine, FileText, HardHat, Package, Siren, UserCheck, Wallet, type LucideIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDate } from '@/lib/format';
-import { useDay } from '@/lib/quotes';
+import { useDay, useQuoteFormat } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 
 /** Bildirim türünün ilk parçasına göre ikon (fault.new → fault). */
@@ -61,17 +61,34 @@ export function groupNotifications(items: Notification[]): NotificationGroup[] {
   return out;
 }
 
+/** Bildirim verisinde para olarak gelen alanlar (sunucu "3000.00" biçiminde saklar). */
+const MONEY_KEYS = new Set(['amount', 'total', 'cashPart', 'ownPart']);
+
 /** Bildirimin başlığı ve gideceği adres (zil ve "Tüm bildirimler" sayfası aynı kuralı kullanır). */
 export function useNotificationView() {
   const tAll = useTranslations();
   const can = useCan();
   const day = useDay();
+  const money = useQuoteFormat().money;
+  const fmt = useFormatter();
   // Veride takvim günleri "2026-12-16" olarak saklanır; metinde kullanıcının dilinde gösterilir ("16 Ara 2026").
   const params = (data: NotificationData) =>
     Object.fromEntries(
       Object.entries(data ?? {})
         .filter(([, v]) => v === null || typeof v !== 'object')
-        .map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? day(v) : typeof v === 'number' ? v : String(v)]),
+        .map(([k, v]) => [
+          k,
+          typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+            ? day(v)
+            : // 24.12.2026 denetim (ekran-masaustu-saha-07): tutar "3000.00" yerine "₺3.000,00", gün "3.0" yerine "3" ("2.5" → "2,5").
+              typeof v === 'string' && MONEY_KEYS.has(k) && /^-?\d+\.\d{2}$/.test(v)
+              ? money(v)
+              : typeof v === 'string' && k === 'days' && /^\d+\.\d$/.test(v)
+                ? fmt.number(Number(v), { maximumFractionDigits: 1, numberingSystem: 'latn' })
+                : typeof v === 'number'
+                  ? v
+                  : String(v),
+        ]),
     );
   // Başlık çeviri anahtarı olabilir (notifications.fault.new); değişkenler bildirimin verisinden gelir.
   const title = (n: Notification) => (tAll.has(n.title) ? tAll(n.title, params(n.data)) : n.title);

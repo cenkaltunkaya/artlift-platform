@@ -87,5 +87,7 @@ export function useMaintenanceMenu() {
       {del && <DeleteDialog open onOpenChange={(o) => !o && setDel(null)} path={`/maintenance/${del.id}`} onDone={() => setDel(null)} />}
     </>
   );
-  return { bind: menu.bind, button: menu.button, element };
+  /** Hücreye tıklayınca doğrudan gün / teknisyen penceresi (24.12.2026 denetim, ekran-masaustu-saha-11). */
+  const openPlan = (mode: PlanMode, m: MaintenanceRow) => setPlan({ mode, m });
+  return { bind: menu.bind, button: menu.button, element, openPlan, canPlan: (m: MaintenanceRow) => manage && m.status === 'PLANNED' };
 }

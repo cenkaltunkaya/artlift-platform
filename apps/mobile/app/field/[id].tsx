@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../src/app-state';
 import { ChecklistEditor } from '../../src/components/checklist';
+import { MissingRecord } from '../../src/components/missing-record';
 import { PartsEditor } from '../../src/components/parts-editor';
 import { PhotoStrip } from '../../src/components/photo-strip';
 import { SignaturePad } from '../../src/components/signature-pad';
@@ -19,8 +20,9 @@ import { takePhoto } from '../../src/field/photos';
 import { QrScanSheet } from '../../src/field/qr-scan-sheet';
 import { signatureFile } from '../../src/field/signature-file';
 import { hasInk } from '../../src/lib/signature-png';
+import { useKeyboardScroll } from '../../src/ui/keyboard';
 import { T, useColors } from '../../src/ui/theme';
-import { Badge, Banner, Button, Card, Check, Empty, Field, H2, P, Row, Screen } from '../../src/ui/kit';
+import { Badge, Banner, Button, Card, Check, CONTENT_MAX_WIDTH, Empty, Field, H2, P, Row, Screen } from '../../src/ui/kit';
 
 const PHOTO_MAX = 3;
 
@@ -63,6 +65,8 @@ export default function MaintenanceScreen() {
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const [justCompleted, setJustCompleted] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  // mobil-07: klavye açılınca formun altındaki alanlar (not, imzalayan, gerekçe) görünür kalır.
+  const kb = useKeyboardScroll(scroll);
   const checklistY = useRef(0);
   const loaded = useRef(false);
 
@@ -83,7 +87,7 @@ export default function MaintenanceScreen() {
 
   const v = p.data;
   const m = v?.pkg?.maintenances.find((x) => x.id === id);
-  if (!v || !m || !draft) return <Screen>{p.isLoading ? null : <Empty text={t('common.notInPackage')} />}</Screen>;
+  if (!v || !m || !draft) return <Screen>{!v || m ? null : <MissingRecord text={t('common.notInPackage')} loading={p.isLoading} />}</Screen>;
   const pkg = v.pkg!;
   const e = v.elevator(m.elevatorId);
   const b = e ? v.building(e.buildingId) : undefined;
@@ -154,10 +158,10 @@ export default function MaintenanceScreen() {
   const showForm = started && !done;
 
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.canvas }} testID="maintenance-screen">
+    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.canvas }} testID="maintenance-screen" onLayout={kb.onLayout}>
       <Stack.Screen options={{ title: e?.code ?? t('field.maintenance.title') }} />
       <QrScanSheet visible={scanOpen} error={scanError} onCode={onScanned} onClose={() => { setScanOpen(false); setScanError(null); }} />
-      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: T.space.lg, paddingBottom: showForm ? 140 : T.space.xxl, gap: T.space.md }}>
+      <ScrollView ref={scroll} {...kb.props} contentContainerStyle={{ padding: T.space.lg, paddingBottom: (showForm ? 140 : T.space.xxl) + kb.padBottom, gap: T.space.md, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}>
         <Card>
           <P bold>{elevatorTitle(e, b)}</P>
           <P small muted>{addressOf(b)}</P>

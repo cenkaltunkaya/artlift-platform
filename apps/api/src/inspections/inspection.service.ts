@@ -25,6 +25,7 @@ import {
   istanbulDate,
   labelOverviewSchema,
   labelStatus,
+  LABEL_STATUSES,
   maskPhone,
   postponeAppointmentSchema,
   recordInspectionSchema,
@@ -67,6 +68,7 @@ import {
   type DetailRow,
   type UserRef,
 } from './views.js';
+import { inStaffReminderWindow } from '../common/reminder-window.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
 
 type CreateInput = z.output<typeof createInspectionSchema>;
@@ -147,16 +149,16 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   /**
-   * Tarama saatte bir; etiket taraması Türkiye saatiyle 08:00'den sonra çalışır (tekrar çalıştırmak güvenli: tekil
+   * Tarama saatte bir; etiket taraması Türkiye saatiyle 08:30–21:00 arasında çalışır (tekrar çalıştırmak güvenli: tekil
    * hatırlatma günlüğü). Testte kapalıdır, `scan()` elle çağrılır.
    */
   onModuleInit() {
     if (process.env.NODE_ENV === 'test' || process.env.VITEST) return;
     registerJob('inspections', 60 * 60_000, 40_000);
     const run = () => {
-      const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
       void trackJob('inspections', async () => {
-        if (hour >= 8) await this.scan();
+        // Denetim 24.12.2026 (backend-saha-11): 08:30–21:00 (eskiden 08:00'den gece yarısına kadar).
+        if (inStaffReminderWindow(new Date())) await this.scan();
       }).catch((e) => this.logger.error(e));
     };
     setTimeout(run, 40_000).unref();
@@ -307,7 +309,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       const page = toPage(rows, q.limit);
       const users = await this.userMap(tx, page.items.flatMap((r) => r.inspectionAppointments.map((a) => a.technicianId)));
       const counts: Record<string, number> = {};
-      for (const s of ['VALID', 'DUE_SOON', 'EXPIRED', 'NONE'] as const) counts[s] = await tx.elevator.count({ where: { ...base, AND: [...and, labelStatusWhere(s, day, dueSoonDays)] } });
+      for (const s of LABEL_STATUSES) counts[s] = await tx.elevator.count({ where: { ...base, AND: [...and, labelStatusWhere(s, day, dueSoonDays)] } });
       return { ...page, items: page.items.map((r) => overviewView(r, day, { dueSoonDays, warnDays }, users)), counts };
     });
   }
@@ -567,7 +569,10 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
   private async changes(tx: Tx, auth: AuthContext, r: DetailRow, input: Partial<UpdateInput>, approved: boolean) {
     const { s } = await this.cfg(auth.tenantId);
     const inspectedOn = input.inspectedOn ?? dayOrNull(r.inspectedOn);
-    if (!inspectedOn) throw validationError('inspectedOn', 'errors.required');
+    // Başlangıç kaydında (asansör kartından gelen etiket) denetim tarihi boş olabilir; yine de geçerlilik tarihi
+    // düzeltmeyle girilebilmeli (24.12.2026 denetim, ekran-masaustu-saha-01). Diğer kayıtlarda tarih zorunludur.
+    const undated = !inspectedOn && r.kind === 'BASELINE';
+    if (!inspectedOn && !undated) throw validationError('inspectedOn', 'errors.required');
     const labelColor = input.labelColor ?? r.labelColor;
     const curValid = dayOrNull(r.validUntil);
     const validInput = input.validUntil !== undefined ? input.validUntil : input.inspectedOn && input.inspectedOn !== dayOrNull(r.inspectedOn) ? null : curValid;
@@ -578,7 +583,9 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
         : (input.labelColor && input.labelColor !== r.labelColor) || (input.inspectedOn && input.inspectedOn !== dayOrNull(r.inspectedOn))
           ? null
           : dayOrNull(r.fixDeadline);
-    const { validUntil, fixDeadline } = this.dates({ inspectedOn, labelColor, validUntil: validInput, fixDeadline: fixInput }, s, approved);
+    const { validUntil, fixDeadline } = inspectedOn
+      ? this.dates({ inspectedOn, labelColor, validUntil: validInput, fixDeadline: fixInput }, s, approved)
+      : { validUntil: labelColor === 'NONE' ? null : (validInput ?? null), fixDeadline: isFollowUpColor(labelColor) ? (fixInput ?? null) : null };
     if (input.accompaniedById && !(await tx.user.count({ where: { ...staffWhere, id: input.accompaniedById } }))) throw Errors.badRequest('TECHNICIAN_NOT_FOUND');
     const cur = {
       inspectedOn: dayOrNull(r.inspectedOn),
@@ -614,7 +621,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       before,
       after,
       update: {
-        inspectedOn: toDay(inspectedOn),
+        inspectedOn: inspectedOn ? toDay(inspectedOn) : null,
         labelColor: labelColor as LabelColor,
         validUntil: validUntil ? toDay(validUntil) : null,
         fixDeadline: fixDeadline ? toDay(fixDeadline) : null,

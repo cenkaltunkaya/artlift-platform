@@ -1,3 +1,5 @@
+import { permissionDenied } from '../lib/permission';
+import { OpenSettingsButton } from './permission-prompts';
 import type { BuildingLocationRefType, FieldLocation, QrPermissionKind } from '@artlift/shared';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -69,6 +71,8 @@ export function SiteStart({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [locText, setLocText] = useState<string | null>(null);
+  // mobil-11: konum izin yüzünden alınamadıysa sebep ve "Ayarları aç" gösterilir.
+  const [locDenied, setLocDenied] = useState(false);
   const needReason = method === 'MANUAL' && qrRequired;
   const qrOnly = needReason && !canSkipQr;
   // Ofis izniyle başlatma: izin kimliği konum penceresinden sonra da korunur.
@@ -84,6 +88,7 @@ export function SiteStart({
     try {
       const atMs = Date.now();
       const location = await services.location.forAction(atMs);
+      setLocDenied(!location && permissionDenied('location'));
       setLocText(
         !location
           ? t('location.none')
@@ -132,15 +137,27 @@ export function SiteStart({
           {scan}
           {qrPermission && <QrPermissionBlock kind={qrPermission.kind} code={qrPermission.code} faultId={qrPermission.faultId} onUse={(id) => void start(id)} />}
           {locText && <P small tone="brand">{locText}</P>}
+          {locDenied && <LocationDenied />}
         </>
       ) : (
         <>
           {needReason && <Field label={t('maintenance.qrSkipReason')} hint={t('start.reasonHint')} value={reason} onChangeText={setReason} testID={testID ? `${testID}-reason` : undefined} />}
           {locText && <P small tone="brand">{locText}</P>}
+          {locDenied && <LocationDenied />}
           <Button title={title} loading={busy} disabled={needReason && reason.trim().length < 3} onPress={() => void start()} testID={testID ? `${testID}-go` : undefined} />
           {needReason && scan}
         </>
       )}
     </Card>
+  );
+}
+
+function LocationDenied() {
+  const t = useTranslations('mobile.permissionDenied');
+  return (
+    <>
+      <P small tone="danger">{t('locationText')}</P>
+      <OpenSettingsButton testID="location-settings" />
+    </>
   );
 }

@@ -13,7 +13,8 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Textarea } from '@/components/ui/field';
 import { FormSteps } from '@/components/ui/accordion';
-import { Alert, Card, FormActions, FormSection, PageHeader } from '@/components/ui/misc';
+import { Alert, Card, FormActions, FormSection, PageHeader, Skeleton } from '@/components/ui/misc';
+import { allowLeave, useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError } from '@/lib/api';
 import { isNetworkError, packageElevators, submitAction } from '@/lib/field-actions';
 import { cn } from '@/lib/cn';
@@ -54,6 +55,8 @@ function NewFault() {
   const [assigneeId, setAssigneeId] = useState('');
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
+  // Yazılan arıza varken sayfadan çıkışta sorulur (denetim 24.12, web-kod-07).
+  useUnsavedGuard(!busy && (description !== '' || internalNote !== '' || reporterName !== '' || reporterPhone !== ''));
 
   const selected = useQuery({ queryKey: ['elevator', elevatorId], queryFn: () =>
       // Çekim yokken asansör telefondaki saha paketinden gelir (kişinin kendi asansörleri).
@@ -102,6 +105,7 @@ function NewFault() {
         label: [selected.data ? elevatorLabel(selected.data) : '', description.trim().slice(0, 80)].filter(Boolean).join(' · '),
         refId: elevatorId,
       });
+      allowLeave();
       if (res.queued) {
         offlineToast(to('faultQueued'));
         router.replace(officeView ? '/faults' : '/field/faults');
@@ -148,7 +152,19 @@ function NewFault() {
                 </Button>
               </div>
             ) : (
-              <div className="flex flex-col gap-2">
+              <div
+                className="flex flex-col gap-2"
+                // Ok tuşlarıyla sonuçlar arasında gezilir; en üstte yukarı ok arama kutusuna döner (hiz-erisilebilirlik-16).
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+                  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('ul button')];
+                  if (!items.length) return;
+                  e.preventDefault();
+                  const next = items.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowDown' ? 1 : -1);
+                  if (next < 0) e.currentTarget.querySelector<HTMLElement>('input')?.focus();
+                  else items[Math.min(next, items.length - 1)]!.focus();
+                }}
+              >
                 <div className="relative">
                   <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                   <Input id={id} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('elevatorSearch')} className="ps-9" autoComplete="off" />
@@ -182,6 +198,8 @@ function NewFault() {
                     )}
                   </div>
                 )}
+                {/* İlk liste gelene kadar yeri ayrılır: sonuçlar gelince alttaki bölümler aşağı kaymaz (hiz-erisilebilirlik-07). */}
+                {search.isLoading && !q && <Skeleton className="h-64 rounded-lg" />}
                 <ul className={cn('max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line', !search.data?.items.length && 'hidden')}>
                   {search.data?.items.map((e) => (
                     <li key={e.id}>
@@ -261,7 +279,16 @@ function NewFault() {
         )}
         </div>
         </FormSection>
-        <FormActions>
+        <FormActions
+          earlyFrom="fa-fault"
+          early={
+            // Telefonda 3. adım (bildiren kişi, teknisyen) isteğe bağlı: 2. adımdan doğrudan kaydedilebilir.
+            <Button loading={busy} disabled={!elevatorId || description.trim().length < 3} onClick={save} variant={trapped ? 'danger' : 'primary'}>
+              <Check className="size-4" aria-hidden />
+              {t('submit')}
+            </Button>
+          }
+        >
           {missing && <p className="me-auto text-[13px] text-muted">{missing}</p>}
           <Link href={backHref} className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-canvas hover:text-ink">
             {tc('cancel')}

@@ -352,6 +352,8 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['part-requests'] });
     void qc.invalidateQueries({ queryKey: ['notifications'] });
+    // Menüdeki "Onaylar" sayısı hemen düşsün (denetim 24.12, web-kod-16).
+    void qc.invalidateQueries({ queryKey: ['approval-inbox'] });
   };
   const mineClaim = r.claimedBy?.id === me.user.id;
   const photo = (fid: string) => `/api/v1/fault-part-requests/${r.id}/photos/${fid}`;
@@ -483,7 +485,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
       )}
       {r.status === 'CANCELLED' || r.status === 'WITHDRAWN' ? (
         <Alert tone="warning">
-          {t(r.status === 'CANCELLED' ? 'cancelledText' : 'withdrawnText', { reason: r.cancelReason || '—' })}
+          {t(r.status === 'CANCELLED' ? 'cancelledText' : 'withdrawnText', { reason: r.cancelReason === 'FAULT_CANCELLED' || r.cancelReason === 'FAULT_OFFICE_RESOLVED' ? t(`cancelReasons.${r.cancelReason}`) : r.cancelReason || '—' })}
         </Alert>
       ) : null}
 
@@ -533,7 +535,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                     {r.photoFileIds.map((fid, i) => (
                       <MediaLink key={fid} items={r.photoFileIds.map((x, k) => ({ url: photo(x), label: t('photo', { n: k + 1 }) }))} index={i} className="relative">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={photo(fid)}
                           alt={t('photo', { n: i + 1 })}
                           className="aspect-square w-full rounded-lg border border-line object-cover"
@@ -662,7 +664,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
                   actions={
                     <Link
                       href={`/quotes/${quote.id}`}
-                      className="text-sm font-medium text-brand hover:underline"
+                      className="tap-44 text-sm font-medium text-brand hover:underline"
                     >
                       {quote.displayNumber}
                     </Link>

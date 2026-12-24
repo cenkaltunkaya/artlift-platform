@@ -22,6 +22,10 @@ import { sendPdf } from './send-file.js';
  */
 export const SAMPLE_FORM_TOKEN = 'ornek-bakim-formu';
 const TOKEN = /^[A-Za-z0-9_-]{16,40}$/;
+/** SMS/e-posta ile giden belge bağlantısının geçerlilik süresi (ay). */
+export const FORM_LINK_MONTHS = 12;
+/** Belge sayfaları ve PDF'leri arama motorlarına kapalıdır (içinde bina adı, adres, imza var). */
+const NOINDEX = 'noindex, nofollow, noarchive';
 
 type Kind = FormView['kind'];
 type Loaded = { kind: Kind; filename: string; pdf: () => Promise<Buffer>; view: () => FormView };
@@ -50,12 +54,14 @@ export class PublicFormsController {
   @Get(':token')
   open(@Param('token') token: string, @Res() res: Response) {
     if (!TOKEN.test(token)) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
+    res.setHeader('X-Robots-Tag', NOINDEX);
     res.redirect(302, `/belge/${token}`);
   }
 
   @Public()
   @Get(':token/view')
-  async view(@CurrentTenant() tenant: TenantContext, @Param('token') token: string) {
+  async view(@CurrentTenant() tenant: TenantContext, @Param('token') token: string, @Res({ passthrough: true }) res: Response) {
+    res.setHeader('X-Robots-Tag', NOINDEX);
     const r = await this.load(tenant.id, token);
     return r.view();
   }
@@ -63,6 +69,7 @@ export class PublicFormsController {
   @Public()
   @Get(':token/pdf')
   async pdf(@CurrentTenant() tenant: TenantContext, @Param('token') token: string, @Res() res: Response) {
+    res.setHeader('X-Robots-Tag', NOINDEX);
     const r = await this.load(tenant.id, token);
     sendPdf(res, await this.guard(token, r.pdf), r.filename);
   }
@@ -74,15 +81,25 @@ export class PublicFormsController {
       const d = await this.sample(tenantId);
       return { kind: 'maintenance', filename: `${d.number}.pdf`, pdf: () => renderMaintenancePdf(d), view: () => ({ ...maintenanceView(d), sample: true }) };
     }
-    const kind = await this.prisma.tx(tenantId, async (tx): Promise<Kind | null> => {
+    const found = await this.prisma.tx(tenantId, async (tx): Promise<{ kind: Kind; at: Date } | null> => {
       const where = { publicToken: token };
-      if (await tx.maintenance.findUnique({ where, select: { id: true } })) return 'maintenance';
-      if (await tx.fault.findUnique({ where, select: { id: true } })) return 'fault';
-      if (await tx.workOrder.findUnique({ where, select: { id: true } })) return 'workOrder';
-      if (await tx.payment.findUnique({ where, select: { id: true } })) return 'receipt';
+      const m = await tx.maintenance.findUnique({ where, select: { completedAt: true, createdAt: true } });
+      if (m) return { kind: 'maintenance', at: m.completedAt ?? m.createdAt };
+      const f = await tx.fault.findUnique({ where, select: { resolvedAt: true, createdAt: true } });
+      if (f) return { kind: 'fault', at: f.resolvedAt ?? f.createdAt };
+      const w = await tx.workOrder.findUnique({ where, select: { deliveredAt: true, completedAt: true, createdAt: true } });
+      if (w) return { kind: 'workOrder', at: w.deliveredAt ?? w.completedAt ?? w.createdAt };
+      const p = await tx.payment.findUnique({ where, select: { createdAt: true } });
+      if (p) return { kind: 'receipt', at: p.createdAt };
       return null;
     });
-    if (!kind) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
+    if (!found) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND');
+    // guvenlik-21 (24.12.2026 denetimi, Cenk kararı): SMS/e-postayla giden bağlantı belge tarihinden 12 ay sonra kapanır
+    // ("belge için firmayı arayın"). Portala/panele giriş yapan kişi belgelerini süresiz görmeye devam eder.
+    const expires = new Date(found.at);
+    expires.setMonth(expires.getMonth() + FORM_LINK_MONTHS);
+    if (expires.getTime() < Date.now()) throw new AppError(HttpStatus.GONE, 'FORM_LINK_EXPIRED');
+    const kind = found.kind;
     // Kayıt var ama silinmiş/tamamlanmamış: servisler NOT_FOUND verir (müşteri sayfasında "geçerli değil").
     const data = await this.guard(token, async () => {
       switch (kind) {

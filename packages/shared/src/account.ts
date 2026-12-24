@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { FX_ZERO, fx, fxAdd, fxCmp, fxDiv, fxIsZero, fxMul, fxNeg, fxPercent, fxRound, fxSub, fxText, parseDecimalInput, type Fixed } from './decimal.js';
-import { decimalText, moneyText, vatFromGross, WITHHOLDING_TENTHS } from './quote.js';
+import { calendarDateText, decimalText, moneyDateText, moneyText, vatFromGross, WITHHOLDING_TENTHS } from './quote.js';
 import { addDays, weekdayOf, type WorkHours } from './workhours.js';
 
 /**
@@ -213,7 +213,9 @@ export const moneyGtZero = moneyText.refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'e
 
 // ---------------------------------------------------------------- Şemalar
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
+const isoDate = calendarDateText;
+/** Para hareketi tarihi: takvimde olan gün + akla yatkın aralık (backend-para-12). */
+const moneyDate = moneyDateText;
 const reason = z.string('errors.reason_required').trim().min(3, 'errors.reason_required').max(500, 'errors.too_long');
 const withholding = z.coerce.number().int().refine((n) => (WITHHOLDING_TENTHS as readonly number[]).includes(n), 'errors.invalid_number');
 const list = {
@@ -227,7 +229,7 @@ export const manualEntrySchema = z.object({
   buildingId: z.uuid().nullish(),
   elevatorId: z.uuid().nullish(),
   direction: z.enum(ENTRY_DIRECTIONS),
-  entryDate: isoDate.optional(),
+  entryDate: moneyDate.optional(),
   dueDate: isoDate.optional(),
   /** KDV hariç tutar */
   amount: moneyGtZero,
@@ -277,10 +279,16 @@ export const entryListSchema = z.object({
 
 export const statementQuerySchema = z.object({ from: isoDate.optional(), to: isoDate.optional() });
 
+export const BALANCE_SORTS = ['name', '-name', 'balance', '-balance', 'd0_30', '-d0_30', 'd31_60', '-d31_60', 'd61_90', '-d61_90', 'd90_plus', '-d90_plus', 'oldest'] as const;
 export const balanceListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   /** all: tüm cariler; debt: borçlu; credit: alacaklı; nonzero: bakiyesi olan */
   filter: z.enum(['all', 'debt', 'credit', 'nonzero']).default('nonzero'),
+  /**
+   * 24.12.2026 denetim (ekran-masaustu-para-07): sütuna göre sıralama. Verilmezse ada göre (eski davranış).
+   * "-" azalan. `oldest`: vadesi en eski açık borç en üstte.
+   */
+  sort: z.enum(BALANCE_SORTS).optional(),
   ...list,
 });
 
@@ -301,15 +309,18 @@ export const workOrderPartialSchema = z.object({
   /** KDV hariç tutar */
   netAmount: moneyGtZero,
   description: z.string().trim().min(2, 'errors.required').max(300, 'errors.too_long'),
-  entryDate: isoDate.optional(),
+  entryDate: moneyDate.optional(),
 });
+
+/** Teslim edilmiş iş emrinin kalan tutarını elle borç yaz (borç ters kaydedildikten sonra; backend-para-09). */
+export const workOrderChargeRemainingSchema = z.object({ entryDate: moneyDate.optional() });
 
 /** Tamirat/parça teklifinin işi yapıldı: teklif toplamı borç; kısmen yapılan işte matrah düşürülebilir (gerekçeli). */
 export const quoteWorkDoneSchema = z
   .object({
     netAmount: moneyGtZero.optional(),
     reason: z.string().trim().max(500, 'errors.too_long').default(''),
-    entryDate: isoDate.optional(),
+    entryDate: moneyDate.optional(),
   });
 
 const cheque = z.object({
@@ -329,19 +340,26 @@ export const paymentCreateSchema = z
     customerId: z.uuid(),
     amount: moneyGtZero,
     method: z.enum(PAYMENT_METHODS),
-    paidOn: isoDate.optional(),
+    paidOn: moneyDate.optional(),
     cashAccountId: z.uuid().optional(),
-    payerName: z.string('errors.required').trim().min(2, 'errors.required').max(120, 'errors.too_long'),
+    /** Nakit ve çekte zorunlu (en az 2 harf); havale ve kartta boş bırakılabilir (24.12.2026 denetim, ekran-masaustu-para-03). */
+    payerName: z.string('errors.required').trim().max(120, 'errors.too_long').default(''),
     note: z.string().trim().max(500, 'errors.too_long').default(''),
     cheque: cheque.optional(),
     /** Elle eşleştirme; boşsa en eski açık borçtan başlar. */
     allocations: z.array(z.object({ entryId: z.uuid(), amount: moneyGtZero })).max(200).default([]),
     maintenanceId: z.uuid().optional(),
     faultId: z.uuid().optional(),
+    /**
+     * Müşteriye makbuz SMS'i/e-postası gitsin mi (24.12.2026 denetim, ekran-masaustu-para-01). Verilmezse eskisi gibi
+     * gider; ofis formundaki kutucuk kapatılırsa bu tahsilat için gönderilmez.
+     */
+    sendReceipt: z.boolean().default(true),
   })
   .superRefine((p, ctx) => {
     if (p.method === 'CHEQUE' && !p.cheque) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['cheque', 'chequeNo'] });
     if (p.method === 'ONLINE') ctx.addIssue({ code: 'custom', message: 'errors.invalid', path: ['method'] });
+    if (p.method !== 'TRANSFER' && p.method !== 'CARD' && p.payerName.length < 2) ctx.addIssue({ code: 'custom', message: 'errors.required', path: ['payerName'] });
   });
 export type PaymentCreateInput = z.input<typeof paymentCreateSchema>;
 
@@ -371,7 +389,8 @@ export const cashAccountCreateSchema = z.object({
 });
 export const cashAccountUpdateSchema = z.object({
   name: z.string().trim().min(2, 'errors.required').max(120, 'errors.too_long').optional(),
-  iban: cashAccountCreateSchema.shape.iban.optional(),
+  // Denetim test-15: varsayılan ('') düzeltmede uygulanmaz; IBAN gönderilmezse kayıttaki IBAN silinmez.
+  iban: cashAccountCreateSchema.shape.iban.unwrap().optional(),
   accountingCode: z.string().trim().max(40, 'errors.too_long').optional(),
   archived: z.boolean().optional(),
   version: z.number().int(),
@@ -381,7 +400,7 @@ export const cashTransferSchema = z
     fromAccountId: z.uuid(),
     toAccountId: z.uuid(),
     amount: moneyGtZero,
-    date: isoDate.optional(),
+    date: moneyDate.optional(),
     description: z.string().trim().max(300, 'errors.too_long').default(''),
   })
   .refine((v) => v.fromAccountId !== v.toAccountId, { message: 'errors.same_account', path: ['toAccountId'] });
@@ -473,8 +492,6 @@ export const accountSettingsSchema = z.object({
   chequeReminderDays: z.coerce.number().int().min(0).max(60).default(3),
   /** Aynı cariye ikinci hatırlatma SMS'i için uyarı aralığı (gün) */
   reminderIntervalDays: z.coerce.number().int().min(1).max(90).default(7),
-  /** Aylık otomatik hatırlatma (kapsam dışı; ayar olarak tutulur, varsayılan kapalı) */
-  autoReminder: z.boolean().default(false),
   /**
    * Cari başlangıç tarihi: bu tarihten önce tamamlanan işler kendiliğinden borç yazılmaz (geçmiş borçlar BAYT
    * Açılış Fişiyle gelir). Açılış Fişi olan caride carinin açılış tarihi geçerlidir. Boşsa sınır yok.

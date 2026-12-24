@@ -7,10 +7,11 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AccountService } from '../account/account.service.js';
+import { balancesOf, money } from '../account/ledger.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
-import { customerScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
+import { customerScopeWhere, limitCustomerView, ownCustomerIds, requireScopedSearch } from '../field/assigned-scope.js';
 import { resolveContact } from './contacts.service.js';
 
 type CreateInput = z.output<typeof createCustomerSchema>;
@@ -34,17 +35,43 @@ export class CustomersService {
     // Ar-Ge tur 8 (22.12): teknisyen cari listesine göz atamaz, yalnız arar.
     requireScopedSearch(auth, q.q);
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const rows = await tx.customer.findMany({
-        // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin carilerini görür.
-        where: { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: [...searchWhere(q.q), await customerScopeWhere(tx, auth)] },
-        select: customerSelect,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        take: q.limit + 1,
-        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
-      });
+      // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin carilerini görür.
+      const where: Prisma.CustomerWhereInput = { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: [...searchWhere(q.q), await customerScopeWhere(tx, auth)] };
+      // Sütuna göre sıralama (ekran-masaustu-saha-04). Bina/asansör sayısı hesaplanan değerdir: eşleşen carilerin
+      // sayıları alınıp bellekte sıralanır (cari sayısı binlerle sınırlı), sayfa imleci son satırın kimliğidir.
+      const desc = q.sort?.startsWith('-') ?? false;
+      const sortKey = q.sort?.replace(/^-/, '') ?? 'name';
+      const dir = desc ? 'desc' : 'asc';
+      let rows;
+      if (sortKey === 'buildings' || sortKey === 'elevators') {
+        const all = await tx.customer.findMany({ where, select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] });
+        const n = await this.counts(tx, all.map((c) => c.id));
+        const val = (id: string) => (sortKey === 'buildings' ? n.get(id)?.buildingCount : n.get(id)?.elevatorCount) ?? 0;
+        const ordered = all.map((c, i) => ({ id: c.id, v: val(c.id), i })).sort((a, b) => (desc ? b.v - a.v : a.v - b.v) || a.i - b.i);
+        const start = q.cursor ? ordered.findIndex((c) => c.id === q.cursor) + 1 : 0;
+        const ids = ordered.slice(start, start + q.limit + 1).map((c) => c.id);
+        const found = new Map((await tx.customer.findMany({ where: { id: { in: ids } }, select: customerSelect })).map((c) => [c.id, c]));
+        rows = ids.map((id) => found.get(id)!).filter(Boolean);
+      } else {
+        const orderBy: Prisma.CustomerOrderByWithRelationInput[] =
+          sortKey === 'contact' ? [{ contactName: { sort: dir, nulls: 'last' } }, { name: 'asc' }, { id: 'asc' }] : [{ name: dir }, { id: 'asc' }];
+        rows = await tx.customer.findMany({ where, select: customerSelect, orderBy, take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
+      }
       const page = toPage(rows, q.limit);
-      const counts = await this.counts(tx, page.items.map((c) => c.id));
-      return { ...page, items: page.items.map((c) => ({ ...c, ...(counts.get(c.id) ?? { buildingCount: 0, elevatorCount: 0 }) })) };
+      const ids = page.items.map((c) => c.id);
+      const counts = await this.counts(tx, ids);
+      // 24.12.2026 denetim (ekran-masaustu-saha-05): cari listesinde bakiye sütunu; yalnız cari hesabı görebilen role döner.
+      // guvenlik-04: teknisyene, kendi işi olmayan (yalnız havuz arızasıyla görünen) caride iletişim/vergi bilgisi dönmez.
+      const own = await ownCustomerIds(tx, auth, ids);
+      const balances = auth.permissions.has('account.read') ? await balancesOf(tx, ids) : null;
+      return {
+        ...page,
+        items: page.items.map((c) => ({
+          ...limitCustomerView(c, own),
+          ...(counts.get(c.id) ?? { buildingCount: 0, elevatorCount: 0 }),
+          ...(balances ? { balance: money(balances.get(c.id)) ?? '0.00' } : {}),
+        })),
+      };
     });
   }
 
@@ -53,7 +80,7 @@ export class CustomersService {
       const c = await tx.customer.findFirst({ where: { AND: [{ id }, await customerScopeWhere(tx, auth)] }, select: customerSelect });
       if (!c) throw Errors.notFound();
       const counts = await this.counts(tx, [id]);
-      return { ...c, ...(counts.get(id) ?? { buildingCount: 0, elevatorCount: 0 }) };
+      return { ...limitCustomerView(c, await ownCustomerIds(tx, auth, [id])), ...(counts.get(id) ?? { buildingCount: 0, elevatorCount: 0 }) };
     });
   }
 
@@ -198,11 +225,13 @@ export class CustomersService {
       const key = q.name ? searchKey(q.name) : '';
       if (key.length >= 3) or.push({ search: { startsWith: key } });
       if (!or.length) return [];
-      return tx.customer.findMany({
+      const rows = await tx.customer.findMany({
         where: { OR: or, ...(q.excludeId ? { id: { not: q.excludeId } } : {}), AND: [await customerScopeWhere(tx, auth)] },
         select: { id: true, name: true, code: true, phone: true, taxNumber: true, archivedAt: true },
         take: 5,
       });
+      const own = await ownCustomerIds(tx, auth, rows.map((r) => r.id));
+      return rows.map((r) => limitCustomerView(r, own));
     });
   }
 

@@ -614,3 +614,31 @@ describe('Mevzuat turu — kusur giderme süresi renge göre, kusurlu etiket ön
     expect((await owner.get('/settings/inspections')).body).toMatchObject({ yellowFixDays: 120, redFixDays: 60 });
   });
 });
+
+describe('24.12.2026 denetim (ekran-masaustu-saha-01) — tarihi girilmemiş etiket "Etiket yok" sayılmaz', () => {
+  it('rengi var, geçerlilik tarihi boş: NO_DATE; sayaçta ayrı; tarih düzeltmeyle girilince Geçerli olur', async () => {
+    const s = await setup();
+    // Kartla yeşil etiket girilir, geçerlilik tarihi boş bırakılır (başlangıç kaydı).
+    const noDate = (await owner.post('/elevators', { buildingId: s.b.id, name: 'Tarihsiz yeşil', labelColor: 'GREEN' })).body as { id: string };
+    const none = (await owner.post('/elevators', { buildingId: s.b.id, name: 'Etiketsiz' })).body as { id: string };
+    type Ov = { items: { elevator: { id: string; labelStatus: string }; lastInspection: { id: string } | null }[]; counts: Record<string, number> };
+    const ov = (await s.office.client.get('/inspections/overview')).body as Ov;
+    const row = ov.items.find((r) => r.elevator.id === noDate.id)!;
+    expect(row.elevator.labelStatus).toBe('NO_DATE');
+    expect(ov.items.find((r) => r.elevator.id === none.id)!.elevator.labelStatus).toBe('NONE');
+    expect(ov.counts.NO_DATE).toBe(1);
+    // "Etiket yok" süzgeci tarihsiz yeşili getirmez; "tarihi girilmemiş" süzgeci yalnız onu getirir.
+    const onlyNone = (await s.office.client.get('/inspections/overview?status=NONE')).body as Ov;
+    expect(onlyNone.items.map((r) => r.elevator.id)).not.toContain(noDate.id);
+    expect(onlyNone.items.map((r) => r.elevator.id)).toContain(none.id);
+    const onlyNoDate = (await s.office.client.get('/inspections/overview?status=NO_DATE')).body as Ov;
+    expect(onlyNoDate.items.map((r) => r.elevator.id)).toEqual([noDate.id]);
+    // Tek pencereden tarih girme: son kayıtta gerekçeli düzeltme.
+    const rec = (await s.office.client.get(`/inspections/${row.lastInspection!.id}`)).body as { version: number };
+    const c = await s.office.client.post(`/inspections/${row.lastInspection!.id}/correct`, { validUntil: addDays(TODAY, 200), version: rec.version, reason: 'Geçerlilik tarihi sonradan girildi' });
+    expect(c.status).toBe(201);
+    const after = (await s.office.client.get('/inspections/overview')).body as Ov;
+    expect(after.items.find((r) => r.elevator.id === noDate.id)!.elevator.labelStatus).toBe('VALID');
+    expect(after.counts.NO_DATE).toBe(0);
+  });
+});

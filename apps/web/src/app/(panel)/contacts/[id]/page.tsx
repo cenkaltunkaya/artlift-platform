@@ -15,7 +15,7 @@ import { LoadError } from '@/components/ui/load-error';
 import { api, post } from '@/lib/api';
 import type { Contact } from '@/lib/contacts';
 import { useErrorText } from '@/lib/errors';
-import { displayPhone } from '@/lib/format';
+import { showPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
 
 /** Kişi kartı (20.12.2026): iletişim düğmeleri ve kişinin yetkilisi/yöneticisi olduğu cariler ve binalar. */
@@ -56,7 +56,7 @@ export default function ContactPage({ params }: { params: Promise<{ id: string }
       c.phone ? (
         <a href={`tel:${c.phone}`} className="inline-flex items-center gap-1.5 text-brand hover:underline" dir="ltr">
           <Phone className="size-3.5" aria-hidden />
-          {displayPhone(c.phone)}
+          {showPhone(c.phone)}
         </a>
       ) : (
         '—'

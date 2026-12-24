@@ -10,6 +10,7 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  Columns3,
   CircleAlert,
   Search,
   Siren,
@@ -142,6 +143,7 @@ function SortHeader({
   onSort,
   children,
   end,
+  className,
 }: {
   k: SortKey;
   sort: SortKey;
@@ -149,13 +151,14 @@ function SortHeader({
   onSort: (k: SortKey) => void;
   children: ReactNode;
   end?: boolean;
+  className?: string;
 }) {
   const active = sort === k;
   return (
     <th
       scope="col"
       aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={cn('px-3 py-2.5 font-medium whitespace-nowrap', end ? 'text-end' : 'text-start')}
+      className={cn('px-3 py-2.5 font-medium whitespace-nowrap', end ? 'text-end' : 'text-start', className)}
     >
       <button
         type="button"
@@ -202,6 +205,10 @@ function FaultStats() {
   const offset = Math.max(0, Number(get('offset')) || 0);
   const [customerName, setCustomerName] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Tablet (768-1279): tabloda en önemli sütunlar görünür, kalanı "Tüm sütunlar" ile açılır (ekran-tablet-15).
+  const [allCols, setAllCols] = useState(false);
+  const extra = allCols ? undefined : 'max-xl:hidden';
+  const pin = 'sticky start-0 z-[1] shadow-[1px_0_0_var(--color-line)]';
   const activeFilters = [
     'region',
     'customerId',
@@ -564,8 +571,14 @@ function FaultStats() {
                   ))}
             </ul>
             {/* Geniş ekranda tablo */}
+            <div className="hidden justify-end border-b border-line px-3 py-2 md:flex xl:hidden">
+              <Button variant="ghost" size="sm" aria-pressed={allCols} onClick={() => setAllCols((v) => !v)}>
+                <Columns3 className="size-4" aria-hidden />
+                {allCols ? tc('fewerColumns') : tc('allColumns')}
+              </Button>
+            </div>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm" data-testid="fault-stats-table">
                 <thead className="border-b border-line bg-canvas/60 text-xs">
                   <tr>
                     <th scope="col" className="px-3 py-2.5 text-start font-medium text-muted">
@@ -573,7 +586,7 @@ function FaultStats() {
                     </th>
                     {data.groupBy === 'elevator' ? (
                       <>
-                        <SortHeader k="name" sort={sort} dir={dir} onSort={onSort}>
+                        <SortHeader k="name" sort={sort} dir={dir} onSort={onSort} className={cn(pin, 'bg-[color-mix(in_srgb,var(--color-canvas)_60%,var(--color-surface))]')}>
                           {t('col.elevator')}
                         </SortHeader>
                         <SortHeader k="building" sort={sort} dir={dir} onSort={onSort}>
@@ -581,19 +594,19 @@ function FaultStats() {
                         </SortHeader>
                       </>
                     ) : (
-                      <SortHeader k="building" sort={sort} dir={dir} onSort={onSort}>
+                      <SortHeader k="building" sort={sort} dir={dir} onSort={onSort} className={cn(pin, 'bg-[color-mix(in_srgb,var(--color-canvas)_60%,var(--color-surface))]')}>
                         {t('col.building')}
                       </SortHeader>
                     )}
-                    <SortHeader k="customer" sort={sort} dir={dir} onSort={onSort}>
+                    <SortHeader k="customer" sort={sort} dir={dir} onSort={onSort} className={extra}>
                       {t('col.customer')}
                     </SortHeader>
-                    <SortHeader k="region" sort={sort} dir={dir} onSort={onSort}>
+                    <SortHeader k="region" sort={sort} dir={dir} onSort={onSort} className={extra}>
                       {t('col.region')}
                     </SortHeader>
                     {(['total', 'trapped', 'ordinary', 'extraordinary', 'userError', 'open'] as const).map(
                       (k) => (
-                        <SortHeader key={k} k={k} sort={sort} dir={dir} onSort={onSort} end>
+                        <SortHeader key={k} k={k} sort={sort} dir={dir} onSort={onSort} end className={k === 'ordinary' || k === 'extraordinary' || k === 'userError' ? extra : undefined}>
                           {t(`col.${k}`)}
                         </SortHeader>
                       ),
@@ -605,7 +618,7 @@ function FaultStats() {
                       <>
                         <th
                           scope="col"
-                          className="px-3 py-2.5 text-start font-medium whitespace-nowrap text-muted"
+                          className={cn('px-3 py-2.5 text-start font-medium whitespace-nowrap text-muted', extra)}
                         >
                           {t('col.technician')}
                         </th>
@@ -624,7 +637,7 @@ function FaultStats() {
                     ? data.items.map((r: ElevatorStatsRow) => (
                         <tr key={r.elevator.id} className="hover:bg-canvas/60">
                           <td className="px-3 py-2.5 text-muted tabular-nums">{r.rank}</td>
-                          <td className="px-3 py-2.5">
+                          <td className={cn('bg-surface px-3 py-2.5', pin)}>
                             <Link
                               href={faultListHref(r.elevator.id, data.period)}
                               className="font-medium text-brand hover:underline"
@@ -636,18 +649,18 @@ function FaultStats() {
                             )}
                           </td>
                           <td className="px-3 py-2.5">{r.building.name}</td>
-                          <td className="px-3 py-2.5">{r.customer.name}</td>
-                          <td className="px-3 py-2.5 text-muted">{r.region ?? '—'}</td>
+                          <td className={cn('px-3 py-2.5', extra)}>{r.customer.name}</td>
+                          <td className={cn('px-3 py-2.5 text-muted', extra)}>{r.region ?? '—'}</td>
                           <td className="px-3 py-2.5 text-end font-semibold tabular-nums">{r.total}</td>
                           <td className="px-3 py-2.5 text-end">{n(r.trapped, 'danger')}</td>
-                          <td className="px-3 py-2.5 text-end">{n(r.ordinary)}</td>
-                          <td className="px-3 py-2.5 text-end">{n(r.extraordinary)}</td>
-                          <td className="px-3 py-2.5 text-end">{n(r.userError)}</td>
+                          <td className={cn('px-3 py-2.5 text-end', extra)}>{n(r.ordinary)}</td>
+                          <td className={cn('px-3 py-2.5 text-end', extra)}>{n(r.extraordinary)}</td>
+                          <td className={cn('px-3 py-2.5 text-end', extra)}>{n(r.userError)}</td>
                           <td className="px-3 py-2.5 text-end">{n(r.open, 'warning')}</td>
                           <td className="px-3 py-2.5 whitespace-nowrap text-muted">
                             {dt.date(r.lastFaultAt)}
                           </td>
-                          <td className="px-3 py-2.5 whitespace-nowrap">
+                          <td className={cn('px-3 py-2.5 whitespace-nowrap', extra)}>
                             {r.maintenanceTechnician ? fullName(r.maintenanceTechnician) : '—'}
                           </td>
                           <td className="px-3 py-2.5">
@@ -658,7 +671,7 @@ function FaultStats() {
                     : data.items.map((r: BuildingStatsRow) => (
                         <tr key={r.building.id} className="hover:bg-canvas/60">
                           <td className="px-3 py-2.5 text-muted tabular-nums">{r.rank}</td>
-                          <td className="px-3 py-2.5">
+                          <td className={cn('bg-surface px-3 py-2.5', pin)}>
                             <Link
                               href={`/buildings/${r.building.id}`}
                               className="font-medium text-brand hover:underline"
@@ -669,13 +682,13 @@ function FaultStats() {
                               {t('elevatorCount', { count: r.elevatorCount })}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5">{r.customer.name}</td>
-                          <td className="px-3 py-2.5 text-muted">{r.region ?? '—'}</td>
+                          <td className={cn('px-3 py-2.5', extra)}>{r.customer.name}</td>
+                          <td className={cn('px-3 py-2.5 text-muted', extra)}>{r.region ?? '—'}</td>
                           <td className="px-3 py-2.5 text-end font-semibold tabular-nums">{r.total}</td>
                           <td className="px-3 py-2.5 text-end">{n(r.trapped, 'danger')}</td>
-                          <td className="px-3 py-2.5 text-end">{n(r.ordinary)}</td>
-                          <td className="px-3 py-2.5 text-end">{n(r.extraordinary)}</td>
-                          <td className="px-3 py-2.5 text-end">{n(r.userError)}</td>
+                          <td className={cn('px-3 py-2.5 text-end', extra)}>{n(r.ordinary)}</td>
+                          <td className={cn('px-3 py-2.5 text-end', extra)}>{n(r.extraordinary)}</td>
+                          <td className={cn('px-3 py-2.5 text-end', extra)}>{n(r.userError)}</td>
                           <td className="px-3 py-2.5 text-end">{n(r.open, 'warning')}</td>
                           <td className="px-3 py-2.5 whitespace-nowrap text-muted">
                             {dt.date(r.lastFaultAt)}

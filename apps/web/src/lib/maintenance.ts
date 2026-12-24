@@ -25,6 +25,9 @@ export type MaintenanceRow = {
   overdue: boolean;
   /** Önceki aydan kalan, yapılmamış bakım (içinde bulunulan ayın listesinde görünür). */
   carriedOver?: boolean;
+  /** Denetim 24.12.2026 (backend-saha-14): ofis bu bakımı "yapılmadı" diye kapattı (gerekçesiyle). */
+  skippedAt?: string | null;
+  skipReason?: string;
   /** O ayki sorumlu: yapan > devralan > asansör kartındaki teknisyen. */
   responsible: { id: string; firstName: string; lastName: string } | null;
   elevator: {
@@ -32,6 +35,7 @@ export type MaintenanceRow = {
     code: string;
     name: string;
     type: string;
+    driveType?: string | null;
     identityNo: string | null;
     archivedAt: string | null;
     maintenanceTechnician: { id: string; firstName: string; lastName: string } | null;

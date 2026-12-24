@@ -28,21 +28,40 @@ export function deviceLocale(): Locale {
   return (LOCALES as readonly string[]).includes(code) ? (code as Locale) : 'tr';
 }
 
-const LocaleCtx = createContext<{ locale: Locale; setLocale: (l: Locale) => void }>({ locale: 'tr', setLocale: () => undefined });
+type LocaleValue = {
+  locale: Locale;
+  /** Kullanıcı dili değiştirdi: telefonda saklanır ve hesaba yazılmak üzere işaretlenir (mobil-24). */
+  setLocale: (l: Locale) => void;
+  /** Hesaptaki dil uygulandı (sunucuya geri yazılmaz). */
+  adoptLocale: (l: Locale) => void;
+  /** Artar: dil değişimi hesaba yazılmayı bekliyor olabilir. */
+  dirtyTick: number;
+  /** Açılışta telefonda saklı dil okundu mu (okunmadan hesapla kıyas yapılmaz). */
+  ready: boolean;
+};
+const LocaleCtx = createContext<LocaleValue>({ locale: 'tr', setLocale: () => undefined, adoptLocale: () => undefined, dirtyTick: 0, ready: false });
 export const useLocale = () => useContext(LocaleCtx);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(deviceLocale);
+  const [dirtyTick, setDirtyTick] = useState(0);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     void kv.get(KV.locale).then((saved) => {
       if (saved && (LOCALES as readonly string[]).includes(saved)) setLocaleState(saved as Locale);
+      setReady(true);
     });
   }, []);
   const setLocale = useCallback((l: Locale) => {
     setLocaleState(l);
     void kv.set(KV.locale, l);
+    void kv.set(KV.localeDirty, '1').then(() => setDirtyTick((n) => n + 1));
   }, []);
-  const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);
+  const adoptLocale = useCallback((l: Locale) => {
+    setLocaleState(l);
+    void kv.set(KV.locale, l);
+  }, []);
+  const value = useMemo(() => ({ locale, setLocale, adoptLocale, dirtyTick, ready }), [locale, setLocale, adoptLocale, dirtyTick, ready]);
   return (
     <LocaleCtx.Provider value={value}>
       <IntlProvider locale={locale} messages={MESSAGES[locale]} timeZone={TIME_ZONE} onError={() => undefined}>

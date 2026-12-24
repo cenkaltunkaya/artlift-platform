@@ -315,10 +315,13 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
         </Field>
       </div>
 
-      <Button className="h-14 w-full text-base" loading={busy} onClick={submit}>
-        <ReceiptText className="size-5" aria-hidden />
-        {t('submit')}
-      </Button>
+      {/* Gönder düğmesi altta sabit (denetim 24.12.2026, ekran-telefon-07): telefonda ekranın altında kalıyordu. */}
+      <div className="sticky bottom-[calc(var(--tabbar-h,0px)+0.5rem)] z-10 -mx-1 rounded-xl bg-surface/95 p-1 backdrop-blur">
+        <Button className="h-14 w-full text-base" loading={busy} onClick={submit}>
+          <ReceiptText className="size-5" aria-hidden />
+          {t('submit')}
+        </Button>
+      </div>
     </div>
   );
 }

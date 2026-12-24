@@ -37,6 +37,14 @@ export class SearchController {
   search(@CurrentAuth() a: AuthContext, @Query(new ZodPipe(searchQuerySchema)) q: Query) {
     return this.prisma.tx(a.tenantId, async (tx) => {
       const take = q.limit;
+      // 24.12.2026 denetim (ekran-masaustu-saha-06): telefonla arama bina yöneticisi, rehber kişisi ve portal
+      // kullanıcısını da bulur; bakım (BK-), tahsilat (MKB-), denetim (DNT-) ve izin (IZN-) numaraları aranır.
+      const digits = q.q.replace(/\D/g, '');
+      const isPhone = digits.length >= 4 && /^[\d\s()+-]+$/.test(q.q);
+      const phoneTail = digits.replace(/^(90|0)/, '');
+      // Belge numarası gibi görünen sorgu ("BK-2026-0003", "mkb 12", "2026-0015"): en az bir rakam içerir.
+      const docLike = !isPhone && /\d/.test(q.q) && q.q.length >= 3;
+      const numberWhere = { number: { contains: q.q.replace(/\s+/g, ''), mode: 'insensitive' as const } };
       const workOrders = async () => {
         const office = has(a, 'workorder.read') || has(a, 'workorder.manage');
         if (!office && !has(a, 'workorder.perform')) return [];
@@ -78,12 +86,12 @@ export class SearchController {
         if (!has(a, 'building.read')) return [];
         const rows = await tx.building.findMany({
           // Teknisyen (ASSIGNED) yalnız işlerinin binalarını görür (liste ucuyla aynı yardımcı).
-          where: { archivedAt: null, AND: [...searchWhere(q.q), await buildingScopeWhere(tx, a)] },
-          select: { id: true, name: true, district: true, city: true, customer: { select: { name: true } } },
+          where: { archivedAt: null, AND: [isPhone ? { managerPhone: { contains: phoneTail } } : { AND: searchWhere(q.q) }, await buildingScopeWhere(tx, a)] },
+          select: { id: true, name: true, district: true, city: true, managerName: true, managerPhone: true, customer: { select: { name: true } } },
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
           take,
         });
-        return rows.map((r) => ({ id: r.id, name: r.name, district: r.district, city: r.city, customer: r.customer.name }));
+        return rows.map((r) => ({ id: r.id, name: r.name, district: r.district, city: r.city, customer: r.customer.name, ...(isPhone ? { managerName: r.managerName, managerPhone: r.managerPhone } : {}) }));
       };
       const staff = async () => {
         if (!has(a, 'staff.read')) return [];
@@ -100,7 +108,7 @@ export class SearchController {
             };
         const rows = await tx.user.findMany({
           where,
-          select: { id: true, firstName: true, lastName: true, phone: true },
+          select: { id: true, firstName: true, lastName: true, phone: true, status: true },
           orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
           take,
         });
@@ -116,8 +124,82 @@ export class SearchController {
         });
         return rows;
       };
+      const contacts = async () => {
+        if (!has(a, 'contact.read')) return [];
+        const rows = await tx.contact.findMany({
+          where: { archivedAt: null, ...(isPhone ? { phone: { contains: phoneTail } } : { AND: searchWords(q.q).map((w) => ({ search: { contains: w } })) }) },
+          select: { id: true, name: true, phone: true },
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          take,
+        });
+        return rows;
+      };
+      const portalUsers = async () => {
+        if (!has(a, 'portal.manage')) return [];
+        const rows = await tx.user.findMany({
+          where: {
+            archivedAt: null,
+            roleAssignments: { some: { role: { side: 'CUSTOMER' } } },
+            ...(isPhone
+              ? { phone: { contains: phoneTail } }
+              : { AND: q.q.split(/\s+/).filter(Boolean).map((w) => ({ OR: [{ firstName: { contains: w, mode: 'insensitive' as const } }, { lastName: { contains: w, mode: 'insensitive' as const } }] })) }),
+          },
+          select: { id: true, firstName: true, lastName: true, phone: true, status: true },
+          orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
+          take,
+        });
+        return rows.map((r) => ({ id: r.id, name: `${r.firstName} ${r.lastName}`.trim(), phone: r.phone, status: r.status }));
+      };
+      const maintenance = async () => {
+        if (!docLike || !has(a, 'maintenance.read')) return [];
+        const rows = await tx.maintenance.findMany({
+          where: { deletedAt: null, ...numberWhere },
+          select: { id: true, number: true, period: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
+          orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+          take,
+        });
+        return rows.map((r) => ({ id: r.id, number: r.number ?? '', period: r.period, elevator: r.elevator.name, building: r.elevator.building.name }));
+      };
+      const payments = async () => {
+        if (!docLike || !has(a, 'payment.read')) return [];
+        const rows = await tx.payment.findMany({
+          where: { deletedAt: null, ...numberWhere },
+          select: { id: true, number: true, customer: { select: { name: true } } },
+          orderBy: [{ paidOn: 'desc' }, { id: 'desc' }],
+          take,
+        });
+        return rows.map((r) => ({ id: r.id, number: r.number, customer: r.customer.name }));
+      };
+      const inspections = async () => {
+        // Teknisyenin "inspection.read" izni kendi asansörleriyle sınırlıdır; genel arama yalnız ofise açılır.
+        if (!docLike || !has(a, 'inspection.manage')) return [];
+        const rows = await tx.inspection.findMany({
+          where: { archivedAt: null, ...numberWhere },
+          select: { id: true, number: true, elevator: { select: { name: true, building: { select: { name: true } } } } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take,
+        });
+        return rows.map((r) => ({ id: r.id, number: r.number, elevator: r.elevator.name, building: r.elevator.building.name }));
+      };
+      const leaves = async () => {
+        if (!docLike || !has(a, 'leave.read')) return [];
+        const rows = await tx.leaveRequest.findMany({
+          where: numberWhere,
+          select: { id: true, number: true, userId: true },
+          orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+          take,
+        });
+        const users = new Map((await tx.user.findMany({ where: { id: { in: rows.map((r) => r.userId) } }, select: { id: true, firstName: true, lastName: true } })).map((u) => [u.id, `${u.firstName} ${u.lastName}`.trim()]));
+        return rows.map((r) => ({ id: r.id, number: r.number, name: users.get(r.userId) ?? '' }));
+      };
       // Aynı işlem (transaction) içinde sırayla: tek bağlantı paylaşılır.
       return {
+        contacts: await contacts(),
+        portalUsers: await portalUsers(),
+        maintenance: await maintenance(),
+        payments: await payments(),
+        inspections: await inspections(),
+        leaves: await leaves(),
         workOrders: await workOrders(),
         contracts: await contracts(),
         buildings: await buildings(),

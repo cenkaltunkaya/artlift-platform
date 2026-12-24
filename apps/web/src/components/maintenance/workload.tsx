@@ -30,9 +30,9 @@ export function WorkloadCard({ period, region, active, onPick }: { period: strin
   // Açık/kapalı tercihi hatırlanır (telefonda kapatan, her girişte kapalı görsün).
   const [open, setOpen] = useState(true);
   useEffect(() => {
-    // Telefonda varsayılan kapalı (sayfa kısa kalsın); kişi açarsa hatırlanır.
+    // Telefonda ve tablette varsayılan kapalı (liste ilk ekranda görünsün; ekran-tablet-03); kişi açarsa hatırlanır.
     const saved = localStorage.getItem(FOLD_KEY);
-    if (saved === '0' || (saved === null && window.matchMedia('(max-width: 767px)').matches)) setOpen(false);
+    if (saved === '0' || (saved === null && window.matchMedia('(max-width: 1279px)').matches)) setOpen(false);
   }, []);
   const toggle = () => {
     localStorage.setItem(FOLD_KEY, open ? '0' : '1');

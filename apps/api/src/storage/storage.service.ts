@@ -28,6 +28,23 @@ export class StorageService {
     await writeFile(p, data);
   }
 
+  /**
+   * Veritabanı işlemiyle birlikte dosya yazan akışlar için (denetim 24.12.2026, backend-para-21): `run` hata verirse
+   * (işlem geri alınırsa) bu çağrıda yazılan dosyalar silinir; kaydı olmayan dosya diskte çöp olarak kalmaz.
+   */
+  async withCleanup<T>(run: (put: (key: string, data: Buffer) => Promise<void>) => Promise<T>): Promise<T> {
+    const written: string[] = [];
+    try {
+      return await run(async (key, data) => {
+        written.push(key);
+        await this.put(key, data);
+      });
+    } catch (e) {
+      for (const key of written) await this.remove(key).catch(() => undefined);
+      throw e;
+    }
+  }
+
   read(key: string): Readable {
     return createReadStream(this.path(key));
   }

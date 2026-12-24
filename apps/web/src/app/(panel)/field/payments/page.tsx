@@ -74,7 +74,7 @@ export default function MyPaymentsPage() {
           </ul>
         )}
       </Card>
-      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68">
+      <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
         <LinkButton href="/field/payments/new" className="h-12 w-full text-base">
           <Plus className="size-5" aria-hidden />
           {t('collect')}

@@ -41,13 +41,15 @@ describe('Müşteri portalı: kayıt ve onay', () => {
   it('QR ile kayıt onay bekler; ofis onaylar; kişi yalnızca kendi binasını görür, şirket ekranlarını göremez', async () => {
     const { e1, e2, e3 } = await setup();
     const info = await client(app).get(`/public/portal/code/${e1.code}`);
-    expect(info.body).toEqual({ kind: 'elevator', roleKey: null, scopeType: 'BUILDING', name: 'A Blok' });
+    // Denetim guvenlik-20: sıralı asansör kodundan oturumsuz bina adı öğrenilemez; ad kayıt gönderilince gelir.
+    expect(info.body).toEqual({ kind: 'elevator', roleKey: null, scopeType: 'BUILDING', name: '', phoneCode: false });
+    expect(JSON.stringify(info.body)).not.toContain('A Blok');
 
     expect((await register({ code: e1.code, phone: '0532 700 00 01' })).body.code).toBe('ROLE_REQUIRED');
     expect((await register({ code: e1.code, phone: '0532 700 00 01', roleKey: 'resident', kvkk: false })).status).toBe(422);
     const r = await register({ code: e1.code, phone: '0532 700 00 01', roleKey: 'resident' });
     expect(r.status).toBe(201);
-    expect(r.body).toEqual({ status: 'PENDING' });
+    expect(r.body).toEqual({ status: 'PENDING', place: 'A Blok' });
     expect((await login('0532 700 00 01')).body.code).toBe('ACCOUNT_PENDING');
     expect((await register({ code: e1.code, phone: '0532 700 00 01', roleKey: 'resident' })).body.code).toBe('PHONE_TAKEN');
 

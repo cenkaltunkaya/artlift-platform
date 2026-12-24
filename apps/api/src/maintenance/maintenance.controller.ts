@@ -1,9 +1,10 @@
 import { Body, Controller, Get, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { sendPdf } from '../common/send-file.js';
+import { sendPdf, pipeFile } from '../common/send-file.js';
 import { z } from 'zod';
-import { completeMaintenanceSchema, deleteRecordSchema, maintenanceListSchema, maintenancePlanSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
+import { completeMaintenanceSchema, deleteRecordSchema, maintenanceListSchema, maintenancePlanSchema,
+  maintenanceSkipSchema, maintenanceReassignSchema, startMaintenanceSchema } from '@artlift/shared';
 import { AppError } from '../common/errors.js';
 import type { UploadedFile } from '../common/images.js';
 import { ZodPipe } from '../common/zod.pipe.js';
@@ -45,6 +46,13 @@ export class MaintenanceController {
   @RequirePermission('maintenance.manage')
   plan(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenancePlanSchema)) body: z.output<typeof maintenancePlanSchema>, @Req() req: AppRequest) {
     return this.maintenance.plan(auth, body, requestMeta(req).ip);
+  }
+
+  /** Denetim 24.12.2026 (backend-saha-14): yapılmayan eski ay bakımlarını toplu "yapılmadı olarak kapat" (borç yazılmaz). */
+  @Post('skip')
+  @RequirePermission('maintenance.manage')
+  skip(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenanceSkipSchema)) body: z.output<typeof maintenanceSkipSchema>, @Req() req: AppRequest) {
+    return this.maintenance.skip(auth, body, requestMeta(req).ip);
   }
 
   /** Teknisyenin bu ayki listesi. */
@@ -128,7 +136,7 @@ export class MaintenanceController {
     res.setHeader('Content-Type', f.mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    f.stream.pipe(res);
+    pipeFile(res, f.stream);
   }
 
   @Get(':id/pdf')

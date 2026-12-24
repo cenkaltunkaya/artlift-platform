@@ -58,6 +58,8 @@ export type Statement = {
   totalDebit: Money;
   totalCredit: Money;
   rows: StatementRow[];
+  rowCount?: number;
+  truncated?: boolean;
 };
 
 export type Entry = {
@@ -140,6 +142,9 @@ export type CashAccount = {
   isDefault: boolean;
   user: StaffRef | null;
   balance: Money;
+  /** Bakiyenin içindeki tahsil edilmemiş çek tutarı ve çek hariç kısım (backend-para-15). */
+  chequeBalance?: Money;
+  cashBalance?: Money;
   undeliveredCount: number;
   archivedAt: string | null;
   version: number;

@@ -1,4 +1,5 @@
 'use client';
+import { onGuard, pushGuard } from '@/lib/nav-stack';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 
 /**
@@ -16,7 +17,8 @@ const Item = createContext<ItemCtx | null>(null);
  * Yeni kayıt formlarında telefonda adım adım ilerleme (Cenk 20.12: "stok bilgileri bir sayfada, İleri, fiyat bilgileri...").
  * `FormSteps` içindeki `id`'li her `FormSection` bir adım olur; yalnız o anki adım görünür, diğerleri gizli ama yerinde
  * kalır (form değerleri kaybolmaz). `FormActions` son adıma kadar Geri / İleri gösterir; İleri o adımdaki alanları
- * denetler. Geniş ekranda (lg+) bölümler eskisi gibi alt alta durur.
+ * denetler. Tablet ve bilgisayarda (md+, 768 px) bölümler tek sayfada alt alta durur (denetim 24.12.2026,
+ * ekran-tablet-16: dikey tablette adım adım form gereksiz dokunuş ve yarısı boş ekran demekti).
  */
 type StepInfo = { id: string; title: string; el: HTMLElement };
 type StepsCtx = {
@@ -52,7 +54,7 @@ export function FormSteps({
   validate?: StepValidate;
   children: ReactNode;
 }) {
-  const wide = useWideScreen();
+  const wide = useTabletScreen();
   const [list, setList] = useState<StepInfo[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -99,6 +101,28 @@ export function FormSteps({
     validate.current = fn;
   }, []);
   const active = enabled && !wide;
+  // Telefonun geri tuşu / kenardan çekme (denetim 24.12.2026, ekran-telefon-01): ilk adımdan sonra geri, formdan
+  // çıkarmaz; bir önceki adıma döner (yazılanlar durur). İlk adımda geri her zamanki gibi sayfadan çıkar.
+  const guardId = useId();
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const backRef = useRef(back);
+  backRef.current = back;
+  useEffect(() => {
+    if (!active) return;
+    if (index > 0 && !onGuard(guardId)) pushGuard(guardId);
+    // Ekrandaki Geri ile ilk adıma dönüldüyse bekçi adımı da geri alınır (sonraki geri tuşu boşa gitmesin).
+    else if (index === 0 && onGuard(guardId)) window.history.back();
+  }, [active, index, guardId]);
+  useEffect(() => {
+    if (!active) return;
+    const path = location.pathname;
+    const onPop = () => {
+      if (location.pathname === path && indexRef.current > 0 && !onGuard(guardId)) backRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [active, guardId]);
   const value = active ? { current: cur, index, steps: list.map(({ id, title }) => ({ id, title })), register, go, next, back, restart, setValidate, error } : null;
   return (
     <Steps.Provider value={value}>
@@ -164,6 +188,28 @@ const subscribeWide = (cb: () => void) => {
 /** Geniş ekran (Tailwind `lg`) mı? Sunucuda ve ilk çizimde telefon varsayılır. */
 export function useWideScreen() {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
+}
+
+const TABLET = '(min-width: 48rem)';
+const subscribeTablet = (cb: () => void) => {
+  const m = window.matchMedia(TABLET);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+/** Tablet ya da daha geniş (Tailwind `md`, 768 px) mi? Altı telefondur. Sunucuda ve ilk çizimde telefon varsayılır. */
+export function useTabletScreen() {
+  return useSyncExternalStore(subscribeTablet, () => window.matchMedia(TABLET).matches, () => false);
+}
+
+const DESKTOP = '(min-width: 80rem)';
+const subscribeDesktop = (cb: () => void) => {
+  const m = window.matchMedia(DESKTOP);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+/** Bilgisayar genişliği (Tailwind `xl`, 1280 px) mi? Altı telefon ve tablettir (bkz. docs/02 §10 üç ekran sınıfı). */
+export function useDesktopScreen() {
+  return useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
 }
 
 export function AccordionGroup({ children, defaultOpen = null, mobileOnly = false }: { children: ReactNode; defaultOpen?: string | null; mobileOnly?: boolean }) {

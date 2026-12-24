@@ -90,6 +90,19 @@ export function useDuration() {
   };
 }
 
+/**
+ * İzin günü sayısı: sunucu "1.0", "-1.5" gibi tek ondalıklı metin gönderir. Tam gün "1", yarım gün dilin ondalık
+ * işaretiyle "1,5" yazılır (denetim 24.12.2026, ekran-telefon-17).
+ */
+export function useLeaveDays() {
+  const f = useFormatter();
+  return (v: string | number | null | undefined) => {
+    if (v === null || v === undefined || v === '') return '';
+    const n = Number(v);
+    return Number.isFinite(n) ? f.number(n, { maximumFractionDigits: 1 }) : String(v);
+  };
+}
+
 /** Ay adı ("Aralık 2026"). */
 export function useMonthLabel() {
   const f = useFormatter();

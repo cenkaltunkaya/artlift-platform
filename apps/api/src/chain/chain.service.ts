@@ -33,6 +33,7 @@ import { AccountService } from '../account/account.service.js';
 import { PaymentService } from '../account/payment.service.js';
 import { ContractService } from '../contracts/contract.service.js';
 import { CustomersService } from '../registry/customers.service.js';
+import { BackupService } from '../system/backup.service.js';
 import { REF, serverText } from '../account/ledger.js';
 
 /** Her halkayı geri almak için gereken izin: o bölümün iptal/ters kayıt ("Sil") izni (docs/01 "Sil düğmesi"). */
@@ -450,6 +451,7 @@ export class ChainService {
     private readonly payments: PaymentService,
     private readonly contracts: ContractService,
     private readonly customers: CustomersService,
+    private readonly backups: BackupService,
   ) {}
 
   /** Okuma izni + kaydın kendi ayrıntı ucunun veri kapsamı denetimi (kapsam dışı kayıt 404). */
@@ -538,7 +540,11 @@ export class ChainService {
     );
   }
 
-  async cleanupRun(auth: AuthContext, selection: CleanupSelection, input: { planHash: string; reason: string }, ip: string) {
+  async cleanupRun(auth: AuthContext, selection: CleanupSelection, input: { planHash: string; reason: string; password: string; totp?: string }, ip: string) {
+    // guvenlik-24: yüzlerce kaydı birden iptal edip gizleyen işlem şifre (+ iki adımlı kod) ister; ayrıca yedek sistemi
+    // kuruluysa son 26 saatte alınmış sağlam bir yedek yoksa başlamaz (yanlış temizlik geri alınabilsin).
+    await this.backups.assertReauth(auth, input.password, input.totp);
+    if (this.backups.installed() && this.backups.isStale()) throw Errors.conflict('CLEANUP_NEEDS_BACKUP');
     const ctx = await this.context(auth.tenantId);
     return this.account.run(
       auth.tenantId,

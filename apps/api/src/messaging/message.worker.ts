@@ -16,6 +16,7 @@ import { emailHtml, emailText, unsubscribeToken } from './email-html.js';
 import { formatIcu, tr } from './texts.js';
 import { DEVICE_NOT_REGISTERED, MOBILE_PUSH_PROVIDER, type MobilePushProvider } from './mobile-push.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
+import { isScrubbedKind, maskSecrets } from './secret-mask.js';
 
 /** Expo makbuzu (teslim sonucu) bu kadar sonra sorulur; 24 saatten eski bilet sorulmaz. */
 const RECEIPT_DELAY_MS = 15 * 60_000;
@@ -164,17 +165,19 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
       outcome = this.classify(e);
     }
     const data = (m.data ?? {}) as Record<string, unknown>;
+    // guvenlik-01: şifre kodu / sıfırlama bağlantısı gönderim bitince (gitti, süresi doldu, kalıcı hata) kayıttan da silinir.
+    const scrub = isScrubbedKind(m.kind) ? { body: maskSecrets(m.body) } : {};
     if (outcome.status === 'SENT') {
       result.sent++;
       await this.prisma.tx(tenantId, (tx) =>
-        tx.message.update({ where: { id: m.id }, data: { status: 'SENT', sentAt: now, provider: outcome.provider, providerMessageId: outcome.providerMessageId || null, error: null } }),
+        tx.message.update({ where: { id: m.id }, data: { status: 'SENT', sentAt: now, provider: outcome.provider, providerMessageId: outcome.providerMessageId || null, error: null, ...scrub } }),
       );
       if (m.channel === 'SMS') await this.checkSmsLimit(tenantId, now).catch((e) => this.logger.error(`SMS sınırı denetimi: ${(e as Error).message}`));
       return;
     }
     if (outcome.status === 'SKIPPED' || outcome.status === 'CANCELLED') {
       result.skipped++;
-      await this.prisma.tx(tenantId, (tx) => tx.message.update({ where: { id: m.id }, data: { status: outcome.status as 'SKIPPED', skipReason: outcome.reason } }));
+      await this.prisma.tx(tenantId, (tx) => tx.message.update({ where: { id: m.id }, data: { status: outcome.status as 'SKIPPED', skipReason: outcome.reason, ...scrub } }));
       return;
     }
     const err = outcome as Extract<Outcome, { status: 'ERROR' }>;
@@ -191,6 +194,7 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
           status: final ? 'FAILED' : 'QUEUED',
           nextAttemptAt: final ? m.nextAttemptAt : new Date(now.getTime() + wait * 60_000),
           error: err.error.slice(0, 300),
+          ...(final ? scrub : {}),
           ...(alert ? { data: { ...data, alerted: true } } : {}),
         },
       });

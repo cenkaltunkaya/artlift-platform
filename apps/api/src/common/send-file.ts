@@ -31,7 +31,7 @@ export function sendFile(res: Response, f: { mime: string; stream: NodeJS.Readab
   res.setHeader('Cache-Control', 'private, max-age=3600');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (name) res.setHeader('Content-Disposition', contentDisposition('attachment', name));
-  f.stream.pipe(res);
+  pipeFile(res, f.stream);
 }
 
 /** Bellekte üretilen dosyayı indirme olarak gönderir (rapor Excel'i). Önbelleğe alınmaz: kişisel veri içerebilir. */
@@ -41,4 +41,23 @@ export function sendDownload(res: Response, buffer: Buffer, filename: string, mi
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.send(buffer);
+}
+
+/**
+ * Denetim 24.12.2026 (guvenlik-26): depodaki dosya akışını yanıta bağlar. Dosya kayıtta var ama diskte yoksa (disk
+ * sorunu, yarım geri yükleme) akış "error" olayı verir; dinleyen olmayınca Node süreci tamamen kapanıyor ve o anda
+ * çalışan herkesin işi yarıda kalıyordu. Artık yalnız bu istek "dosya bulunamadı" (404) alır, program çalışmaya devam eder.
+ */
+export function pipeFile(res: Response, stream: NodeJS.ReadableStream) {
+  stream.once('error', (e: NodeJS.ErrnoException) => {
+    // eslint-disable-next-line no-console
+    console.error(`[dosya] okunamadı: ${e.code ?? e.message}`);
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    for (const h of ['Content-Type', 'Content-Disposition', 'Cache-Control', 'Content-Length']) res.removeHeader(h);
+    res.status(404).json({ code: 'FILE_MISSING', messageKey: 'errors.file_missing' });
+  });
+  stream.pipe(res);
 }

@@ -49,7 +49,18 @@ if [ -n "$KURU" ]; then
 fi
 
 GECICI="$(mktemp -d)"
+# guvenlik-11 (24.12.2026 denetimi): aylık tam denemenin sonucu durum dosyasına yazılır (başarılı da, başarısız da);
+# panel "Yedekler" sayfasında gösterir, başarısızsa API sahibe bildirim + SMS gönderir.
+DENEME_BITTI=""
+DOSYA_ORNEK=0
+deneme_yaz() { # $1 = true|false
+  [ -n "$TAM" ] && [ -z "$KURU" ] || return 0
+  mkdir -p "$DURUM_DIZINI" || return 0
+  jq -n --arg z "$(simdi)" --arg ad "$AD" --argjson ok "$1" --argjson n "$DOSYA_ORNEK" \
+    '{zaman: $z, basarili: $ok, ad: $ad, dosyaOrnek: $n}' | json_yaz "$DURUM_DIZINI/son-deneme.json" || true
+}
 temizle() {
+  [ -n "$DENEME_BITTI" ] || deneme_yaz false
   rm -rf "$GECICI"
   if [ -n "$TAM" ] && veritabani_var_mi "$HEDEF_DB" 2>/dev/null; then
     sql postgres "DROP DATABASE IF EXISTS $HEDEF_DB" >/dev/null || true
@@ -100,6 +111,18 @@ if [ -n "$TAM" ]; then
       hata "Tablo listesi tutmuyor"
   fi
   log "Tam deneme tamam: $(jq length "$GECICI/sayim.json") tablo, $(jq '[.[]] | add // 0' "$GECICI/sayim.json") satır"
+  # Dosyalardan örnek: arşivdeki fotoğraf/imza dosyalarından en çok 25'i gerçekten açılır (boş ya da okunamayan dosya hata).
+  grep '^dosyalar/.*[^/]$' "$GECICI/liste" | shuf -n 25 > "$GECICI/ornekler" || true
+  if [ -s "$GECICI/ornekler" ]; then
+    mkdir -p "$GECICI/ornek"
+    coz "$ARSIV" | { tar -xf - -C "$GECICI/ornek" --no-same-owner -T "$GECICI/ornekler" && cat > /dev/null; } ||
+      hata "Dosya örnekleri arşivden açılamadı"
+    while IFS= read -r f; do
+      [ -f "$GECICI/ornek/$f" ] || hata "Dosya örneği açılamadı: $f"
+      DOSYA_ORNEK=$((DOSYA_ORNEK + 1))
+    done < "$GECICI/ornekler"
+    log "Dosya örnekleri tamam: $DOSYA_ORNEK dosya açıldı"
+  fi
   tam_sonuc=$(simdi)
 fi
 
@@ -108,3 +131,5 @@ jq --arg z "$(simdi)" --arg tam "$tam_sonuc" \
 chmod 600 "$META.tmp"
 mv -f "$META.tmp" "$META"
 liste_yaz
+deneme_yaz true
+DENEME_BITTI=1

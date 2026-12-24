@@ -26,6 +26,7 @@ import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field'
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { LinkTile } from '@/components/ui/link-tile';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { trimImageMargins } from '@/lib/trim-image';
 import { api, put } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
@@ -41,6 +42,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   const editable = can('settings.manage');
   const { logoFileId: _logo, ...values } = initial;
   const form = useForm<Values>({ resolver: zodResolver(tenantSettingsSchema), defaultValues: values });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   const color = form.watch('primaryColor') ?? '#3E6CBD';
@@ -152,11 +154,36 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
                 />
               ))}
           </fieldset>
+          {/* Denetim guvenlik-02: kayıt başına 1 SMS maliyeti olduğu için varsayılan kapalı. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-1.5 border-t border-line p-5">
+            <Checkbox
+              data-testid="portal-register-phone-code"
+              label={t('portalRegisterPhoneCode')}
+              checked={form.watch('portalRegisterPhoneCode') ?? false}
+              onChange={(ev) => form.setValue('portalRegisterPhoneCode', ev.target.checked, { shouldDirty: true })}
+            />
+            <p className="text-sm text-muted">{t('portalRegisterPhoneCodeText')}</p>
+          </fieldset>
+          {/* Denetim guvenlik-07: saklama süreleri; 0 = süresiz (varsayılan). Süreler avukatla belirlenince girilir. */}
+          <fieldset disabled={!editable} className="flex flex-col gap-3 border-t border-line p-5">
+            <div>
+              <p className="font-medium">{t('retentionTitle')}</p>
+              <p className="text-sm text-muted">{t('retentionText')}</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t('retentionSessionMonths')} hint={t('retentionSessionHint')} error={e.retentionSessionMonths?.message}>
+                {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-session-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionSessionMonths', { valueAsNumber: true })} />}
+              </Field>
+              <Field label={t('retentionMessageMonths')} hint={t('retentionMessageHint')} error={e.retentionMessageMonths?.message}>
+                {(id, d) => <Input id={id} aria-describedby={d} data-testid="retention-message-months" type="number" inputMode="numeric" min={0} max={120} {...form.register('retentionMessageMonths', { valueAsNumber: true })} />}
+              </Field>
+            </div>
+          </fieldset>
         </Card>
       </AccordionItem>
 
       {editable && form.formState.isDirty && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center justify-end gap-2">
             <p className="me-auto hidden text-sm text-muted sm:block">{t('unsaved')}</p>
             <Button variant="ghost" onClick={() => form.reset()}>

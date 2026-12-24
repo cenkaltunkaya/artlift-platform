@@ -9,7 +9,7 @@ import type { OfficeFault } from '../../../src/office/types';
 import { useErrorText, useLocale } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
 import { T } from '../../../src/ui/theme';
-import { Badge, Banner, Card, Empty, P, Row, Screen } from '../../../src/ui/kit';
+import { Badge, Banner, Card, Empty, ListScreen, P, Row } from '../../../src/ui/kit';
 import { Avatar } from '../../../src/ui/avatar';
 
 /** Açık arızalar (ofis): mahsur kalma ve atanmamışlar önde. Çekim ister. */
@@ -21,14 +21,23 @@ export default function OfficeFaults() {
   const { locale } = useLocale();
   const q = useQuery({ queryKey: ['office-faults'], queryFn: () => services.api.get<{ items: OfficeFault[] }>('/faults?tab=open&limit=100') });
   const items = [...(q.data?.items ?? [])].sort((a, b) => Number(b.trapped) - Number(a.trapped) || Number(!!a.assignee) - Number(!!b.assignee));
+  // mobil-17: 100 kayda kadar çıkan liste yalnız görünen satırlarıyla çizilir.
   return (
-    <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()}>
-      <StatusBanners />
-      {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
-      {q.data && items.length === 0 && <Empty text={t('office.faultsEmpty')} />}
-      <View style={{ gap: T.space.sm }}>
-        {items.map((f) => (
-          <Card key={f.id} tone={f.trapped ? 'danger' : !f.assignee ? 'warning' : undefined} onPress={() => router.push(`/office/faults/${f.id}`)}>
+    <ListScreen
+      testID="office-faults"
+      refreshing={q.isFetching}
+      onRefresh={() => void q.refetch()}
+      header={
+        <>
+          <StatusBanners />
+          {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
+          {q.data && items.length === 0 && <Empty text={t('office.faultsEmpty')} />}
+        </>
+      }
+      data={items}
+      keyExtractor={(f) => f.id}
+      renderItem={(f) => (
+          <Card tone={f.trapped ? 'danger' : !f.assignee ? 'warning' : undefined} onPress={() => router.push(`/office/faults/${f.id}`)}>
             <Row wrap>
               <P bold>{f.number}</P>
               {f.trapped && <Badge tone="danger" label={t('field.trapped')} />}
@@ -48,8 +57,7 @@ export default function OfficeFaults() {
               </View>
             </Row>
           </Card>
-        ))}
-      </View>
-    </Screen>
+      )}
+    />
   );
 }

@@ -63,6 +63,9 @@ export function appRouteForUrl(url: string | null | undefined, side: 'field' | '
     [new RegExp(`^/portal/(faults|maintenance)/${id}$`), () => '/portal'],
     // 22.12.2026: ödeme hatırlatması / makbuz → Hesabım (bakiye ve son hareketler).
     [/^\/portal\/account$/, () => '/portal/account'],
+    // 24.12.2026 denetim (mobil-18): teklif / acil parça onayı uygulamanın içinde.
+    [new RegExp(`^/portal/quotes/${id}$`), (m) => `/portal/quotes/${m[1]}`],
+    [/^\/portal\/quotes$/, () => '/portal/quotes'],
     // Konuşma yanıtı doğrudan konuşma ekranını açar; duyuru ?announcement= ile Mesajlar sekmesinde vurgulanır.
     [/^\/portal\/messages$/, () => {
       const conv = new URLSearchParams(query ?? '').get('conversation');

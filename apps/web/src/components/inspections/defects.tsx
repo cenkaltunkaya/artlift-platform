@@ -365,7 +365,7 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
                 {d.photoFileId && (
                   <MediaLink items={[{ url: inspectionFileUrl(inspection.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={inspectionFileUrl(inspection.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
+                    <img loading="lazy" decoding="async" src={inspectionFileUrl(inspection.id, d.photoFileId)} alt={t('photoOf', { title: d.title })} className="size-16 rounded-lg object-cover ring-1 ring-line" />
                   </MediaLink>
                 )}
               </div>

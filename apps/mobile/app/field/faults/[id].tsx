@@ -5,6 +5,7 @@ import { Linking, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { FaultyItemsEditor } from '../../../src/components/checklist';
+import { MissingRecord } from '../../../src/components/missing-record';
 import { PartsEditor } from '../../../src/components/parts-editor';
 import { PhotoStrip } from '../../../src/components/photo-strip';
 import { SignaturePad } from '../../../src/components/signature-pad';
@@ -12,6 +13,7 @@ import { SiteStart } from '../../../src/components/site-start';
 import { RejectionBanner, useSubmit } from '../../../src/components/submit-feedback';
 import { arriveFault, completeFault, departFault, leaveSite, requestParts, rescueFault, seenFault, withdrawPartRequest } from '../../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../../src/field/data';
+import { draftAfterRejection, isRejected } from '../../../src/field/draft-restore';
 import { clearDraft, loadDraft, saveDraft, withApprovedParts, type Draft, type DraftPart } from '../../../src/field/drafts';
 import {
   closedLocally,
@@ -26,6 +28,7 @@ import {
   withdrawnIds,
 } from '../../../src/field/fault-site';
 import { Collapsible, confirmThen, ContactRows, PartRequestList, SiteConflictCard } from '../../../src/field/fault-ui';
+import { parsePartRequestDraft, partRequestKey, serializePartRequestDraft } from '../../../src/field/part-request-draft';
 import { takePhoto } from '../../../src/field/photos';
 import { signatureFile } from '../../../src/field/signature-file';
 import { useLocale } from '../../../src/i18n';
@@ -80,6 +83,21 @@ export default function FaultScreen() {
   useEffect(() => {
     if (draft && loaded.current) void saveDraft(services.db, 'fault', id, draft);
   }, [draft, services.db, id]);
+  // mobil-26 (3): yarım parça talebi de telefonda saklanır (ekrandan çıkınca kaybolmaz).
+  const prLoaded = useRef(false);
+  useEffect(() => {
+    void services.db.getMeta(partRequestKey(id)).then((raw) => {
+      if (raw) {
+        const saved = parsePartRequestDraft<DraftPart, OutboxFile>(raw, newClientId());
+        setPr(saved);
+        setComposing(true);
+      }
+      prLoaded.current = true;
+    });
+  }, [services.db, id]);
+  useEffect(() => {
+    if (prLoaded.current) void services.db.setMeta(partRequestKey(id), serializePartRequestDraft(pr));
+  }, [pr, services.db, id]);
 
   // Ar-Ge tur 6 kalanları: onaylanan parçalar kapanış formuna hazır gelir (her onay bir kez; paket yenilenince yenisi).
   const approved = p.data?.pkg?.faults.find((x) => x.id === id)?.approvedParts;
@@ -114,7 +132,7 @@ export default function FaultScreen() {
     return (
       <Screen>
         <RejectionBanner refId={id} />
-        {p.isLoading ? null : <Empty text={t('field.fault.notInPackage')} />}
+        <MissingRecord text={t('field.fault.notInPackage')} loading={p.isLoading} />
       </Screen>
     );
   }
@@ -160,23 +178,32 @@ export default function FaultScreen() {
   const maps = b && b.latitude !== null && b.longitude !== null ? `https://www.google.com/maps/dir/?api=1&destination=${b.latitude},${b.longitude}` : null;
   const signed = hasInk(draft.signature);
 
-  const complete = async () => {
+  // mobil-09: bakım formu gibi davranır: önce kısa onay; sonuç beklenir, ret gelirse yazılanlar geri yüklenir ve ekranda kalınır.
+  const finish = async () => {
+    setBusy(true);
+    try {
+      const sig = signed ? await signatureFile(services.files, draft.clientId, draft.signature) : null;
+      const item = await completeFault(services.outbox, id, label, { ...draft, closeWithPendingParts: pendingApproval && draft.closeWithPendingParts }, sig ? [sig] : []);
+      await clearDraft(services.db, 'fault', id);
+      const r = await submit(item, { title: t('field.fault.title') });
+      if (isRejected(r)) {
+        setDraft(draftAfterRejection(draft, newClientId()));
+        setError(t('field.fault.rejectedKept'));
+        return;
+      }
+      router.back();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const complete = () => {
     setError(null);
     if (!draft.runState || !draft.cause) return setError(t('field.fault.needChoices'));
     if (rejected && draft.note.trim().length < 3) return setError(tp('rejectedNote'));
     if (signed && draft.signerName.trim().length < 2) return setError(tm('needSignerName'));
     if (!draft.managerInformed) return setError(t('field.maintenance.managerRequired'));
     if (pendingApproval && !draft.closeWithPendingParts) return setError(tp('pendingCloseText'));
-    setBusy(true);
-    try {
-      const sig = signed ? await signatureFile(services.files, draft.clientId, draft.signature) : null;
-      const item = await completeFault(services.outbox, id, label, { ...draft, closeWithPendingParts: pendingApproval && draft.closeWithPendingParts }, sig ? [sig] : []);
-      await clearDraft(services.db, 'fault', id);
-      await submit(item, { title: t('field.fault.title') });
-      router.back();
-    } finally {
-      setBusy(false);
-    }
+    confirmThen(t('field.fault.complete'), t('field.fault.completeConfirm'), t('field.fault.complete'), t('common.cancel'), () => void finish());
   };
 
   const sendParts = async () => {
@@ -327,11 +354,25 @@ export default function FaultScreen() {
                   const file = await takePhoto(services.files, pr.clientId, 'photos', pr.photos.length);
                   if (file) setPr((x) => ({ ...x, photos: [...x.photos, file] }));
                 }}
-                onRemove={(i) => setPr({ ...pr, photos: pr.photos.filter((_, j) => j !== i) })}
+                onRemove={(i) => {
+                  // mobil-26 (3): silinen fotoğrafın dosyası da telefondan kalkar.
+                  const file = pr.photos[i];
+                  if (file) void services.files.removeFile(file.uri);
+                  setPr({ ...pr, photos: pr.photos.filter((_, j) => j !== i) });
+                }}
               />
               {prError && <Banner tone="danger" text={prError} />}
               <Button title={t('field.fault.partRequestSend')} loading={prBusy} onPress={() => void sendParts()} testID="send-parts" />
-              <Button variant="ghost" title={tp('discard')} onPress={() => setComposing(false)} />
+              <Button
+                variant="ghost"
+                title={tp('discard')}
+                onPress={() => {
+                  // Vazgeçilen talebin fotoğrafları ve saklanan taslağı da kalkar.
+                  void services.files.remove(pr.clientId);
+                  setPr({ clientId: newClientId(), lines: [], note: '', photos: [] });
+                  setComposing(false);
+                }}
+              />
             </Card>
           ) : (
             <Button variant="secondary" title={tp('add')} onPress={() => setComposing(true)} testID="add-part-request" />
@@ -358,7 +399,11 @@ export default function FaultScreen() {
               const file = await takePhoto(services.files, draft.clientId, 'photos', draft.photos.length);
               if (file) set({ photos: [...draft.photos, file] });
             }}
-            onRemove={(i) => set({ photos: draft.photos.filter((_, j) => j !== i) })}
+            onRemove={(i) => {
+              const file = draft.photos[i];
+              if (file) void services.files.removeFile(file.uri);
+              set({ photos: draft.photos.filter((_, j) => j !== i) });
+            }}
           />
 
           <H2>{tform('manager')}</H2>
@@ -391,7 +436,7 @@ export default function FaultScreen() {
 
           {pendingApproval && <Check label={t('field.fault.closeWithPendingParts')} value={draft.closeWithPendingParts} onChange={(closeWithPendingParts) => set({ closeWithPendingParts })} />}
           {error && <Banner tone="danger" text={error} />}
-          <Button testID="complete-fault" variant="success" title={t('field.fault.complete')} loading={busy} onPress={() => void complete()} />
+          <Button testID="complete-fault" variant="success" title={t('field.fault.complete')} loading={busy} onPress={complete} />
         </>
       )}
     </Screen>

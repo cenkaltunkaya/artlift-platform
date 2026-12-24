@@ -18,6 +18,7 @@ export const JOB_NAMES = [
   'report_exports',
   'backup_results',
   'backup_alerts',
+  'retention',
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 

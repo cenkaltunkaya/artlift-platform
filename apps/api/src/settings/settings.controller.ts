@@ -19,6 +19,7 @@ import {
   type TenantContext,
 } from '../common/request.js';
 import { LOGO_MAX_BYTES, SettingsService } from './settings.service.js';
+import { pipeFile } from '../common/send-file.js';
 
 /**
  * Firma ayarları. Okuma uçları personelin işi için açıktır (teknisyen kontrol listesi, mesai saatleri...); müşteri tarafı
@@ -36,11 +37,9 @@ export class SettingsController {
 
   @Put('settings')
   @RequirePermission('settings.manage')
-  update(
-    @CurrentAuth() auth: AuthContext,
-    @Body(new ZodPipe(tenantSettingsSchema)) body: z.output<typeof tenantSettingsSchema>,
-    @Req() req: AppRequest,
-  ) {
+  async update(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    // Gönderilmeyen alan kayıtlı değerini korur (backend-para-16).
+    const body: z.output<typeof tenantSettingsSchema> = await this.settings.merged(auth.tenantId, null, tenantSettingsSchema, raw);
     return this.settings.update(auth, body, requestMeta(req).ip);
   }
 
@@ -53,7 +52,8 @@ export class SettingsController {
 
   /** settings.manage veya staff.manage (serviste denetlenir). */
   @Put('settings/staff')
-  updateStaffSettings(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(staffSettingsSchema)) body: StaffSettings, @Req() req: AppRequest) {
+  async updateStaffSettings(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: StaffSettings = await this.settings.merged(auth.tenantId, 'staff', staffSettingsSchema, raw);
     return this.settings.updateStaffSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -66,7 +66,8 @@ export class SettingsController {
 
   @Put('settings/work-hours')
   @RequirePermission('settings.manage')
-  updateWorkHours(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(workHoursSchema)) body: WorkHours, @Req() req: AppRequest) {
+  async updateWorkHours(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: WorkHours = await this.settings.merged(auth.tenantId, 'workHours', workHoursSchema, raw);
     return this.settings.updateWorkHours(auth, body, requestMeta(req).ip);
   }
 
@@ -79,7 +80,8 @@ export class SettingsController {
 
   @Put('settings/maintenance')
   @RequirePermission('settings.manage')
-  updateMaintenance(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(maintenanceSettingsSchema)) body: MaintenanceSettings, @Req() req: AppRequest) {
+  async updateMaintenance(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: MaintenanceSettings = await this.settings.merged(auth.tenantId, 'maintenance', maintenanceSettingsSchema, raw);
     return this.settings.updateMaintenanceSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -91,7 +93,8 @@ export class SettingsController {
 
   @Put('settings/faults')
   @RequirePermission('settings.manage')
-  updateFaults(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(faultSettingsSchema)) body: FaultSettings, @Req() req: AppRequest) {
+  async updateFaults(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: FaultSettings = await this.settings.merged(auth.tenantId, 'fault', faultSettingsSchema, raw);
     return this.settings.updateFaultSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -104,7 +107,8 @@ export class SettingsController {
 
   @Put('settings/reports')
   @RequirePermission('settings.manage')
-  updateReports(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(reportSettingsSchema)) body: ReportSettings, @Req() req: AppRequest) {
+  async updateReports(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: ReportSettings = await this.settings.merged(auth.tenantId, 'reports', reportSettingsSchema, raw);
     return this.settings.updateReportSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -117,7 +121,8 @@ export class SettingsController {
 
   /** Yetki serviste: settings.manage veya stock.manage (mimari §6, Aşama 6). */
   @Put('settings/stock')
-  updateStock(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(stockSettingsSchema)) body: StockSettings, @Req() req: AppRequest) {
+  async updateStock(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: StockSettings = await this.settings.merged(auth.tenantId, 'stock', stockSettingsSchema, raw);
     return this.settings.updateStockSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -130,7 +135,8 @@ export class SettingsController {
 
   @Put('settings/quotes')
   @RequirePermission('settings.manage')
-  updateQuotes(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(quoteSettingsSchema)) body: QuoteSettings, @Req() req: AppRequest) {
+  async updateQuotes(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: QuoteSettings = await this.settings.merged(auth.tenantId, 'quote', quoteSettingsSchema, raw);
     return this.settings.updateSection(auth, 'quote', body, requestMeta(req).ip);
   }
 
@@ -142,7 +148,8 @@ export class SettingsController {
 
   @Put('settings/contracts')
   @RequirePermission('settings.manage')
-  updateContracts(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(contractSettingsSchema)) body: ContractSettings, @Req() req: AppRequest) {
+  async updateContracts(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: ContractSettings = await this.settings.merged(auth.tenantId, 'contract', contractSettingsSchema, raw);
     return this.settings.updateSection(auth, 'contract', body, requestMeta(req).ip);
   }
 
@@ -155,7 +162,8 @@ export class SettingsController {
 
   /** settings.manage veya inspection.manage (serviste denetlenir). */
   @Put('settings/inspections')
-  updateInspections(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(inspectionSettingsSchema)) body: InspectionSettings, @Req() req: AppRequest) {
+  async updateInspections(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: InspectionSettings = await this.settings.merged(auth.tenantId, 'inspection', inspectionSettingsSchema, raw);
     return this.settings.updateInspectionSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -168,7 +176,8 @@ export class SettingsController {
 
   @Put('settings/work-orders')
   @RequirePermission('settings.manage')
-  updateWorkOrders(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(workOrderSettingsSchema)) body: WorkOrderSettings, @Req() req: AppRequest) {
+  async updateWorkOrders(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body: WorkOrderSettings = await this.settings.merged(auth.tenantId, 'workorder', workOrderSettingsSchema, raw);
     return this.settings.updateWorkOrderSettings(auth, body, requestMeta(req).ip);
   }
 
@@ -215,6 +224,6 @@ export class SettingsController {
     res.setHeader('Content-Type', logo.mime);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    logo.stream.pipe(res);
+    pipeFile(res, logo.stream);
   }
 }

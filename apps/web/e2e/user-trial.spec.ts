@@ -208,6 +208,10 @@ test('müşteri bildirimi portal sayfasını açar; müşteri personel sayfalar�
     expect((await m.request.get('/api/v1/settings/maintenance', { headers: H })).status()).toBe(403);
 
     // Sakin: kendi arızası + ofisin açtığı arıza; ikisi de kapatılır.
+    // (Yöneticinin bildirimi önce kapatılır: açık arıza varken yeni bildirim ayrı kayıt açmaz, o kayda eklenir.)
+    const managerFault = ((await (await page.request.get(`/api/v1/faults?elevatorId=${e.id}&tab=all`, { headers: H })).json()).items as { id: string }[])[0]!;
+    await mk(page, `/api/v1/faults/${managerFault.id}/assign`, { userId: tech.id });
+    await resolveFault(tech.page, e.code, managerFault.id);
     const r = resident.page;
     const own = await mk(r, '/api/v1/portal/faults', { elevatorId: e.id, description: `Sakin bildirimi ${tag}`, trapped: false });
     const officeFault = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: `Ofis açıklaması ${tag}`, internalNote: `Gizli iç not ${tag}`, assigneeId: tech.id });
@@ -524,6 +528,8 @@ test('elle yazılan parça "Ekle"ye basılmadan kutudan çıkılınca listeye ek
     const fault = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: 'Kabin ışığı yanmıyor', assigneeId: tech.id });
     await mk(t, '/api/v1/faults/arrive', { code: e.code, method: 'QR', qrSkipReason: '', location: HERE, faultId: fault.id });
     await t.goto(`/field/faults/${fault.id}`);
+    // Telefonda parça bölümü kapalı gelir (ekran-telefon-06): önce açılır.
+    await t.getByRole('button', { name: /^Kullanılan parçalar/ }).click();
     await t.getByRole('button', { name: 'Listede yok, elle yaz' }).click();
     await t.getByLabel('Parça adı').fill(`LED kabin lambası ${tag}`);
     // "Ekle"ye basmadan başka bir alana geçilir (eskiden parça sessizce kayboluyordu).

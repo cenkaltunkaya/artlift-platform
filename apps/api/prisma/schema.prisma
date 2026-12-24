@@ -58,6 +58,8 @@ enum VerificationPurpose {
   PASSWORD_RESET_EMAIL
   PHONE_CHANGE
   LOGIN_2FA
+  /// Denetim guvenlik-02: portal kaydında telefon doğrulama kodu
+  PORTAL_REGISTER
 }
 
 /// Firma. RLS uygulanmaz (istek başında alt alan adından çözümlenir).
@@ -95,6 +97,8 @@ model User {
   status             UserStatus @default(ACTIVE)
   totpSecretEnc      String?    @map("totp_secret_enc")
   totpEnabled        Boolean    @default(false) @map("totp_enabled")
+  /// guvenlik-18 (24.12.2026): tek kullanımlık yedek kodların sha256 özetleri (telefon kaybolursa giriş için)
+  totpRecoveryHashes String[]   @default([]) @map("totp_recovery_hashes")
   failedLoginCount   Int        @default(0) @map("failed_login_count")
   lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz(3)
   kvkkConsentAt      DateTime?  @map("kvkk_consent_at") @db.Timestamptz(3)
@@ -744,6 +748,9 @@ model Maintenance {
   version                Int               @default(1)
   createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
+  /// Denetim 24.12.2026 (backend-saha-14): ofis eski ay bakımını "yapılmadı" diye kapattı (deleted_at ile birlikte yazılır).
+  skippedAt              DateTime?         @map("skipped_at") @db.Timestamptz(3)
+  skipReason             String            @default("") @map("skip_reason")
   deletedAt              DateTime?         @map("deleted_at") @db.Timestamptz(3)
   deletedById            String?           @map("deleted_by_id") @db.Uuid
   updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -787,6 +794,9 @@ model Fault {
   internalNote       String      @default("") @map("internal_note")
   reporterName       String      @default("") @map("reporter_name")
   reporterPhone      String?     @map("reporter_phone")
+  /// Denetim 24.12.2026 (backend-saha-09): arıza açıkken aynı asansör için portaldan gelen sonraki bildirimler
+  /// ([{ at, userId, name, phone, description, trapped }]). Müşteri yanıtına girmez (başka sakinin adı/telefonu).
+  repeatReports      Json        @default("[]") @map("repeat_reports")
   /// OFFICE: ofiste/telefonla açıldı; FIELD: teknisyen sahada QR ile açtı
   source             String      @default("OFFICE")
   outOfHours         Boolean     @default(false) @map("out_of_hours")
@@ -1053,7 +1063,8 @@ model StockMovement {
   lines StockMovementLine[]
 
   @@unique([tenantId, number])
-  @@unique([tenantId, refType, refId])
+  /// Tekillik koşullu indeksle (ters kaydı yapılmamış hareketler; migration 20261231232000): Prisma şemasında yalnız indeks.
+  @@index([tenantId, refType, refId])
   @@index([tenantId, type, createdAt])
   @@index([tenantId, createdAt])
   @@index([tenantId, purchaseOrderId])
@@ -1230,6 +1241,8 @@ model Quote {
   building            Building?   @relation(fields: [buildingId], references: [id], onDelete: Restrict)
   elevatorIds         String[]    @default([]) @map("elevator_ids") @db.Uuid
   faultId             String?     @map("fault_id") @db.Uuid
+  /// İş teknisyene verilirken (arıza açılırken) kısa süreli kilit: eşzamanlı ikinci istek arıza açmaz (backend-para-21)
+  scheduleLockAt      DateTime?   @map("schedule_lock_at") @db.Timestamptz(3)
   fault               Fault?      @relation(fields: [faultId], references: [id], onDelete: Restrict)
   title               String      @default("")
   note                String      @default("")
@@ -2156,6 +2169,8 @@ model Payment {
   /// Aşama 12: personel kasasındaki bu tahsilattan "tahsilat parasından" harcamaya giden tutar (FIFO). Teslimde kalan taşınır.
   spentAmount       Decimal       @default(0) @map("spent_amount") @db.Decimal(18, 2)
   exportBatchId     String?       @map("export_batch_id") @db.Uuid
+  /// Aktarılmış tahsilat geri alındıysa "iptal edilen tahsilatlar" bölümünde bildirildiği aktarım (backend-para-13)
+  reversalExportBatchId String?   @map("reversal_export_batch_id") @db.Uuid
   /// Makbuz bağlantısının anahtarı (tahmin edilemez)
   publicToken       String?       @unique @map("public_token")
   smsAt             DateTime?     @map("sms_at") @db.Timestamptz(3)
@@ -3172,6 +3187,10 @@ model Announcement {
   createdBy      User      @relation("AnnouncementCreator", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  /// Denetim 24.12.2026 (backend-saha-16): geri çekildi (müşteri artık görmez; gönderim geçmişinde "geri çekildi" kalır)
+  withdrawnAt    DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  withdrawnById  String?   @map("withdrawn_by_id") @db.Uuid
+  withdrawReason String    @default("") @map("withdraw_reason")
 
   recipients AnnouncementRecipient[]
 
@@ -3193,6 +3212,8 @@ model AnnouncementRecipient {
   /// building_manager / building_staff / resident (eşleşen atamanın rolü)
   roleKey        String?      @map("role_key")
   readAt         DateTime?    @map("read_at") @db.Timestamptz(3)
+  /// Denetim 24.12.2026 (backend-saha-16): bildirimi (ve varsa SMS'i) kuyruğa yazıldı; boşsa gönderim sürüyor
+  deliveredAt    DateTime?    @map("delivered_at") @db.Timestamptz(3)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@unique([announcementId, userId])
@@ -3229,6 +3250,8 @@ model Conversation {
   lastStaffMessageAt    DateTime? @map("last_staff_message_at") @db.Timestamptz(3)
   customerReadAt        DateTime? @map("customer_read_at") @db.Timestamptz(3)
   staffReadAt           DateTime? @map("staff_read_at") @db.Timestamptz(3)
+  /// Denetim 24.12.2026 (backend-saha-17): cevapsız kalan son müşteri mesajı için hatırlatmanın gittiği an
+  unansweredRemindedAt  DateTime? @map("unanswered_reminded_at") @db.Timestamptz(3)
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   archivedAt            DateTime? @map("archived_at") @db.Timestamptz(3)
   version               Int       @default(1)

@@ -16,6 +16,7 @@ import { AuthService } from './auth/auth.service.js';
 import { PermissionService } from './auth/permission.service.js';
 import { TokenService } from './auth/token.service.js';
 import { ConsoleSmsProvider, SMS_PROVIDER } from './auth/sms/sms.provider.js';
+import { throttleDisabled } from './config/safety.js';
 import { VerimorSmsProvider } from './auth/sms/verimor.provider.js';
 import { ENV, type Env } from './config/env.js';
 import { UsersController } from './users/users.controller.js';
@@ -152,6 +153,7 @@ import { AccountDeletionService } from './me/account-deletion.service.js';
 import { BackupController } from './system/backup.controller.js';
 import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
+import { RetentionService } from './system/retention.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
@@ -162,7 +164,8 @@ import { ChainService } from './chain/chain.service.js';
 @Module({
   imports: [DbModule, ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: limit(120) }],
-      skipIf: () => process.env.THROTTLE_DISABLED === 'true',
+      // guvenlik-28: hız sınırı yalnız canlı dışında (testte) kapatılabilir.
+      skipIf: () => throttleDisabled(),
     })],
   controllers: [
     HealthController,
@@ -372,6 +375,7 @@ import { ChainService } from './chain/chain.service.js';
     DiagnosticsService,
     ChainService,
     BackupMonitorService,
+    RetentionService,
   ],
 })
 export class AppModule implements NestModule {

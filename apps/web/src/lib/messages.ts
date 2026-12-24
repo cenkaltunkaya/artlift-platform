@@ -30,6 +30,8 @@ export type MessageRow = {
 };
 
 export type MessageDetail = MessageRow & {
+  /** guvenlik-01: süreli ya da kod/şifre bağlantısı taşıyan mesaj yeniden gönderilemez. */
+  resendable?: boolean;
   subject: string | null;
   body: string;
   locale: string;

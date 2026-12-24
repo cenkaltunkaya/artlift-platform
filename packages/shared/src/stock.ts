@@ -225,7 +225,14 @@ export const createMovementSchema = z
       documentNo: text(60),
       /** Satın alma siparişinin teslim alınması: giriş siparişe bağlanır (kısmi teslim olabilir). */
       purchaseOrderId: z.uuid().nullish(),
+      /** Siparişten fazla gelen ya da siparişte olmayan malzeme için açık onay (yoksa sunucu 409 PURCHASE_ORDER_OVER_RECEIPT döner). */
+      confirmOverReceipt: z.boolean().optional(),
       reason: z.string().trim().max(300, 'errors.too_long').default(''),
+      /**
+       * 24.12.2026 denetim (ekran-masaustu-para-08): işaretlenirse girişteki birim alış fiyatı, karttaki dolu fiyatı da
+       * günceller. Varsayılan kapalı (eski karar: dolu fiyat değişmez, yalnız boşsa doldurulur). Yalnızca stock.view_cost.
+       */
+      updatePurchasePrices: z.boolean().default(false),
       /** Birim alış fiyatı (iç bilgi; yalnızca stock.view_cost). */
       lines: lines(movementLine.extend({ unitCost: moneySchema })),
     }),
@@ -332,7 +339,8 @@ const contactFields = {
   email: supplierFields.email,
 };
 export const supplierContactSchema = z.object(contactFields);
-export const updateSupplierContactSchema = z.object(contactFields).partial().extend({ version: z.number().int() });
+// Denetim test-15: düzeltmede bölüm varsayılanı ('OTHER') uygulanmaz; gönderilmezse kayıttaki bölüm değişmez.
+export const updateSupplierContactSchema = z.object(contactFields).partial().extend({ department: z.enum(SUPPLIER_DEPARTMENTS).optional(), version: z.number().int() });
 /** Görevden hızlı ekleme: yalnız ad (kart sonra doldurulur). */
 export const quickPartnerSchema = z.object({ name: supplierFields.name });
 export const partnerLookupSchema = z.object({ q: z.string().trim().max(100).optional() });

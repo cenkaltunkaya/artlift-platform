@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { addMonths, istanbulDate, istanbulDayStart, labelStatus, quoteDisplayNumber } from '@artlift/shared';
+import { addMonths, istanbulDate, istanbulDayStart, labelStatus, publicLabelStatus, quoteDisplayNumber } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { Errors } from '../common/errors.js';
@@ -139,7 +139,7 @@ export class MonthlySummaryService {
           label: {
             color: e.labelColor,
             validUntil,
-            status: labelStatus(e.labelColor, validUntil, today, due).status,
+            status: publicLabelStatus(labelStatus(e.labelColor, validUntil, today, due).status),
           },
           openDefects: openDefects.get(e.id) ?? 0,
           maintenance:

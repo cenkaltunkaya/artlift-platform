@@ -141,6 +141,8 @@ export const maintenanceListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
+  /** Sütuna göre sıralama (ekran-masaustu-saha-04): elevator, planned, technician, status, date; "-" azalan. */
+  sort: z.string().regex(/^-?[a-zA-Z]{1,20}$/).optional(),
 });
 
 /**
@@ -169,6 +171,16 @@ export const maintenancePlanSchema = z
   .refine((v) => v.plannedDate !== undefined || v.technicianId !== undefined, { message: 'errors.required', path: ['plannedDate'] });
 export type MaintenancePlanInput = z.input<typeof maintenancePlanSchema>;
 
+/**
+ * Denetim 24.12.2026 (backend-saha-14): ofisin yapılmayan ESKİ AY bakımlarını toplu "yapılmadı olarak kapat"ması.
+ * Yalnız bekleyen (başlanmamış) ve içinde bulunulan aydan önceki bakımlar kapanır; gerekçe zorunludur, borç yazılmaz.
+ */
+export const maintenanceSkipSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(500),
+  reason: z.string().trim().min(3, 'errors.reason_required').max(300, 'errors.too_long'),
+});
+export type MaintenanceSkipInput = z.input<typeof maintenanceSkipSchema>;
+
 /** İki konum arası mesafe (metre, haversine). */
 export function distanceM(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
   const R = 6371000;
@@ -183,6 +195,23 @@ export function distanceM(a: { latitude: number; longitude: number }, b: { latit
 export function periodOf(at: Date, timeZone = 'Europe/Istanbul'): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit' }).formatToParts(at).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}`;
+}
+
+/**
+ * Asansörün tahrik tipine uymayan standart bölümler (24.12.2026 denetim, ekran-telefon-18): makine daireli halatlı
+ * asansörde "Makine dairesiz ise" ve "Hidrolik kontrolü" bölümleri yoktur. Bakım formu açılırken bu bölümlerin maddeleri
+ * "bu asansörde yok" (NA) olarak hazır gelir; "Kalan maddeler uygun" bunlara dokunmaz, teknisyen isterse değiştirir.
+ * Yalnız başlangıç listesinin bölüm kimlikleriyle (mr / mrl / hyd) çalışır; tahrik tipi bilinmiyorsa hiçbir şey doldurmaz.
+ * Hidrolik asansörde "Makine daireli ise" bölümüne dokunulmaz (makine dairesi olabilir).
+ */
+const GROUPS_ABSENT_FOR: Record<string, string[]> = {
+  TRACTION_MR: ['mrl', 'hyd'],
+  TRACTION_MRL: ['mr', 'hyd'],
+  HYDRAULIC: ['mrl'],
+};
+export function checklistNaDefaults(checklist: Checklist, driveType: string | null | undefined): Record<string, 'NA'> {
+  const absent = driveType ? (GROUPS_ABSENT_FOR[driveType] ?? []) : [];
+  return Object.fromEntries(checklist.filter((g) => absent.includes(g.id)).flatMap((g) => g.items.map((i) => [i.id, 'NA' as const])));
 }
 
 /** Kontrol listesinde cevaplanmamış madde var mı? */

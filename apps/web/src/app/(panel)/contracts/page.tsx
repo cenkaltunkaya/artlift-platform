@@ -21,6 +21,7 @@ import { pickParam, useFiltersInUrl } from '@/lib/url-filters';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 import { ContractsTabs } from '@/components/section-tabs';
+import { BulkPriceDialog } from '@/components/contracts-bulk-price';
 
 /** Ar-Ge tur 8: "Bitişi yaklaşan" süresi (adreste `expiring=30|60|90`; eski `expiring=true` 30 gün). */
 const EXPIRING_DAYS = ['30', '60', '90'] as const;
@@ -59,6 +60,8 @@ function ContractsList() {
   useFiltersInUrl(urlFilters);
   const [selected, setSelected] = useState<string[]>([]);
   const [renewOpen, setRenewOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const tb = useTranslations('contracts.bulkPrice');
   const [percent, setPercent] = useState('');
   const [busy, setBusy] = useState(false);
   const [renewError, setRenewError] = useState<string | null>(null);
@@ -305,11 +308,14 @@ function ContractsList() {
       </Card>
 
       {selected.length > 0 && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68 flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
           <div className="flex items-center gap-3">
             <p className="me-auto text-sm">{t('selected', { count: selected.length })}</p>
             <Button variant="ghost" onClick={() => setSelected([])}>
               {tc('cancel')}
+            </Button>
+            <Button variant="secondary" className="h-12 px-4" onClick={() => setBulkOpen(true)}>
+              {tb('button')}
             </Button>
             <Button className="h-12 px-5" onClick={() => setRenewOpen(true)}>
               <RefreshCw className="size-4" aria-hidden />
@@ -318,6 +324,16 @@ function ContractsList() {
           </div>
         </div>
       )}
+
+      <BulkPriceDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        contractIds={selected}
+        onApplied={() => {
+          void qc.invalidateQueries({ queryKey: ['contracts'] });
+          void qc.invalidateQueries({ queryKey: ['contract'] });
+        }}
+      />
 
       <Dialog
         open={renewOpen}

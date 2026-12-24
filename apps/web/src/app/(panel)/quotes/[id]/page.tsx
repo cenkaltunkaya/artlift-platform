@@ -406,8 +406,9 @@ function QuoteDetailView({ id }: { id: string }) {
             </Alert>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-            <div className="flex flex-col gap-6">
+          {/* Tablette (768-1279) toplam kutusu kalemlerin hemen altına iner: kalem tablosu tam genişlik, sayfa yana taşmaz (ekran-tablet-04). */}
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="flex min-w-0 flex-col gap-6 md:max-xl:contents md:max-xl:[&>*]:order-3 md:max-xl:[&>*:first-child]:order-1">
               <QuoteLinesCard lines={x.lines} currency={x.currency} withCost={withCost} />
               <WorkItemsView en81Items={x.en81Items} customerTasks={x.customerTasks} />
               {(x.note || x.terms || elevatorNames) && (
@@ -435,7 +436,7 @@ function QuoteDetailView({ id }: { id: string }) {
                 </Card>
               )}
             </div>
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6 md:max-xl:contents md:max-xl:[&>*]:order-3 md:max-xl:[&>*:first-child]:order-2">
               <Card className="p-5">
                 <QuoteTotals totals={x.totals} currency={x.currency} addVat={x.addVat} withCost={withCost} />
               </Card>
@@ -555,7 +556,7 @@ function QuoteDetailView({ id }: { id: string }) {
         initial={String(x.validityDays)}
         confirmLabel={t('extendConfirm')}
         onSubmit={async (v) => {
-          set(await post<QuoteDetail>(`/quotes/${id}/extend`, { validityDays: Number(v) }));
+          set(await post<QuoteDetail>(`/quotes/${id}/extend`, { validityDays: Number(v), version: x.version }));
           toast.success(t('extended'));
         }}
       />

@@ -4,6 +4,7 @@ import {
   istanbulDate,
   istanbulRangeBounds,
   labelStatus,
+  publicLabelStatus,
   LABEL_STATUSES,
   scorecardRange,
   splitMinutes,
@@ -134,7 +135,7 @@ export class ScorecardService {
         code: e.code,
         name: e.name,
         building: { id: e.building.id, name: e.building.name },
-        label: { color: e.labelColor, validUntil, status: labelStatus(e.labelColor, validUntil, today, due).status },
+        label: { color: e.labelColor, validUntil, status: publicLabelStatus(labelStatus(e.labelColor, validUntil, today, due).status) },
         ...m,
       };
     });

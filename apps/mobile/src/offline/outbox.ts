@@ -1,6 +1,9 @@
 import {
   classifyOutboxResponse,
+  isOutboxServerError,
   isRuleRejection,
+  OUTBOX_HANDOVER_MIN_SERVER_ERRORS,
+  outboxStuck,
   outboxReminderDue,
   outboxRetryDelayMs,
   type OutboxOutcome,
@@ -16,6 +19,8 @@ import type { FileStore, LocalDb, NewOutboxItem, OutboxItem, OutboxResult } from
  * - 401 SESSION_WIPE → yerel veri silinir
  * - 400/403/404/409/410/422 (ve diğer 4xx) → İŞLENEMEDİ: ham kayıt `POST /field/unprocessed`'e, kuyruk sıradakine geçer
  *   (Ar-Ge tur 6 kalanları: form taşımayan işlemin kural reddi ofise iletilmez; `ruleRejected`, teknisyen düzeltir)
+ * - mobil-03 (24.12.2026): aynı kayıt art arda 10 kez 5xx alırsa ya da ilk 5xx'ten beri 2 saat geçtiyse "işlenemedi" olur,
+ *   ofise iletilir ve sıra devam eder (tek kayıt arkasındakileri sonsuza kadar bekletmez)
  * Sıra korunur; paralel gönderim yok.
  */
 
@@ -37,10 +42,13 @@ export interface OutboxTransport {
   /**
    * İşlenemeyen kaydı ofise iletir (`POST /field/unprocessed`, dosyalarıyla).
    * OK: kaydedildi · OK_NO_FILES: dosyalar çok büyüktü, kayıt dosyasız iletildi (dosyalar telefonda kalır) ·
-   * RETRY: çekim yok, sonra tekrar · GIVE_UP: kalıcı hata (telefonda kalır).
+   * RETRY: çekim yok, sonra tekrar · GIVE_UP: kalıcı hata (telefonda kalır) ·
+   * NOTIFIED (mobil-10): kayıt iletilemedi ama ofise içeriksiz kısa uyarı düştü (içerik telefonda kalır).
    */
-  reportUnprocessed(item: OutboxItem): Promise<'OK' | 'OK_NO_FILES' | 'RETRY' | 'GIVE_UP'>;
+  reportUnprocessed(item: OutboxItem): Promise<ReportOutcome>;
 }
+
+export type ReportOutcome = 'OK' | 'OK_NO_FILES' | 'RETRY' | 'GIVE_UP' | 'NOTIFIED';
 
 export type FlushResult = { sent: number; unprocessed: number; stopped: OutboxOutcome | null; wiped: boolean };
 
@@ -63,11 +71,39 @@ export type ResendResult = { kind: ResendKind; item: OutboxItem | null; blockedB
 export const canResend = (item: Pick<OutboxItem, 'status' | 'reported'>) =>
   item.status === 'PENDING' || (item.status === 'UNPROCESSED' && !item.reported);
 
+/** Kayıt listeden kaldırılabilir mi: gönderilmiş; ofise iletilmiş; kural reddi; ya da ofise iletilemeyeceği kesinleşmiş (mobil-10). */
+export const canDismiss = (item: Pick<OutboxItem, 'status' | 'reported' | 'ruleRejected' | 'reportFailed'>) =>
+  item.status === 'SENT' || (item.status === 'UNPROCESSED' && (!!item.reported || !!item.ruleRejected || !!item.reportFailed));
+
+/**
+ * Sekmedeki kırmızı sayı: bekleyen + ofise iletilmeyi bekleyen kayıtlar. Ofise iletilemeyeceği kesinleşen kayıt (mobil-10)
+ * sayılmaz: yapılacak bir gönderim kalmamıştır, kayıt listede "iletilemedi" olarak durur.
+ */
+export const countsAsWaiting = (item: Pick<OutboxItem, 'status' | 'reported' | 'ruleRejected' | 'reportFailed'>) =>
+  item.status === 'PENDING' || item.status === 'SENDING' || (item.status === 'UNPROCESSED' && !item.reported && !item.reportFailed);
+
+/**
+ * mobil-03: bekleyen kayıt elle ofise devredilebilir mi ("Ofise ilet ve devam et"): sunucuya ulaşıp art arda en az 3 kez
+ * sunucu hatası almış olmalı. Çekimsizlik / oturum beklemesinde devredilmez (ofise de ulaşılamaz; kayıt zaten gidecek).
+ */
+export const canHandOver = (item: Pick<OutboxItem, 'status' | 'serverErrors'>) =>
+  item.status === 'PENDING' && (item.serverErrors ?? 0) >= OUTBOX_HANDOVER_MIN_SERVER_ERRORS;
+
 /**
  * İlk deneme sunucuya ulaşmış ama yanıt kaybolmuşsa, tekrar gönderimde gelen bu kodlar "zaten yapıldı" demektir:
  * kayıt gönderilmiş sayılır (ofise boşuna "işlenemedi" düşmesin). Yalnız `ambiguous` kayıtta uygulanır.
  */
 export const ALREADY_APPLIED_CODES = new Set(['MAINTENANCE_ALREADY_DONE', 'FAULT_CLOSED']);
+/**
+ * mobil-26 (2): "Sonra döneceğim" (leave-site) ilk denemede sunucuya ulaşıp yanıtı kaybolduysa arıza artık "sürüyor"
+ * değildir; tekrar gönderimde gelen FAULT_NOT_IN_PROGRESS "zaten ayrıldınız" demektir. Yalnız bu uç için geçerlidir
+ * (başka işlemde aynı kod gerçek bir reddir).
+ */
+export function alreadyApplied(item: Pick<OutboxItem, 'ambiguous' | 'path'>, code: string | null | undefined): boolean {
+  if (!item.ambiguous || !code) return false;
+  if (ALREADY_APPLIED_CODES.has(code)) return true;
+  return code === 'FAULT_NOT_IN_PROGRESS' && /^\/faults\/[^/]+\/leave-site$/.test(item.path);
+}
 /**
  * 19.12.2026: binanın konumu kuyruktaki kayıt gidene kadar başkası tarafından kaydedilmişse (409 LOCATION_ALREADY_SET)
  * amaç zaten gerçekleşmiştir: kayıt gönderilmiş sayılır (ofise "işlenemedi" düşmez), sıradaki başlatma normal sürer.
@@ -170,7 +206,7 @@ export class Outbox {
     const item = await this.d.db.outboxGet(clientId);
     if (!item || !canResend(item)) return { kind: 'NOT_ALLOWED', item, blockedBy: null, sent: 0 };
     if (item.status === 'UNPROCESSED') {
-      await this.d.db.outboxUpdate(clientId, { status: 'PENDING', nextAttemptAt: null, ruleRejected: false });
+      await this.d.db.outboxUpdate(clientId, { status: 'PENDING', nextAttemptAt: null, ruleRejected: false, stuck: false, serverErrors: 0, serverErrorSince: null, reportFailed: false });
       this.d.onChange?.();
       await idle();
     }
@@ -214,7 +250,7 @@ export class Outbox {
       await this.d.db.outboxUpdate(item.clientId, { status: 'SENDING', lastAttemptAt: this.now().toISOString() });
       const res = await this.d.transport.send(item);
       let outcome = classifyOutboxResponse(res);
-      if (outcome === 'UNPROCESSED' && item.ambiguous && res.code && ALREADY_APPLIED_CODES.has(res.code)) outcome = 'SENT';
+      if (outcome === 'UNPROCESSED' && alreadyApplied(item, res.code)) outcome = 'SENT';
       if (outcome === 'UNPROCESSED' && res.code && SATISFIED_CODES.has(res.code)) outcome = 'SENT';
       const attempts = item.attempts + 1;
 
@@ -261,12 +297,38 @@ export class Outbox {
       }
       // RETRY veya REFRESH (istemci yenilemeyi denedi, olmadı): kuyruk durur, artan aralıkla tekrar.
       const ambiguous = !res.status || res.status >= 500 || res.status === 408;
+      // mobil-03: kayda özel sunucu hatası sayılır; sınır aşılınca kayıt ofise devredilir ve sıra devam eder.
+      const serverError = isOutboxServerError(res);
+      const serverErrors = serverError ? (item.serverErrors ?? 0) + 1 : (item.serverErrors ?? 0);
+      const serverErrorSince = serverError ? (item.serverErrorSince ?? this.now().toISOString()) : (item.serverErrorSince ?? null);
+      if (serverError && outboxStuck({ serverErrors, since: serverErrorSince ? new Date(serverErrorSince) : null }, this.now())) {
+        await this.d.db.outboxUpdate(item.clientId, {
+          status: 'UNPROCESSED',
+          attempts,
+          ambiguous: true,
+          serverErrors,
+          serverErrorSince,
+          stuck: true,
+          ruleRejected: false,
+          lastErrorStatus: res.status ?? null,
+          lastErrorCode: res.code ?? null,
+          lastErrorMessageKey: res.messageKey ?? null,
+          lastErrorMeta: res.meta ?? null,
+        });
+        result.unprocessed++;
+        triedReport.add(item.clientId);
+        await this.report(item.clientId);
+        this.d.onChange?.();
+        continue;
+      }
       await this.d.db.outboxUpdate(item.clientId, {
         status: 'PENDING',
         attempts,
         ambiguous: item.ambiguous || ambiguous,
         lastErrorStatus: res.status ?? null,
         lastErrorCode: res.code ?? null,
+        serverErrors,
+        serverErrorSince,
         nextAttemptAt: new Date(this.now().getTime() + outboxRetryDelayMs(attempts)).toISOString(),
       });
       result.stopped = outcome;
@@ -285,7 +347,7 @@ export class Outbox {
 
   private async report(clientId: string) {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || item.status !== 'UNPROCESSED' || item.reported || item.ruleRejected) return;
+    if (!item || item.status !== 'UNPROCESSED' || item.reported || item.ruleRejected || item.reportFailed) return;
     const at = this.now();
     if (item.reportAttemptAt && at.getTime() - new Date(item.reportAttemptAt).getTime() < MIN_ATTEMPT_GAP_MS) return;
     await this.d.db.outboxUpdate(clientId, { reportAttemptAt: at.toISOString() });
@@ -296,14 +358,34 @@ export class Outbox {
       await this.d.files.remove(clientId);
     } else if (r === 'OK_NO_FILES') {
       await this.d.db.outboxUpdate(clientId, { reported: true });
+    } else if (r === 'GIVE_UP' || r === 'NOTIFIED') {
+      // mobil-10: ofise iletme kalıcı hata aldı (ör. kayıt çok büyük): her turda yeniden denenmez. Kayıt ve dosyaları
+      // telefonda kalır; teknisyen içeriğini görür ve onaylayarak kaldırabilir (ya da "Yeniden gönder" dener).
+      await this.d.db.outboxUpdate(clientId, { reportFailed: true, officeNotified: r === 'NOTIFIED' });
     }
   }
 
-  /** Kullanıcı "işlenemedi" kaydını listeden kaldırır (ofise iletilmişse ya da kural reddiyse). */
+  /**
+   * mobil-03 — "Ofise ilet ve devam et": art arda sunucu hatası alan bekleyen kayıt, otomatik sınırı (10 deneme / 2 saat)
+   * beklemeden "işlenemedi" yapılıp ofise iletilir; sıra arkadaki kayıtlarla devam eder. Kayıt silinmez.
+   */
+  async handOver(clientId: string): Promise<boolean> {
+    while (this.flushing) await this.flushing.catch(() => undefined);
+    const item = await this.d.db.outboxGet(clientId);
+    if (!item || !canHandOver(item)) return false;
+    await this.d.db.outboxUpdate(clientId, { status: 'UNPROCESSED', stuck: true, ruleRejected: false, lastErrorStatus: item.lastErrorStatus ?? 500 });
+    await this.report(clientId);
+    this.d.onChange?.();
+    return true;
+  }
+
+  /**
+   * Kullanıcı "işlenemedi" kaydını listeden kaldırır (ofise iletilmişse, kural reddiyse ya da — mobil-10 — ofise
+   * iletilemeyeceği kesinleşmişse; ekran bu son durumda içeriği gösterip onay ister).
+   */
   async dismiss(clientId: string): Promise<boolean> {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || (item.status === 'UNPROCESSED' && !item.reported && !item.ruleRejected) || item.status === 'PENDING' || item.status === 'SENDING')
-      return false;
+    if (!item || !canDismiss(item)) return false;
     await this.d.db.outboxDelete(clientId);
     await this.d.files.remove(clientId);
     this.d.onChange?.();

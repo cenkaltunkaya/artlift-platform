@@ -531,6 +531,42 @@ describe('Ar-Ge 19.12: onaylı tamirat/parça teklifinin işi', () => {
     expect(audit).toHaveLength(1);
   });
 
+  it('backend-para-21: iş aynı anda iki kez teknisyene verilirse tek arıza açılır (sahipsiz arıza kalmaz); süre uzatma sürüm denetler', async () => {
+    const { c, b1, e1, m } = await setup();
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const q = (await repairQuote(c.id, b1.id, m.id, { elevatorIds: [e1.id] })).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    // Uzatma: eski sürümle gelen istek reddedilir, sürümsüz ve güncel sürümlü istek geçer.
+    const sent = (await owner.get(`/quotes/${q.id}`)).body;
+    expect((await owner.post(`/quotes/${q.id}/extend`, { validityDays: 20, version: sent.version - 1 })).body.code).toBe('VERSION_CONFLICT');
+    const ext = await owner.post(`/quotes/${q.id}/extend`, { validityDays: 20, version: sent.version });
+    expect(ext.status).toBe(201);
+    expect(ext.body.version).toBe(sent.version + 1);
+    expect((await owner.post(`/quotes/${q.id}/extend`, { validityDays: 25 })).status).toBe(201);
+
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    const before = (await sql(`SELECT count(*)::int AS n FROM fault`))[0].n;
+    const rs = await Promise.all([1, 2, 3].map(() => owner.post(`/quotes/${q.id}/schedule-fault`, { assigneeId: tech.id })));
+    expect(rs.map((r) => r.status).sort()).toEqual([201, 409, 409]);
+    for (const r of rs.filter((x) => x.status === 409)) expect(r.body.code).toBe('QUOTE_HAS_FAULT');
+    expect((await sql(`SELECT count(*)::int AS n FROM fault`))[0].n).toBe(before + 1);
+    const row = (await sql(`SELECT fault_id, schedule_lock_at FROM quote WHERE id = $1`, [q.id]))[0];
+    expect(row.fault_id).toBe(rs.find((r) => r.status === 201)!.body.fault.id);
+    expect(row.schedule_lock_at).toBeNull();
+  });
+
+  it('backend-para-21: arıza açılamazsa kilit bırakılır, teklif yeniden denenebilir', async () => {
+    const { c, b1, e1, m } = await setup();
+    const q = (await repairQuote(c.id, b1.id, m.id, { elevatorIds: [e1.id] })).body;
+    await owner.post(`/quotes/${q.id}/send`);
+    await owner.post(`/quotes/${q.id}/decision`, { decision: 'APPROVED', channel: 'EMAIL' });
+    // Personel olmayan birine atama arıza modülünde reddedilir.
+    const bad = await owner.post(`/quotes/${q.id}/schedule-fault`, { assigneeId: crypto.randomUUID() });
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+    expect((await sql(`SELECT schedule_lock_at FROM quote WHERE id = $1`, [q.id]))[0].schedule_lock_at).toBeNull();
+    expect((await owner.post(`/quotes/${q.id}/schedule-fault`, {})).status).toBe(201);
+  });
+
   it('teklifte asansör yoksa carinin asansörü seçilir; başka carinin asansörü reddedilir', async () => {
     const { c, b1, e1, m } = await setup();
     const q = (await repairQuote(c.id, b1.id, m.id)).body;

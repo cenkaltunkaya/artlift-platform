@@ -7,6 +7,7 @@ import { StatusBanners } from '../../../src/components/banners';
 import { openWeb } from '../../../src/components/web-link';
 import { useErrorText, useLocale } from '../../../src/i18n';
 import { day } from '../../../src/lib/time';
+import { awaitingCount, type PortalQuoteItem } from '../../../src/portal/quotes';
 import type { PortalHome } from '../../../src/portal/types';
 import { T } from '../../../src/ui/theme';
 import { Badge, Banner, Card, Empty, H2, P, Row, Screen } from '../../../src/ui/kit';
@@ -20,13 +21,19 @@ export default function PortalHomeScreen() {
   const tl = useTranslations('inspections.labelStatus');
   const errorText = useErrorText();
   const { locale } = useLocale();
+  // mobil-18: cevap bekleyen teklif / acil parça onayı uygulamanın içinde (en acil iş: asansörü bekletir).
+  const canQuote = session.status === 'signedIn' && session.me.permissions.includes('portal.quote');
+  const quotes = useQuery({ queryKey: ['portal', 'quotes'], enabled: canQuote, queryFn: () => services.api.get<PortalQuoteItem[]>('/portal/quotes') });
+  const awaiting = awaitingCount(quotes.data);
   const q = useQuery({ queryKey: ['portal-home'], queryFn: () => services.api.get<PortalHome>('/portal/home') });
   return (
-    <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()} testID="portal-home">
+    <Screen refreshing={q.isFetching} onRefresh={() => { void q.refetch(); if (canQuote) void quotes.refetch(); }} testID="portal-home">
       <StatusBanners />
       {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
       {!!q.data?.pendingApprovals && <Banner tone="brand" text={t('pendingApprovals', { count: q.data.pendingApprovals })} onPress={() => void openWeb('/portal/approvals')} />}
+      {awaiting > 0 && <Banner tone="warning" text={t('quotes.awaitingBanner', { count: awaiting })} onPress={() => router.push('/portal/quotes')} testID="portal-quotes-awaiting" />}
       {q.data?.buildings.length === 0 && <Empty text={t('noElevators')} />}
+      {canQuote && <Banner tone="brand" text={`${t('quotes.link')} ›`} onPress={() => router.push('/portal/quotes')} testID="portal-quotes-link" />}
       {canAccount && <Banner tone="brand" text={`${t('accountLink')} ›`} onPress={() => router.push('/portal/account')} testID="portal-account-link" />}
       {q.data?.buildings.map((b) => (
         <View key={b.id} style={{ gap: T.space.sm }}>

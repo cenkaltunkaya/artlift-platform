@@ -10,15 +10,15 @@ import { NoAccess } from '@/components/reports/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { MonthPicker } from '@/components/staff/parts';
 import { Button } from '@/components/ui/button';
-import { Field, Select } from '@/components/ui/field';
+import { Field } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { useMonthName, type MonthlySummary } from '@/lib/reports';
 import { useCan } from '@/lib/session';
 import { thisMonth } from '@/lib/staff';
-import type { Page } from '@/lib/types';
 import { PdfButton } from '@/components/pdf-actions';
+import { BuildingPicker } from '@/components/registry/building-picker';
 
 /**
  * Ofis: binanın aylık bakım özeti önizlemesi (bina kartından açılır), PDF ve "E-postayla gönder" (bina yöneticisine,
@@ -42,12 +42,6 @@ function OfficeMonthly() {
     for (const [k, v] of Object.entries(patch)) p.set(k, v);
     router.replace(`/reports/monthly-summary?${p}`, { scroll: false });
   };
-  const buildings = useQuery({
-    queryKey: ['buildings', 'pick-all'],
-    queryFn: () => api<Page<{ id: string; name: string }>>('/buildings?limit=200'),
-    enabled: allowed,
-    staleTime: 60_000,
-  });
   const q = useQuery({
     queryKey: ['reports', 'monthly-summary', buildingId, month],
     queryFn: () => api<MonthlySummary>(`/reports/monthly-summary?buildingId=${buildingId}&month=${month}`),
@@ -91,16 +85,7 @@ function OfficeMonthly() {
       </div>
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
         <Field label={t('building')} className="sm:w-80">
-          {(id) => (
-            <Select id={id} value={buildingId} onChange={(e) => setParam({ buildingId: e.target.value })}>
-              <option value="">{t('pickBuilding')}</option>
-              {buildings.data?.items.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
-          )}
+          {(id) => <BuildingPicker id={id} value={buildingId} onChange={(v) => setParam({ buildingId: v })} />}
         </Field>
         <MonthPicker month={month} onChange={(m) => setParam({ month: m })} />
       </Card>

@@ -155,6 +155,12 @@ export const cleanupRunSchema = z.object({
   selection: cleanupSelectionSchema,
   planHash: z.string().regex(/^[a-f0-9]{64}$/, 'errors.invalid'),
   reason: z.string().trim().max(300, 'errors.too_long').default(''),
+  /** guvenlik-24 (24.12.2026 denetimi): toplu temizlik, yedekten dönüş gibi şifre (+ varsa iki adımlı kod) ister. */
+  password: z.string().min(1, 'errors.required').max(200),
+  totp: z
+    .string()
+    .regex(/^\d{6}$/, 'errors.invalid_code')
+    .optional(),
 });
 export type CleanupRunInput = z.output<typeof cleanupRunSchema>;
 

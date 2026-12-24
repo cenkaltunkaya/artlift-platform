@@ -1,7 +1,7 @@
 'use client';
 import { moneyInputError } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote, CheckCircle2, CloudUpload, FileDown, HandCoins, Search, X } from 'lucide-react';
+import { Banknote, CheckCircle2, CloudUpload, FileDown, HandCoins, Search, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -14,6 +14,8 @@ import { Field, Input } from '@/components/ui/field';
 import { Card, EmptyState, Skeleton } from '@/components/ui/misc';
 import { clearCollectDraft, fieldCustomers, loadCollectDraft, saveCollectDraft, submitPayment, type CollectDraft, type CreatedPayment, type FieldCustomer } from '@/lib/account';
 import { api, ApiError } from '@/lib/api';
+import { fetchFault } from '@/lib/faults';
+import { fetchMaintenance } from '@/lib/maintenance';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { normDecimal } from '@/lib/quotes';
@@ -77,6 +79,15 @@ function Collect() {
     enabled: !!ctxKey,
     retry: false,
   });
+  // Ödeyen çoğu zaman bina yöneticisidir: bakım/arızadan gelindiyse adı tek dokunuşla doldurulur (denetim 24.12.2026,
+  // ekran-telefon-07). Kendiliğinden yazılmaz: makbuza yanlış ad geçmesin, teknisyen bilerek seçsin.
+  const site = useQuery({
+    queryKey: faultId ? ['faults', faultId] : ['maintenance', maintenanceId],
+    queryFn: async (): Promise<{ elevator: { building: { managerName?: string | null } } }> => (faultId ? fetchFault(faultId) : fetchMaintenance(maintenanceId!)),
+    enabled: !!(faultId || maintenanceId),
+    retry: false,
+  });
+  const managerName = site.data?.elevator.building.managerName?.trim() || null;
   const [picked, setPicked] = useState<FieldCustomer | null>(null);
   const customer = picked ?? ctx.data ?? null;
   const draftCtx = customer ? `${ctxKey ?? 'c'}.${customer.id}` : null;
@@ -202,9 +213,10 @@ function Collect() {
               {(id, dd) => <MoneyInput id={id} aria-describedby={dd} aria-invalid={!!errors.amount} value={d.amount} onChange={(e) => set({ amount: e.target.value })} className="h-14 text-2xl font-semibold" placeholder="0,00" />}
             </Field>
             {Number(customer.balance) > 0 && !d.amount && (
-              <button type="button" onClick={() => set({ amount: customer.balance.replace('.', ',') })} className="-mt-3 self-start text-sm font-medium text-brand">
+              // Tam genişlikte büyük düğme (denetim 24.12.2026, ekran-telefon-15): ince yazıya basarken tutar kutusu açılıyordu.
+              <Button variant="secondary" className="-mt-2 h-12 w-full text-base" onClick={() => set({ amount: customer.balance.replace('.', ',') })}>
                 {t('fillBalance', { amount: money(customer.balance) })}
-              </button>
+              </Button>
             )}
             <div role="radiogroup" aria-label={t('method')} className="grid grid-cols-2 gap-2">
               {(['CASH', 'CHEQUE'] as const).map((m) => (
@@ -218,6 +230,12 @@ function Collect() {
             <Field label={t('payerName')} error={errors.payerName}>
               {(id, dd) => <Input id={id} aria-describedby={dd} aria-invalid={!!errors.payerName} value={d.payerName} onChange={(e) => set({ payerName: e.target.value })} className="h-12 text-base" autoComplete="name" />}
             </Field>
+            {managerName && !picked && !d.payerName.trim() && (
+              <Button variant="secondary" className="-mt-2 h-12 w-full justify-start text-base" onClick={() => set({ payerName: managerName })}>
+                <UserRound className="size-5 shrink-0" aria-hidden />
+                <span className="truncate">{t('payerManager', { name: managerName })}</span>
+              </Button>
+            )}
             {d.method === 'CHEQUE' && (
               <div className="grid gap-4 rounded-xl border border-line p-3">
                 <Field label={ta('cheque.no')} error={errors.chequeNo}>
@@ -230,7 +248,7 @@ function Collect() {
               </div>
             )}
           </Card>
-          <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68">
+          <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
             <Button className="h-14 w-full text-base" loading={busy} onClick={submit}>
               <HandCoins className="size-5" aria-hidden />
               {t('submit')}

@@ -69,6 +69,15 @@ const schema = z.object({
   MOBILE_IOS_STORE_URL: z.string().default(''),
   MOBILE_ANDROID_STORE_URL: z.string().default(''),
   /**
+   * 24.12.2026 denetim (mobil-15): telefon oturumu kullanıldıkça uzar (her yenilemede bitiş = şimdi + 30 gün; 30 gün hiç
+   * kullanılmayan telefon yine düşer). Varsayılan KAPALI: oturum girişten tam 30 gün sonra kapanır (mevcut kural).
+   * Yalnız mobil istemciyi etkiler; web çerez oturumu değişmez. Güvenlik kararı proje sahibindedir.
+   */
+  MOBILE_SESSION_SLIDING: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /**
    * Aşama 15 — yedekler ve tek tuşla geri dönüş. Sunucudaki betikler durum dosyalarını BACKUP_STATE_DIR'e yazar (API salt
    * okur); API geri dönüş isteğini BACKUP_REQUEST_DIR'e imzalı bırakır. İmza anahtarı yoksa geri dönüş kapalıdır.
    * Yedek tüm sunucuyu kapsar: "Yedekler" yalnız BACKUP_TENANT_SLUG firmasında (boşsa DEFAULT_TENANT_SLUG) açılır.

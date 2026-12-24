@@ -51,7 +51,7 @@ function Editor({ initial }: { initial: FaultSettings }) {
       });
     setBusy(true);
     try {
-      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: alertIds, escalationMinutes: Number(minutes), partsEscalationMinutes: Number(partsMinutes), partsCustomerSilentMinutes: Number(silentMinutes), targets: { trappedMinutes: Number(targets.trappedMinutes), urgentMinutes: Number(targets.urgentMinutes), normalMinutes: Number(targets.normalMinutes) } });
+      const saved = await put<FaultSettings>('/settings/faults', { checklist: [{ ...group, items }], alertUserIds: staff.data ? alertIds.filter((id) => staff.data.some((s) => s.id === id)) : alertIds, escalationMinutes: Number(minutes), partsEscalationMinutes: Number(partsMinutes), partsCustomerSilentMinutes: Number(silentMinutes), targets: { trappedMinutes: Number(targets.trappedMinutes), urgentMinutes: Number(targets.urgentMinutes), normalMinutes: Number(targets.normalMinutes) } });
       qc.setQueryData(['fault-settings'], saved);
       setDirty(false);
       toast.success(t('saved'));
@@ -81,6 +81,12 @@ function Editor({ initial }: { initial: FaultSettings }) {
               />
             ))}
           </div>
+          {/* Denetim 24.12.2026 (backend-saha-21): seçili ama artık aktif olmayan kişiler (uyarı onlara gitmez). */}
+          {staff.data && alertIds.some((id) => !staff.data.some((s) => s.id === id)) && (
+            <p className="mt-2 text-[13px] text-danger" role="status">
+              {t('alertInactive', { count: alertIds.filter((id) => !staff.data.some((s) => s.id === id)).length })}
+            </p>
+          )}
         </div>
         <Field label={t('escalation')} hint={t('escalationHint')} className="max-w-xs">
           {(id, d) => (

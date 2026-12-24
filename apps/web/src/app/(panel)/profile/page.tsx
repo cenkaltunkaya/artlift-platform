@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { Badge, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api, ApiError, del, patch, post } from '@/lib/api';
 import { useApplyServerError, useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -40,6 +41,7 @@ function ProfileCard() {
     resolver: zodResolver(updateProfileSchema),
     defaultValues: { firstName: me.user.firstName, lastName: me.user.lastName, email: me.user.email ?? '' },
   });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const e = form.formState.errors;
   // E-posta yeni bir adrese değişirken sunucu mevcut şifreyi ister (güvenlik incelemesi 22.12.2026).
@@ -142,6 +144,8 @@ function TwoFactorCard() {
   const [err, setErr] = useState<string | null>(null);
   // Kapatma penceresi: şifre ve kod hatası kendi alanının altında gösterilir.
   const [fieldErr, setFieldErr] = useState<{ password?: string; code?: string }>({});
+  // Denetim guvenlik-18: telefon kaybolursa girişte kullanılacak tek kullanımlık yedek kodlar (yalnız bir kez gösterilir).
+  const [recovery, setRecovery] = useState<{ open: boolean; codes: string[] | null }>({ open: false, codes: null });
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -181,6 +185,75 @@ function TwoFactorCard() {
           )
         }
       />
+
+      {me.user.totpEnabled && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-ink">{t('recovery.title')}</p>
+            <p className="text-sm text-muted" data-testid="recovery-left">
+              {(me.twoFactorRecoveryCodesLeft ?? 0) > 0 ? t('recovery.left', { count: me.twoFactorRecoveryCodesLeft ?? 0 }) : t('recovery.none')}
+            </p>
+          </div>
+          <Button variant="secondary" data-testid="recovery-open" onClick={() => setRecovery({ open: true, codes: null })}>
+            <KeyRound className="size-4" aria-hidden />
+            {(me.twoFactorRecoveryCodesLeft ?? 0) > 0 ? t('recovery.regenerate') : t('recovery.generate')}
+          </Button>
+        </div>
+      )}
+
+      <Dialog
+        open={recovery.open}
+        onOpenChange={(o) => !o && (setRecovery({ open: false, codes: null }), setPassword(''), setErr(null), setFieldErr({}))}
+        title={t('recovery.title')}
+        description={recovery.codes ? t('recovery.shownText') : t('recovery.askText')}
+        footer={
+          recovery.codes ? (
+            <Button onClick={() => (setRecovery({ open: false, codes: null }), setPassword(''))}>{t('recovery.done')}</Button>
+          ) : (
+            <Button
+              loading={busy}
+              disabled={!password}
+              data-testid="recovery-submit"
+              onClick={() =>
+                run(async () => {
+                  const r = await post<{ codes: string[] }>('/me/2fa/recovery-codes', { password });
+                  setRecovery({ open: true, codes: r.codes });
+                  setPassword('');
+                  await qc.invalidateQueries({ queryKey: meQueryKey });
+                })
+              }
+            >
+              {t('recovery.generate')}
+            </Button>
+          )
+        }
+      >
+        {recovery.codes ? (
+          <div className="flex flex-col gap-3">
+            <ul dir="ltr" data-testid="recovery-codes" className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-canvas p-3 font-mono text-sm text-ink select-all">
+              {recovery.codes.map((c) => (
+                <li key={c} className="text-center tracking-wider">
+                  {c.slice(0, 5)}-{c.slice(5)}
+                </li>
+              ))}
+            </ul>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void navigator.clipboard
+                  ?.writeText((recovery.codes ?? []).map((c) => `${c.slice(0, 5)}-${c.slice(5)}`).join('\n'))
+                  .then(() => toast.success(t('recovery.copied')))
+              }
+            >
+              {t('recovery.copy')}
+            </Button>
+          </div>
+        ) : (
+          <Field label={t('password')} error={fieldErr.password ?? err ?? undefined}>
+            {(id) => <PasswordInput id={id} data-testid="recovery-password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
+          </Field>
+        )}
+      </Dialog>
 
       <Dialog
         open={!!setup}

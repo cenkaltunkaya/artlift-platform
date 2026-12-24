@@ -7,7 +7,7 @@ import { use, useState } from 'react';
 import { toast } from 'sonner';
 import { ChequeStatusBadge, PaymentStatusBadge, ReasonDialog, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
-import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
+import { DeleteMenuButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
 import { type Payment } from '@/lib/account';
@@ -70,7 +70,7 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
                 {t('payments.reverse')}
               </Button>
             )}
-            {can('payment.manage') && !deleted && <DeleteButton path={`/payments/${id}`} listHref="/account/payments" />}
+            {can('payment.manage') && !deleted && <DeleteMenuButton path={`/payments/${id}`} listHref="/account/payments" />}
           </div>
         </div>
       </div>
@@ -150,8 +150,9 @@ export default function PaymentDetailPage({ params }: { params: Promise<{ id: st
         description={t('payments.reverseText')}
         confirmLabel={t('payments.reverse')}
         onSubmit={async (reason) => {
-          await post(`/payments/${id}/reverse`, { reason });
+          const r = await post<{ warning?: string | null }>(`/payments/${id}/reverse`, { reason });
           toast.success(t('payments.reversedDone'));
+          if (r?.warning === 'BAYT_CORRECTION_REQUIRED') toast.warning(t('payments.baytWarning'), { duration: 10_000 });
           void qc.invalidateQueries({ queryKey: ['account'] });
           void qc.invalidateQueries({ queryKey: ['cash-accounts'] });
         }}

@@ -48,4 +48,7 @@ export const createAnnouncementSchema = z.object({
 });
 export type CreateAnnouncementInput = z.output<typeof createAnnouncementSchema>;
 
+/** Denetim 24.12.2026 (backend-saha-16): duyuruyu geri çekme (gerekçe isteğe bağlı). */
+export const withdrawAnnouncementSchema = z.object({ reason: z.string().trim().max(300, 'errors.too_long').default('') });
+
 export const announcementTargetSearchSchema = z.object({ q: z.string().trim().max(80).default('') });

@@ -6,11 +6,14 @@ export default function PortalLayout() {
   const c = useColors();
   const t = useTranslations('mobile.portal');
   const tm = useTranslations('portalMessages');
+  const tq = useTranslations('portalQuotes');
   return (
     <Stack screenOptions={{ headerStyle: { backgroundColor: c.night }, headerTintColor: '#ffffff', contentStyle: { backgroundColor: c.canvas } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="elevators/[id]" options={{ title: t('home') }} />
       <Stack.Screen name="account" options={{ title: t('account.title') }} />
+      <Stack.Screen name="quotes/index" options={{ title: tq('title') }} />
+      <Stack.Screen name="quotes/[id]" options={{ title: tq('title') }} />
       <Stack.Screen name="messages/new" options={{ title: tm('new.title') }} />
       <Stack.Screen name="messages/[id]" options={{ title: tm('title') }} />
     </Stack>

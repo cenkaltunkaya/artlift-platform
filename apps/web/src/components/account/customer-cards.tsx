@@ -51,7 +51,9 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
       {!s ? (
         <Skeleton className="m-5 h-16" />
       ) : (
-        <dl className="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 p-5 text-sm sm:grid-cols-4">
+        {/* Açıklama satırı listenin dışında durur: tanım listesi yalnız başlık-değer çiftlerinden oluşur (hiz-erisilebilirlik-14). */}
+        <dl className="contents">
           <div>
             <dt className="text-muted">{t('summary.balance')}</dt>
             <dd>
@@ -70,6 +72,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
             <dt className="text-muted">{t('summary.lastPayment')}</dt>
             <dd className="font-medium">{s.lastPayment ? `${money(s.lastPayment.amount)} · ${day(s.lastPayment.paidOn)}` : '—'}</dd>
           </div>
+        </dl>
           <div className="col-span-2 sm:col-span-4 text-[13px] text-muted">
             {s.opening ? t('summary.openingShort', { number: s.opening.number, date: day(s.opening.date) }) : t('summary.noOpeningShort')}
             {/* Ar-Ge 19.12.2026: tıklanınca faturalanacaklar bu carinin bekleyen satırlarıyla açılır (aynı sayı). */}
@@ -86,7 +89,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
               </>
             )}
           </div>
-        </dl>
+        </div>
       )}
     </Card>
   );
@@ -120,6 +123,23 @@ export function WorkOrderBillingCard({ workOrderId, billingStatus, canPartial }:
     } catch (e) {
       if (e instanceof ApiError && e.body.fields) setErrors(e.body.fields);
       else toast.error(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Denetim backend-para-09: teslim edilmiş iş emrinin borcu ters kaydedildiyse kalan tutar elle yeniden yazılır.
+  const [remOpen, setRemOpen] = useState(false);
+  const chargeRemaining = async () => {
+    setBusy(true);
+    try {
+      await post(`/account/work-orders/${workOrderId}/charge-remaining`, { entryDate: date });
+      toast.success(t('chargeRemainingDone'));
+      setRemOpen(false);
+      void qc.invalidateQueries({ queryKey: ['account'] });
+      void qc.invalidateQueries({ queryKey: ['work-order'] });
+      void qc.invalidateQueries({ queryKey: ['work-orders'] });
+    } catch (e) {
+      toast.error(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -160,6 +180,29 @@ export function WorkOrderBillingCard({ workOrderId, billingStatus, canPartial }:
               {t('partialOpen')}
             </Button>
           )}
+          {canPartial && w.status === 'DELIVERED' && w.billingStatus !== 'DONE' && Number(w.remaining.net) > 0 && (
+            <Button size="sm" variant="secondary" className="self-start" onClick={() => setRemOpen(true)}>
+              {t('chargeRemaining')}
+            </Button>
+          )}
+          <Dialog
+            open={remOpen}
+            onOpenChange={(o) => !busy && setRemOpen(o)}
+            title={t('chargeRemaining')}
+            description={t('chargeRemainingText', { amount: money(w.remaining.total) })}
+            footer={
+              <>
+                <Button variant="secondary" onClick={() => setRemOpen(false)} disabled={busy}>
+                  {tc('cancel')}
+                </Button>
+                <Button loading={busy} onClick={chargeRemaining}>
+                  {t('partialSave')}
+                </Button>
+              </>
+            }
+          >
+            <Field label={t('date')}>{(id) => <Input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
+          </Dialog>
           <Dialog
             open={open}
             onOpenChange={(o) => !busy && setOpen(o)}

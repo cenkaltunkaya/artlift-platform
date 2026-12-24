@@ -10,7 +10,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { FILE_MAX_BYTES, storeUpload } from '../field/uploads.js';
 import { staffWhere } from '../oncall/oncall.service.js';
 import { HttpStatus } from '@nestjs/common';
-import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, days1, leaveBalance, onLeaveUserIds, toDay, todayIso, userRef } from './common.js';
+import { assertSelfOr, assertStaffUser, D, dayOrNull, dayText, days1, leaveBalance, onLeaveUserIds, toDay, todayIso, userRef, ZERO } from './common.js';
 import { handOverWork, offboardingChecklist } from './offboarding.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
@@ -86,11 +86,44 @@ export class StaffService {
       const onLeave = await onLeaveUserIds(tx, today);
       const expired = await tx.staffDocument.groupBy({ by: ['userId'], where: { userId: { in: ids }, archivedAt: null, validUntil: { lt: toDay(today) } }, _count: { _all: true } });
       const exp = new Map(expired.map((e) => [e.userId, e._count._all]));
+      // 24.12.2026 denetim (ekran-masaustu-para-10): bilgisayardaki tablo için rol, kalan izin, bekleyen talep ve zimmet
+      // sayısı. Her sütun kendi iznine bağlıdır; izni olmayana alan hiç gönderilmez.
+      const can = (...p: string[]) => auth.isOwner || p.some((x) => auth.permissions.has(x));
+      const roleRows = await tx.roleAssignment.findMany({ where: { userId: { in: ids }, role: { side: 'COMPANY' } }, select: { userId: true, role: { select: { name: true } } } });
+      const roles = new Map<string, string[]>();
+      for (const r of roleRows) roles.set(r.userId, [...new Set([...(roles.get(r.userId) ?? []), r.role.name])]);
+      const seeLeave = can('leave.read', 'leave.approve', 'staff.manage');
+      const balances = seeLeave ? new Map((await tx.leaveLedger.groupBy({ by: ['userId'], where: { userId: { in: ids } }, _sum: { days: true } })).map((b) => [b.userId, b._sum.days])) : null;
+      const pending = new Map<string, number>();
+      const addPending = (rows: { userId: string; _count: { _all: number } }[]) => rows.forEach((r) => pending.set(r.userId, (pending.get(r.userId) ?? 0) + r._count._all));
+      const seeLeaveReq = can('leave.read', 'leave.approve');
+      const seeAdvance = can('advance.manage');
+      const seeExpense = can('expense.approve');
+      if (seeLeaveReq) {
+        const g = await tx.leaveRequest.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED' }, _count: { _all: true } });
+        addPending(g);
+      }
+      if (seeAdvance) {
+        const g = await tx.advance.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'REQUESTED', deletedAt: null }, _count: { _all: true } });
+        addPending(g);
+      }
+      if (seeExpense) {
+        const g = await tx.expense.groupBy({ by: ['userId'], where: { userId: { in: ids }, status: 'SUBMITTED', deletedAt: null }, _count: { _all: true } });
+        addPending(g);
+      }
+      const seePending = seeLeaveReq || seeAdvance || seeExpense;
+      const assets = can('asset.read')
+        ? new Map((await tx.assetAssignment.groupBy({ by: ['userId'], where: { userId: { in: ids }, returnedAt: null }, _count: { _all: true } })).map((a) => [a.userId, a._count._all]))
+        : null;
       return users.map((u) => ({
         ...u,
         profile: profileView(profiles.get(u.id) ?? null, auth.permissions.has('staff.sensitive')),
         onLeaveToday: onLeave.has(u.id),
         expiredDocuments: exp.get(u.id) ?? 0,
+        roles: roles.get(u.id) ?? [],
+        ...(balances ? { leaveBalance: days1(balances.get(u.id) ?? ZERO) } : {}),
+        ...(seePending ? { pendingRequests: pending.get(u.id) ?? 0 } : {}),
+        ...(assets ? { openAssets: assets.get(u.id) ?? 0 } : {}),
       }));
     });
   }
@@ -292,9 +325,30 @@ export class StaffService {
       const superseded = new Set(
         estimated.length ? (await tx.attendanceEvent.findMany({ where: { supersedesId: { in: estimated.map((e) => e.id) } }, select: { supersedesId: true } })).map((e) => e.supersedesId) : [],
       );
+      // 24.12.2026 denetim (ekran-masaustu-para-13): onay satırında "bu tarihlerde nöbetçi" ve "aynı günlerde izinli olanlar".
+      // İzin ayrıntısındaki değerlendirmeyle aynı kural (nöbet haftası izinle kesişiyorsa; diğerleri onaylı + bekleyen).
+      const leaveWarn = new Map<string, { onCall: boolean; others: string[] }>();
+      if (leaves.length) {
+        const minStart = leaves.reduce((m, l) => (l.startDate < m ? l.startDate : m), leaves[0]!.startDate);
+        const maxEnd = leaves.reduce((m, l) => (l.endDate > m ? l.endDate : m), leaves[0]!.endDate);
+        const weeks = await tx.onCallWeek.findMany({
+          where: { userId: { in: leaves.map((l) => l.userId) }, weekStart: { gte: new Date(minStart.getTime() - 6 * 86_400_000), lte: maxEnd } },
+          select: { userId: true, weekStart: true },
+        });
+        const overlapping = await tx.leaveRequest.findMany({
+          where: { status: { in: ['APPROVED', 'REQUESTED'] }, startDate: { lte: maxEnd }, endDate: { gte: minStart } },
+          select: { id: true, userId: true, startDate: true, endDate: true },
+        });
+        const otherNames = await names(overlapping.map((o) => o.userId));
+        for (const l of leaves) {
+          const onCall = weeks.some((w) => w.userId === l.userId && w.weekStart <= l.endDate && w.weekStart.getTime() + 6 * 86_400_000 >= l.startDate.getTime());
+          const ids = [...new Set(overlapping.filter((o) => o.userId !== l.userId && o.startDate <= l.endDate && o.endDate >= l.startDate).map((o) => o.userId))];
+          leaveWarn.set(l.id, { onCall, others: ids.map((id) => otherNames.get(id)).filter((x) => !!x).map((x) => `${x!.firstName} ${x!.lastName}`.trim()) });
+        }
+      }
       const u = await names([...leaves, ...advances, ...expenses, ...estimated].map((r) => r.userId));
       return {
-        leaves: leaves.map((l) => ({ id: l.id, number: l.number, user: u.get(l.userId) ?? null, type: l.type, startDate: dayText(l.startDate), endDate: dayText(l.endDate), days: days1(l.days) })),
+        leaves: leaves.map((l) => ({ id: l.id, number: l.number, user: u.get(l.userId) ?? null, type: l.type, startDate: dayText(l.startDate), endDate: dayText(l.endDate), days: days1(l.days), onCall: leaveWarn.get(l.id)?.onCall ?? false, othersOnLeave: leaveWarn.get(l.id)?.others ?? [] })),
         advances: advances.map((a) => ({ id: a.id, number: a.number, user: u.get(a.userId) ?? null, amount: a.amount.toFixed(2), status: a.status, installments: a.installments })),
         expenses: expenses.map((e) => ({ id: e.id, number: e.number, user: u.get(e.userId) ?? null, amount: e.amount.toFixed(2), category: e.category, paymentSource: e.paymentSource, spentOn: dayText(e.spentOn) })),
         estimatedCheckOuts: estimated.filter((e) => !superseded.has(e.id)).map((e) => ({ id: e.id, user: u.get(e.userId) ?? null, workDate: dayText(e.workDate), at: e.at })),

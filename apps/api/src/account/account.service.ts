@@ -34,6 +34,7 @@ import {
   D,
   day,
   lockCustomer,
+  openRows,
   money,
   postEntry,
   REF,
@@ -122,7 +123,45 @@ export interface Statement {
   totalDebit: string;
   totalCredit: string;
   rows: StatementRow[];
+  /** Dönemdeki toplam hareket sayısı; `truncated` ise `rows` yalnız en yeni STATEMENT_LIMIT.rows satırdır (toplamlar hepsini kapsar). */
+  rowCount: number;
+  truncated: boolean;
 }
+
+const WORK_ORDER_TOTALS_SELECT = {
+  id: true, number: true, title: true, status: true, billingStatus: true, customerId: true, buildingId: true, elevatorIds: true, deliveredAt: true,
+  quote: { select: { id: true, number: true, revision: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, withholdingTenths: true } },
+  extraQuotes: { where: { status: { in: ['APPROVED', 'CONVERTED'] } }, select: { netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true } },
+} satisfies Prisma.WorkOrderSelect;
+type WorkOrderTotalsRow = Prisma.WorkOrderGetPayload<{ select: typeof WORK_ORDER_TOTALS_SELECT }>;
+type ChargedRow = { netAmount: Prisma.Decimal; vatAmount: Prisma.Decimal; withholdingAmount: Prisma.Decimal; totalAmount: Prisma.Decimal };
+
+/** İş emrinin teklif + onaylı ek teklif toplamı ve yazılmış (ters kaydı yapılmamış) borçları. */
+function workOrderSums(w: WorkOrderTotalsRow, charged: ChargedRow[]) {
+  const all = [...(w.quote ? [w.quote] : []), ...w.extraQuotes];
+  const sum = (k: 'netTotal' | 'vatTotal' | 'withholdingTotal' | 'grandTotal') => all.reduce((s, q) => s.plus(q[k]), ZERO);
+  const base = { net: sum('netTotal'), vat: sum('vatTotal'), withholding: sum('withholdingTotal'), total: sum('grandTotal') };
+  const ch = {
+    net: charged.reduce((s, e) => s.plus(e.netAmount), ZERO),
+    vat: charged.reduce((s, e) => s.plus(e.vatAmount), ZERO),
+    withholding: charged.reduce((s, e) => s.plus(e.withholdingAmount), ZERO),
+    total: charged.reduce((s, e) => s.plus(e.totalAmount), ZERO),
+  };
+  return { w, base, charged: ch, hasQuote: Boolean(w.quote) };
+}
+
+function billingRow({ w, base, charged, hasQuote }: ReturnType<typeof workOrderSums>, customer: { id: string; name: string } | null) {
+  return {
+    id: w.id, number: w.number, title: w.title, status: w.status, billingStatus: w.billingStatus, customer, hasQuote,
+    quote: w.quote ? { id: w.quote.id, number: w.quote.number, revision: w.quote.revision } : null,
+    total: { net: money(base.net), total: money(base.total) },
+    charged: { net: money(charged.net), total: money(charged.total) },
+    remaining: { net: money(base.net.minus(charged.net)), total: money(base.total.minus(charged.total)) },
+  };
+}
+
+/** Ekstrede tek seferde dönen en çok satır (nesne: test küçültebilsin). */
+export const STATEMENT_LIMIT = { rows: 5000 };
 
 /**
  * Cari, borç ve ters kayıtlar, Açılış Fişi, ekstre, bakiye listesi, ücreti eksik bakımlar, iş emri ve tamirat borçları,
@@ -194,8 +233,79 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         : q.filter === 'nonzero' ? Prisma.sql`HAVING SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END) <> 0`
         : Prisma.empty;
       const search = words.length ? Prisma.sql`AND ${Prisma.join(words.map((w) => Prisma.sql`c.search LIKE ${`%${w}%`}`), ' AND ')}` : Prisma.empty;
-      const after = q.cursor ? Prisma.sql`AND (c.name, c.id) > (SELECT name, id FROM customer WHERE id = ${q.cursor}::uuid)` : Prisma.empty;
       const join = q.filter === 'all' ? Prisma.sql`LEFT JOIN` : Prisma.sql`JOIN`;
+      // 24.12.2026 denetim (ekran-masaustu-para-07): süzgece uyan TÜM carilerin toplamı (sayfadan bağımsız) ve sütuna göre
+      // sıralama. Yaş dilimleri `agingOf` ile aynı kural: açık borcun vadesinden bugüne gün sayısı.
+      const today = todayIso();
+      const base = Prisma.sql`
+        WITH bal AS (
+          SELECT c.id, c.name, c.code, c.deactivated_at,
+                 COALESCE(SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END), 0) AS balance
+          FROM customer c ${join} account_entry e ON e.customer_id = c.id
+          WHERE c.status = 'ACTIVE' ${search}
+          GROUP BY c.id ${having}
+        ), od AS (
+          SELECT e.customer_id, e.due_date, GREATEST(0, ${today}::date - e.due_date) AS age, e.total_amount - COALESCE(SUM(a.amount), 0) AS open
+          FROM account_entry e
+          LEFT JOIN account_allocation a ON a.released_at IS NULL AND a.debit_entry_id = e.id
+          WHERE e.direction = 'DEBIT' AND e.customer_id IN (SELECT id FROM bal)
+          GROUP BY e.id
+          HAVING e.total_amount - COALESCE(SUM(a.amount), 0) > 0
+        ), ag AS (
+          SELECT customer_id,
+                 COALESCE(SUM(open) FILTER (WHERE age <= 30), 0) AS d0_30,
+                 COALESCE(SUM(open) FILTER (WHERE age > 30 AND age <= 60), 0) AS d31_60,
+                 COALESCE(SUM(open) FILTER (WHERE age > 60 AND age <= 90), 0) AS d61_90,
+                 COALESCE(SUM(open) FILTER (WHERE age > 90), 0) AS d90_plus,
+                 MIN(due_date) AS oldest
+          FROM od GROUP BY customer_id
+        )`;
+      const offset = q.cursor?.startsWith('o:') ? Math.max(0, Number(q.cursor.slice(2)) || 0) : 0;
+      const firstPage = !q.cursor;
+      const totalsRow = firstPage
+        ? (
+            await tx.$queryRaw<{ count: bigint; balance: string | null; d0_30: string | null; d31_60: string | null; d61_90: string | null; d90_plus: string | null }[]>`
+              ${base}
+              SELECT COUNT(*) AS count, SUM(bal.balance)::text AS balance, SUM(ag.d0_30)::text AS d0_30, SUM(ag.d31_60)::text AS d31_60,
+                     SUM(ag.d61_90)::text AS d61_90, SUM(ag.d90_plus)::text AS d90_plus
+              FROM bal LEFT JOIN ag ON ag.customer_id = bal.id`
+          )[0]
+        : undefined;
+      const totals = totalsRow
+        ? {
+            count: Number(totalsRow.count),
+            balance: money(D(totalsRow.balance ?? '0')),
+            aging: Object.fromEntries(AGING_BUCKETS.map((b) => [b, money(D(totalsRow[b] ?? '0'))])),
+          }
+        : undefined;
+      let sortedIds: string[] | null = null;
+      let sortedMore = false;
+      if (q.sort && q.sort !== 'name') {
+        const desc = q.sort.startsWith('-');
+        const key = q.sort.replace(/^-/, '');
+        // Sütun adı sabit listeden seçilir (kullanıcı metni sorguya girmez).
+        const col =
+          key === 'name' ? Prisma.sql`bal.name`
+          : key === 'balance' ? Prisma.sql`bal.balance`
+          : key === 'oldest' ? Prisma.sql`ag.oldest`
+          : key === 'd0_30' ? Prisma.sql`COALESCE(ag.d0_30, 0)`
+          : key === 'd31_60' ? Prisma.sql`COALESCE(ag.d31_60, 0)`
+          : key === 'd61_90' ? Prisma.sql`COALESCE(ag.d61_90, 0)`
+          : Prisma.sql`COALESCE(ag.d90_plus, 0)`;
+        const dir = desc ? Prisma.sql`DESC NULLS LAST` : Prisma.sql`ASC NULLS LAST`;
+        const idRows = await tx.$queryRaw<{ id: string }[]>`
+          ${base}
+          SELECT bal.id FROM bal LEFT JOIN ag ON ag.customer_id = bal.id
+          ORDER BY ${col} ${dir}, bal.name, bal.id
+          LIMIT ${q.limit + 1} OFFSET ${offset}`;
+        sortedMore = idRows.length > q.limit;
+        sortedIds = idRows.slice(0, q.limit).map((r) => r.id);
+      }
+      const after = sortedIds
+        ? Prisma.sql`AND c.id = ANY(${sortedIds}::uuid[])`
+        : q.cursor
+          ? Prisma.sql`AND (c.name, c.id) > (SELECT name, id FROM customer WHERE id = ${q.cursor}::uuid)`
+          : Prisma.empty;
       const rows = await tx.$queryRaw<{ id: string; name: string; code: string | null; deactivated_at: Date | null; balance: string | null }[]>`
         SELECT c.id, c.name, c.code, c.deactivated_at,
                SUM(CASE WHEN e.direction = 'DEBIT' THEN e.total_amount ELSE -e.total_amount END)::text AS balance
@@ -204,8 +314,9 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         GROUP BY c.id ${having}
         ORDER BY c.name, c.id
         LIMIT ${q.limit + 1}`;
-      const hasMore = rows.length > q.limit;
-      const page = hasMore ? rows.slice(0, q.limit) : rows;
+      const hasMore = sortedIds ? sortedMore : rows.length > q.limit;
+      const order = sortedIds ? new Map(sortedIds.map((id, i) => [id, i])) : null;
+      const page = order ? [...rows].sort((x, y) => order.get(x.id)! - order.get(y.id)!) : hasMore ? rows.slice(0, q.limit) : rows;
       const ids = page.map((r) => r.id);
       const aging = await this.agingOf(tx, ids);
       const lastPay = ids.length
@@ -224,7 +335,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
           lastPaymentOn: lp.get(r.id) ? day(lp.get(r.id)!) : null,
           lastReminderAt: lr.get(r.id) ?? null,
         })),
-        nextCursor: hasMore ? page[page.length - 1]!.id : null,
+        nextCursor: hasMore ? (sortedIds ? `o:${offset + q.limit}` : page[page.length - 1]!.id) : null,
+        ...(totals ? { totals } : {}),
       };
     });
   }
@@ -281,34 +393,55 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
           SELECT SUM(CASE WHEN direction = 'DEBIT' THEN total_amount ELSE -total_amount END)::text AS b
           FROM account_entry WHERE customer_id = ${customerId}::uuid AND entry_date < ${from}::date AND deleted_at IS NULL`
       : [{ b: '0' }];
-    const rows = await tx.accountEntry.findMany({
-      // Silinen hareket ve ters kaydı birlikte gizlenir (açılış bakiyesinden de): toplamları sıfır olduğundan bakiye değişmez.
-      where: { customerId, deletedAt: null, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } },
-      orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-      take: 5000,
-    });
+    // Silinen hareket ve ters kaydı birlikte gizlenir (açılış bakiyesinden de): toplamları sıfır olduğundan bakiye değişmez.
+    const where = { customerId, deletedAt: null, entryDate: { ...(from ? { gte: new Date(`${from}T00:00:00Z`) } : {}), ...(to ? { lte: new Date(`${to}T00:00:00Z`) } : {}) } };
+    // Toplamlar ve kapanış bakiyesi satır sınırından bağımsızdır (denetim 24.12.2026, backend-para-20): dönemdeki TÜM
+    // hareketlerden veritabanında hesaplanır. Sınır aşılırsa en YENİ satırlar gösterilir, yürüyen bakiye kapanışa bağlanır.
+    const sums = await tx.accountEntry.groupBy({ by: ['direction'], where, _sum: { totalAmount: true }, _count: { _all: true } });
+    const debit = sums.find((g) => g.direction === 'DEBIT')?._sum.totalAmount ?? ZERO;
+    const credit = sums.find((g) => g.direction === 'CREDIT')?._sum.totalAmount ?? ZERO;
+    const rowCount = sums.reduce((n, g) => n + g._count._all, 0);
+    const limit = STATEMENT_LIMIT.rows;
+    const truncated = rowCount > limit;
+    const rows = truncated
+      ? (await tx.accountEntry.findMany({ where, orderBy: [{ entryDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }], take: limit })).reverse()
+      : await tx.accountEntry.findMany({ where, orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] });
     rows.sort((a, b) => a.entryDate.getTime() - b.entryDate.getTime() || Number(b.kind === 'OPENING') - Number(a.kind === 'OPENING'));
     const opening = D(before[0]?.b ?? '0');
-    let bal = opening;
-    let debit = ZERO;
-    let credit = ZERO;
+    const closing = opening.plus(debit).minus(credit);
+    // Gösterilmeyen eski satırların etkisi yürüyen bakiyenin başlangıcına katılır (kesilmemişse = açılış bakiyesi).
+    const shown = rows.reduce((s, e) => (e.direction === 'DEBIT' ? s.plus(e.totalAmount) : s.minus(e.totalAmount)), ZERO);
+    let bal = closing.minus(shown);
     const out = rows.map((e) => {
-      if (e.direction === 'DEBIT') {
-        bal = bal.plus(e.totalAmount);
-        debit = debit.plus(e.totalAmount);
-      } else {
-        bal = bal.minus(e.totalAmount);
-        credit = credit.plus(e.totalAmount);
-      }
+      bal = e.direction === 'DEBIT' ? bal.plus(e.totalAmount) : bal.minus(e.totalAmount);
       return statementRow(e, bal);
     });
-    return { from: from ?? null, to: to ?? null, openingBalance: opening.toFixed(2), closingBalance: bal.toFixed(2), totalDebit: debit.toFixed(2), totalCredit: credit.toFixed(2), rows: out };
+    return { from: from ?? null, to: to ?? null, openingBalance: opening.toFixed(2), closingBalance: closing.toFixed(2), totalDebit: debit.toFixed(2), totalCredit: credit.toFixed(2), rows: out, rowCount, truncated };
   }
 
   statement(auth: AuthContext, customerId: string, from?: string, to?: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const c = await this.customerFor(tx, customerId);
       return { customer: { id: c.id, name: c.name, code: c.code }, ...(await this.statementTx(tx, customerId, from, to)) };
+    });
+  }
+
+  /**
+   * Carinin açık borçları (denetim 24.12.2026, web-kod-14): tahsilatı elle eşleştirirken ekran en yeni 40 borca bakıyordu,
+   * yıllar önceki ödenmemiş borç listede çıkmıyordu. Sınır yok; tek sorgu. Ters kayıtla kapatılmış ya da silinmiş borç gelmez.
+   */
+  openDebits(auth: AuthContext, customerId: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      await this.customerFor(tx, customerId);
+      const open = (await openRows(tx, customerId)).filter((r) => r.direction === 'DEBIT');
+      if (!open.length) return { items: [] };
+      const byId = new Map(open.map((r) => [r.id, r]));
+      const rows = await tx.accountEntry.findMany({ where: { id: { in: open.map((r) => r.id) }, deletedAt: null, reversedById: null, kind: { not: 'REVERSAL' } } });
+      return {
+        items: rows
+          .map((e) => entryView(e, { open: byId.get(e.id)!.open }))
+          .sort((a, b) => new Date(a.entryDate).getTime() - new Date(b.entryDate).getTime() || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+      };
     });
   }
 
@@ -831,7 +964,9 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       // Malzemeli yedek parça satışı teklif ekranındaki "Teslim edildi" ile yapılır (stoktan düşüş + borç birlikte);
       // burada yalnız borç yazılırsa malzeme depoda görünmeye devam ederdi.
       const parts = await tx.quote.findFirst({ where: { id: quoteId, type: 'PARTS', faultId: null, lines: { some: { materialId: { not: null } } } }, select: { id: true } });
-      if (parts) throw Errors.conflict('QUOTE_DELIVER_ON_QUOTE');
+      // Depo çıkışı daha önce yapılmış ve duruyorsa (borç ters kaydedilmiş teklif) yalnız borç yeniden yazılır (backend-para-08).
+      const issued = parts ? await tx.stockMovement.count({ where: { refType: 'QUOTE', refId: quoteId, reversedById: null } }) : 0;
+      if (parts && !issued) throw Errors.conflict('QUOTE_DELIVER_ON_QUOTE');
       const e = await this.chargeQuoteTx(tx, { tenantId: auth.tenantId, userId: auth.userId, locale, ip }, quoteId, input);
       return entryView(e!);
     });
@@ -854,26 +989,10 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
 
   /** Teklif + onaylı ek tekliflerin toplamları (kısmi borç sınırı) ve yazılmış iş emri borçları. */
   private async workOrderTotals(tx: Tx, workOrderId: string) {
-    const w = await tx.workOrder.findUnique({
-      where: { id: workOrderId },
-      select: {
-        id: true, number: true, title: true, status: true, billingStatus: true, customerId: true, buildingId: true, elevatorIds: true, deliveredAt: true,
-        quote: { select: { id: true, number: true, revision: true, netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true, withholdingTenths: true } },
-        extraQuotes: { where: { status: { in: ['APPROVED', 'CONVERTED'] } }, select: { netTotal: true, vatTotal: true, withholdingTotal: true, grandTotal: true } },
-      },
-    });
+    const w = await tx.workOrder.findUnique({ where: { id: workOrderId }, select: WORK_ORDER_TOTALS_SELECT });
     if (!w) throw Errors.notFound();
-    const all = [...(w.quote ? [w.quote] : []), ...w.extraQuotes];
-    const sum = (k: 'netTotal' | 'vatTotal' | 'withholdingTotal' | 'grandTotal') => all.reduce((s, q) => s.plus(q[k]), ZERO);
-    const base = { net: sum('netTotal'), vat: sum('vatTotal'), withholding: sum('withholdingTotal'), total: sum('grandTotal') };
     const charged = await tx.accountEntry.findMany({ where: { workOrderId, reversedById: null, kind: { in: ['WORK_ORDER', 'WORK_ORDER_PARTIAL'] } }, select: { netAmount: true, vatAmount: true, withholdingAmount: true, totalAmount: true } });
-    const ch = {
-      net: charged.reduce((s, e) => s.plus(e.netAmount), ZERO),
-      vat: charged.reduce((s, e) => s.plus(e.vatAmount), ZERO),
-      withholding: charged.reduce((s, e) => s.plus(e.withholdingAmount), ZERO),
-      total: charged.reduce((s, e) => s.plus(e.totalAmount), ZERO),
-    };
-    return { w, base, charged: ch, hasQuote: Boolean(w.quote) };
+    return workOrderSums(w, charged);
   }
 
   private async refreshWorkOrderBilling(tx: Tx, workOrderId: string) {
@@ -891,8 +1010,21 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
         orderBy: { createdAt: 'desc' },
         take: 500,
       });
+      // Satır başına ayrı sorgu yerine toplu okuma (denetim 24.12.2026, backend-para-20): iş emirleri, yazılan borçlar ve cariler üç sorguda.
+      const ids = rows.map((r) => r.id);
+      if (!ids.length) return [];
+      const [ws, entries] = await Promise.all([
+        tx.workOrder.findMany({ where: { id: { in: ids } }, select: WORK_ORDER_TOTALS_SELECT }),
+        tx.accountEntry.findMany({ where: { workOrderId: { in: ids }, reversedById: null, kind: { in: ['WORK_ORDER', 'WORK_ORDER_PARTIAL'] } }, select: { workOrderId: true, netAmount: true, vatAmount: true, withholdingAmount: true, totalAmount: true } }),
+      ]);
+      const customers = new Map((await tx.customer.findMany({ where: { id: { in: [...new Set(ws.map((w) => w.customerId))] } }, select: { id: true, name: true } })).map((c) => [c.id, c]));
+      const byId = new Map(ws.map((w) => [w.id, w]));
       const out = [];
-      for (const r of rows) out.push(await this.workOrderBillingRow(tx, r.id));
+      for (const id of ids) {
+        const w = byId.get(id);
+        if (!w) continue;
+        out.push(billingRow(workOrderSums(w, entries.filter((e) => e.workOrderId === id)), customers.get(w.customerId) ?? null));
+      }
       return out;
     });
   }
@@ -903,15 +1035,8 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async workOrderBillingRow(tx: Tx, id: string) {
-    const { w, base, charged, hasQuote } = await this.workOrderTotals(tx, id);
-    const customer = await tx.customer.findUnique({ where: { id: w.customerId }, select: { id: true, name: true } });
-    return {
-      id: w.id, number: w.number, title: w.title, status: w.status, billingStatus: w.billingStatus, customer, hasQuote,
-      quote: w.quote ? { id: w.quote.id, number: w.quote.number, revision: w.quote.revision } : null,
-      total: { net: money(base.net), total: money(base.total) },
-      charged: { net: money(charged.net), total: money(charged.total) },
-      remaining: { net: money(base.net.minus(charged.net)), total: money(base.total.minus(charged.total)) },
-    };
+    const t = await this.workOrderTotals(tx, id);
+    return billingRow(t, await tx.customer.findUnique({ where: { id: t.w.customerId }, select: { id: true, name: true } }));
   }
 
   /** Kısmi borç (avans, ara ödeme): toplamı teklif + onaylı ek teklif matrahını geçemez. Teslimden önce yazılır. */
@@ -961,10 +1086,16 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
    * Teslimde kalan tutar kendiliğinden "faturalanacak" borç olur: matrah = toplam − kısmi borçlar; vergiler de toplamdan
    * kısmi borçların vergileri düşülerek (toplamlar birebir tutar). Teklifsiz iş emri "borç yazılacak" (PENDING) kalır.
    */
-  async chargeWorkOrderTx(tx: Tx, tenantId: string, workOrderId: string, userId: string | null, locale: string, auto: boolean) {
+  async chargeWorkOrderTx(tx: Tx, tenantId: string, workOrderId: string, userId: string | null, locale: string, auto: boolean, manual: { entryDate?: string; ip?: string } | null = null) {
     const first = await this.workOrderTotals(tx, workOrderId);
+    if (manual) {
+      if (first.w.status === 'CANCELLED') throw Errors.conflict('WORK_ORDER_CANCELLED');
+      if (first.w.status !== 'DELIVERED') throw Errors.conflict('WORK_ORDER_NOT_DELIVERED');
+      if (!first.hasQuote) throw Errors.conflict('WORK_ORDER_NO_QUOTE');
+    }
     if (first.w.status !== 'DELIVERED' || !first.hasQuote) return null;
     const c = await this.customerFor(tx, first.w.customerId);
+    if (manual && c.status !== 'ACTIVE') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
     if (c.status !== 'ACTIVE') return null;
     if (auto && first.w.deliveredAt) {
       const cutoff = chargeCutoff(c, await this.settings.accountSettings(tenantId));
@@ -972,16 +1103,22 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
       if (cutoff && delivered < cutoff) return null;
     }
     await lockCustomer(tx, c.id);
-    if (await tx.accountEntry.count({ where: { refType: REF.workOrder, refId: workOrderId } })) return null;
+    // Kendiliğinden yazımda ters kaydı yapılmış eski borç da sayılır (ofis bilerek geri aldı; tarama yeniden yazmaz).
+    // Elle "Kalan tutarı borç yaz" yalnız geçerli borca bakar (denetim backend-para-09).
+    if (await tx.accountEntry.count({ where: { refType: REF.workOrder, refId: workOrderId, ...(manual ? { reversedById: null } : {}) } })) {
+      if (manual) throw Errors.conflict('WORK_ORDER_ALREADY_CHARGED');
+      return null;
+    }
     const { w, base, charged } = await this.workOrderTotals(tx, workOrderId);
     const net = base.net.minus(charged.net);
     if (net.lte(0)) {
       await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'DONE' } });
+      if (manual) throw Errors.conflict('WORK_ORDER_ALREADY_CHARGED');
       return null;
     }
     const vat = Prisma.Decimal.max(base.vat.minus(charged.vat), ZERO);
     const withholding = Prisma.Decimal.max(base.withholding.minus(charged.withholding), ZERO);
-    const date = todayIso();
+    const date = manual?.entryDate ?? todayIso();
     const e = await postEntry(tx, {
       tenantId,
       userId,
@@ -1004,8 +1141,21 @@ export class AccountService implements OnModuleInit, OnModuleDestroy {
     });
     await tx.workOrder.update({ where: { id: w.id }, data: { billingStatus: 'DONE' } });
     await autoAllocate(tx, tenantId, c.id);
-    await this.audit.log(tx, { tenantId, userId, action: 'account.charge_work_order', entityType: 'work_order', entityId: w.id, after: { entry: e.number, net: net.toFixed(2), total: e.totalAmount.toFixed(2) } });
+    await this.audit.log(tx, { tenantId, userId, action: 'account.charge_work_order', entityType: 'work_order', entityId: w.id, after: { entry: e.number, net: net.toFixed(2), total: e.totalAmount.toFixed(2), ...(manual ? { manual: true } : {}) }, ...(manual?.ip ? { ip: manual.ip } : {}) });
     return e;
+  }
+
+  /**
+   * "Kalan tutarı borç yaz" (denetim 24.12.2026, backend-para-09): teslim edilmiş iş emrinin borcu ters kaydedildiyse
+   * kalan tutar (teklif + onaylı ek teklif − geçerli kısmi borçlar) elle yeniden yazılır; iş emri "borç yazılacak"
+   * listesinden düşer. Geçerli bir teslim borcu varsa 409.
+   */
+  async workOrderChargeRemaining(auth: AuthContext, workOrderId: string, input: { entryDate?: string }, ip: string) {
+    const locale = await this.locale(auth.tenantId);
+    return this.run(auth.tenantId, async (tx) => {
+      const e = await this.chargeWorkOrderTx(tx, auth.tenantId, workOrderId, auth.userId, locale, false, { entryDate: input.entryDate, ip });
+      return entryView(e!);
+    });
   }
 
   async chargeWorkOrderSafe(tenantId: string, workOrderId: string, userId: string | null) {

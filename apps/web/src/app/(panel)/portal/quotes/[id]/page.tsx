@@ -99,7 +99,7 @@ export default function PortalQuotePage({ params }: { params: Promise<{ id: stri
       )}
 
       {x.canDecide && (
-        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur lg:ps-68">
+        <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
           <div className="mx-auto flex max-w-xl gap-3">
             <Button variant="secondary" className="h-12 flex-1 text-base" onClick={() => setConfirm('reject')}>
               <X className="size-5" aria-hidden />

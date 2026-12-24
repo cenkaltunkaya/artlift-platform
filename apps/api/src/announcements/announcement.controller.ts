@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
 import { z } from 'zod';
-import { announcementPreviewSchema, announcementTargetSearchSchema, createAnnouncementSchema } from '@artlift/shared';
+import { announcementPreviewSchema, announcementTargetSearchSchema, createAnnouncementSchema, withdrawAnnouncementSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { assertCompanyUser } from '../staff/common.js';
@@ -43,6 +43,15 @@ export class AnnouncementsController {
   send(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(createAnnouncementSchema)) body: z.output<typeof createAnnouncementSchema>, @Req() req: AppRequest) {
     assertCompanyUser(auth);
     return this.announcements.send(auth, body, requestMeta(req).ip);
+  }
+
+  /** Denetim 24.12.2026 (backend-saha-16): gönderilen duyuruyu geri çek (müşteri artık görmez; giden SMS geri alınamaz). */
+  @Post(':id/withdraw')
+  @RequirePermission('announcement.manage')
+  @HttpCode(200)
+  withdraw(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(withdrawAnnouncementSchema)) body: z.output<typeof withdrawAnnouncementSchema>, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.announcements.withdraw(auth, id, body.reason, requestMeta(req).ip);
   }
 
   @Get(':id')

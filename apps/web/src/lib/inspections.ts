@@ -176,6 +176,7 @@ export const LABEL_STATUS_TONE: Record<LabelStatus, 'success' | 'warning' | 'dan
   VALID: 'success',
   DUE_SOON: 'warning',
   EXPIRED: 'danger',
+  NO_DATE: 'warning',
   NONE: 'neutral',
 };
 

@@ -1,12 +1,13 @@
 import { normalizePhone } from '@artlift/shared';
 import { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
+import { Alert, Image, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../src/api/client';
 import { useApp } from '../src/app-state';
 import { openWeb } from '../src/components/web-link';
 import { useErrorText } from '../src/i18n';
 import { T, useColors } from '../src/ui/theme';
+import { LegalLinks } from '../src/components/legal-links';
 import { Banner, Button, Card, Field, H1, P, Screen } from '../src/ui/kit';
 
 /** Giriş: telefon + şifre; iki adımlı doğrulama açıksa ikinci adımda 6 haneli kod (mimari M.2). */
@@ -58,7 +59,8 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // mobil-07: klavye boşluğunu ortak ekran kalıbı (Screen) sağlar; burada ayrıca sarmalamak iki kez kaydırırdı.
+    <>
       <Screen edges={['top', 'bottom']} testID="login-screen">
         <View style={{ alignItems: 'center', paddingVertical: T.space.xl, backgroundColor: c.night, borderRadius: T.radius.lg }}>
           <Image source={require('../assets/icon.png')} style={{ width: 72, height: 72, borderRadius: 16 }} accessibilityIgnoresInvertColors />
@@ -75,13 +77,14 @@ export default function Login() {
               <Field testID="password" label={t('password')} secureTextEntry autoComplete="password" textContentType="password" value={password} onChangeText={setPassword} onSubmitEditing={() => void submit()} />
             </>
           ) : (
-            <Field testID="totp" label={t('totpCode')} keyboardType="number-pad" maxLength={6} autoComplete="one-time-code" textContentType="oneTimeCode" value={totp} onChangeText={setTotp} onSubmitEditing={() => void submit()} />
+            <Field testID="totp" label={t('totpCode')} keyboardType="number-pad" maxLength={12} autoComplete="one-time-code" textContentType="oneTimeCode" value={totp} onChangeText={setTotp} onSubmitEditing={() => void submit()} />
           )}
           {error && <P tone="danger">{error}</P>}
-          <Button testID="login-submit" title={t('login')} loading={busy} disabled={!phone || !password || (needTotp && totp.trim().length !== 6)} onPress={() => void submit()} />
+          <Button testID="login-submit" title={t('login')} loading={busy} disabled={!phone || !password || (needTotp && ![6, 10].includes(totp.replace(/\D/g, '').length))} onPress={() => void submit()} />
           <Button variant="ghost" title={t('forgot')} onPress={() => void openWeb('/forgot-password')} />
         </Card>
+        <LegalLinks />
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }

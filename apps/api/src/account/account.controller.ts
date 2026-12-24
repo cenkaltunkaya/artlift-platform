@@ -32,6 +32,7 @@ import {
   singleOpeningSchema,
   statementQuerySchema,
   toInvoiceQuerySchema,
+  workOrderChargeRemainingSchema,
   workOrderPartialSchema,
   deleteRecordSchema,
 } from '@artlift/shared';
@@ -91,6 +92,13 @@ export class AccountController {
   @RequirePermission('account.read')
   summary(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.account.summary(auth, id);
+  }
+
+  /** Carinin açık (ödenmemiş kısmı olan) borçları, en eskiden yeniye; tahsilatı elle eşleştirirken kullanılır. */
+  @Get('customers/:id/open-debits')
+  @RequirePermission('account.read')
+  openDebits(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.account.openDebits(auth, id);
   }
 
   @Get('customers/:id/statement')
@@ -204,6 +212,13 @@ export class AccountController {
   @RequirePermission('account.manage')
   partial(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(workOrderPartialSchema)) body: z.output<typeof workOrderPartialSchema>, @Req() req: AppRequest) {
     return this.account.workOrderPartial(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** Teslim edilmiş iş emrinde borç ters kaydedildiyse kalan tutarı elle yeniden yazar (backend-para-09). */
+  @Post('work-orders/:id/charge-remaining')
+  @RequirePermission('account.manage')
+  chargeRemaining(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(workOrderChargeRemainingSchema)) body: z.output<typeof workOrderChargeRemainingSchema>, @Req() req: AppRequest) {
+    return this.account.workOrderChargeRemaining(auth, id, body, requestMeta(req).ip);
   }
 
   // ----- BAYT aktarımı
@@ -330,12 +345,14 @@ export class AccountController {
 
   /** settings.manage veya account.manage (serviste denetlenir). */
   @Put('settings')
-  putSettings(
+  async putSettings(
     @CurrentAuth() auth: AuthContext,
-    @Body(new ZodPipe(accountSettingsSchema)) body: z.output<typeof accountSettingsSchema>,
+    @Body() raw: unknown,
     @Query(new ZodPipe(settingsPutQuery)) q: z.output<typeof settingsPutQuery>,
     @Req() req: AppRequest,
   ) {
+    // Gönderilmeyen alan (IBAN, başlangıç tarihi…) kayıtlı değerini korur (backend-para-16).
+    const body: z.output<typeof accountSettingsSchema> = await this.settings.merged(auth.tenantId, 'account', accountSettingsSchema, raw);
     return this.settings.updateAccountSettings(auth, body, requestMeta(req).ip, { confirmBackfill: q.confirmBackfill === 'true' });
   }
 }
@@ -393,7 +410,8 @@ export class PaymentController {
 
   @Put('online-settings')
   @RequirePermission('payment.settings')
-  putOnlineSettings(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(onlinePaymentSettingsSchema)) body: z.output<typeof onlinePaymentSettingsSchema>, @Req() req: AppRequest) {
+  async putOnlineSettings(@CurrentAuth() auth: AuthContext, @Body() raw: unknown, @Req() req: AppRequest) {
+    const body = await this.online.mergedSettings(auth.tenantId, raw);
     return this.online.updateSettings(auth, body, requestMeta(req).ip);
   }
 

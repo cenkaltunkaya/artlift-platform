@@ -1,12 +1,13 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, Building, Building2, Clock, CornerDownLeft, FileSignature, FileText, HardHat, Package, Search, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
+import { ArrowUpDown, BadgeCheck, Building, Building2, CalendarOff, Clock, Contact, CornerDownLeft, FileSignature, FileText, HardHat, Package, ReceiptText, Search, TriangleAlert, UserRound, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { formatPhone } from '@/lib/format';
 import type { FaultRow } from '@/lib/faults';
 import type { QuoteListItem } from '@/lib/quotes';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -23,12 +24,19 @@ const LIMIT = 5;
 type SearchResult = {
   workOrders: { id: string; number: string; title: string; type: string; status: string; building: string; customer: string; field: boolean }[];
   contracts: { id: string; number: string; status: string; customer: string }[];
-  buildings: { id: string; name: string; district: string | null; city: string | null; customer: string }[];
+  buildings: { id: string; name: string; district: string | null; city: string | null; customer: string; managerName?: string | null; managerPhone?: string | null }[];
   staff: { id: string; name: string; phone: string }[];
   materials: { id: string; code: string; name: string }[];
+  /** 24.12.2026 (ekran-masaustu-saha-06): telefonla ve belge numarasıyla bulunanlar. */
+  contacts?: { id: string; name: string; phone: string | null }[];
+  portalUsers?: { id: string; name: string; phone: string; status?: string }[];
+  maintenance?: { id: string; number: string; period: string; elevator: string; building: string }[];
+  payments?: { id: string; number: string; customer: string }[];
+  inspections?: { id: string; number: string; elevator: string; building: string }[];
+  leaves?: { id: string; number: string; name: string }[];
 };
 /** "/search" ucunu kullanabilen izinler (biri yetiyor). */
-const SEARCH_PERMS = ['workorder.read', 'workorder.manage', 'workorder.perform', 'contract.read', 'building.read', 'staff.read', 'stock.read'] as const;
+const SEARCH_PERMS = ['workorder.read', 'workorder.manage', 'workorder.perform', 'contract.read', 'building.read', 'staff.read', 'stock.read', 'contact.read', 'portal.manage', 'maintenance.read', 'payment.read', 'inspection.manage', 'leave.read'] as const;
 
 /** Son açılan kayıtlar (bu tarayıcıda, kişiye göre). İkon türden çözülür; yalnız adres ve metin saklanır. */
 const RECENT_MAX = 8;
@@ -43,6 +51,12 @@ const KIND_ICON: Record<string, LucideIcon> = {
   buildings: Building2,
   staff: UserRound,
   materials: Package,
+  contacts: Contact,
+  portalUsers: Users,
+  maintenance: Wrench,
+  payments: ReceiptText,
+  inspections: BadgeCheck,
+  leaves: CalendarOff,
 };
 const recentKey = (userId: string) => `artlift.search.recent.${userId}`;
 function readRecent(userId: string): Recent[] {
@@ -89,12 +103,14 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t('open')}
-        className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-9 md:w-72 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
+        className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-11 md:w-72 lg:h-9 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
       >
         <Search className="size-4.5 shrink-0 md:size-4" aria-hidden />
+        {/* Telefonda yalnız simge görünür: adı buradan okunur. Geniş ekranda okunan ad görünen yazının kendisidir (hiz-erisilebilirlik-14). */}
+        <span className="sr-only md:hidden">{t('open')}</span>
         <span className="hidden min-w-0 flex-1 truncate text-start whitespace-nowrap md:block">{t('button')}</span>
-        <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-[11px] text-muted md:block">Ctrl K</kbd>
+        {/* Klavyesiz (dokunmatik) cihazda kısayol etiketi gösterilmez (ekran-tablet-19). */}
+        <kbd className="hidden rounded border border-line bg-surface px-1.5 font-sans text-[11px] text-muted md:pointer-fine:block">Ctrl K</kbd>
       </button>
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
@@ -113,6 +129,7 @@ export function GlobalSearch() {
 }
 
 function Palette({ onClose }: { onClose: () => void }) {
+  const fmt = useFormatter();
   const t = useTranslations('search');
   const tn = useTranslations('nav');
   const tc = useTranslations('common');
@@ -263,7 +280,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         href: `/buildings/${b.id}`,
         icon: Building2,
         title: b.name,
-        meta: [b.customer, b.district, b.city].filter(Boolean).join(' · '),
+        meta: [b.customer, b.managerName ? t('managerOf', { name: b.managerName }) : '', b.managerPhone ? formatPhone(b.managerPhone) : '', b.district, b.city].filter(Boolean).join(' · '),
       })),
     },
     {
@@ -273,6 +290,30 @@ function Palette({ onClose }: { onClose: () => void }) {
     {
       key: 'materials',
       hits: (ready ? (more.data?.materials ?? []) : []).map((m) => ({ id: m.id, href: `/stock/materials/${m.id}`, icon: Package, title: m.name, meta: m.code })),
+    },
+    {
+      key: 'contacts',
+      hits: (ready ? (more.data?.contacts ?? []) : []).map((c) => ({ id: c.id, href: `/contacts/${c.id}`, icon: Contact, title: c.name, meta: c.phone ? formatPhone(c.phone) : undefined })),
+    },
+    {
+      key: 'portalUsers',
+      hits: (ready ? (more.data?.portalUsers ?? []) : []).map((u) => ({ id: u.id, href: `/portal-users?tab=${u.status === 'PENDING' ? 'PENDING' : u.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE'}&q=${encodeURIComponent(u.phone)}`, icon: Users, title: u.name, meta: formatPhone(u.phone) })),
+    },
+    {
+      key: 'maintenance',
+      hits: (ready ? (more.data?.maintenance ?? []) : []).map((m) => ({ id: m.id, href: `/maintenance/${m.id}`, icon: Wrench, title: `${m.building} – ${m.elevator}`, meta: [m.number, m.period ? fmt.dateTime(new Date(m.period), { month: 'long', year: 'numeric', timeZone: 'UTC' }) : ''].filter(Boolean).join(' · ') })),
+    },
+    {
+      key: 'payments',
+      hits: (ready ? (more.data?.payments ?? []) : []).map((p) => ({ id: p.id, href: `/account/payments/${p.id}`, icon: ReceiptText, title: p.customer, meta: p.number })),
+    },
+    {
+      key: 'inspections',
+      hits: (ready ? (more.data?.inspections ?? []) : []).map((i) => ({ id: i.id, href: `/inspections/${i.id}`, icon: BadgeCheck, title: `${i.building} – ${i.elevator}`, meta: i.number })),
+    },
+    {
+      key: 'leaves',
+      hits: (ready ? (more.data?.leaves ?? []) : []).map((l) => ({ id: l.id, href: `/leave/${l.id}`, icon: CalendarOff, title: l.name, meta: l.number })),
     },
   ].filter((g) => g.hits.length);
 

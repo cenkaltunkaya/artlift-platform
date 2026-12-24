@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { OverviewPage } from '@/lib/inspections';
 
-const tone = { VALID: 'text-success', DUE_SOON: 'text-warning', EXPIRED: 'text-danger', NONE: 'text-muted' } as const;
+const tone = { VALID: 'text-success', DUE_SOON: 'text-warning', EXPIRED: 'text-danger', NO_DATE: 'text-warning', NONE: 'text-muted' } as const;
 
 /** Ana sayfada etiket özeti: durumlara göre asansör sayısı; her sayı listeyi o durumla açar. */
 export function LabelSummaryTile({ href }: { href: string }) {
@@ -26,7 +26,7 @@ export function LabelSummaryTile({ href }: { href: string }) {
           {t('dashboard.open')}
         </Link>
       </div>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {LABEL_STATUSES.map((s) => (
           <li key={s}>
             <Link href={href === '/inspections' ? `/inspections?labelStatus=${s}` : href} className="flex min-h-14 flex-col justify-center rounded-lg border border-line px-3 py-2 hover:border-brand/40">

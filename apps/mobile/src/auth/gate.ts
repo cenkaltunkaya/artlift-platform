@@ -25,6 +25,9 @@ export function gateRedirect({ session, update, segments }: GateInput): string |
   const last = segments[segments.length - 1] ?? '';
   if (session.status === 'loading') return null;
   if (update && !ALLOWED_WHEN_OUTDATED.has(last)) return '/update';
+  // mobil-20: zorunlu güncellemede oturum yoksa da güncelleme ekranında KALINIR (eskiden /update ile /login arasında
+  // sonsuz yönlendirme olup ekran boş kalıyordu).
+  if (update && last === 'update') return null;
   if (session.status === 'signedOut') return first === 'login' ? null : '/login';
   if (!session.side) return first === 'choose-side' ? null : '/choose-side';
   // Taraf seçiliyken `choose-side` açık kalabilir ("Ben > Ekranları değiştir"); seçimden sonraki geçişi `afterSidePick` verir.
@@ -39,4 +42,21 @@ export function gateRedirect({ session, update, segments }: GateInput): string |
  */
 export function afterSidePick(picked: Side, available: readonly Side[]): string | null {
   return available.includes(picked) ? sideHome(picked) : null;
+}
+
+/**
+ * 24.12.2026 denetim (mobil-08): giriş yapılmamışken açılan asansör QR bağlantısı (`/q/<kod>`) unutulmaz. Kapı kişiyi
+ * giriş ekranına gönderirken hedefi saklar; giriş (ve gerekiyorsa taraf seçimi) bitince o adrese devam edilir.
+ * Yalnız QR bağlantısı saklanır (başka adresler taraf ana sayfasına düşer; yetkisiz ekran açılmasın).
+ */
+export function deepLinkToKeep(session: SessionState, pathname: string): string | null {
+  if (session.status !== 'signedOut') return null;
+  const m = pathname.match(/^\/q\/([^/?#]+)$/);
+  return m ? `/q/${m[1]}` : null;
+}
+
+/** Saklanan hedefe şimdi gidilsin mi: oturum açık, taraf seçili ve kişi artık bir taraf ekranında (giriş akışı bitti). */
+export function resumeDeepLink(a: { session: SessionState; pending: string | null; segments: readonly string[] }): string | null {
+  if (!a.pending || a.session.status !== 'signedIn' || !a.session.side) return null;
+  return (a.segments[0] ?? '') === a.session.side ? a.pending : null;
 }

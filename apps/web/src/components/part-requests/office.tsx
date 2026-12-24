@@ -51,7 +51,7 @@ export function UrgentPartsStrip() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{single ? t('one') : t('many', { count: data.count })}</span>
-          {single && <span className="block text-sm text-white/85">{line(single)}</span>}
+          {single && <span className="block text-sm text-white">{line(single)}</span>}
         </span>
         <ChevronRight className="size-5 shrink-0 rtl:rotate-180" aria-hidden />
       </Link>
@@ -168,7 +168,7 @@ export function PartRequestAlert() {
         type="button"
         onClick={() => dismiss(fresh.map((n) => n.id))}
         aria-label={t('dismiss')}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink lg:size-9"
       >
         <X className="size-4" aria-hidden />
       </button>

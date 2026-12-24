@@ -23,7 +23,7 @@ export function TodayTasks() {
           title={<span id="today-tasks">{t('todayTitle')}</span>}
           description={q.data?.counts.overdue ? t('todayOverdue', { count: q.data.counts.overdue, total }) : t('todayCount', { count: total })}
           actions={
-            <Link href="/tasks?view=mine" className="inline-flex h-8 items-center gap-1 text-sm font-medium text-brand hover:underline">
+            <Link href="/tasks?view=mine" className="inline-flex h-8 items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline">
               {t('todayAll')}
               <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
             </Link>

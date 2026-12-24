@@ -28,6 +28,7 @@ import { staffWhere } from '../oncall/oncall.service.js';
 import { vehicleDepotOf } from '../stock/depots.service.js';
 import { elevatorWarranty } from '../registry/warranty.service.js';
 import { refreshFaultAwaitingParts } from './part-request-sync.js';
+import { reachableAlertUsers } from './alert-users.js';
 import { fieldSelect, fieldView, qtyNum, userRef } from './part-request-views.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { registerJob, trackJob } from '../common/job-heartbeat.js';
@@ -913,7 +914,7 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
           },
         });
         if (due.length) {
-          const recipients = await this.alertUserIds(tx, cfg.alertUserIds);
+          const recipients = await reachableAlertUsers(tx, cfg.alertUserIds, now);
           for (const r of due) {
             const { count } = await tx.faultPartRequest.updateMany({
               where: { id: r.id, status: 'AWAITING_PRICE', escalatedAt: null },
@@ -991,20 +992,5 @@ export class PartRequestService implements OnModuleInit, OnModuleDestroy {
       });
     }
     return result;
-  }
-
-  /** Arıza ayarlarındaki yetkililer; seçilmemişse firma yetkilileri (mahsur kalma uyarısıyla aynı kural). */
-  private async alertUserIds(tx: Tx, configured: string[]) {
-    // Denetim 24.12.2026: pasif/ayrılmış kişiler atlanır; aktif kimse kalmadıysa firma yetkililerine dönülür.
-    if (configured.length) {
-      const active = new Set((await tx.user.findMany({ where: { ...staffWhere, id: { in: configured } }, select: { id: true } })).map((u) => u.id));
-      const ids = configured.filter((id) => active.has(id));
-      if (ids.length) return ids;
-    }
-    const owners = await tx.user.findMany({
-      where: { ...staffWhere, roleAssignments: { some: { role: { systemKey: 'owner' } } } },
-      select: { id: true },
-    });
-    return owners.map((o) => o.id);
   }
 }

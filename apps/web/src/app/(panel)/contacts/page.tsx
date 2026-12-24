@@ -20,7 +20,7 @@ import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { cn } from '@/lib/cn';
 import type { Contact, ContactList } from '@/lib/contacts';
-import { displayPhone } from '@/lib/format';
+import { showPhone } from '@/lib/format';
 import { useCan } from '@/lib/session';
 import { useSearchInUrl } from '@/lib/url-filters';
 
@@ -62,7 +62,7 @@ export default function ContactsPage() {
     const wa = c.phone ? whatsappLink(c.phone) : null;
     return {
       title: c.name,
-      subtitle: [c.phone ? displayPhone(c.phone) : null, where(c)].filter(Boolean).join(' · '),
+      subtitle: [c.phone ? showPhone(c.phone) : null, where(c)].filter(Boolean).join(' · '),
       icon: <BookUser />,
       actions: [
         c.phone && { key: 'call', label: t('call'), icon: <Phone />, href: `tel:${c.phone.replace(/\s/g, '')}` },
@@ -189,7 +189,7 @@ export default function ContactsPage() {
                     <span className="block truncate text-sm text-muted">{where(c)}</span>
                     {c.phone && (
                       <span className="block truncate text-xs text-muted" dir="ltr">
-                        {displayPhone(c.phone)}
+                        {showPhone(c.phone)}
                       </span>
                     )}
                   </span>

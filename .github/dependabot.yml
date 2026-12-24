@@ -1,0 +1,21 @@
+# Denetim 24.12.2026, guvenlik-25: GitHub'ın ücretsiz güncelleme uyarısı.
+# open-pull-requests-limit: 0 = sıradan sürüm yükseltmeleri için PR AÇILMAZ (gürültü olmasın);
+# yalnız güvenlik açığı kapatan güncellemeler için PR açılır. Bunun çalışması için depo ayarlarında
+# "Dependabot alerts" ve "Dependabot security updates" açık olmalıdır (Settings > Code security).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: 'bağımlılık'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0

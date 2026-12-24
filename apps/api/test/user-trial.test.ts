@@ -402,8 +402,12 @@ describe('(10) Müşteri rolü personel uçlarını ve iç notu görmez', () => 
     expect(own.status).toBe(201);
 
     const seen = (await resident.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; description: string | null; mine: boolean }[];
-    expect(seen.find((x) => x.id === office.body.id)).toMatchObject({ description: 'Kapı kapanmıyor.', mine: false });
-    expect(seen.find((x) => x.id === own.body.id)).toMatchObject({ description: 'Asansör sarsılıyor', mine: true });
+    // Denetim 24.12.2026 (backend-saha-09): asansörde açık arıza varken gelen bildirim o arızaya eklenir; bildiren
+    // kişi arızayı "kendi bildirimi" olarak görür, açıklama ilk kaydınkidir. Yönetici için kendi bildirimi değildir.
+    expect(own.body).toMatchObject({ id: office.body.id, merged: true });
+    expect(seen.find((x) => x.id === office.body.id)).toMatchObject({ description: 'Kapı kapanmıyor.', mine: true });
+    expect(((await manager.get(`/portal/elevators/${s.e.id}`)).body.faults as { id: string; mine: boolean }[]).find((x) => x.id === office.body.id)).toMatchObject({ mine: false });
+    expect(JSON.stringify(seen)).not.toContain('repeatReports');
     // Ana sayfadaki açık arızalarda da aynı kural.
     const home = (await resident.get('/portal/home')).body.buildings.flatMap((b: { elevators: { openFaults: { id: string; description: string | null }[] }[] }) => b.elevators.flatMap((e) => e.openFaults));
     expect(home.find((x: { id: string }) => x.id === office.body.id)!.description).toBe('Kapı kapanmıyor.');

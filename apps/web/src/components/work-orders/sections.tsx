@@ -46,7 +46,6 @@ import { todayIso, useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
 import {
   compressImage,
-  EN81_DOT,
   FIELD_OPEN,
   fileUrl,
   submitField,
@@ -116,7 +115,7 @@ function Photos({ workOrderId, ids, local = [] }: { workOrderId: string; ids: st
       ))}
       {local.map((p, i) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           key={`l${i}`}
           src={p}
           alt={t('photoN', { n: ids.length + i + 1 })}
@@ -326,7 +325,7 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                   )}
                   <Button
                     variant="secondary"
-                    className="h-12 w-12 shrink-0 px-0 sm:h-10 sm:w-10"
+                    className="h-12 w-12 shrink-0 px-0 sm:h-10 sm:w-auto sm:px-3"
                     aria-label={t('addPhoto', { title: s.title })}
                     disabled={s.photoFileIds.length + v.localPhotos.length >= STEP_PHOTO_MAX}
                     onClick={() => {
@@ -334,7 +333,9 @@ export function StepsCard({ w, canMark }: { w: WorkOrderDetail; canMark: boolean
                       fileInput.current?.click();
                     }}
                   >
-                    <Camera className="size-4" aria-hidden />
+                    {/* Tablet/bilgisayarda yazılı; telefonda belirgin simge (ekran-tablet-19: küçük simge anlaşılmıyordu). */}
+                    <Camera className="size-5 sm:size-4" aria-hidden />
+                    <span className="max-sm:hidden">{t('photoShort')}</span>
                   </Button>
                 </div>
               )}
@@ -1278,6 +1279,3 @@ export function DeliveryCard({ w }: { w: WorkOrderDetail }) {
     </Card>
   );
 }
-
-/** Renk noktası olmayan basit renk kutusu (ayarlar ve teklif seçicisi için). */
-export const en81Swatch = (c: keyof typeof EN81_DOT) => EN81_DOT[c];

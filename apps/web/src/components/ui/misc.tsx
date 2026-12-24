@@ -1,3 +1,4 @@
+import { useHideTabBar } from '@/lib/immersive';
 import Link from 'next/link';
 import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -5,6 +6,8 @@ import { cn } from '@/lib/cn';
 import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis } from 'lucide-react';
 import { useAccordionItem, useAccordionSection, useFormSteps, useStepSection } from './accordion';
 import { buttonClass } from './button';
+import { LoadError } from './load-error';
+import { useFailedQueries } from '@/lib/failed-queries';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('min-w-0 rounded-xl border border-line bg-surface', className)} {...rest} />;
@@ -119,13 +122,13 @@ const bandDot: Record<NonNullable<BandStat['tone']>, string> = {
 function BandStatChip({ s }: { s: BandStat }) {
   const hot = s.tone === 'danger' && s.alert;
   const cls = cn(
-    'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-start ring-1 ring-inset transition-colors sm:h-11 sm:gap-2.5 sm:rounded-xl sm:px-3.5',
+    'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-start ring-1 ring-inset transition-colors sm:gap-2.5',
     s.active ? 'bg-white text-night ring-white' : hot ? 'bg-danger/25 text-white ring-danger/60 hover:bg-danger/35' : 'bg-white/[0.06] text-white ring-white/10',
     !s.active && (s.onClick || s.href) && !hot && 'hover:bg-white/12',
   );
   const body = (
     <>
-      <span className="text-base font-semibold tabular-nums leading-none sm:text-lg">{s.value}</span>
+      <span className="text-base font-semibold tabular-nums leading-none">{s.value}</span>
       <span className={cn('flex items-center gap-1.5 text-[13px] leading-tight whitespace-nowrap', s.active ? 'text-night/70' : 'text-white/70')}>
         {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', bandDot[s.tone], hot && 'animate-pulse')} />}
         {s.label}
@@ -197,7 +200,11 @@ const KEEP = '.btn-primary, [data-header-keep]';
  * Sayfa başlığı (koyu bant). Telefonda (Cenk 22.12 "liste üstü çok yer kaplıyor") en fazla iki ince satır:
  * 1) ikon + başlık + birincil işlem + "⋯" (diğer işlemler dokununca başlığın altında açılır),
  * 2) sayaç çipleri tek satırda (sığmazsa kayar, kenar silikleşir). Açıklama telefonda işlem/sayaç varsa gizlenir.
- * Masaüstü görünümü değişmez.
+ * Masaüstü (24.12.2026 denetim, ekran-masaustu-saha-03: "bant ekranın üçte birini alıyor"): bant inceldi; sayaç varken
+ * açıklama cümlesi gösterilmez (başlığın üzerine gelince ipucu olarak okunur), sayaç çipleri küçüldü. Liste ekranın üst
+ * kısmında başlar.
+ * Tablette (768-1279, denetim 24.12.2026 ekran-tablet-03) bant alçalır: açıklama sayaç varsa gizlenir, sayaçlar tek
+ * satırda kayar; böylece yatay tablette listenin ilk kayıtları ilk ekranda görünür. Masaüstü (1280+) görünümü değişmez.
  */
 export function PageHeader({
   title,
@@ -205,6 +212,7 @@ export function PageHeader({
   actions,
   icon,
   stats,
+  statsPending,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -213,9 +221,12 @@ export function PageHeader({
   icon?: ReactNode;
   /** Sayfaya özel özet sayılar; telefonda yana kayan tek satır olur. */
   stats?: BandStat[];
+  /** Sayılar veri gelince belirecekse true: yerleri baştan ayrılır, veri gelince sayfa aşağı kaymaz (hiz-erisilebilirlik-07). */
+  statsPending?: boolean;
 }) {
   const tc = useTranslations('common');
-  const hasStats = !!stats?.length;
+  const reserve = !stats?.length && !!statsPending;
+  const hasStats = !!stats?.length || reserve;
   const [open, setOpen] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -227,18 +238,22 @@ export function PageHeader({
     if (n > 0 !== hasMore) setHasMore(n > 0);
   });
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:px-7 sm:py-6 dark:ring-1 [.gap-6>&]:mb-0">
+    <section data-page-header className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:mb-4 sm:px-6 sm:py-4 md:max-xl:px-5 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
       <div data-testid="page-header-row" className="relative flex flex-wrap items-center justify-between gap-x-1.5 max-sm:justify-start gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
         <div className="flex min-w-0 items-center gap-2.5 max-sm:min-w-min max-sm:flex-1 max-sm:basis-0 sm:gap-4">
           {icon && (
-            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-12 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-6">
+            <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-on-brand shadow-sm shadow-black/30 sm:size-10 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-5">
               {icon}
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[26px]">{title}</h1>
-            {description && <p className={cn('mt-1 line-clamp-2 max-w-2xl text-sm text-white/60', (hasStats || actions) && 'max-sm:hidden')}>{description}</p>}
+            <h1 title={hasStats && typeof description === 'string' ? description : undefined} className="text-[17px] leading-tight font-semibold tracking-tight max-sm:line-clamp-2 sm:text-[22px]">
+              {title}
+            </h1>
+            {/* Telefonda açıklama tek satır ve küçük (denetim 24.12.2026, ekran-telefon-19): başlık kartı alçalır, form ilk
+                ekrandan başlar. Tamamen kaldırılmadı: bazı sayfalarda yönlendirme cümlesi taşıyor ("Önce cariyi seçin"). */}
+            {description && <p className={cn('mt-0.5 line-clamp-2 max-w-2xl text-sm text-white/60 max-sm:line-clamp-1 max-sm:text-xs', (hasStats || actions) && 'max-sm:hidden', hasStats && 'sm:hidden')}>{description}</p>}
           </div>
         </div>
         {actions && hasMore && (
@@ -273,8 +288,9 @@ export function PageHeader({
           </div>
         )}
       </div>
-      {hasStats && (
-        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-5 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]">
+      {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 h-9 sm:mt-3" />}
+      {hasStats && !reserve && (
+        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-3 sm:px-0 max-md:sm:flex-wrap max-md:sm:overflow-visible max-md:sm:[mask-image:none] xl:flex-wrap xl:overflow-visible xl:[mask-image:none]">
           {stats!.map((s) => (
             <BandStatChip key={s.key} s={s} />
           ))}
@@ -551,9 +567,24 @@ export function FormSection({
 }
 
 /** Formun altına yapışan kaydet çubuğu: uzun formda kaydet düğmesi hep görünür. */
-export function FormActions({ children }: { children: ReactNode }) {
+export function FormActions({
+  children,
+  early,
+  earlyFrom,
+}: {
+  children: ReactNode;
+  /**
+   * Adımlı formda (telefon) son adımdan önce de kaydedilebilsin diye gösterilen düğme: kalan adımlar isteğe bağlıysa
+   * (ör. arıza açarken "bildiren ve teknisyen") kullanıcı İleri'ye basmadan kaydeder (denetim 24.12.2026, ekran-telefon-07).
+   */
+  early?: ReactNode;
+  /** `early` düğmesinin göründüğü adımın (FormSection) id'si. */
+  earlyFrom?: string;
+}) {
   const steps = useFormSteps();
   const tc = useTranslations('common');
+  // Telefonda adım adım formda alt menü çubuğu gizlenir: forma yer kalır (ekran-telefon-05).
+  useHideTabBar(!!steps && steps.steps.length > 1);
   if (steps && steps.steps.length > 1) {
     const last = steps.index >= steps.steps.length - 1;
     const upNext = steps.steps[steps.index + 1];
@@ -579,10 +610,13 @@ export function FormActions({ children }: { children: ReactNode }) {
           // Son adım: formun kendi düğmeleri alt alta, asıl düğme üstte (Vazgeç bağlantısı burada gereksiz, gizlenir).
           <div className="flex min-w-0 flex-1 flex-col-reverse gap-2 [&>.btn-ghost]:hidden [&>a:not([class*=btn])]:hidden [&>button]:w-full">{children}</div>
         ) : (
-          <button type="button" onClick={() => void steps.next()} className={buttonClass({ className: 'min-w-0 flex-1' })}>
+          <>
+          {early && steps.current === earlyFrom && <div className="shrink-0">{early}</div>}
+          <button type="button" onClick={() => void steps.next()} className={buttonClass({ variant: early && steps.current === earlyFrom ? 'secondary' : 'primary', className: 'min-w-0 flex-1' })}>
             <span className="truncate">{upNext ? tc('nextTo', { title: upNext.title }) : tc('next')}</span>
             <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
           </button>
+          </>
         )}
       </div>
     );
@@ -613,7 +647,14 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
   );
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode }) {
+/**
+ * Boş liste / "kayıt bulunamadı" kutusu. Ekrandaki bir sorgu sunucu hatası ya da bağlantı kopması yüzünden hiç veri
+ * alamadıysa bu kutu kendiliğinden "Yüklenemedi – Tekrar dene" olur (denetim 24.12, web-kod-04): hata durumunu ayrıca
+ * yazmayı unutan ekran da "kayıt yok" diye yanıltmaz. `ignoreErrors`: sorguyla ilgisi olmayan boş kutular için.
+ */
+export function EmptyState({ icon, title, description, action, ignoreErrors }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode; ignoreErrors?: boolean }) {
+  const failed = useFailedQueries();
+  if (failed.failed && !ignoreErrors) return <LoadError error={failed.error} onRetry={failed.retry} />;
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {icon && <EmptyArt icon={icon} />}
@@ -621,6 +662,16 @@ export function EmptyState({ icon, title, description, action }: { icon?: ReactN
       {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
+  );
+}
+
+/** İşlem (⋯) ya da seçim kutusu sütununun başlığı: görünmez, ekran okuyucu için adı vardır (hiz-erisilebilirlik-14). */
+export function ActionsTh({ className, select }: { className?: string; select?: boolean }) {
+  const t = useTranslations('common');
+  return (
+    <th className={className}>
+      <span className="sr-only">{t(select ? 'selectColumn' : 'tableActions')}</span>
+    </th>
   );
 }
 

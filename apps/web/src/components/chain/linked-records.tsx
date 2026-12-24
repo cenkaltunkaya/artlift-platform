@@ -240,6 +240,9 @@ export function LinkedRecordsBand({ type, id, listHref, canAct = true }: { type:
   if (!v || v.links.length === 0) return null;
   const links = [...v.links].sort((a, b) => RELATION_ORDER[a.relation] - RELATION_ORDER[b.relation]);
   const plan = v.plan;
+  // 24.12.2026 denetim (ekran-masaustu-saha-15): bağlı kayıtların hepsi silinmişse ve geri alınacak bir şey kalmadıysa
+  // bant hiç gösterilmez (silinmiş teklif "bağlı kayıt" diye en üstte durmasın). Silinmiş kökte bant bilgi için kalır.
+  if (!v.root.deleted && links.every((l) => l.deleted) && plan.blockers.length === 0 && !plan.steps.some((s) => !(s.type === v.root.type && s.id === v.root.id))) return null;
   // Kökten önce geri alınacak bağlı halkalar (kökün kendi adımı hariç).
   const before = plan.steps.filter((s) => !(s.type === v.root.type && s.id === v.root.id));
   const blocked = plan.blockers.length > 0;
@@ -250,7 +253,7 @@ export function LinkedRecordsBand({ type, id, listHref, canAct = true }: { type:
         title={c.t('title', { count: links.length })}
         description={v.root.deleted ? c.t('rootDeleted') : before.length ? (blocked ? c.t('summaryBlocked') : c.t('summary', { count: before.length })) : c.t('summaryNone')}
         actions={
-          canAct && !v.root.deleted && plan.steps.length > 0 ? (
+          canAct && !v.root.deleted && plan.steps.length > 0 && (before.length > 0 || blocked) ? (
             <Button variant="dangerOutline" size="sm" onClick={() => setOpen(true)} data-testid="chain-open">
               <Ban className="size-4" aria-hidden />
               {c.t('open')}
@@ -280,7 +283,7 @@ export function LinkedRecordsBand({ type, id, listHref, canAct = true }: { type:
       </ul>
       {!v.root.deleted && (before.length > 0 || blocked) && (
         <div className="border-t border-line px-5 py-3">
-          <button type="button" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline" aria-expanded={showPlan} onClick={() => setShowPlan((s) => !s)}>
+          <button type="button" className="inline-flex items-center gap-1.5 tap-44 text-sm font-medium text-brand hover:underline" aria-expanded={showPlan} onClick={() => setShowPlan((s) => !s)}>
             {blocked ? <CircleAlert className="size-4 text-danger" aria-hidden /> : <ListOrdered className="size-4" aria-hidden />}
             {showPlan ? c.t('hideOrder') : c.t('showOrder')}
           </button>

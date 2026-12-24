@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { ApiError } from '../../../src/api/client';
 import { useApp } from '../../../src/app-state';
+import { DateField } from '../../../src/components/date-field';
 import { collectPayment } from '../../../src/field/actions';
 import { usePackage } from '../../../src/field/data';
 import { balanceSide, buildPayment, emptyCollectDraft, fillBalanceText, moneyText, searchCustomers, type CollectDraft, type FieldCustomer } from '../../../src/field/payment';
@@ -214,7 +215,7 @@ export default function CollectScreen() {
           {d.method === 'CHEQUE' && (
             <Card>
               <Field label={ta('cheque.no')} value={d.chequeNo} keyboardType="number-pad" onChangeText={(chequeNo) => set({ chequeNo })} error={errText(errors.chequeNo)} />
-              <Field label={ta('cheque.dueOn')} value={d.dueOn} placeholder="2027-01-31" hint={tm('dueOnHint')} onChangeText={(dueOn) => set({ dueOn })} error={errText(errors.dueOn)} />
+              <DateField label={ta('cheque.dueOn')} value={d.dueOn} onChange={(dueOn) => set({ dueOn })} error={errText(errors.dueOn)} testID="collect-due-on" />
               <Field label={ta('cheque.bank')} value={d.bank} onChangeText={(bank) => set({ bank })} />
             </Card>
           )}

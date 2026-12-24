@@ -1,20 +1,12 @@
 import { useTranslations } from 'use-intl';
+import { useApp } from '../../../src/app-state';
 import { MeScreen } from '../../../src/components/me';
+import { officeLinks } from '../../../src/office/web-links';
 
-/** Diğer: uzun işler "Web'de aç" (Karar 4) + profil, dil, bildirim, çıkış. */
+/** Diğer: uzun işler "Web'de aç" (Karar 4) + profil, dil, bildirim, çıkış. mobil-26: bağlantılar yetkiye göre süzülür. */
 export default function OfficeMore() {
   const t = useTranslations('mobile.office.web');
-  return (
-    <MeScreen
-      webLinks={[
-        { label: t('approvals'), path: '/staff/approvals' },
-        { label: t('unprocessed'), path: '/field-unprocessed' },
-        { label: t('maintenance'), path: '/maintenance' },
-        { label: t('quotes'), path: '/quotes' },
-        { label: t('stock'), path: '/stock/materials' },
-        { label: t('reports'), path: '/reports' },
-        { label: t('settings'), path: '/settings' },
-      ]}
-    />
-  );
+  const { session } = useApp();
+  const perms = session.status === 'signedIn' ? session.me.permissions : [];
+  return <MeScreen webLinks={officeLinks(perms).map((l) => ({ label: t(l.key), path: l.path }))} />;
 }

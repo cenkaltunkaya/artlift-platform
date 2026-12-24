@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FX_ZERO, fx, fxAdd, fxAllocate, fxCmp, fxDiv, fxIsZero, fxMin, fxMul, fxPercent, fxRound, fxSub, fxText, fractionDigits, type Fixed } from './decimal.js';
 import { STOCK_UNITS } from './stock.js';
-import { addDays } from './workhours.js';
+import { addDays, isCalendarDate } from './workhours.js';
 import { optionalPhoneSchema } from './registry.js';
 
 /**
@@ -265,7 +265,22 @@ export const decimalText = (scale: number, min: number, max: number, opts: { str
 export const moneyText = decimalText(2, 0, 1_000_000_000, { strict: true });
 const quantityText = decimalText(3, 0, 1_000_000).refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'errors.invalid_number');
 const rateField = decimalText(2, 0, 100);
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine((v) => !Number.isNaN(Date.parse(v)), 'errors.invalid_date');
+/** Takvimde var olan gün ("30 Şubat" reddedilir; denetim 24.12.2026, backend-para-12). */
+export const calendarDateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'errors.invalid_date').refine(isCalendarDate, 'errors.invalid_date');
+/** Para hareketi tarihi en çok bu kadar gün ileri olabilir (yanlış yıl yazımı: 2062, 2027 yerine 2026…). */
+export const MONEY_DATE_MAX_FUTURE_DAYS = 31;
+/** Para hareketi tarihi en çok bu kadar yıl geriye gidebilir. */
+export const MONEY_DATE_MAX_PAST_YEARS = 5;
+/**
+ * Borç, tahsilat, virman, harcama, avans gibi para hareketlerinin tarihi: takvimde olan gün ve akla yatkın aralıkta
+ * (bugünden en çok 31 gün ileri, en çok 5 yıl geri). Çek vadesi, sözleşme tarihi gibi alanlar bu sınıra girmez.
+ */
+export const moneyDateText = calendarDateText.superRefine((v, ctx) => {
+  const today = istanbulDate();
+  if (v > addDays(today, MONEY_DATE_MAX_FUTURE_DAYS)) ctx.addIssue({ code: 'custom', message: 'errors.date_too_future' });
+  else if (v < addYears(today, -MONEY_DATE_MAX_PAST_YEARS)) ctx.addIssue({ code: 'custom', message: 'errors.date_too_old' });
+});
+const isoDate = calendarDateText;
 
 const text = (max: number) =>
   z
@@ -393,7 +408,8 @@ export type UpdateQuoteInput = z.input<typeof updateQuoteSchema>;
 export const fromFaultQuoteSchema = z.object({ type: z.enum(['PARTS', 'REPAIR']).default('PARTS') });
 
 export const sendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
-export const extendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365) });
+/** version isteğe bağlı: gönderilirse ekrandaki sürümle kayıt tutmuyorsa 409 (başka biri teklifi değiştirmiş). */
+export const extendQuoteSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365), version: z.number().int().optional() });
 
 /**
  * Ofisin müşteri adına kararı. Ek istekler 1: telefonla veya yüz yüze alınan kararda onay verenin adı ve sıfatı
@@ -450,7 +466,7 @@ export const quoteDeliverSchema = z
     /** Parça nereden geldi: depodan (stoktan düşer) ya da doğrudan tedarikçiden (stoğa dokunulmaz). */
     source: z.enum(PART_SOURCES).default('DEPOT'),
     depotId: z.uuid('errors.required').nullish(),
-    entryDate: isoDate.optional(),
+    entryDate: moneyDateText.optional(),
     version: z.number().int().positive(),
   })
   .superRefine((v, ctx) => {
@@ -579,6 +595,12 @@ export const liftdeskGenerateSchema = z.object({ token: z.string().regex(/^[a-f0
 export const renewalQuoteSchema = z.object({
   contractIds: z.array(z.uuid()).min(1, 'errors.required').max(200),
   increasePercent: decimalText(2, 0, 1000),
+});
+/** Toplu ücret güncelle (denetim 24.12.2026, backend-para-04): seçilen sözleşmelere yüzde + geçerlilik tarihi. */
+export const contractBulkPriceSchema = z.object({
+  contractIds: z.array(z.uuid()).min(1, 'errors.required').max(200),
+  increasePercent: decimalText(2, 0, 1000).refine((v) => fxCmp(fx(v), FX_ZERO) > 0, 'errors.invalid_number'),
+  validFrom: isoDate,
 });
 export const contractListSchema = z.object({
   q: z.string().trim().max(100).optional(),

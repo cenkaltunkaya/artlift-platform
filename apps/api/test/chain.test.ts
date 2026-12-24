@@ -3,7 +3,7 @@ import { randomUUID as uuid } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORK_HOURS } from '@artlift/shared';
-import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, type Client, workOrderOf } from './helpers.js';
+import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, STRONG, type Client, workOrderOf } from './helpers.js';
 
 /**
  * Bağlı kayıtlar ve "Zincirle iptal et / sil" (docs/01 "Bağlı kayıtlar ve zincirle iptal", Cenk 20.12.2026):
@@ -369,7 +369,14 @@ describe('Veri temizliği: test verisi toplu temizliği', () => {
     const other = await loginAs(app, OTHER_OWNER.phone, OTHER_OWNER.password, 'baska');
     expect((await other.post('/system/data-cleanup/preview', { selection: sel })).status).not.toBe(201);
 
-    const r = await owner.post('/system/data-cleanup/run', { selection: sel, planHash: pv.body.planHash, reason: 'Canlıya geçiş' });
+    // guvenlik-24 (24.12.2026 denetimi): toplu temizlik şifre ister; şifresiz ya da yanlış şifreyle hiçbir şey değişmez.
+    expect((await owner.post('/system/data-cleanup/run', { selection: sel, planHash: pv.body.planHash, reason: 'Canlıya geçiş' })).status).toBe(422);
+    const wrong = await owner.post('/system/data-cleanup/run', { selection: sel, planHash: pv.body.planHash, reason: 'Canlıya geçiş', password: 'yanlis-sifre' });
+    expect(wrong.status).toBe(422);
+    expect(wrong.body.fields).toEqual({ password: 'errors.wrong_password' });
+    expect(await stockOf(s.m.id, s.depot)).toBe(stockBefore);
+    expect((await sql(`select count(*)::int as n from audit_log where action = 'data_cleanup.run'`))[0].n).toBe(0);
+    const r = await owner.post('/system/data-cleanup/run', { selection: sel, planHash: pv.body.planHash, reason: 'Canlıya geçiş', password: STRONG });
     expect(r.status).toBe(201);
     expect(await balance(s.c.id)).toBe('0.00');
     expect(await stockOf(s.m.id, s.depot)).toBe(stockBefore + 2);

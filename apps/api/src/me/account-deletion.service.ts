@@ -81,6 +81,39 @@ export class AccountDeletionService {
     return out;
   }
 
+  /**
+   * guvenlik-06: anonimleştirilen kişinin izleri. İşlem geçmişi satırları SİLİNMEZ (kim, ne zaman, hangi işlem kalır);
+   * yalnız içerikteki (önce/sonra) ad, telefon ve e-posta "***" olur. Kişinin kendi satırlarındaki ve oturum
+   * kayıtlarındaki internet adresi/cihaz bilgisi boşaltılır; ofise giden bildirimlerdeki adı "Silinmiş kullanıcı" olur.
+   * audit_log tetikleyicisi (guvenlik-23) içerik maskelemesine yalnız `app.audit_redact` açıkken izin verir.
+   */
+  private async scrubTraces(tx: Tx, userId: string, old: { firstName: string; lastName: string; phone: string; email: string | null }) {
+    const json = (v: string) => JSON.stringify(v).slice(1, -1);
+    const like = (v: string) => `%${v.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const fullName = `${old.firstName} ${old.lastName}`.trim();
+    // Uzun değer önce: tam ad, sonra telefon / e-posta. Tek başına ad ya da soyad yalnız kişinin kendi satırlarında aranır.
+    const everywhere = [fullName, old.phone, old.phone.replace(/^\+/, ''), ...(old.email ? [old.email, old.email.toLowerCase()] : [])].filter((v) => v.length >= 5).map(json);
+    const own = [old.firstName, old.lastName].filter((v) => v.trim().length >= 2).map(json);
+    await tx.$executeRaw`SELECT set_config('app.audit_redact', 'on', true)`;
+    for (const v of everywhere) {
+      await tx.$executeRaw`
+        UPDATE audit_log SET before = replace(before::text, ${v}, '***')::jsonb, after = replace(after::text, ${v}, '***')::jsonb
+        WHERE before::text LIKE ${like(v)} OR after::text LIKE ${like(v)}`;
+    }
+    for (const v of own) {
+      const quoted = `"${v}"`;
+      await tx.$executeRaw`
+        UPDATE audit_log SET before = replace(before::text, ${quoted}, '"***"')::jsonb, after = replace(after::text, ${quoted}, '"***"')::jsonb
+        WHERE (user_id = ${userId}::uuid OR entity_id = ${userId}) AND (before::text LIKE ${like(quoted)} OR after::text LIKE ${like(quoted)})`;
+    }
+    await tx.$executeRaw`UPDATE audit_log SET ip = '' WHERE user_id = ${userId}::uuid AND ip <> ''`;
+    await tx.$executeRaw`SELECT set_config('app.audit_redact', 'off', true)`;
+    await tx.$executeRaw`UPDATE session SET ip = '', user_agent = '' WHERE user_id = ${userId}::uuid`;
+    await tx.$executeRaw`
+      UPDATE notification SET data = jsonb_set(data, '{name}', to_jsonb(${DELETED_REPORTER}::text))
+      WHERE data ? 'name' AND (data->>'userId' = ${userId} OR data->>'name' = ${fullName})`;
+  }
+
   /** Ön bilgi: silme mi talep mi, ve uyarılar (tek onaylı yönetici). */
   preview(auth: AuthContext) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
@@ -194,6 +227,9 @@ export class AccountDeletionService {
       await tx.$executeRaw`
         UPDATE message SET recipient = '***', dedupe_key = CASE WHEN dedupe_key IS NULL THEN NULL ELSE replace(replace(dedupe_key, ${phone}, ${masked}), ${email?.toLowerCase() ?? phone}, ${masked}) END
         WHERE recipient_user_id = ${auth.userId}::uuid OR recipient = ANY(${addresses}::text[])`;
+      // guvenlik-06 (24.12.2026 denetimi): eski ad/telefon/e-posta işlem geçmişinde, ofise giden bildirimlerde ve
+      // oturum kayıtlarında da kalmaz.
+      await this.scrubTraces(tx, auth.userId, { firstName: user.firstName, lastName: user.lastName, phone, email });
       // Önce/sonra kişisel alan içermez.
       await this.audit.log(tx, {
         tenantId: auth.tenantId,

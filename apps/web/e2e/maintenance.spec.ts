@@ -8,6 +8,7 @@ test.use({ geolocation: { latitude: 40.2219, longitude: 28.9667, accuracy: 10 },
 
 /** Saha akışı: QR bağlantısı → konum → kontrol listesi → imza → tamamla; ofiste listede ve detayda görünür. */
 test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listesinde görünür', async ({ page }) => {
+  test.setTimeout(90_000);
   const tag = String(Date.now()).slice(-6);
   await loginOwner(page);
 
@@ -69,6 +70,9 @@ test('bakım QR ile başlar, kontrol listesi ve imzayla tamamlanır, ofis listes
   await complete.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Bakımı tamamla' }).click();
   await expect(page.getByText(/Bakım tamamlandı: BK-\d{4}-\d{4}/).first()).toBeVisible();
+  // Aynı yazıyı taşıyan bildirim çıkmaz (sıradaki bakım düğmelerini kapatıyordu; ekran-telefon-04): yalnız kart.
+  await expect(page.getByText(/Bakım tamamlandı: BK-\d{4}-\d{4}/)).toHaveCount(1);
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   // PDF düğmesi menü açar (görüntüle / paylaş / indir).
   await expect(page.getByRole('button', { name: /Bakım formunu aç/ })).toBeVisible();
 

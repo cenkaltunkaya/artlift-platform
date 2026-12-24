@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input } from '@/components/ui/field';
 import { Card, CardHeader, Skeleton } from '@/components/ui/misc';
+import { useUnsavedGuard } from '@/lib/unsaved';
 import { api, put } from '@/lib/api';
 import { useApplyServerError } from '@/lib/errors';
 import { useCan } from '@/lib/session';
@@ -26,6 +27,7 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
   const qc = useQueryClient();
   const editable = can('settings.manage');
   const form = useForm<Values, unknown, WorkHours>({ resolver: zodResolver(workHoursSchema), defaultValues: initial });
+  useUnsavedGuard(form.formState.isDirty);
   const apply = useApplyServerError(form.setError);
   const holidays = useFieldArray({ control: form.control, name: 'holidays' });
   const days = form.watch('days');
@@ -108,6 +110,11 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
                 </Button>
               </div>
             )}
+          </div>
+          {/* Denetim 24.12.2026 (backend-saha-12): sabit resmi tatiller her yıl kendiliğinden tatil sayılsın (varsayılan kapalı). */}
+          <div className="mb-3">
+            <Checkbox label={t('autoNational')} {...form.register('autoNationalHolidays')} />
+            <p className="ms-7 text-[13px] text-muted">{t('autoNationalHint')}</p>
           </div>
           {holidays.fields.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-muted">{t('noHolidays')}</p>

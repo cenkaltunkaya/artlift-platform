@@ -240,3 +240,40 @@ describe('İşlem geçmişi: süzgeç ve Excel', () => {
     expect(Number(logged[0]!.n)).toBe(1);
   });
 });
+
+describe('24.12.2026 denetim (ekran-masaustu-saha-06) — arama: yönetici/rehber/portal telefonu ve belge numaraları', () => {
+  it('telefonla bina yöneticisi, rehber kişisi ve portal kullanıcısı; numarayla tahsilat, denetim ve izin bulunur; teknisyen bunları görmez', async () => {
+    const s = await setup();
+    await sql(`UPDATE building SET manager_name = 'Nurten Ece', manager_phone = '+905324103001' WHERE id = $1`, [s.b1.id]);
+    const contact = (await owner.post('/contacts', { name: 'Muayene Mühendisi Kemal', phone: '0532 410 30 77' })).body;
+    await portalManager(s.b2.id);
+
+    const byManager = (await owner.get(`/search?q=${encodeURIComponent('0532 410 30 01')}`)).body;
+    expect(byManager.buildings).toEqual([expect.objectContaining({ id: s.b1.id, managerName: 'Nurten Ece', managerPhone: '+905324103001' })]);
+    const byContact = (await owner.get(`/search?q=${encodeURIComponent('0532 410 30 77')}`)).body;
+    expect(byContact.contacts.map((x: { id: string }) => x.id)).toEqual([contact.id]);
+    const byPortal = (await owner.get(`/search?q=${encodeURIComponent('0532 700 00 09')}`)).body;
+    expect(byPortal.portalUsers).toEqual([expect.objectContaining({ name: 'Bina Yönetici' })]);
+
+    const pay = (await owner.post('/payments', { customerId: s.c1.id, amount: '100', method: 'CASH', payerName: 'Ceren' })).body;
+    expect((await owner.get(`/search?q=${pay.number}`)).body.payments).toEqual([{ id: pay.id, number: pay.number, customer: 'Gençsa Sitesi' }]);
+    // Kartla etiket girilen asansöre başlangıç denetim kaydı (DNT-) kendiliğinden açılır.
+    const e3 = (await owner.post('/elevators', { buildingId: s.b1.id, name: 'A2', labelColor: 'GREEN', labelValidUntil: '2099-01-01' })).body;
+    const insp = (await owner.get(`/inspections?elevatorId=${e3.id}`)).body.items[0] as { id: string; number: string };
+    expect(insp.number).toMatch(/^DNT-/);
+    expect((await owner.get(`/search?q=${insp.number}`)).body.inspections.map((x: { id: string }) => x.id)).toEqual([insp.id]);
+    const leave = await s.tech.client.post('/leave', { type: 'ANNUAL', startDate: TODAY, endDate: TODAY });
+    expect(leave.status).toBe(201);
+    expect((await owner.get(`/search?q=${leave.body.number}`)).body.leaves.map((x: { id: string }) => x.id)).toEqual([leave.body.id]);
+
+    // Yetki: teknisyen tahsilat/denetim/izin/portal/rehber sonuçlarını alamaz; kapsam dışı binayı telefonla da bulamaz.
+    await sql(`UPDATE building SET manager_phone = '+905324103002' WHERE id = $1`, [s.b2.id]);
+    const t1 = (await s.tech.client.get(`/search?q=${pay.number}`)).body;
+    expect(t1.payments).toEqual([]);
+    expect((await s.tech.client.get(`/search?q=${insp.number}`)).body.inspections).toEqual([]);
+    const t2 = (await s.tech.client.get(`/search?q=${encodeURIComponent('0532 410 30 02')}`)).body;
+    expect(t2.buildings).toEqual([]);
+    expect(t2.portalUsers).toEqual([]);
+    expect((await s.tech.client.get(`/search?q=${encodeURIComponent('0532 410 30 77')}`)).body.contacts).toEqual([]);
+  });
+});

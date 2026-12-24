@@ -13,17 +13,6 @@ export function ChannelIcon({ channel, className }: { channel: MessageChannel; c
   return <Icon className={cn('size-4', className)} aria-hidden />;
 }
 
-/** Kanal adı + ikonu (liste satırında kısa etiket). */
-export function ChannelBadge({ channel }: { channel: MessageChannel }) {
-  const t = useTranslations('messages.channel');
-  return (
-    <Badge>
-      <ChannelIcon channel={channel} className="size-3.5" />
-      {t(channel)}
-    </Badge>
-  );
-}
-
 /**
  * Durum rozeti: Sırada (sessiz saatte bekliyorsa "Sessiz saat"), Gönderildi, Ulaştı, Hata, Atlandı...
  * Bekleme ve atlanma sebebi ayrıntıda yazılır.

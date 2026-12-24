@@ -316,6 +316,11 @@ export type StaffListRow = StaffRef & {
   profile: StaffProfile | null;
   onLeaveToday: boolean;
   expiredDocuments: number;
+  /** 24.12.2026 (ekran-masaustu-para-10): tablo sütunları; izin yoksa alan gelmez. */
+  roles?: string[];
+  leaveBalance?: string | null;
+  pendingRequests?: number;
+  openAssets?: number;
 };
 export type StaffCard = {
   user: StaffRef & { phone: string; email: string | null; status: string; archivedAt: string | null; workStart?: string | null; workEnd?: string | null };
@@ -343,6 +348,9 @@ export type Approvals = {
     number: string;
     user: StaffRef | null;
     type: LeaveType;
+    /** 24.12.2026 (ekran-masaustu-para-13): bu tarihlerde nöbetçi mi; aynı günlerde izinli (onaylı/bekleyen) diğer kişiler. */
+    onCall?: boolean;
+    othersOnLeave?: string[];
     startDate: string;
     endDate: string;
     days: string;
@@ -657,5 +665,3 @@ export const fileUrl = {
   document: (id: string, fileId: string) => `/api/v1/staff-documents/${id}/files/${fileId}`,
 };
 
-/** Harcama kategorisi: hazır anahtarlar çeviriden, firmanın eklediği özel adlar olduğu gibi. */
-export const EXPENSE_CATEGORY_KEYS = ['FUEL', 'TOLL_PARKING', 'MATERIAL', 'MEAL', 'CARGO', 'OTHER'];

@@ -8,6 +8,7 @@ import type { SessionState } from './auth/session';
 import { APP_VERSION, PLATFORM } from './config';
 import { heartbeat } from './device/device';
 import { versionState, type MobileConfig } from './lib/version';
+import type { ResendResult } from './offline/outbox';
 import { SYNC_INTERVAL_MS } from './offline/sync';
 import { pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
 import { initServices, setServiceListeners, type Services } from './services';
@@ -16,7 +17,8 @@ import { OUTBOX_REMINDER_HOURS } from '@artlift/shared';
 /**
  * Uygulama durumu: oturum, çekim, güncelleme zorunluluğu, kuyruk ve saha paketi tazeleme.
  * Gönderim kuyruğu açılışta, çekim gelince, ön plana dönünce ve 15 dk'da bir boşaltılır; saha paketi de aynı anlarda
- * (ETag ile) yenilenir. Her bağlantıda cihaz nabzı gönderilir (bekleyen kayıt sayısı ofiste görünür).
+ * (ETag ile) yenilenir. 24.12.2026: çekim geri gelince ve uygulama öne gelince bekleme süresi yok sayılır (hemen
+ * gönderilir); gidemeyen kayıt için sıradaki deneme anında (30 sn → 15 dk) kuyruk kendiliğinden yeniden denenir. Her bağlantıda cihaz nabzı gönderilir (bekleyen kayıt sayısı ofiste görünür).
  */
 
 export const queryClient = new QueryClient({
@@ -38,8 +40,13 @@ type AppCtx = {
   refreshPush: (ask: boolean) => Promise<void>;
   /** Kuyruğu hemen göndermeyi dener; bir kayıt gönderildiyse saha paketi de yenilenir (Bugün listesi güncellenir). */
   flushNow: () => Promise<void>;
+  /** "Bekleyen işlemler"de tek kaydı yeniden gönderir (sıra korunur); sonucu ekranda gösterilir. */
+  resendOne: (clientId: string) => Promise<ResendResult | null>;
   syncNow: () => Promise<void>;
 };
+
+/** Kendiliğinden yeniden deneme zamanlayıcısının alt sınırı (art arda istek atılmasın). */
+const RETRY_TIMER_MIN_MS = 5_000;
 
 const Ctx = createContext<AppCtx | null>(null);
 
@@ -139,6 +146,17 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     await beat();
   }, [svc, signedIn, beat, refreshAfterSend]);
 
+  const resendOne = useCallback(
+    async (clientId: string) => {
+      if (!svc || !signedIn) return null;
+      const r = await svc.outbox.resend(clientId).catch(() => null);
+      await refreshAfterSend(r?.sent ?? 0);
+      await beat();
+      return r;
+    },
+    [svc, signedIn, beat, refreshAfterSend],
+  );
+
   const syncNow = useCallback(async () => {
     if (!svc || side !== 'field') return;
     setSyncing(true);
@@ -163,21 +181,25 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   }, [svc, signedIn, refreshPush, tAll]);
 
   // Açılışta, ön plana dönünce, çekim gelince ve 15 dk'da bir: kuyruk + paket.
-  const tick = useCallback(async () => {
-    if (!svc || !signedIn) return;
-    await svc.outbox.flush().catch(() => undefined);
-    if (side === 'field') {
-      await svc.sync.refresh().catch(() => undefined);
-      setPackageTick((n) => n + 1);
-    }
-    await beat();
-  }, [svc, signedIn, side, beat]);
+  // `force`: çekim geri geldi / uygulama öne geldi → artan bekleme süresi yok sayılır (kayıt hemen gider).
+  const tick = useCallback(
+    async (force = false) => {
+      if (!svc || !signedIn) return;
+      await svc.outbox.flush({ force }).catch(() => undefined);
+      if (side === 'field') {
+        await svc.sync.refresh().catch(() => undefined);
+        setPackageTick((n) => n + 1);
+      }
+      await beat();
+    },
+    [svc, signedIn, side, beat],
+  );
 
   useEffect(() => {
     if (!signedIn) return;
     void tick();
     const id = setInterval(() => void tick(), Math.min(SYNC_INTERVAL_MS, 60_000 * 15));
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && void tick());
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && void tick(true));
     return () => {
       clearInterval(id);
       sub.remove();
@@ -186,16 +208,43 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
 
   const wasOnline = useRef(online);
   useEffect(() => {
-    if (online && !wasOnline.current) void tick();
+    if (online && !wasOnline.current) void tick(true);
     wasOnline.current = online;
   }, [online, tick]);
+
+  // Gidemeyen kayıt: sıradaki deneme anı gelince kuyruk kendiliğinden yeniden denenir (15 dk'lık turu beklemez).
+  useEffect(() => {
+    if (!svc || !signedIn || !online) return;
+    let dead = false;
+    let id: ReturnType<typeof setTimeout> | undefined;
+    void svc.outbox.nextAttemptInMs().then((ms) => {
+      if (dead || ms === null) return;
+      id = setTimeout(
+        () =>
+          void svc.outbox
+            .flush()
+            .then(async (r) => {
+              if (r.sent > 0) {
+                await refreshAfterSend(r.sent);
+                await beat();
+              }
+            })
+            .catch(() => undefined),
+        Math.max(ms, RETRY_TIMER_MIN_MS) + 250,
+      );
+    });
+    return () => {
+      dead = true;
+      if (id) clearTimeout(id);
+    };
+  }, [svc, signedIn, online, outboxTick, refreshAfterSend, beat]);
 
   const value = useMemo<AppCtx | null>(
     () =>
       svc
-        ? { services: svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, syncNow }
+        ? { services: svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow }
         : null,
-    [svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, syncNow],
+    [svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow],
   );
 
   return (

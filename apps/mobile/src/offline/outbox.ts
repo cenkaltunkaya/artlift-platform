@@ -36,6 +36,25 @@ export interface OutboxTransport {
 export type FlushResult = { sent: number; unprocessed: number; stopped: OutboxOutcome | null; wiped: boolean };
 
 /**
+ * 24.12.2026 — "Bekleyen işlemler"de tek kaydı "Yeniden gönder" sonucu (docs/01 B.4):
+ * - SENT: gitti · UNPROCESSED: sunucu (yine) kabul etmedi; sebep kayıtta
+ * - WAITING: denendi ama sunucuya ulaşılamadı; kayıt sırada, kendiliğinden yeniden denenir
+ * - BLOCKED: öndeki kayıt gidemediği için sıra buna gelmedi (`blockedBy`); sıra bozulmaz
+ * - TOO_SOON: birkaç saniye önce denendi (art arda istek atılmaz)
+ * - NOT_ALLOWED: kayıt yok, zaten gitmiş ya da ofise iletilmiş (ofis bağlayacak; çift kayıt olmasın)
+ */
+export type ResendKind = 'SENT' | 'UNPROCESSED' | 'WAITING' | 'BLOCKED' | 'TOO_SOON' | 'NOT_ALLOWED';
+export type ResendResult = { kind: ResendKind; item: OutboxItem | null; blockedBy: OutboxItem | null; sent: number };
+
+/**
+ * Kayıt elle yeniden gönderilebilir mi: bekleyen kayıt her zaman; "işlenemedi" kaydı yalnız ofise İLETİLMEMİŞSE (kural
+ * reddi ya da iletimi bekleyen). Ofise iletilen kaydın dosyaları telefondan silinmiştir ve ofis onu elle bağlar; telefon
+ * da yeniden gönderirse aynı iş iki kez yazılabilir.
+ */
+export const canResend = (item: Pick<OutboxItem, 'status' | 'reported'>) =>
+  item.status === 'PENDING' || (item.status === 'UNPROCESSED' && !item.reported);
+
+/**
  * İlk deneme sunucuya ulaşmış ama yanıt kaybolmuşsa, tekrar gönderimde gelen bu kodlar "zaten yapıldı" demektir:
  * kayıt gönderilmiş sayılır (ofise boşuna "işlenemedi" düşmesin). Yalnız `ambiguous` kayıtta uygulanır.
  */
@@ -112,6 +131,49 @@ export class Outbox {
   async reminderDue(): Promise<boolean> {
     const s = await this.pendingSummary();
     return outboxReminderDue(s.oldestAt ? new Date(s.oldestAt) : null, this.now());
+  }
+
+  /**
+   * Sıradaki otomatik denemeye kalan süre (ms); bekleyen kayıt yoksa `null`. Uygulama bu süre dolunca kuyruğu yeniden
+   * dener (15 dakikalık genel yenilemeyi beklemeden: 30 sn → 15 dk artan aralık gerçekten uygulanır).
+   */
+  async nextAttemptInMs(): Promise<number | null> {
+    const [first] = await this.d.db.outboxList(['PENDING']);
+    if (!first) return null;
+    const due = Math.max(
+      first.nextAttemptAt ? new Date(first.nextAttemptAt).getTime() : 0,
+      first.lastAttemptAt ? new Date(first.lastAttemptAt).getTime() + MIN_ATTEMPT_GAP_MS : 0,
+    );
+    return Math.max(0, due - this.now().getTime());
+  }
+
+  /**
+   * 24.12.2026 — tek kaydı "Yeniden gönder" (docs/01 B.4). Bekleme süresi yok sayılır; kuyruk yine `seq` sırasıyla gider
+   * (başlatma, tamamlamadan önce gitmelidir): öndeki bekleyen kayıtlar da birlikte denenir, öndeki gidemezse bu kayıt da
+   * bekler. "İşlenemedi" kaydı (ofise iletilmemişse) aynı tekil kimlik ve aynı sırayla yeniden beklemeye alınıp denenir;
+   * yeni kayıt açılmaz, sunucu aynı `clientId`'yi ikinci kez yazmaz.
+   */
+  async resend(clientId: string): Promise<ResendResult> {
+    const idle = async () => {
+      while (this.flushing) await this.flushing.catch(() => undefined);
+    };
+    await idle();
+    const item = await this.d.db.outboxGet(clientId);
+    if (!item || !canResend(item)) return { kind: 'NOT_ALLOWED', item, blockedBy: null, sent: 0 };
+    if (item.status === 'UNPROCESSED') {
+      await this.d.db.outboxUpdate(clientId, { status: 'PENDING', nextAttemptAt: null, ruleRejected: false });
+      this.d.onChange?.();
+      await idle();
+    }
+    const r = await this.flush({ force: true });
+    const after = await this.d.db.outboxGet(clientId);
+    const done = (kind: ResendKind, blockedBy: OutboxItem | null = null): ResendResult => ({ kind, item: after, blockedBy, sent: r.sent });
+    if (!after) return done('NOT_ALLOWED');
+    if (after.status === 'SENT') return done('SENT');
+    if (after.status === 'UNPROCESSED') return done('UNPROCESSED');
+    if (after.attempts > item.attempts) return done('WAITING');
+    const ahead = (await this.d.db.outboxList(['PENDING'])).find((o) => o.seq < after.seq) ?? null;
+    return ahead ? done('BLOCKED', ahead) : done('TOO_SOON');
   }
 
   /** Aynı anda tek gönderim turu (çağıranlar aynı sonucu bekler). */
@@ -213,7 +275,7 @@ export class Outbox {
 
   private async report(clientId: string) {
     const item = await this.d.db.outboxGet(clientId);
-    if (!item || item.reported || item.ruleRejected) return;
+    if (!item || item.status !== 'UNPROCESSED' || item.reported || item.ruleRejected) return;
     const at = this.now();
     if (item.reportAttemptAt && at.getTime() - new Date(item.reportAttemptAt).getTime() < MIN_ATTEMPT_GAP_MS) return;
     await this.d.db.outboxUpdate(clientId, { reportAttemptAt: at.toISOString() });

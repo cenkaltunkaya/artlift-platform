@@ -665,7 +665,7 @@ export class MaintenanceService {
       if (!m) throw Errors.notFound();
       // Denetim 24.12.2026 (backend-saha-10): satır kilidiyle durum yeniden okunur. Aynı anda iki teknisyen okutursa
       // ikincisi "başka teknisyen başlatmış" yanıtını alır (eskiden sonuncusu kaydın üzerine yazıyordu).
-      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${m.id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${m.id}::uuid FOR NO KEY UPDATE`;
       const locked = await tx.maintenance.findUniqueOrThrow({ where: { id: m.id }, select: { status: true, performedById: true, deletedAt: true, locationStatus: true, distanceM: true } });
       Object.assign(m, locked);
       // "Sil" (docs/01 §3): ofisin sildiği ayın bakımı sahada başlatılmaz (Yönetim > Silinenler'den geri getirilir).
@@ -825,7 +825,7 @@ export class MaintenanceService {
 
   /** İşlem içi silme. `closed`: yalnız test verisi temizliği; tamamlanmış bakım durumu değişmeden gizlenir. */
   async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
-    await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
     const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
     if (!m) throw Errors.notFound();
     this.assertCanCancel(auth, m);
@@ -891,7 +891,7 @@ export class MaintenanceService {
       async (tx) => {
         // Denetim 24.12.2026 (backend-saha-10): satır kilidi. Çift gönderimde ikinci istek ilkini bekler ve "zaten
         // tamamlandı" yanıtını alır: ikinci belge numarası verilmez, parça iki kez düşmez.
-        await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
         const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true, name: true, importData: true, building: { select: { name: true } } } } } });
         if (!m) throw Errors.notFound();
         if (m.performedById !== auth.userId) throw Errors.notFound();

@@ -56,6 +56,41 @@ describe('mimari-13: para tablolarında yabancı anahtarlar', () => {
   });
 });
 
+describe('mimari-13 (kalan): para dışındaki bağlar', () => {
+  /** Bilerek yabancı anahtarsız bırakılan sütunlar (nedenleri: docs/02-mimari.md, mimari-13). */
+  const GENEL = new Set(['tenant_id', 'ref_id', 'used_ref_id', 'linked_id', 'target_id', 'scope_id', 'device_id', 'installation_id', 'transfer_group_id', 'client_request_id']);
+  const TEK = new Set(['audit_log.user_id', 'tenant.logo_file_id', 'work_order_step.en81_item_id', 'mobile_device.session_id']);
+
+  it('uuid tutan her bağ sütununda yabancı anahtar var (yeni tablo açan kişi kısıtı unutursa kırılır)', async () => {
+    const { rows } = await db.query<{ t: string; c: string }>(
+      `SELECT c.relname AS t, a.attname AS c FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped AND a.attname LIKE '%\\_id' AND a.atttypid = 'uuid'::regtype
+          AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'f' AND a.attnum = ANY (k.conkey))`,
+    );
+    expect(rows.filter((r) => !GENEL.has(r.c) && !r.c.endsWith('client_id') && !TEK.has(`${r.t}.${r.c}`)).map((r) => `${r.t}.${r.c}`)).toEqual([]);
+  });
+
+  it('eklenen kısıtlar silme davranışını değiştirmez (NO ACTION) ve işlem sonunda denetlenir', async () => {
+    const { rows } = await db.query(
+      `SELECT confdeltype, condeferrable, condeferred, count(*)::int AS n FROM pg_constraint
+        WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confdeltype = 'a' GROUP BY 1, 2, 3`,
+    );
+    expect(rows).toEqual([{ confdeltype: 'a', condeferrable: true, condeferred: true, n: 152 }]);
+  });
+
+  it('var olmayan kişiye bildirim yazılamaz; kısıttan önceki kopuk satır başka alanı güncellenirken engel olmaz', async () => {
+    const tenant = (await db.query(`SELECT id FROM tenant LIMIT 1`)).rows[0] as { id: string };
+    const insert = `INSERT INTO notification (id, tenant_id, user_id, type, title) VALUES (gen_random_uuid(), $1, gen_random_uuid(), 'TEST', 'kopuk')`;
+    await expect(db.query(insert, [tenant.id])).rejects.toThrow(/notification_user_id_fkey/);
+    // Eski kopuk satır: kısıt denetimi kapalıyken yazılır (canlıda migration öncesinden kalmış kayıt gibi).
+    await db.query(`SET session_replication_role = replica`);
+    await db.query(insert, [tenant.id]);
+    await db.query(`SET session_replication_role = origin`);
+    expect((await db.query(`UPDATE notification SET read_at = now() WHERE title = 'kopuk'`)).rowCount).toBe(1);
+    expect((await db.query(`DELETE FROM notification WHERE title = 'kopuk'`)).rowCount).toBe(1);
+  });
+});
+
 describe('mimari-14: migration adları', () => {
   const dirs = readdirSync(join(process.cwd(), 'prisma', 'migrations'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 

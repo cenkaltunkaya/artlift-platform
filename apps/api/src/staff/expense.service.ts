@@ -196,7 +196,7 @@ export class ExpenseService {
       if (e.paymentSource === 'OWN') ownPart = e.amount;
       if (e.paymentSource === 'COLLECTION_CASH') {
         const acc = await this.payments.ensureStaffAccount(tx, auth.tenantId, e.userId);
-        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR NO KEY UPDATE`;
         const bal = (await tx.cashMovement.aggregate({ where: { cashAccountId: acc.id }, _sum: { amount: true } }))._sum.amount ?? ZERO;
         const split = splitCollectionCash(e.amount.toFixed(2), bal.toFixed(2));
         cashPart = D(split.cashPart);
@@ -227,7 +227,7 @@ export class ExpenseService {
   private async consumePayments(tx: Tx, cashAccountId: string, amount: Prisma.Decimal, userId: string) {
     let left = amount;
     // Satır kilidi (backend-para-10): aynı anda gelen "teslim aldım" ile yarışmasın (kimlik sırasıyla; kilitlenme olmasın).
-    await tx.$queryRaw`SELECT id FROM payment WHERE cash_account_id = ${cashAccountId}::uuid AND handed_over_at IS NULL AND reversed_at IS NULL ORDER BY id FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM payment WHERE cash_account_id = ${cashAccountId}::uuid AND handed_over_at IS NULL AND reversed_at IS NULL ORDER BY id FOR NO KEY UPDATE`;
     const pays = await tx.payment.findMany({ where: { cashAccountId, handedOverAt: null, reversedAt: null }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true, amount: true, spentAmount: true } });
     const now = new Date();
     for (const p of pays) {
@@ -260,7 +260,7 @@ export class ExpenseService {
       const ownPart = e.ownPart ?? ZERO;
       const cashPart = e.cashPart ?? ZERO;
       if (ownPart.gt(ZERO)) {
-        await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${e.userId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${e.userId}::uuid FOR NO KEY UPDATE`;
         const row = await tx.staffLedger.findFirst({ where: { kind: 'EXPENSE_OWED', refType: 'EXPENSE', refId: e.id, reversedById: null } });
         if (row) {
           // Firmanın personele harcama borcu (geçerli satırlar): alacaklar − ödenen/mahsup edilen. Bu harcama çıkınca eksiye düşmemeli.
@@ -276,8 +276,8 @@ export class ExpenseService {
       }
       if (cashPart.gt(ZERO)) {
         const acc = await this.payments.ensureStaffAccount(tx, auth.tenantId, e.userId);
-        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR UPDATE`;
-        await tx.$queryRaw`SELECT id FROM payment WHERE cash_account_id = ${acc.id}::uuid AND spent_amount > 0 ORDER BY id FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR NO KEY UPDATE`;
+        await tx.$queryRaw`SELECT id FROM payment WHERE cash_account_id = ${acc.id}::uuid AND spent_amount > 0 ORDER BY id FOR NO KEY UPDATE`;
         // Harcamaya giden para: teslim edilmemiş ya da tamamı harcandığı için "teslim edildi" sayılmış tahsilatlar.
         const pays = await tx.payment.findMany({
           where: { cashAccountId: acc.id, reversedAt: null, spentAmount: { gt: 0 }, OR: [{ handedOverAt: null }, { handoverAccountId: null }] },

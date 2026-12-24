@@ -353,7 +353,7 @@ export class PaymentService {
       if (from.archivedAt || to.archivedAt) throw Errors.conflict('CASH_ACCOUNT_ARCHIVED');
       // Kasa (merkez/personel) eksiye düşmez; banka hesabında ek hesap olabileceği için sınır yok.
       if (from.type === 'CASH' || from.type === 'STAFF') {
-        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${from.id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${from.id}::uuid FOR NO KEY UPDATE`;
         const bal = (await tx.cashMovement.aggregate({ where: { cashAccountId: from.id }, _sum: { amount: true } }))._sum.amount ?? ZERO;
         if (bal.lt(D(input.amount))) throw new AppError(HttpStatus.CONFLICT, 'CASH_ACCOUNT_INSUFFICIENT', { meta: { balance: money(bal) } });
       }
@@ -381,7 +381,7 @@ export class PaymentService {
       if (target.archivedAt || target.type === 'STAFF' || target.type === 'ONLINE') throw Errors.conflict('CASH_ACCOUNT_INVALID_TARGET');
       // Satır kilidi (denetim backend-para-10): aynı tahsilat için eşzamanlı ikinci "teslim aldım" (çift tıklama, iki ofis
       // çalışanı) ya da aynı ana denk gelen harcama onayı sıraya girer; ikincisi güncel durumu ("zaten teslim alındı") görür.
-      await tx.$queryRaw`SELECT id FROM payment WHERE id = ANY(${[...new Set(input.paymentIds)]}::uuid[]) ORDER BY id FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM payment WHERE id = ANY(${[...new Set(input.paymentIds)]}::uuid[]) ORDER BY id FOR NO KEY UPDATE`;
       const pays = await tx.payment.findMany({ where: { id: { in: input.paymentIds } }, include: paymentInclude });
       if (pays.length !== new Set(input.paymentIds).size) throw Errors.notFound();
       const now = new Date();
@@ -743,7 +743,7 @@ export class PaymentService {
   }
 
   async deleteInTx(tx: Tx, auth: AuthContext, locale: string, id: string, reason: string, ip: string, opts: { chain?: boolean } = {}) {
-    await tx.$queryRaw`SELECT id FROM payment WHERE id = ${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM payment WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
     const p = await tx.payment.findUnique({ where: { id }, select: { id: true, number: true, reversedAt: true, deletedAt: true } });
     if (!p) throw Errors.notFound();
     if (p.deletedAt) throw alreadyDeleted();

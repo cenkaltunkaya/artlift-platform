@@ -101,7 +101,7 @@ export class ExportService {
         const where = this.where(input);
         const candidates = await tx.accountEntry.findMany({ where, select: { id: true } });
         // Eşzamanlı iki aktarım aynı satırı alamasın: satırlar kilitlenir, durum yeniden okunur.
-        if (candidates.length) await tx.$queryRaw`SELECT id FROM account_entry WHERE id = ANY(${candidates.map((c) => c.id)}::uuid[]) FOR UPDATE`;
+        if (candidates.length) await tx.$queryRaw`SELECT id FROM account_entry WHERE id = ANY(${candidates.map((c) => c.id)}::uuid[]) FOR NO KEY UPDATE`;
         const entries = await tx.accountEntry.findMany({ where: { ...where, id: { in: candidates.map((c) => c.id) } }, include: entryInclude, orderBy: [{ entryDate: 'asc' }, { createdAt: 'asc' }] });
         const payments = await tx.payment.findMany({
           where: {

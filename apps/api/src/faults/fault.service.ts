@@ -656,7 +656,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       });
       if (!open) return null;
       // Satır kilidi: aynı anda gelen iki bildirim birbirinin notunu ezmesin.
-      await tx.$queryRaw`SELECT id FROM fault WHERE id = ${open.id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM fault WHERE id = ${open.id}::uuid FOR NO KEY UPDATE`;
       const f = await tx.fault.findUniqueOrThrow({
         where: { id: open.id },
         select: { id: true, number: true, status: true, assigneeId: true, outOfHours: true, repeatReports: true, priorRunState: true, elevator: { select: { name: true, runState: true, buildingId: true, building: { select: { name: true, customerId: true } } } } },
@@ -1054,7 +1054,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
 
   /** İşlem içi silme. `closed`: yalnız test verisi temizliği; giderilmiş arıza durumu değişmeden gizlenir. */
   async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
-    await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
     const f = await tx.fault.findUnique({ where: { id } });
     if (!f) throw Errors.notFound();
     if (f.deletedAt) throw alreadyDeleted();
@@ -1143,7 +1143,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       // Denetim 24.12.2026 (backend-saha-10): satır kilidiyle yeniden okunur. Aynı anda iki teknisyen okutursa ikincisi
       // ilkinin yazdığını görür ("başkası almış"); eskiden sonuncusu kaydın üzerine yazıyor, ikisi de "başladı" sanıyordu.
       if (f) {
-        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${f.id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${f.id}::uuid FOR NO KEY UPDATE`;
         f = await tx.fault.findUniqueOrThrow({ where: { id: f.id } });
         if (f.elevatorId !== e.id) throw Errors.badRequest('FAULT_ELEVATOR_MISMATCH');
         if (f.status === 'RESOLVED' || f.status === 'CANCELLED') throw Errors.conflict('FAULT_CLOSED');
@@ -1334,7 +1334,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       async (tx) => {
         // Denetim 24.12.2026 (backend-saha-10): satır kilidi. Aynı formun çift gönderiminde ikinci istek ilkini bekler ve
         // "kapanmış" yanıtını alır (parça stoktan iki kez düşmez, bildirim iki kez gitmez).
-        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM fault WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
         const f = await tx.fault.findUnique({ where: { id } });
         if (!f || f.assigneeId !== auth.userId) throw Errors.notFound();
         if (f.status === 'RESOLVED') throw Errors.conflict('FAULT_CLOSED');

@@ -54,7 +54,7 @@ export function serverText(locale: string, key: string, params: Record<string, s
 }
 
 export async function lockCustomer(tx: Tx, customerId: string) {
-  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM customer WHERE id = ${customerId}::uuid FOR UPDATE`;
+  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM customer WHERE id = ${customerId}::uuid FOR NO KEY UPDATE`;
   if (!rows.length) throw Errors.notFound();
 }
 

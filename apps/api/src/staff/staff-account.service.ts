@@ -229,7 +229,7 @@ export class StaffAccountService {
     if (!acc) throw Errors.notFound();
     if (acc.archivedAt || acc.type === 'STAFF' || acc.type === 'ONLINE') throw Errors.conflict('CASH_ACCOUNT_INVALID_TARGET');
     if (acc.type === 'CASH') {
-      await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR NO KEY UPDATE`;
       const bal = (await tx.cashMovement.aggregate({ where: { cashAccountId: acc.id }, _sum: { amount: true } }))._sum.amount ?? ZERO;
       if (bal.lt(amount)) throw new AppError(HttpStatus.CONFLICT, 'CASH_ACCOUNT_INSUFFICIENT', { meta: { balance: money(bal) } });
     }
@@ -414,7 +414,7 @@ export class StaffAccountService {
   async reimburse(auth: AuthContext, userId: string, input: z.output<typeof staffReimburseSchema>, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       await assertStaffUser(tx, userId, { allowArchived: true });
-      await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${userId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM app_user WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
       const owed = (await this.otherBucket(tx, userId)).negated();
       const amount = D(input.amount);
       if (amount.gt(owed)) throw Errors.badRequest('AMOUNT_EXCEEDS_DEBT', { outstanding: money(owed.lt(ZERO) ? ZERO : owed) });
@@ -504,7 +504,7 @@ export class StaffAccountService {
         const acc = await tx.cashAccount.findUniqueOrThrow({ where: { id: orig.cashAccountId } });
         // Nakit iadenin geri alınması kasadan çıkıştır: kasa (CASH) eksiye düşmez.
         if (orig.amount.gt(ZERO) && acc.type === 'CASH') {
-          await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR UPDATE`;
+          await tx.$queryRaw`SELECT id FROM cash_account WHERE id = ${acc.id}::uuid FOR NO KEY UPDATE`;
           const bal = (await tx.cashMovement.aggregate({ where: { cashAccountId: acc.id }, _sum: { amount: true } }))._sum.amount ?? ZERO;
           if (bal.lt(orig.amount)) throw new AppError(HttpStatus.CONFLICT, 'CASH_ACCOUNT_INSUFFICIENT', { meta: { balance: money(bal) } });
         }

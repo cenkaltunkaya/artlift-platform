@@ -7,6 +7,7 @@ import { AlarmClock, Check, ListTodo, Pencil, RotateCcw, Trash2 } from 'lucide-r
 import { PRIORITY_BAR, PRIORITY_TEXT_CLASS, SnoozeDialog, TaskCheck, useTaskActions, useTaskScope } from '@/components/tasks/task-row';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { TaskSubtasks } from '@/components/tasks/task-subtasks';
+import { TaskFiles } from '@/components/tasks/task-files';
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -126,10 +127,12 @@ export function TaskDetailDialog({ task, onClose }: { task: Task; onClose: () =>
         </div>
         {task.note && <p className="mt-3 rounded-lg bg-canvas px-3 py-2.5 text-sm whitespace-pre-line text-ink">{task.note}</p>}
         <TaskSubtasks task={task} manage={manage} canTick={manage || task.assignee.id === meId} />
+        <TaskFiles task={task} manage={manage} meId={meId} />
         <dl className="mt-3 divide-y divide-line">
           <Row label={t('field.when')}>
             <span className={cn(task.overdue && 'font-medium text-danger')}>{task.dueAt ? (task.allDay ? `${d.date(task.dueAt)} · ${t('allDay')}` : d.dateTime(task.dueAt)) : t('noDate')}</span>
           </Row>
+          {task.recurrence && <Row label={t('field.recurrence')}>{t(`recurrence.${task.recurrence}`)}</Row>}
           <Row label={t('field.assignee')}>{task.assignee.name}</Row>
           {refText && (
             <Row label={t('field.ref')}>

@@ -481,3 +481,61 @@ describe('Nerede / kimin için ve çözüm ortağı (24.12.2026)', () => {
     expect(Object.keys((await tech.client.get('/partners?q=bursa')).body.items[0]).sort()).toEqual(['id', 'kind', 'name', 'phone']);
   });
 });
+
+type UpFile = { field: string; name: string; type: string; data: Buffer };
+async function upload(c: Client, url: string, files: UpFile[]) {
+  let r = c.agent.post(`/api/v1${url}`).set({ 'x-tenant': c.tenant, 'x-requested-with': 'artlift' });
+  for (const f of files) r = r.attach(f.field, f.data, { filename: f.name, contentType: f.type });
+  return r;
+}
+
+describe('Tekrarlayan görev ve ekler (24.12.2026, 3. adım)', () => {
+  it('her hafta tekrarlayan görev tamamlanınca sonraki açılır (alt görevleriyle); Geri al sonrakini kaldırır', async () => {
+    const meId = (await owner.get('/me')).body.user.id as string;
+    // Tarihsiz tekrar olmaz.
+    expect((await owner.post('/tasks', { title: 'x', assigneeId: meId, recurrence: 'WEEKLY' })).status).toBe(400);
+    const due = new Date(Math.ceil((Date.now() + 3_600_000) / 60_000) * 60_000).toISOString();
+    const t = (await owner.post('/tasks', { title: 'Haftalık kasa sayımı', assigneeId: meId, dueAt: due, recurrence: 'WEEKLY', priority: 'IMPORTANT', placeText: 'Ofis' })).body;
+    expect(t.recurrence).toBe('WEEKLY');
+    await owner.post('/tasks', { title: 'Çekmece', assigneeId: meId, parentId: t.id });
+    // Alt görev tekrarlanamaz.
+    expect((await owner.post('/tasks', { title: 'y', assigneeId: meId, parentId: t.id, dueAt: due, recurrence: 'DAILY' })).status).toBe(400);
+    const done = await owner.post(`/tasks/${t.id}/complete`, {});
+    expect(done.status).toBe(201);
+    expect(done.body.next).toBeTruthy();
+    expect(new Date(done.body.next.dueAt).getTime() - new Date(due).getTime()).toBe(7 * 86_400_000);
+    const next = (await owner.get(`/tasks/${done.body.next.id}`)).body;
+    expect(next).toMatchObject({ title: 'Haftalık kasa sayımı', recurrence: 'WEEKLY', priority: 'IMPORTANT', placeText: 'Ofis', status: 'OPEN' });
+    expect(next.subtasks.map((x: { title: string; status: string }) => [x.title, x.status])).toEqual([['Çekmece', 'OPEN']]);
+    // Geri al: sonraki görev (dokunulmamış) kaldırılır.
+    await owner.post(`/tasks/${t.id}/reopen`, {});
+    expect((await owner.get(`/tasks/${done.body.next.id}`)).body.deletedAt).not.toBeNull();
+    const open = (await owner.get('/tasks?view=mine')).body.items.filter((x: { title: string }) => x.title === 'Haftalık kasa sayımı');
+    expect(open).toHaveLength(1);
+    // Tarih kaldırılınca tekrar da kalkar.
+    const cur = (await owner.get(`/tasks/${t.id}`)).body;
+    const u = await owner.patch(`/tasks/${t.id}`, { version: cur.version, dueAt: null });
+    expect(u.body.recurrence).toBeNull();
+  });
+
+  it('fotoğraf / PDF eki eklenir, indirilir, kaldırılır; başka dosya türü ve başkasının görevi reddedilir', async () => {
+    const meId = (await owner.get('/me')).body.user.id as string;
+    const t = (await owner.post('/tasks', { title: 'Ekli görev', assigneeId: meId })).body;
+    const pdf = Buffer.from('%PDF-1.4\n%test\n');
+    const up = await upload(owner, `/tasks/${t.id}/files`, [{ field: 'files', name: 'teklif.pdf', type: 'application/pdf', data: pdf }]);
+    expect(up.status).toBe(201);
+    expect(up.body.files).toHaveLength(1);
+    expect(up.body.files[0]).toMatchObject({ name: 'teklif.pdf', mime: 'application/pdf' });
+    const fid = up.body.files[0].id as string;
+    const dl = await owner.get(`/tasks/${t.id}/files/${fid}`);
+    expect(dl.status).toBe(200);
+    expect((await upload(owner, `/tasks/${t.id}/files`, [{ field: 'files', name: 'a.txt', type: 'text/plain', data: Buffer.from('merhaba') }])).status).toBe(400);
+    // Teknisyen kendisine atanmamış görevi görmez, ek ekleyemez.
+    const tech = await createStaff(app, owner, 'Teknisyen', '0533 555 55 09');
+    expect((await upload(tech.client, `/tasks/${t.id}/files`, [{ field: 'files', name: 'b.pdf', type: 'application/pdf', data: pdf }])).status).toBe(404);
+    expect((await tech.client.get(`/tasks/${t.id}/files/${fid}`)).status).toBe(404);
+    const rm = await owner.post(`/tasks/${t.id}/files/${fid}/remove`, {});
+    expect(rm.body.files).toHaveLength(0);
+    expect((await owner.get(`/tasks/${t.id}/files/${fid}`)).status).toBe(404);
+  });
+});

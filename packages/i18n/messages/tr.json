@@ -1637,7 +1637,10 @@
         "reopen": "Görev yeniden açıldı",
         "snooze": "Görev ertelendi",
         "delete": "Görev silindi",
-        "restore": "Görev geri getirildi"
+        "restore": "Görev geri getirildi",
+        "recur": "Tekrarlayan görevin sonraki görevi açıldı",
+        "files": "Göreve dosya eklendi",
+        "file_remove": "Görevden dosya kaldırıldı"
       },
       "announcement": {
         "send": "Müşterilere duyuru gönderildi"
@@ -2117,7 +2120,8 @@
     "work_order_postpone_not_later": "Yeni başlangıç bugünkü planlanan başlangıçtan sonra olmalı.",
     "task_place_locked": "Bu görevin carisi bağlı kayıttan ya da üst görevden geliyor, değiştirilemez.",
     "task_customer": "Seçilen cari bulunamadı.",
-    "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde."
+    "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde.",
+    "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz."
   },
   "customers": {
     "title": "Cariler",
@@ -11537,7 +11541,9 @@
       "createdBy": "Açan",
       "place": "Nerede / kimin için",
       "placeHint": "3 harf yazınca cariler çıkar. Cari değilse yazdığınız gibi kalır.",
-      "partner": "Çözüm ortağı"
+      "partner": "Çözüm ortağı",
+      "recurrence": "Tekrar",
+      "recurrenceHint": "Tekrar için önce tarih seçin"
     },
     "quick": {
       "today": "Bugün",
@@ -11676,6 +11682,27 @@
       "clear": "Firmayı kaldır",
       "add": "\"{name}\" ekle",
       "added": "{name} çözüm ortaklarına eklendi."
+    },
+    "recurrence": {
+      "none": "Tekrar yok",
+      "DAILY": "Her gün",
+      "WEEKDAYS": "Hafta içi her gün",
+      "WEEKLY": "Her hafta",
+      "MONTHLY": "Her ay",
+      "YEARLY": "Her yıl"
+    },
+    "completedNextToast": "Tamamlandı: {title}. Sonraki: {when}",
+    "quickParsedTitle": "Başlık: {title}",
+    "files": {
+      "title": "Ekler",
+      "add": "Fotoğraf / PDF ekle",
+      "added": "Ek eklendi",
+      "empty": "Fotoğraf veya PDF ekleyebilirsiniz.",
+      "count": "{count, plural, one {# ek} other {# ek}}",
+      "remove": "Kaldır",
+      "removeTitle": "Ek kaldırılsın mı?",
+      "removeText": "\"{name}\" görevden kaldırılacak.",
+      "removeOne": "{name} ekini kaldır"
     }
   },
   "survey": {

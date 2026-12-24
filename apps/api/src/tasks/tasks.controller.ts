@@ -1,10 +1,17 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import { TASK_FILE_MAX, TASK_FILE_MAX_BYTES } from '@artlift/shared';
+import { sendFile } from '../common/send-file.js';
+import type { UploadedFile } from '../common/images.js';
 import { z } from 'zod';
 import { completeTaskSchema, createTaskSchema, deleteRecordSchema, snoozeTaskSchema, taskListSchema, updateTaskSchema } from '@artlift/shared';
 import { ZodPipe } from '../common/zod.pipe.js';
 import { CurrentAuth, RequirePermission, requestMeta, type AppRequest, type AuthContext } from '../common/request.js';
 import { assertCompanyUser } from '../staff/common.js';
 import { TasksService } from './tasks.service.js';
+
+const filesUpload = FileFieldsInterceptor([{ name: 'files', maxCount: TASK_FILE_MAX }], { limits: { fileSize: TASK_FILE_MAX_BYTES + 1, files: TASK_FILE_MAX } });
 
 /**
  * Ar-Ge tur 11: görevler. Görme ve kendi görevini tamamlama task.read; açma, düzenleme, iptal task.manage.
@@ -112,5 +119,28 @@ export class TasksController {
   restore(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Req() req: AppRequest) {
     assertCompanyUser(auth);
     return this.tasks.restore(auth, id, requestMeta(req).ip);
+  }
+
+  /** Ek ekle (çok parçalı "files"; fotoğraf veya PDF). */
+  @Post(':id/files')
+  @RequirePermission('task.read')
+  @UseInterceptors(filesUpload)
+  addFiles(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @UploadedFiles() files: { files?: UploadedFile[] } | undefined, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.tasks.addFiles(auth, id, files?.files ?? [], requestMeta(req).ip);
+  }
+
+  @Get(':id/files/:fileId')
+  @RequirePermission('task.read')
+  async file(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('fileId', ParseUUIDPipe) fileId: string, @Res() res: Response) {
+    assertCompanyUser(auth);
+    sendFile(res, await this.tasks.file(auth, id, fileId));
+  }
+
+  @Post(':id/files/:fileId/remove')
+  @RequirePermission('task.read')
+  removeFile(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Param('fileId', ParseUUIDPipe) fileId: string, @Req() req: AppRequest) {
+    assertCompanyUser(auth);
+    return this.tasks.removeFile(auth, id, fileId, requestMeta(req).ip);
   }
 }

@@ -80,6 +80,11 @@ export const createTaskSchema = z.object({
     .uuid()
     .nullish()
     .transform((v) => v ?? null),
+  /** Tekrar (3. adım): tarihli üst görevde; tamamlanınca sonraki görev açılır. */
+  recurrence: z
+    .enum(['DAILY', 'WEEKDAYS', 'WEEKLY', 'MONTHLY', 'YEARLY'])
+    .nullish()
+    .transform((v) => v ?? null),
   /** Alt görev: üst görev (kişisi üst görevden gelir; bağlı kayıt verilmez). */
   parentId: z
     .uuid()
@@ -104,6 +109,7 @@ export const updateTaskSchema = z.object({
   customerId: z.uuid().nullable().optional(),
   placeText: text(TASK_PLACE_MAX).optional(),
   partnerId: z.uuid().nullable().optional(),
+  recurrence: z.enum(['DAILY', 'WEEKDAYS', 'WEEKLY', 'MONTHLY', 'YEARLY']).nullable().optional(),
 });
 
 /** Ertele: yeni son zaman (atanan kişi de erteleyebilir). */

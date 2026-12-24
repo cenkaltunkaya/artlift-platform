@@ -1,5 +1,5 @@
 'use client';
-import { addDays, istanbulDate, taskDueIso, TASK_DEFAULT_TIME, TASK_PRIORITIES, type TaskPriority } from '@artlift/shared';
+import { addDays, istanbulDate, taskDueIso, TASK_DEFAULT_TIME, TASK_PRIORITIES, TASK_RECURRENCES, type TaskPriority, type TaskRecurrence } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListTodo } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -63,6 +63,7 @@ export function TaskDialog({
   // Saat boşsa görev saatsizdir (yalnız gün; Cenk 24.12: görevlerin çoğunda saat olmayacak).
   const [time, setTime] = useState(task?.dueAt && !task.allDay ? istanbulTime(task.dueAt) : '');
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'NORMAL');
+  const [recurrence, setRecurrence] = useState<TaskRecurrence | ''>(task?.recurrence ?? '');
   // Nerede / kimin için ve çözüm ortağı (24.12.2026).
   const [customer, setCustomer] = useState<{ id: string; name: string } | null>(task?.customer ?? null);
   const [placeText, setPlaceText] = useState(task?.placeText ?? '');
@@ -89,10 +90,11 @@ export function TaskDialog({
     try {
       const dueAt = date ? taskDueIso(date, time || TASK_DEFAULT_TIME) : null;
       const allDay = !!date && !time;
+      const rec = date && !task?.parentId ? recurrence || null : null;
       const place = { ...(placeLocked ? {} : { customerId: customer?.id ?? null }), placeText: customer ? null : placeText.trim() || null, partnerId: partner?.id ?? null };
       const saved = task
-        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, ...place })
-        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, ...place, ref: ref ? { type: ref.type, id: ref.id } : null });
+        ? await patch<Task>(`/tasks/${task.id}`, { version: task.version, title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, recurrence: rec, ...place })
+        : await post<Task>('/tasks', { title: title.trim(), note: note.trim() || null, assigneeId, dueAt, allDay, priority, recurrence: rec, ...place, ref: ref ? { type: ref.type, id: ref.id } : null });
       void qc.invalidateQueries({ queryKey: ['tasks'] });
       toast.success(task ? t('updated') : t('created'));
       onSaved?.(saved);
@@ -178,6 +180,20 @@ export function TaskDialog({
               {(id, dd) => <Input id={id} aria-describedby={dd} type="time" value={time} onChange={(e) => setTime(e.target.value)} />}
             </Field>
           </div>
+          {!task?.parentId && (
+            <Field label={t('field.recurrence')} hint={date ? undefined : t('field.recurrenceHint')}>
+              {(id, dd) => (
+                <Select id={id} aria-describedby={dd} disabled={!date} value={date ? recurrence : ''} onChange={(e) => setRecurrence(e.target.value as TaskRecurrence | '')} data-testid="task-recurrence">
+                  <option value="">{t('recurrence.none')}</option>
+                  {TASK_RECURRENCES.map((r) => (
+                    <option key={r} value={r}>
+                      {t(`recurrence.${r}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink" id="task-priority-label">

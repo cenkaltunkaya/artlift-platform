@@ -9,6 +9,10 @@ import {
   TASK_ALL_DAY_GRACE_MS,
   TASK_DUE_NOTIFICATION,
   TASK_REF_PERMISSION,
+  TASK_FILE_MAX,
+  TASK_FILE_MAX_BYTES,
+  nextTaskDue,
+  type TaskRecurrence,
   type CreateTaskInput,
   type TaskListQuery,
   type TaskRefType,
@@ -18,6 +22,9 @@ import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { Errors } from '../common/errors.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { IMAGE_TYPES, matchesImageSignature, type UploadedFile } from '../common/images.js';
+import { v7 as uuidv7 } from 'uuid';
 import type { Prisma } from '../generated/prisma/client.js';
 import { isAssignedScope } from '../field/assigned-scope.js';
 import { staffWhere } from '../oncall/oncall.service.js';
@@ -49,6 +56,13 @@ const taskSelect = {
   version: true,
   customer: { select: { id: true, name: true } },
   placeText: true,
+  recurrence: true,
+  // Ekler (fotoğraf / PDF), kaldırılmamış.
+  files: {
+    where: { removedAt: null },
+    select: { id: true, createdAt: true, createdById: true, file: { select: { name: true, mime: true, size: true } } },
+    orderBy: { createdAt: 'asc' as const },
+  },
   // Çözüm ortağı (24.12.2026): pencerede Ara düğmesi ve bölüm bölüm kişiler.
   partner: {
     select: {
@@ -93,6 +107,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   /** Son zaman bildirimi her dakika taranır (testte kapalı; testler elle çağırır). */
@@ -221,6 +236,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
             ? await this.assertCustomer(tx, auth, input.customerId)
             : null;
       if (input.partnerId) await this.assertPartner(tx, input.partnerId);
+      // Tekrar yalnız tarihli üst görevde.
+      if (input.recurrence && (!input.dueAt || parent)) throw Errors.badRequest('TASK_RECURRENCE');
       const created = await tx.task.create({
         data: {
           tenantId: auth.tenantId,
@@ -236,6 +253,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           customerId,
           placeText: customerId ? null : input.placeText,
           partnerId: input.partnerId,
+          recurrence: input.recurrence,
           createdById: auth.userId,
         },
         select: taskSelect,
@@ -258,7 +276,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const before = await tx.task.findFirst({
         where: { id, archivedAt: null, deletedAt: null },
-        select: { id: true, status: true, version: true, title: true, note: true, assigneeId: true, dueAt: true, priority: true, parentId: true, refType: true, customerId: true, placeText: true, partnerId: true, _count: { select: { subtasks: { where: { deletedAt: null } } } } },
+        select: { id: true, status: true, version: true, title: true, note: true, assigneeId: true, dueAt: true, priority: true, parentId: true, refType: true, customerId: true, placeText: true, partnerId: true, recurrence: true, _count: { select: { subtasks: { where: { deletedAt: null } } } } },
       });
       if (!before) throw Errors.notFound();
       if (before.status !== 'OPEN') throw Errors.conflict('TASK_NOT_OPEN');
@@ -285,6 +303,10 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       const customerId = input.customerId === undefined || input.customerId === before.customerId ? undefined : input.customerId ? await this.assertCustomer(tx, auth, input.customerId) : null;
       if (input.partnerId && input.partnerId !== before.partnerId) await this.assertPartner(tx, input.partnerId);
       const dueAt = input.dueAt === undefined ? undefined : input.dueAt === null ? null : new Date(input.dueAt);
+      const finalDue = dueAt === undefined ? before.dueAt : dueAt;
+      // Tekrar seçmek için tarih gerekir; tarihi kaldırılan ya da alt göreve taşınan görevde tekrar kalkar.
+      if (input.recurrence && (!finalDue || parentId)) throw Errors.badRequest('TASK_RECURRENCE');
+      const recurrence = input.recurrence !== undefined ? input.recurrence : (!finalDue || parentId) && before.recurrence ? null : undefined;
       const dueChanged = dueAt !== undefined && (dueAt?.getTime() ?? null) !== (before.dueAt?.getTime() ?? null);
       const { count } = await tx.task.updateMany({
         where: { id, version: input.version, status: 'OPEN' },
@@ -297,6 +319,7 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
           ...(customerId !== undefined && !parentChange ? { customerId } : {}),
           ...(customerId ? { placeText: null } : input.placeText !== undefined ? { placeText: input.placeText } : {}),
           ...(input.partnerId !== undefined ? { partnerId: input.partnerId } : {}),
+          ...(recurrence !== undefined ? { recurrence } : {}),
           ...(input.allDay !== undefined ? { allDay: input.allDay } : {}),
           ...(dueAt === null ? { allDay: false } : {}),
           // Son zaman değişince yeni zamanda yeniden bir kez bildirilir.
@@ -325,7 +348,13 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   /** Tamamla: task.manage (kapsamsız) ya da göreve atanan kişi. Görüşmeye bağlıysa görüşme de "Geri dönüldü" olur. */
   complete(auth: AuthContext, id: string, input: CompleteInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
-      const before = await tx.task.findFirst({ where: { AND: [{ id }, this.scopeWhere(auth)] }, select: { id: true, status: true, assigneeId: true, refType: true, refId: true } });
+      const before = await tx.task.findFirst({
+        where: { AND: [{ id }, this.scopeWhere(auth)] },
+        select: {
+          id: true, status: true, assigneeId: true, refType: true, refId: true, recurrence: true, dueAt: true, allDay: true, parentId: true,
+          title: true, note: true, priority: true, customerId: true, placeText: true, partnerId: true, createdById: true,
+        },
+      });
       if (!before) throw Errors.notFound();
       if (!this.isManager(auth) && before.assigneeId !== auth.userId) throw Errors.forbidden();
       if (before.status !== 'OPEN') throw Errors.conflict('TASK_NOT_OPEN');
@@ -350,8 +379,38 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
         if (closed.count)
           await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'call.done', entityType: 'call_note', entityId: before.refId, after: { result: input.note, via: 'task', taskId: id }, ip });
       }
+      // Tekrarlayan görev: aynı bilgilerle sonraki görev açılır (alt görevleri açık olarak kopyalanır).
+      let next: { id: string; dueAt: Date } | null = null;
+      if (before.recurrence && before.dueAt && !before.parentId) {
+        const dueAt = nextTaskDue(before.dueAt, before.recurrence as TaskRecurrence, now);
+        const created = await tx.task.create({
+          data: {
+            tenantId: auth.tenantId,
+            title: before.title,
+            note: before.note,
+            assigneeId: before.assigneeId,
+            dueAt,
+            allDay: before.allDay,
+            priority: before.priority,
+            refType: before.refType,
+            refId: before.refId,
+            customerId: before.customerId,
+            placeText: before.placeText,
+            partnerId: before.partnerId,
+            recurrence: before.recurrence,
+            recurredFromId: id,
+            createdById: before.createdById,
+          },
+          select: { id: true, dueAt: true },
+        });
+        const subs = await tx.task.findMany({ where: { parentId: id, deletedAt: null }, select: { title: true, note: true, priority: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+        for (const sub of subs)
+          await tx.task.create({ data: { tenantId: auth.tenantId, title: sub.title, note: sub.note, priority: sub.priority, parentId: created.id, assigneeId: before.assigneeId, customerId: before.customerId, createdById: before.createdById } });
+        next = { id: created.id, dueAt: created.dueAt! };
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'task.recur', entityType: 'task', entityId: created.id, after: { from: id, dueAt: dueAt.toISOString(), recurrence: before.recurrence }, ip });
+      }
       const after = await tx.task.findUniqueOrThrow({ where: { id }, select: taskSelect });
-      return this.view(after, await this.refLabels(tx, [after]));
+      return { ...this.view(after, await this.refLabels(tx, [after])), next };
     });
   }
 
@@ -384,6 +443,13 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
       });
       if (!count) throw Errors.conflict('TASK_NOT_DONE');
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'task.reopen', entityType: 'task', entityId: id, before: { note: before.completionNote }, ip });
+      // Tekrarın açtığı sonraki görev hiç değişmediyse kaldırılır ("Geri al" iki görev bırakmasın).
+      const spawned = await tx.task.findFirst({ where: { recurredFromId: id, status: 'OPEN', deletedAt: null, version: 1 }, select: { id: true } });
+      if (spawned) {
+        const stamp = { deletedAt: new Date(), deletedById: auth.userId };
+        await tx.task.updateMany({ where: { OR: [{ id: spawned.id }, { parentId: spawned.id }], deletedAt: null }, data: { ...stamp, version: { increment: 1 } } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'task.delete', entityType: 'task', entityId: spawned.id, after: { via: 'reopen', from: id }, ip });
+      }
       const after = await tx.task.findUniqueOrThrow({ where: { id }, select: taskSelect });
       return this.view(after, await this.refLabels(tx, [after]));
     });
@@ -495,6 +561,67 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   // ---------- Yardımcılar ----------
 
   /** Alt görev açılacak / taşınacak üst görev: açık, silinmemiş ve kendisi alt görev olmayan (tek kademe). */
+  // ---------- Ekler (24.12.2026): fotoğraf veya PDF ----------
+
+  /** Ek ekleme: görevi görebilen ve görev yöneticisi, atanan ya da açan kişi. */
+  addFiles(auth: AuthContext, id: string, files: UploadedFile[], ip: string) {
+    if (!files.length) throw Errors.badRequest('FILE_REQUIRED');
+    for (const f of files) {
+      const pdf = f.mimetype === 'application/pdf' && f.buffer.subarray(0, 5).toString() === '%PDF-';
+      const image = Boolean(IMAGE_TYPES[f.mimetype]) && matchesImageSignature(f.buffer, f.mimetype);
+      if (!image && !pdf) throw Errors.badRequest('INVALID_FILE_TYPE');
+      if (f.size > TASK_FILE_MAX_BYTES) throw Errors.badRequest('FILE_TOO_LARGE');
+    }
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const t = await tx.task.findFirst({ where: { AND: [{ id }, this.scopeWhere(auth)] }, select: { id: true, assigneeId: true, createdById: true } });
+      if (!t) throw Errors.notFound();
+      if (!this.isManager(auth) && t.assigneeId !== auth.userId && t.createdById !== auth.userId) throw Errors.forbidden();
+      const existing = await tx.taskFile.count({ where: { taskId: id, removedAt: null } });
+      if (existing + files.length > TASK_FILE_MAX) throw Errors.badRequest('TOO_MANY_PHOTOS', { max: TASK_FILE_MAX });
+      const ids: string[] = [];
+      for (const f of files) {
+        const fileId = uuidv7();
+        const ext = f.mimetype === 'application/pdf' ? 'pdf' : IMAGE_TYPES[f.mimetype];
+        const key = `${auth.tenantId}/tasks/${id}/${fileId}.${ext}`;
+        await this.storage.put(key, f.buffer);
+        await tx.storedFile.create({ data: { id: fileId, tenantId: auth.tenantId, storageKey: key, name: (f.originalname || 'ek').slice(0, 200), mime: f.mimetype, size: f.size, uploadedBy: auth.userId } });
+        await tx.taskFile.create({ data: { tenantId: auth.tenantId, taskId: id, fileId, createdById: auth.userId } });
+        ids.push(fileId);
+      }
+      await tx.task.update({ where: { id }, data: { version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'task.files', entityType: 'task', entityId: id, after: { fileIds: ids }, ip });
+      const after = await tx.task.findUniqueOrThrow({ where: { id }, select: taskSelect });
+      return this.view(after, await this.refLabels(tx, [after]));
+    });
+  }
+
+  /** Ek dosyası: görevi görebilen herkes. */
+  async file(auth: AuthContext, id: string, taskFileId: string) {
+    const f = await this.prisma.tx(auth.tenantId, async (tx) => {
+      const t = await tx.task.findFirst({ where: { AND: [{ id }, this.scopeWhere(auth, true)] }, select: { id: true } });
+      if (!t) throw Errors.notFound();
+      return tx.taskFile.findFirst({ where: { id: taskFileId, taskId: id, removedAt: null }, select: { file: { select: { mime: true, name: true, storageKey: true } } } });
+    });
+    if (!f) throw Errors.notFound();
+    return { mime: f.file.mime, name: f.file.name, stream: this.storage.read(f.file.storageKey) };
+  }
+
+  /** Eki kaldır: görev yöneticisi ya da eki ekleyen. Dosya silinmez, işaretlenir. */
+  removeFile(auth: AuthContext, id: string, taskFileId: string, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const t = await tx.task.findFirst({ where: { AND: [{ id }, this.scopeWhere(auth)] }, select: { id: true } });
+      if (!t) throw Errors.notFound();
+      const f = await tx.taskFile.findFirst({ where: { id: taskFileId, taskId: id, removedAt: null }, select: { id: true, createdById: true, fileId: true } });
+      if (!f) throw Errors.notFound();
+      if (!this.isManager(auth) && f.createdById !== auth.userId) throw Errors.forbidden();
+      await tx.taskFile.update({ where: { id: f.id }, data: { removedAt: new Date(), removedById: auth.userId } });
+      await tx.task.update({ where: { id }, data: { version: { increment: 1 } } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'task.file_remove', entityType: 'task', entityId: id, before: { fileId: f.fileId }, ip });
+      const after = await tx.task.findUniqueOrThrow({ where: { id }, select: taskSelect });
+      return this.view(after, await this.refLabels(tx, [after]));
+    });
+  }
+
   /** "Nerede / kimin için" carisi: cari okuma izni ve kayıt gerekir. */
   private async assertCustomer(tx: Tx, auth: AuthContext, id: string) {
     this.assertRefRead(auth, 'CUSTOMER');
@@ -586,9 +713,10 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   }
 
   private view(r: Row, labels: Map<string, string>, now = new Date()) {
-    const { assignee, createdBy, completedBy, refType, refId, subtasks, ...rest } = r;
+    const { assignee, createdBy, completedBy, refType, refId, subtasks, files, ...rest } = r;
     return {
       ...rest,
+      files: files.map((f) => ({ id: f.id, name: f.file.name, mime: f.file.mime, size: f.file.size, createdAt: f.createdAt, createdById: f.createdById })),
       subtasks,
       subtaskCount: { done: subtasks.filter((x) => x.status === 'DONE').length, total: subtasks.length },
       ref: refType && refId ? { type: refType as TaskRefType, id: refId, label: labels.get(`${refType}:${refId}`) ?? null } : null,

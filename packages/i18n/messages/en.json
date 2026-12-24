@@ -1637,7 +1637,10 @@
         "reopen": "Task reopened",
         "snooze": "Task snoozed",
         "delete": "Task deleted",
-        "restore": "Task restored"
+        "restore": "Task restored",
+        "recur": "Next occurrence of recurring task created",
+        "files": "File added to task",
+        "file_remove": "File removed from task"
       },
       "announcement": {
         "send": "Announcement sent to customers"
@@ -2117,7 +2120,8 @@
     "work_order_postpone_not_later": "The new start must be after the current planned start.",
     "task_place_locked": "This task's customer comes from the linked record or parent task and cannot be changed.",
     "task_customer": "The selected customer was not found.",
-    "task_partner": "The selected partner was not found or is archived."
+    "task_partner": "The selected partner was not found or is archived.",
+    "task_recurrence": "A recurring task needs a date; subtasks cannot recur."
   },
   "customers": {
     "title": "Customers",
@@ -11537,7 +11541,9 @@
       "createdBy": "Created by",
       "place": "Where / for whom",
       "placeHint": "Customers appear after 3 letters. Otherwise your text is kept as is.",
-      "partner": "Partner"
+      "partner": "Partner",
+      "recurrence": "Repeat",
+      "recurrenceHint": "Pick a date first to repeat"
     },
     "quick": {
       "today": "Today",
@@ -11676,6 +11682,27 @@
       "clear": "Remove firm",
       "add": "Add \"{name}\"",
       "added": "{name} added to partners."
+    },
+    "recurrence": {
+      "none": "No repeat",
+      "DAILY": "Every day",
+      "WEEKDAYS": "Every weekday",
+      "WEEKLY": "Every week",
+      "MONTHLY": "Every month",
+      "YEARLY": "Every year"
+    },
+    "completedNextToast": "Completed: {title}. Next: {when}",
+    "quickParsedTitle": "Title: {title}",
+    "files": {
+      "title": "Attachments",
+      "add": "Add photo / PDF",
+      "added": "Attachment added",
+      "empty": "You can add photos or PDFs.",
+      "count": "{count, plural, one {# attachment} other {# attachments}}",
+      "remove": "Remove",
+      "removeTitle": "Remove attachment?",
+      "removeText": "\"{name}\" will be removed from the task.",
+      "removeOne": "Remove {name}"
     }
   },
   "survey": {

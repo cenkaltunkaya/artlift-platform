@@ -1,4 +1,4 @@
-import { TASK_REF_PERMISSION, type Permission, type TaskPriority, type TaskRefType, type TaskStatus, type TaskView } from '@artlift/shared';
+import { TASK_REF_PERMISSION, type Permission, type TaskPriority, type TaskRecurrence, type TaskRefType, type TaskStatus, type TaskView } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
@@ -27,6 +27,9 @@ export type Task = {
   customer: { id: string; name: string } | null;
   /** "Nerede / kimin için" serbest yazı (cari seçilmediyse). */
   placeText: string | null;
+  /** Tekrar kuralı (tamamlanınca sonraki görev açılır). */
+  recurrence: TaskRecurrence | null;
+  files: TaskFile[];
   /** Çözüm ortağı (tedarikçi kartı) ve kişileri. */
   partner: (PartnerRef & { contacts: PartnerContact[] }) | null;
   ref: { type: TaskRefType; id: string; label: string | null } | null;
@@ -34,6 +37,7 @@ export type Task = {
   createdByName: string | null;
   completedByName: string | null;
 };
+export type TaskFile = { id: string; name: string; mime: string; size: number; createdAt: string; createdById: string };
 export type PartnerRef = { id: string; name: string; phone?: string | null; kind?: string };
 export type PartnerContact = { id: string; name: string; department: string; phone: string | null; email: string | null };
 export type TaskSubtask = { id: string; title: string; note: string | null; status: TaskStatus; dueAt: string | null; priority: TaskPriority; version: number; completedAt: string | null };

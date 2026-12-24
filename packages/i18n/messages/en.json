@@ -10880,7 +10880,10 @@
       "required": "Required",
       "webNeedsInternet": "This opens on the website and needs internet. Try again when you are back online. Maintenance, faults, collections and start/end day work without internet.",
       "staleHours": "The list on this phone is {count, plural, one {# hour} other {# hours}} old. It will refresh by itself when internet is back.",
-      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\"."
+      "staleDays": "The list on this phone is {count, plural, one {# day} other {# days}} old. Open the app somewhere with internet and tap \"Refresh\".",
+      "qrLinkTitle": "Elevator QR",
+      "qrOpenedInWeb": "The elevator page was opened in the browser.",
+      "home": "Back to home"
     },
     "auth": {
       "title": "Sign in",
@@ -10922,7 +10925,11 @@
       "minVersion": "Minimum version: {version}",
       "store": "Open store",
       "pending": "Records waiting to be sent: {count}",
-      "available": "A new version is available in the store."
+      "available": "A new version is available in the store.",
+      "optionalTitle": "A new version is available",
+      "optionalBody": "This version keeps working; the new one has fixes and improvements. Update when it suits you.",
+      "later": "Later",
+      "noStore": "Open your phone's app store (App Store / Google Play), search for \"Artlift\" and tap Update."
     },
     "push": {
       "off": "Urgent fault notifications are off. Tap to turn them on.",
@@ -11073,7 +11080,9 @@
         "partsRequired": "Add at least one part.",
         "notInPackage": "This fault is not on the phone. Refresh where you have signal.",
         "seen": "Seen",
-        "seenAt": "Seen: {time}"
+        "seenAt": "Seen: {time}",
+        "completeConfirm": "The fault will be closed and the form sent to the office. Are you sure?",
+        "rejectedKept": "The server did not accept the closure; what you entered is kept. The reason is in the red banner above. You may need to retake the photos."
       },
       "mobileFault": {
         "reporter": "Reported by",
@@ -11114,13 +11123,23 @@
           "TODO": "To do",
           "DONE": "Done",
           "NOT_NEEDED": "Not needed"
-        }
+        },
+        "stepNote": "Step note (optional)",
+        "stepPhoto": "Add photo ({count}/{max})",
+        "complete": "Complete the job",
+        "completeConfirm": "The job will be marked as completed. You can then prepare the handover record.",
+        "completeOffline": "Completing and handing over the job needs a connection. You can still mark steps offline.",
+        "manager": "Building manager",
+        "delivered": "Handed over · {name}",
+        "webMore": "Other sections (web)",
+        "webMoreHint": "Customer tasks, installation checklist, materials, extra work and history are on the web page for now.",
+        "deliverQueued": "The handover is saved on the phone and will be sent when you are back online."
       },
       "inspection": {
         "title": "Inspection record",
-        "inspectedOn": "Inspection date (YYYY-MM-DD)",
+        "inspectedOn": "Inspection date",
         "labelColor": "Label colour",
-        "validUntil": "Valid until (YYYY-MM-DD)",
+        "validUntil": "Valid until",
         "bodyName": "Inspection body",
         "inspectorName": "Inspector",
         "reportNo": "Report no.",
@@ -11128,7 +11147,8 @@
         "files": "Report or label photo (1–5)",
         "filesRequired": "Add at least one photo.",
         "save": "Send record",
-        "done": "The inspection record will be sent for office approval."
+        "done": "The inspection record will be sent for office approval.",
+        "dateRequired": "Enter the inspection date and the label colour."
       },
       "outbox": {
         "title": "Pending operations",
@@ -11159,9 +11179,20 @@
           "SENDING": "Sending",
           "SENT": "Sent",
           "UNPROCESSED": "Not processed",
-          "RULE": "Needs your action"
+          "RULE": "Needs your action",
+          "FAILED": "Could not reach the office"
         },
-        "ruleRejected": "Not sent to the office; remove it from the list once fixed."
+        "ruleRejected": "Not sent to the office; remove it from the list once fixed.",
+        "handOver": "Hand over to office and continue",
+        "handOverConfirm": "The server could not process this record several times and it is holding up the records behind it. It will be handed over to the office with its photos; the office will process it manually. The remaining records will keep sending.",
+        "handOverHint": "This record keeps getting a server error and is holding up the records behind it.",
+        "stuckReason": "The server could not process this record after repeated tries (server error). It was handed over to the office so the queue is not held up.",
+        "reportFailed": "This record could not be handed over to the office (too large or not accepted). Its details are still on this phone: call the office and report them, then remove it from the list.",
+        "officeNotified": "A short notice was sent to the office; they are expecting the details from you.",
+        "failedNote": "You wrote: {text}",
+        "dismissFailedTitle": "Delete this record?",
+        "dismissFailedText": "This record did not reach the office. If you remove it, its details and {count, plural, one {# photo} other {# photos}} are deleted from this phone and cannot be recovered.",
+        "dismissFailed": "Delete"
       },
       "me": {
         "profile": "Profile",
@@ -11176,7 +11207,19 @@
         "deleteAccount": "Delete my account",
         "version": "Version {version}",
         "web": "Other tasks (web)",
-        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now."
+        "webHint": "Leave, expenses, advances, assets, documents and payments open in the browser for now.",
+        "logoutConfirmTitle": "Sign out?",
+        "logoutConfirm": "Your session on this phone will be closed. You will need your phone number and password to sign in again.",
+        "logoutRiskTitle": "Signing out will delete these",
+        "logoutRiskPending": "{count, plural, one {# record is} other {# records are}} waiting to be sent",
+        "logoutRiskUnreported": "{count, plural, one {# unprocessed record has} other {# unprocessed records have}} not reached the office yet",
+        "logoutRiskDrafts": "{count, plural, one {# unfinished form} other {# unfinished forms}} (checked items, notes, photos, signature)",
+        "logoutRiskHint": "Where you have internet, send them from Pending actions and finish the unfinished forms first. Once you sign out they cannot be recovered.",
+        "logoutDelete": "Delete and sign out",
+        "theme": "Appearance",
+        "themeSystem": "Same as phone",
+        "themeLight": "Light",
+        "themeDark": "Dark"
       },
       "mobileMaintenance": {
         "torchOn": "Torch: on",
@@ -11236,7 +11279,6 @@
           "offlineCustomers": "No signal: showing customers stored on the phone (balance as of {time}).",
           "savedShort": "Payment saved.",
           "label": "Payment · {name}",
-          "dueOnHint": "YYYY-MM-DD, e.g. 2027-01-31",
           "another": "New payment"
         },
         "me": {
@@ -11293,6 +11335,25 @@
         "CUSTOMER_IS_PROSPECT": "This customer is still a prospect; maintenance cannot start.",
         "TIMESHEET_LOCKED": "This month's timesheet is locked. Write to the office for a correction.",
         "LOCATION_INACCURATE": "The location is not precise enough. Wait a few seconds in the open and save the location again."
+      },
+      "remote": {
+        "title": "Elevator",
+        "notMine": "This elevator is not in the list on your phone; details were fetched from the server.",
+        "checking": "Looking up the elevator on the server…",
+        "claim": "Claim fault · {number}",
+        "openFault": "Go to fault · {number}",
+        "startMaintenance": "Start maintenance",
+        "resumeMaintenance": "Continue maintenance",
+        "nothing": "There is no open work you can do on this elevator.",
+        "notFound": "No elevator was found with this code, or you are not allowed to see it."
+      },
+      "completedShow": "Show completed ({count})",
+      "completedHide": "Hide completed ({count})",
+      "cash": {
+        "link": "My cash",
+        "waiting": "{count, plural, one {# collection is} other {# collections are}} waiting on this phone; they appear here once sent.",
+        "offline": "Your cash is shown when you are online. Pull down to refresh once connected.",
+        "handoverHint": "Collections marked \"With me\" are expected to be handed over to the office."
       }
     },
     "office": {
@@ -11339,7 +11400,8 @@
         "stock": "Stock",
         "reports": "Reports",
         "settings": "Settings"
-      }
+      },
+      "loadMore": "Show older notifications"
     },
     "portal": {
       "reportedExisting": "There is already an open fault for this elevator ({number}). Your note was added to it.",
@@ -11365,7 +11427,7 @@
         "CANCELLED": "Cancelled"
       },
       "pendingApprovals": "{count} records are waiting for your approval (open in web).",
-      "webHint": "Quotes, work orders, inspections, account and payments open in the browser for now.",
+      "webHint": "Work orders, inspections, account and payments open in the browser for now.",
       "account": {
         "title": "My account",
         "none": "There is no account statement you can view.",
@@ -11377,7 +11439,20 @@
         "invoice": "Invoice {no}",
         "openStatement": "Full statement and PDF (web)"
       },
-      "accountLink": "My account: balance and statement"
+      "accountLink": "My account: balance and statement",
+      "quotes": {
+        "link": "My quotes",
+        "awaitingBanner": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer. Tap to review.",
+        "lines": "Items",
+        "qty": "{quantity} × {price}",
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "vat": "VAT",
+        "total": "Total",
+        "openPdf": "PDF and details (web)",
+        "approvedAlert": "Quote approved. Thank you!",
+        "rejectedAlert": "Your answer was sent to the company."
+      }
     },
     "account": {
       "deleteTitle": "Delete my account",
@@ -11396,6 +11471,26 @@
       "camera": "Take photo",
       "gallery": "Choose from library",
       "cameraDenied": "Camera permission was not given. You can allow it for Artlift in your phone's Settings, or choose from your library."
+    },
+    "permissionDenied": {
+      "cameraTitle": "Camera permission is off",
+      "cameraText": "Taking photos and scanning QR codes needs camera permission. Allow camera access for Artlift in your phone's Settings.",
+      "locationTitle": "Location permission is off",
+      "locationText": "Location could not be taken because location permission is off. Allow location access for Artlift in your phone's Settings.",
+      "openSettings": "Open Settings",
+      "later": "Later",
+      "cameraScan": "Camera permission is off. Because it was denied once, the phone no longer asks; turn it on in Settings."
+    },
+    "date": {
+      "placeholder": "DD.MM.YYYY",
+      "pick": "Calendar",
+      "invalid": "Type the date as day.month.year (e.g. 24.12.2026) or pick it from the calendar.",
+      "today": "Today",
+      "close": "Close"
+    },
+    "legal": {
+      "privacy": "Privacy policy",
+      "support": "Support"
     }
   },
   "quickCreate": {

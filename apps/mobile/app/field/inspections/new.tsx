@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
+import { DateField } from '../../../src/components/date-field';
 import { PhotoStrip } from '../../../src/components/photo-strip';
 import { recordInspection } from '../../../src/field/actions';
 import { elevatorTitle, usePackage } from '../../../src/field/data';
@@ -33,7 +34,7 @@ export default function NewInspection() {
   const b = p.data.building(e.buildingId);
   const save = async () => {
     setError(null);
-    if (!ISO.test(f.inspectedOn) || !f.labelColor || (f.validUntil && !ISO.test(f.validUntil))) return setError(tc('required'));
+    if (!ISO.test(f.inspectedOn) || !f.labelColor || (f.validUntil && !ISO.test(f.validUntil))) return setError(t('dateRequired'));
     if (!files.length) return setError(t('filesRequired'));
     await recordInspection(services.outbox, clientId, `${e.code} · ${t('title')}`, { elevatorId, inspectedOn: f.inspectedOn, labelColor: f.labelColor, validUntil: f.validUntil || null, bodyName: f.bodyName, inspectorName: f.inspectorName, reportNo: f.reportNo, note: f.note }, files);
     void flushNow();
@@ -45,10 +46,10 @@ export default function NewInspection() {
       <Card>
         <P bold>{elevatorTitle(e, b)}</P>
       </Card>
-      <Field label={t('inspectedOn')} value={f.inspectedOn} onChangeText={(inspectedOn) => setF({ ...f, inspectedOn })} />
+      <DateField label={t('inspectedOn')} value={f.inspectedOn} onChange={(inspectedOn) => setF((x) => ({ ...x, inspectedOn }))} testID="inspected-on" />
       <H2>{t('labelColor')}</H2>
       <Segmented value={f.labelColor} options={LABEL_COLORS.filter((c) => c !== 'NONE').map((c) => ({ value: c, label: tl(c) }))} onChange={(labelColor) => setF({ ...f, labelColor })} />
-      <Field label={t('validUntil')} value={f.validUntil} onChangeText={(validUntil) => setF({ ...f, validUntil })} />
+      <DateField label={t('validUntil')} value={f.validUntil} onChange={(validUntil) => setF((x) => ({ ...x, validUntil }))} testID="valid-until" />
       <Field label={t('bodyName')} value={f.bodyName} onChangeText={(bodyName) => setF({ ...f, bodyName })} />
       <Field label={t('inspectorName')} value={f.inspectorName} onChangeText={(inspectorName) => setF({ ...f, inspectorName })} />
       <Field label={t('reportNo')} value={f.reportNo} onChangeText={(reportNo) => setF({ ...f, reportNo })} />

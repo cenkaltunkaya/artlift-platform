@@ -38,7 +38,8 @@ describe('zil bildirimi → açılacak yer', () => {
   });
   it('müşteri parça/teklif onayı firma teklif sayfasına değil portal teklif sayfasına (web) gider', () => {
     const n = { type: 'portal.parts_approval_needed', data: { url: `/portal/quotes/${id}`, quoteId: id } };
-    expect(notificationTarget(n, 'portal', none)).toEqual({ web: `/portal/quotes/${id}` });
+    // mobil-18 (24.12.2026): teklif onayı artık uygulamada.
+    expect(notificationTarget(n, 'portal', none)).toEqual({ app: `/portal/quotes/${id}` });
   });
   it('müşteri kayıt onayı portal onay sayfasına, asansör bildirimi uygulamadaki asansör ekranına gider', () => {
     expect(notificationTarget({ type: 'portal.pending', data: {} }, 'portal', none)).toEqual({ web: '/portal/approvals' });

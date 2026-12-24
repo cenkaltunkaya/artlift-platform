@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { Modal, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
+import { OpenSettingsButton } from '../components/permission-prompts';
+import { permissionStep } from '../lib/permission';
 import { T, useColors } from '../ui/theme';
 import { Banner, Button, Card, H2, P } from '../ui/kit';
 
@@ -16,6 +18,7 @@ export function QrScanSheet({ visible, onClose, onCode, error }: { visible: bool
   const tm = useTranslations('mobile.field.mobileMaintenance');
   const tc = useTranslations('mobile.common');
   const tw = useTranslations('field.scan');
+  const tp = useTranslations('mobile.permissionDenied');
   const c = useColors();
   const [perm, requestPerm] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -48,8 +51,17 @@ export function QrScanSheet({ visible, onClose, onCode, error }: { visible: bool
             </View>
           ) : (
             <Card>
-              <P>{t('permission')}</P>
-              <Button title={t('grant')} onPress={() => void requestPerm()} />
+              {permissionStep(perm) === 'SETTINGS' ? (
+                <>
+                  <P>{tp('cameraScan')}</P>
+                  <OpenSettingsButton testID="qr-sheet-open-settings" />
+                </>
+              ) : (
+                <>
+                  <P>{t('permission')}</P>
+                  <Button title={t('grant')} onPress={() => void requestPerm()} />
+                </>
+              )}
             </Card>
           )}
           <P small muted>{t('hint')}</P>

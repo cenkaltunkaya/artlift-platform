@@ -6,11 +6,14 @@ import { useTranslations } from 'use-intl';
 import { useApp } from '../app-state';
 import { availableSides } from '../auth/session';
 import { APP_VERSION } from '../config';
+import { hasLogoutRisk, logoutRisk } from '../field/logout-risk';
 import { LOCALES, useLocale } from '../i18n';
 import { kv, KV } from '../lib/kv';
 import { T } from '../ui/theme';
+import { useSchemeChoice } from '../ui/use-scheme';
 import { Badge, Banner, Button, Card, Check, H2, P, Row, Screen, Segmented } from '../ui/kit';
 import { StatusBanners } from './banners';
+import { LegalLinks } from './legal-links';
 import { ProfilePhoto } from './profile-photo';
 import { useOpenWeb } from './use-open-web';
 
@@ -27,6 +30,7 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
   const openWeb = useOpenWeb();
   const t = useTranslations('mobile');
   const { locale, setLocale } = useLocale();
+  const [scheme, setScheme] = useSchemeChoice();
   const [bio, setBio] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
   useEffect(() => {
@@ -37,12 +41,28 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
   const me = session.me;
   const sides = availableSides(me);
 
+  // mobil-05: çıkış HER ZAMAN onay sorar. Silinecek emek (bekleyen kayıt, ofise iletilmemiş kayıt, yarım form) varsa
+  // sayılarıyla yazılır ve onay düğmesi "Sil ve çık" olur.
   const logout = async () => {
-    const r = await services.session.logout();
-    if (r.done) return;
-    Alert.alert(t('field.me.logoutPendingTitle'), t('field.me.logoutPending', { count: r.pending }), [
+    const risk = await logoutRisk(services.db, services.outbox);
+    const risky = hasLogoutRisk(risk);
+    const lines = [
+      risk.pending ? `• ${t('field.me.logoutRiskPending', { count: risk.pending })}` : null,
+      risk.unreported ? `• ${t('field.me.logoutRiskUnreported', { count: risk.unreported })}` : null,
+      risk.drafts ? `• ${t('field.me.logoutRiskDrafts', { count: risk.drafts })}` : null,
+    ].filter(Boolean);
+    const title = risky ? t('field.me.logoutRiskTitle') : t('field.me.logoutConfirmTitle');
+    const text = risky ? `${lines.join('\n')}\n\n${t('field.me.logoutRiskHint')}` : t('field.me.logoutConfirm');
+    const run = () => void services.session.logout({ force: true });
+    if (Platform.OS === 'web') {
+      // Web ön izlemesinde Alert yok: tarayıcının onay penceresi.
+      const ask = (globalThis as { confirm?: (m: string) => boolean }).confirm;
+      if (!ask || ask(`${title}\n\n${text}`)) run();
+      return;
+    }
+    Alert.alert(title, text, [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('field.me.logoutAnyway'), style: 'destructive', onPress: () => void services.session.logout({ force: true }) },
+      { text: risky ? t('field.me.logoutDelete') : t('field.me.logout'), style: 'destructive', onPress: run },
     ]);
   };
 
@@ -84,6 +104,23 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
 
       <H2>{t('field.me.language')}</H2>
       <Segmented testID="locale" value={locale} options={LOCALES.map((l) => ({ value: l, label: l === 'tr' ? 'Türkçe' : 'English' }))} onChange={setLocale} />
+
+      {/* mobil-27: tema seçimi (varsayılan: telefonla aynı). Web ön izlemesinde tarayıcının teması geçerlidir. */}
+      {Platform.OS !== 'web' && (
+        <>
+          <H2>{t('field.me.theme')}</H2>
+          <Segmented
+            testID="theme"
+            value={scheme}
+            options={[
+              { value: 'system', label: t('field.me.themeSystem') },
+              { value: 'light', label: t('field.me.themeLight') },
+              { value: 'dark', label: t('field.me.themeDark') },
+            ]}
+            onChange={setScheme}
+          />
+        </>
+      )}
 
       {Platform.OS !== 'web' && (
         <>
@@ -133,6 +170,8 @@ export function MeScreen({ webLinks = [], work = [], top }: { webLinks?: { label
       <View style={{ gap: T.space.sm, marginTop: T.space.lg }}>
         <Button variant="danger" title={t('field.me.logout')} onPress={() => void logout()} testID="logout" />
         <P small muted>{t('field.me.version', { version: APP_VERSION })}</P>
+        {/* mobil-23: Apple 5.1.1 — gizlilik politikası ve destek uygulamanın içinde kolay bulunur yerde. */}
+        <LegalLinks />
         {/* Hesap silme "Çıkış yap"ın yanında değil, en altta ve küçük (yanlışlıkla basılmasın). */}
         <View style={{ marginTop: T.space.lg }}>
           <Button small variant="ghost" title={t('field.me.deleteAccount')} onPress={() => router.push('/account/delete')} testID="delete-account" />

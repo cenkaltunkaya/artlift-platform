@@ -1,6 +1,6 @@
 import { FIELD_UNPROCESSED_MAX_FILES } from '@artlift/shared';
 import { ApiError, type ApiClient } from '../api/client';
-import type { OutboxTransport, TransportResponse } from './outbox';
+import type { OutboxTransport, ReportOutcome, TransportResponse } from './outbox';
 import type { OutboxFile, OutboxItem } from './types';
 import { withSentAt } from '../field/attendance';
 
@@ -16,6 +16,8 @@ const outcome = (e: unknown): TransportResponse =>
   e instanceof ApiError
     ? { status: e.status || null, code: e.code, messageKey: e.body.messageKey ?? null, meta: e.body.meta ?? null }
     : { status: null, code: null };
+
+const FILE_REJECTIONS = new Set(['TOO_MANY_PHOTOS', 'FILE_TOO_LARGE', 'INVALID_FILE_TYPE']);
 
 /** Kuyruğun API köprüsü: aynı web uçları, aynı gövdeler (iş kuralı tekrar yazılmaz). */
 export class ApiOutboxTransport implements OutboxTransport {
@@ -43,7 +45,7 @@ export class ApiOutboxTransport implements OutboxTransport {
     }
   }
 
-  async reportUnprocessed(item: OutboxItem): Promise<'OK' | 'OK_NO_FILES' | 'RETRY' | 'GIVE_UP'> {
+  async reportUnprocessed(item: OutboxItem): Promise<ReportOutcome> {
     const installationId = await this.installationId();
     const data = {
       clientId: item.clientId,
@@ -56,28 +58,42 @@ export class ApiOutboxTransport implements OutboxTransport {
       occurredAt: item.createdAt,
       ...(installationId ? { installationId } : {}),
     };
-    const attempt = async (withFiles: boolean) => {
+    const attempt = async (withFiles: boolean, body: Record<string, unknown> = data) => {
       const form = new FormData();
-      form.append('data', JSON.stringify(data));
+      form.append('data', JSON.stringify(body));
       if (withFiles)
         for (const f of item.files.slice(0, FIELD_UNPROCESSED_MAX_FILES)) await this.appendFile(form, 'files', f);
       await this.api.request('/field/unprocessed', { method: 'POST', form, timeoutMs: 120_000 });
+    };
+    const retryable = (e: unknown) => !(e instanceof ApiError) || e.isNetwork || e.status >= 500 || e.status === 429 || e.status === 401;
+    /**
+     * mobil-10: kayıt kalıcı olarak iletilemiyorsa (çok büyük gövde, çok fazla fotoğraf …) ofise en azından içeriksiz kısa
+     * bir uyarı düşer: hangi işlem, hangi uç, ne zaman. İçerik ve fotoğraflar telefonda kalır; teknisyen ofisi arar.
+     */
+    const notifyOnly = async (): Promise<ReportOutcome> => {
+      try {
+        await attempt(false, { ...data, payload: { omitted: true, label: item.label.slice(0, 200), files: item.files.length } });
+        return 'NOTIFIED';
+      } catch (e) {
+        return retryable(e) ? 'RETRY' : 'GIVE_UP';
+      }
     };
     try {
       await attempt(true);
       return 'OK';
     } catch (e) {
-      if (!(e instanceof ApiError) || e.isNetwork || e.status >= 500 || e.status === 429 || e.status === 401) return 'RETRY';
+      if (retryable(e)) return 'RETRY';
       // Dosyalar çok büyükse kayıt en azından dosyasız iletilir; fotoğraflar telefonda kalır.
-      if (e.status === 413) {
+      // (mobil-10: sunucunun dosya kaynaklı diğer retleri de aynı yoldan gider: çok fazla / çok büyük / geçersiz dosya.)
+      if (e instanceof ApiError && (e.status === 413 || FILE_REJECTIONS.has(e.code))) {
         try {
           await attempt(false);
           return 'OK_NO_FILES';
         } catch (e2) {
-          return e2 instanceof ApiError && (e2.isNetwork || e2.status >= 500) ? 'RETRY' : 'GIVE_UP';
+          return retryable(e2) ? 'RETRY' : notifyOnly();
         }
       }
-      return 'GIVE_UP';
+      return notifyOnly();
     }
   }
 }

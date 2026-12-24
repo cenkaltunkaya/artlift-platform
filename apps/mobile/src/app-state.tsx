@@ -8,9 +8,10 @@ import type { SessionState } from './auth/session';
 import { APP_VERSION, PLATFORM } from './config';
 import { heartbeat } from './device/device';
 import { versionState, type MobileConfig } from './lib/version';
+import { registerBackgroundSend, unregisterBackgroundSend } from './offline/background-task';
 import type { ResendResult } from './offline/outbox';
 import { SYNC_INTERVAL_MS } from './offline/sync';
-import { pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
+import { onNotificationReceived, pushInfo, scheduleOutboxReminder, setupNotifications, type PushInfo } from './push/push';
 import { initServices, setServiceListeners, type Services } from './services';
 import { OUTBOX_REMINDER_HOURS } from '@artlift/shared';
 
@@ -31,6 +32,8 @@ type AppCtx = {
   online: boolean;
   update: UpdateRequiredMeta | null;
   updateAvailable: boolean;
+  /** mobil-20: açılıştaki ayardan gelen mağaza adresi (isteğe bağlı güncelleme ekranındaki düğme için). */
+  storeUrl: string;
   /** Kuyruk değişince artar (ekranlar yeniden okur). */
   outboxTick: number;
   /** Paket yenilenince artar. */
@@ -62,6 +65,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const [online, setOnline] = useState(true);
   const [update, setUpdate] = useState<UpdateRequiredMeta | null>(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [storeUrl, setStoreUrl] = useState('');
   const [outboxTick, setOutboxTick] = useState(0);
   const [packageTick, setPackageTick] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -92,6 +96,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
           const v = versionState(APP_VERSION, cfg, PLATFORM);
           if (v.required) setUpdate({ minVersion: v.minVersion, storeUrl: v.storeUrl });
           setUpdateAvailable(v.available);
+          setStoreUrl(v.storeUrl ?? '');
         })
         .catch(() => undefined);
       await s.session.restore();
@@ -182,6 +187,22 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
     }
   }, [svc, side]);
 
+  // mobil-04: giriş varken arka planda gönderim görevi kayıtlıdır; çıkışta / oturum silinince kaldırılır.
+  const sessionStatus = session.status;
+  useEffect(() => {
+    if (sessionStatus === 'signedIn') void registerBackgroundSend();
+    else if (sessionStatus === 'signedOut') void unregisterBackgroundSend();
+  }, [sessionStatus]);
+
+  // mobil-02: uygulama açıkken bildirim gelince işler hemen yenilenir (yeni atanan arıza 15 dk'yı beklemez).
+  useEffect(() => {
+    if (!svc || !signedIn) return;
+    return onNotificationReceived(() => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      void syncNow();
+    });
+  }, [svc, signedIn, syncNow]);
+
   // Giriş sonrası: bildirim kanalları + izin (saha kişisine ilk açılışta sorulur) + cihaz kaydı.
   useEffect(() => {
     if (!svc || !signedIn) return;
@@ -257,9 +278,9 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   const value = useMemo<AppCtx | null>(
     () =>
       svc
-        ? { services: svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow }
+        ? { services: svc, session, online, update, updateAvailable, storeUrl, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow }
         : null,
-    [svc, session, online, update, updateAvailable, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow],
+    [svc, session, online, update, updateAvailable, storeUrl, outboxTick, packageTick, syncing, push, refreshPush, flushNow, resendOne, syncNow],
   );
 
   return (

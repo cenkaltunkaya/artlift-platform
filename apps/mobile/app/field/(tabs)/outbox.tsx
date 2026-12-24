@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useApp } from '../../../src/app-state';
 import { StatusBanners } from '../../../src/components/banners';
@@ -7,7 +7,9 @@ import { useOutbox } from '../../../src/field/data';
 import { supersededByLater, waitingReason } from '../../../src/field/feedback';
 import { useLocale, useRejectionText, useRuleHint } from '../../../src/i18n';
 import { dateTime } from '../../../src/lib/time';
-import { canResend, type ResendResult } from '../../../src/offline/outbox';
+import { confirmThen } from '../../../src/field/fault-ui';
+import { canDismiss, canHandOver, canResend, type ResendResult } from '../../../src/offline/outbox';
+import { payloadTexts } from '../../../src/offline/payload-preview';
 import type { OutboxStatus } from '../../../src/offline/types';
 import { T } from '../../../src/ui/theme';
 import { Badge, Button, Card, Empty, P, Row, Screen } from '../../../src/ui/kit';
@@ -37,7 +39,7 @@ export default function OutboxScreen() {
     setResending(null);
   };
   const items = [...(ob.data ?? [])].reverse();
-  const waiting = items.some((o) => o.status === 'PENDING' || (o.status === 'UNPROCESSED' && !o.reported && !o.ruleRejected));
+  const waiting = items.some((o) => o.status === 'PENDING' || (o.status === 'UNPROCESSED' && !o.reported && !o.ruleRejected && !o.reportFailed));
   return (
     <Screen refreshing={busy} onRefresh={() => void flushNow()} testID="outbox-screen">
       <StatusBanners showPush={false} />
@@ -63,11 +65,13 @@ export default function OutboxScreen() {
           // Sonuç yalnız kayıt hâlâ o durumdaysa gösterilir (sonradan kendiliğinden gittiyse eski uyarı kalmaz).
           const noteKind = res && o.status === 'PENDING' && (res.kind === 'WAITING' || res.kind === 'BLOCKED' || res.kind === 'TOO_SOON') ? res.kind : null;
           const wait = waitingReason(o, online);
+          // mobil-10: ofise iletilemeyeceği kesinleşen kayıt: içerik gösterilir, onayla kaldırılabilir.
+          const failed = o.status === 'UNPROCESSED' && !o.reported && !o.ruleRejected && !!o.reportFailed;
           return (
           <Card key={o.clientId} testID={`outbox-item-${o.status}`} tone={o.status === 'UNPROCESSED' ? (o.ruleRejected ? 'warning' : 'danger') : undefined}>
             <Row style={{ justifyContent: 'space-between' }}>
               <P bold>{o.label}</P>
-              <Badge label={o.ruleRejected ? t('status.RULE') : t(`status.${o.status}`)} tone={o.ruleRejected ? 'warning' : TONE[o.status]} />
+              <Badge label={o.ruleRejected ? t('status.RULE') : failed ? t('status.FAILED') : t(`status.${o.status}`)} tone={o.ruleRejected ? 'warning' : TONE[o.status]} />
             </Row>
             <P small muted>
               {dateTime(o.createdAt, locale)}
@@ -77,7 +81,7 @@ export default function OutboxScreen() {
             {o.status === 'UNPROCESSED' ? (
               <>
                 {/* Sunucunun ret sebebi anlaşılır metinle (ör. "QR gerekli", "binaya 7300 m uzaktasınız"). */}
-                <P small bold tone="danger">{t('reason', { reason: reasonText(o) })}</P>
+                <P small bold tone="danger">{o.stuck ? t('stuckReason') : t('reason', { reason: reasonText(o) })}</P>
                 {/* Ar-Ge tur 6 kalanları: kural reddi ofise gitmez; sebebe göre ne yapılacağı yazılır. */}
                 {o.ruleRejected ? (
                   <>
@@ -85,13 +89,28 @@ export default function OutboxScreen() {
                     <P small muted>{t('ruleRejected')}</P>
                   </>
                 ) : (
-                  <P small>{o.reported ? t('unprocessedHint') : t('notReported')}</P>
+                  <P small>{o.reported ? t('unprocessedHint') : failed ? t('reportFailed') : t('notReported')}</P>
                 )}
               </>
             ) : wait ? (
               // 24.12.2026: teknik kod ("NETWORK") yerine okunur sebep.
               <P small muted>{t(`waiting.${wait}`)}</P>
             ) : null}
+            {failed && (
+              <>
+                {o.officeNotified ? <P small muted>{t('officeNotified')}</P> : null}
+                {payloadTexts(o.body).map((x, i) => (
+                  <P small key={i}>{t('failedNote', { text: x })}</P>
+                ))}
+                {o.files.length > 0 && (
+                  <Row wrap gap={T.space.sm}>
+                    {o.files.filter((f) => f.type.startsWith('image/')).map((f) => (
+                      <Image key={f.uri} source={{ uri: f.uri }} style={{ width: 72, height: 72, borderRadius: T.radius.md }} />
+                    ))}
+                  </Row>
+                )}
+              </>
+            )}
             {noteKind && (
               <P small tone="warning">
                 {noteKind === 'BLOCKED' ? (res?.blockedBy ? t('resend.BLOCKED', { label: res.blockedBy.label }) : t('resend.WAITING')) : t(`resend.${noteKind}`)}
@@ -111,8 +130,37 @@ export default function OutboxScreen() {
                 onPress={() => void resend(o.clientId)}
               />
             )}
-            {(o.status === 'SENT' || (o.status === 'UNPROCESSED' && (o.reported || o.ruleRejected))) && (
-              <Button small variant="ghost" title={t('dismiss')} onPress={() => void services.outbox.dismiss(o.clientId)} />
+            {/* mobil-03: sunucu hatasında takılan kayıt arkadakileri bekletmesin: ofise devredilir, sıra devam eder. */}
+            {canHandOver(o) && (
+              <>
+                <P small tone="warning">{t('handOverHint')}</P>
+                <Button
+                  small
+                  variant="secondary"
+                  title={t('handOver')}
+                  testID="outbox-hand-over"
+                  disabled={!online || busy || !!resending}
+                  disabledReason={online ? undefined : tc('needsConnection')}
+                  onPress={() =>
+                    confirmThen(t('handOver'), t('handOverConfirm'), t('handOver'), tc('cancel'), () => {
+                      void services.outbox.handOver(o.clientId).then(() => flushNow());
+                    })
+                  }
+                />
+              </>
+            )}
+            {canDismiss(o) && (
+              <Button
+                small
+                variant="ghost"
+                title={t('dismiss')}
+                testID="outbox-dismiss"
+                onPress={() =>
+                  failed
+                    ? confirmThen(t('dismissFailedTitle'), t('dismissFailedText', { count: o.files.length }), t('dismissFailed'), tc('cancel'), () => void services.outbox.dismiss(o.clientId))
+                    : void services.outbox.dismiss(o.clientId)
+                }
+              />
             )}
           </Card>
           );

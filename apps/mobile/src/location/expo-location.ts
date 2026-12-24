@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { notePermission } from '../lib/permission';
 import type { Coords, LocationWatcher } from './location';
 
 /** Canlı konum (yalnız ön planda; izin yoksa ister, verilmezse null). */
@@ -6,6 +7,8 @@ export async function expoLiveLocation(timeoutMs: number): Promise<Coords | null
   try {
     let perm = await Location.getForegroundPermissionsAsync();
     if (perm.status !== 'granted' && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
+    // mobil-11: izin durumu hatırlanır; "konum alınamadı" yazısının yanında "Ayarları aç" gösterilir.
+    notePermission('location', perm.status !== 'granted');
     if (perm.status !== 'granted') return null;
     const p = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
@@ -23,6 +26,7 @@ export const expoWatchLocation: LocationWatcher = async (onFix, onError) => {
   try {
     let perm = await Location.getForegroundPermissionsAsync();
     if (perm.status !== 'granted' && perm.canAskAgain) perm = await Location.requestForegroundPermissionsAsync();
+    notePermission('location', perm.status !== 'granted');
     if (perm.status !== 'granted') {
       onError('denied');
       return () => undefined;

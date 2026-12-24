@@ -211,7 +211,14 @@ export class AuthService {
       const next = this.tokens.newRefresh(s.id);
       await tx.session.update({
         where: { id: s.id },
-        data: { prevRefreshHash: s.refreshHash, refreshHash: next.hash, lastUsedAt: new Date(), ip: meta.ip },
+        data: {
+          prevRefreshHash: s.refreshHash,
+          refreshHash: next.hash,
+          lastUsedAt: new Date(),
+          ip: meta.ip,
+          // mobil-15 (ayar açıkken): telefon oturumu kullanıldıkça uzar; kapalıyken bitiş girişteki gibi kalır.
+          ...(this.env.MOBILE_SESSION_SLIDING && meta.client === 'mobile' && s.client === 'mobile' ? { expiresAt: new Date(Date.now() + REFRESH_TTL_SEC * 1000) } : {}),
+        },
       });
       const access = await this.tokens.signAccess({ sub: s.userId, tid: tenant.id, sid: s.id });
       return { access, refresh: next.raw, mustChangePassword: user.mustChangePassword };

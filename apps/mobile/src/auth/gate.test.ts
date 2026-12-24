@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterSidePick, gateRedirect } from './gate';
+import { afterSidePick, deepLinkToKeep, gateRedirect, resumeDeepLink } from './gate';
 import { availableSides, type Me, type SessionState, type Side } from './session';
 
 const owner: Me = {
@@ -47,6 +47,9 @@ describe('kapı yönlendirmesi', () => {
     expect(go(signedIn('field'), ['field', '(tabs)'], true)).toBe('/update');
     expect(go({ status: 'signedOut', reason: null }, ['login'], true)).toBe('/update');
     expect(go(signedIn('field'), ['update'], true)).toBeNull();
+    // mobil-20: oturum yokken de güncelleme ekranında kalınır (login ile update arasında gidip gelme yok).
+    expect(go({ status: 'signedOut', reason: null }, ['update'], true)).toBeNull();
+    expect(go({ status: 'signedOut', reason: 'expired' }, ['update'], true)).toBeNull();
     expect(go(signedIn('field'), ['field', '(tabs)', 'outbox'], true)).toBeNull();
   });
 });
@@ -76,5 +79,24 @@ describe('taraf seçimi (mobil-01: seçimden sonra ekranda takılı kalma)', () 
 
   it('yetkisi olmayan tarafa geçiş yoktur', () => {
     expect(afterSidePick('office', ['field'])).toBeNull();
+  });
+});
+
+describe('QR bağlantısı girişten sonra unutulmaz (mobil-08)', () => {
+  const out: SessionState = { status: 'signedOut', reason: null };
+  it('giriş yokken açılan /q/<kod> saklanır; başka adres saklanmaz', () => {
+    expect(deepLinkToKeep(out, '/q/AL-00001')).toBe('/q/AL-00001');
+    expect(deepLinkToKeep(out, '/field/faults/x')).toBeNull();
+    expect(deepLinkToKeep(out, '/login')).toBeNull();
+    expect(deepLinkToKeep(signedIn('field'), '/q/AL-00001')).toBeNull();
+  });
+  it('giriş ve taraf seçimi bitip taraf ekranına gelinince saklanan adrese devam edilir', () => {
+    const pending = '/q/AL-00001';
+    expect(resumeDeepLink({ session: out, pending, segments: ['login'] })).toBeNull();
+    expect(resumeDeepLink({ session: signedIn(null), pending, segments: ['choose-side'] })).toBeNull();
+    expect(resumeDeepLink({ session: signedIn('field'), pending, segments: ['login'] })).toBeNull();
+    expect(resumeDeepLink({ session: signedIn('field'), pending, segments: ['field', '(tabs)'] })).toBe(pending);
+    expect(resumeDeepLink({ session: signedIn('portal'), pending, segments: ['portal'] })).toBe(pending);
+    expect(resumeDeepLink({ session: signedIn('field'), pending: null, segments: ['field'] })).toBeNull();
   });
 });

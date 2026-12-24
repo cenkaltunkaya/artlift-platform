@@ -10880,7 +10880,10 @@
       "required": "Zorunlu",
       "webNeedsInternet": "Bu işlem web sayfasında açılır ve internet ister. İnternet gelince yeniden deneyin. Bakım, arıza, tahsilat ve günü başlat/bitir internetsiz de çalışır.",
       "staleHours": "Telefondaki liste {count} saat önceki. İnternet gelince kendiliğinden güncellenecek.",
-      "staleDays": "Telefondaki liste {count} gün önceki. İnternet olan bir yerde uygulamayı açıp \"Yenile\"ye dokunun."
+      "staleDays": "Telefondaki liste {count} gün önceki. İnternet olan bir yerde uygulamayı açıp \"Yenile\"ye dokunun.",
+      "qrLinkTitle": "Asansör QR",
+      "qrOpenedInWeb": "Asansör sayfası tarayıcıda açıldı.",
+      "home": "Ana ekrana dön"
     },
     "auth": {
       "title": "Giriş yap",
@@ -10922,7 +10925,11 @@
       "minVersion": "En düşük sürüm: {version}",
       "store": "Mağazada aç",
       "pending": "Gönderilmeyi bekleyen kayıt: {count}",
-      "available": "Yeni sürüm var. Mağazadan güncelleyebilirsiniz."
+      "available": "Yeni sürüm var. Mağazadan güncelleyebilirsiniz.",
+      "optionalTitle": "Yeni sürüm var",
+      "optionalBody": "Bu sürüm çalışmaya devam eder; yeni sürümde düzeltmeler ve yenilikler var. Uygun olduğunuzda güncelleyin.",
+      "later": "Sonra",
+      "noStore": "Telefonunuzun uygulama mağazasını (App Store / Google Play) açıp \"Artlift\" aratın ve Güncelle'ye dokunun."
     },
     "push": {
       "off": "Acil arıza bildirimi kapalı. Açmak için dokunun.",
@@ -11073,7 +11080,9 @@
         "partsRequired": "En az bir parça ekleyin.",
         "notInPackage": "Bu arıza telefonda yok. Çekimli bir yerde yenileyin.",
         "seen": "Gördüm",
-        "seenAt": "Gördünüz: {time}"
+        "seenAt": "Gördünüz: {time}",
+        "completeConfirm": "Arıza kapatılacak ve form ofise gönderilecek. Emin misiniz?",
+        "rejectedKept": "Sunucu kapatmayı kabul etmedi; yazdıklarınız duruyor. Sebebi yukarıdaki kırmızı bantta. Fotoğrafları yeniden çekmeniz gerekebilir."
       },
       "mobileFault": {
         "reporter": "Bildiren",
@@ -11114,13 +11123,23 @@
           "TODO": "Yapılacak",
           "DONE": "Yapıldı",
           "NOT_NEEDED": "Gerek yok"
-        }
+        },
+        "stepNote": "Adım notu (isteğe bağlı)",
+        "stepPhoto": "Fotoğraf ekle ({count}/{max})",
+        "complete": "İşi tamamla",
+        "completeConfirm": "İş tamamlandı olarak işaretlenecek. Sonra teslim tutanağını hazırlayabilirsiniz.",
+        "completeOffline": "İşi tamamlamak ve teslim etmek için çekim gerekli. Adımları çekimsiz işaretleyebilirsiniz.",
+        "manager": "Bina yöneticisi",
+        "delivered": "Teslim edildi · {name}",
+        "webMore": "Diğer bölümler (web)",
+        "webMoreHint": "Müşteri işleri, montaj kontrol listesi, malzeme, ek iş ve geçmiş kayıtlar şimdilik web sayfasında.",
+        "deliverQueued": "Teslim kaydı telefonda bekliyor; çekim gelince gönderilecek."
       },
       "inspection": {
         "title": "Denetim kaydı",
-        "inspectedOn": "Denetim tarihi (YYYY-AA-GG)",
+        "inspectedOn": "Denetim tarihi",
         "labelColor": "Etiket rengi",
-        "validUntil": "Geçerlilik bitişi (YYYY-AA-GG)",
+        "validUntil": "Geçerlilik bitişi",
         "bodyName": "Muayene kuruluşu",
         "inspectorName": "Muayene eden",
         "reportNo": "Rapor no",
@@ -11128,7 +11147,8 @@
         "files": "Rapor veya etiket fotoğrafı (1–5)",
         "filesRequired": "En az bir fotoğraf ekleyin.",
         "save": "Kaydı gönder",
-        "done": "Denetim kaydı ofisin onayına gönderilecek."
+        "done": "Denetim kaydı ofisin onayına gönderilecek.",
+        "dateRequired": "Denetim tarihini ve etiket rengini girin."
       },
       "outbox": {
         "title": "Bekleyen işlemler",
@@ -11159,9 +11179,20 @@
           "SENDING": "Gönderiliyor",
           "SENT": "Gönderildi",
           "UNPROCESSED": "İşlenemedi",
-          "RULE": "Sizin düzeltmeniz gerekiyor"
+          "RULE": "Sizin düzeltmeniz gerekiyor",
+          "FAILED": "Ofise iletilemedi"
         },
-        "ruleRejected": "Ofise gönderilmedi; düzeltince listeden kaldırabilirsiniz."
+        "ruleRejected": "Ofise gönderilmedi; düzeltince listeden kaldırabilirsiniz.",
+        "handOver": "Ofise ilet ve devam et",
+        "handOverConfirm": "Sunucu bu kaydı art arda işleyemedi ve arkasındaki kayıtları bekletiyor. Kayıt fotoğraflarıyla ofise iletilecek; ofis elle işleyecek. Sıradaki kayıtlar gönderilmeye devam edecek.",
+        "handOverHint": "Bu kayıt sunucu hatası alıyor ve arkasındaki kayıtları bekletiyor.",
+        "stuckReason": "Sunucu bu kaydı art arda işleyemedi (sunucu hatası). Sıra bekletilmesin diye ofise devredildi.",
+        "reportFailed": "Bu kayıt ofise iletilemedi (çok büyük ya da sunucu kabul etmedi). Bilgiler bu telefonda duruyor: ofisi arayıp aşağıdakileri bildirin, sonra listeden kaldırın.",
+        "officeNotified": "Ofise kısa bir uyarı gitti; ayrıntıyı sizden bekliyorlar.",
+        "failedNote": "Yazdığınız: {text}",
+        "dismissFailedTitle": "Kayıt silinsin mi?",
+        "dismissFailedText": "Bu kayıt ofise ulaşmadı. Kaldırırsanız içindeki bilgiler ve {count} fotoğraf bu telefondan silinir, geri getirilemez.",
+        "dismissFailed": "Sil"
       },
       "me": {
         "profile": "Profil",
@@ -11176,7 +11207,19 @@
         "deleteAccount": "Hesabımı sil",
         "version": "Sürüm {version}",
         "web": "Diğer işler (web)",
-        "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda."
+        "webHint": "İzin, harcama, avans, zimmet, belgeler ve tahsilat şimdilik tarayıcıda.",
+        "logoutConfirmTitle": "Çıkış yapılsın mı?",
+        "logoutConfirm": "Bu telefondaki oturumunuz kapanacak. Yeniden girmek için telefon numaranız ve şifreniz gerekir.",
+        "logoutRiskTitle": "Çıkarsanız bunlar silinir",
+        "logoutRiskPending": "{count} kayıt gönderilmeyi bekliyor",
+        "logoutRiskUnreported": "{count} işlenemeyen kayıt ofise henüz iletilmedi",
+        "logoutRiskDrafts": "{count} yarım form (işaretlediğiniz maddeler, notlar, fotoğraflar, imza)",
+        "logoutRiskHint": "İnternet olan bir yerde önce Bekleyen işlemler ekranından gönderin ve yarım formları tamamlayın. Çıkarsanız bunlar geri getirilemez.",
+        "logoutDelete": "Sil ve çık",
+        "theme": "Görünüm",
+        "themeSystem": "Telefonla aynı",
+        "themeLight": "Açık",
+        "themeDark": "Koyu"
       },
       "mobileMaintenance": {
         "torchOn": "Fener: açık",
@@ -11236,7 +11279,6 @@
           "offlineCustomers": "Çekim yok: telefondaki cariler gösteriliyor (bakiye {time} itibarıyla).",
           "savedShort": "Tahsilat kaydedildi.",
           "label": "Tahsilat · {name}",
-          "dueOnHint": "YYYY-AA-GG, ör. 2027-01-31",
           "another": "Yeni tahsilat"
         },
         "me": {
@@ -11293,6 +11335,25 @@
         "CUSTOMER_IS_PROSPECT": "Bu müşteri henüz aday; bakım başlatılmaz.",
         "TIMESHEET_LOCKED": "Bu ayın puantajı kilitli. Düzeltme için ofise yazın.",
         "LOCATION_INACCURATE": "Konum yeterince net değil. Açık alanda birkaç saniye bekleyip konumu yeniden kaydedin."
+      },
+      "remote": {
+        "title": "Asansör",
+        "notMine": "Bu asansör telefonunuzdaki listede yok; bilgiler sunucudan alındı.",
+        "checking": "Asansör sunucuda aranıyor…",
+        "claim": "Arızayı üstlen · {number}",
+        "openFault": "Arızaya git · {number}",
+        "startMaintenance": "Bakımı başlat",
+        "resumeMaintenance": "Bakıma devam et",
+        "nothing": "Bu asansörde yapabileceğiniz açık iş yok.",
+        "notFound": "Bu kodla asansör bulunamadı ya da görme yetkiniz yok."
+      },
+      "completedShow": "Tamamlananları göster ({count})",
+      "completedHide": "Tamamlananları gizle ({count})",
+      "cash": {
+        "link": "Kasam",
+        "waiting": "Telefonda gönderilmeyi bekleyen {count} tahsilat var; gönderilince burada görünür.",
+        "offline": "Kasanız çekim varken görünür. Bağlantı gelince aşağı çekip yenileyin.",
+        "handoverHint": "\"Üzerimde\" yazan tahsilatları ofise teslim etmeniz bekleniyor."
       }
     },
     "office": {
@@ -11339,7 +11400,8 @@
         "stock": "Stok",
         "reports": "Raporlar",
         "settings": "Ayarlar"
-      }
+      },
+      "loadMore": "Daha eski bildirimleri göster"
     },
     "portal": {
       "reportedExisting": "Bu asansör için zaten açık bir arıza kaydı var ({number}). Notunuz bu kayda eklendi.",
@@ -11365,7 +11427,7 @@
         "CANCELLED": "İptal"
       },
       "pendingApprovals": "Onayınızı bekleyen {count} kayıt var (web'de açın).",
-      "webHint": "Teklif, iş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
+      "webHint": "İş emri, denetim, hesap ve ödeme ekranları şimdilik tarayıcıda açılır.",
       "account": {
         "title": "Hesabım",
         "none": "Görebileceğiniz bir hesap ekstresi yok.",
@@ -11377,7 +11439,20 @@
         "invoice": "Fatura {no}",
         "openStatement": "Ekstrenin tamamı ve PDF (web)"
       },
-      "accountLink": "Hesabım: bakiye ve ekstre"
+      "accountLink": "Hesabım: bakiye ve ekstre",
+      "quotes": {
+        "link": "Tekliflerim",
+        "awaitingBanner": "Cevabınızı bekleyen {count} teklif var. İncelemek için dokunun.",
+        "lines": "Kalemler",
+        "qty": "{quantity} × {price}",
+        "subtotal": "Ara toplam",
+        "discount": "İndirim",
+        "vat": "KDV",
+        "total": "Genel toplam",
+        "openPdf": "PDF ve ayrıntılar (web)",
+        "approvedAlert": "Teklif onaylandı. Teşekkürler!",
+        "rejectedAlert": "Cevabınız firmaya iletildi."
+      }
     },
     "account": {
       "deleteTitle": "Hesabımı sil",
@@ -11396,6 +11471,26 @@
       "camera": "Fotoğraf çek",
       "gallery": "Galeriden seç",
       "cameraDenied": "Kamera izni verilmedi. Telefonun Ayarlar bölümünden Artlift'e kamera izni verebilir ya da galeriden seçebilirsiniz."
+    },
+    "permissionDenied": {
+      "cameraTitle": "Kamera izni kapalı",
+      "cameraText": "Fotoğraf çekmek ve QR okutmak için kamera izni gerekli. Telefonun Ayarlar bölümünden Artlift'e kamera izni verin.",
+      "locationTitle": "Konum izni kapalı",
+      "locationText": "Konum izni kapalı olduğu için konum alınamadı. Telefonun Ayarlar bölümünden Artlift'e konum izni verin.",
+      "openSettings": "Ayarları aç",
+      "later": "Sonra",
+      "cameraScan": "Kamera izni kapalı. Bir kez reddedildiği için telefon artık sormuyor; izni Ayarlar'dan açın."
+    },
+    "date": {
+      "placeholder": "GG.AA.YYYY",
+      "pick": "Takvim",
+      "invalid": "Tarihi gün.ay.yıl olarak yazın (ör. 24.12.2026) ya da takvimden seçin.",
+      "today": "Bugün",
+      "close": "Kapat"
+    },
+    "legal": {
+      "privacy": "Gizlilik politikası",
+      "support": "Destek"
     }
   },
   "quickCreate": {

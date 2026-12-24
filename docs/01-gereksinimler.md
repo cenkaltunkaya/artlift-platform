@@ -1321,8 +1321,9 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 
 **Teknisyen**
 - **Bugün:** bu ay yapılacak bakımlarım (yakından uzağa sıralama seçeneğiyle), üstümdeki arızalar, havuzdaki arızalar, iş emirlerim, denetim randevularım, bekleyen gönderimler sayısı. Üstte "Günü başlat / Günü bitir".
-- **QR okut:** asansörü açar; oradan bakım başlat, arıza varışı, iş emri varışı, denetim kaydı.
+- **QR okut:** asansörü açar; oradan bakım başlat, arıza varışı, iş emri varışı, denetim kaydı. *24.12.2026 denetim (mobil-13):* okutulan asansör telefondaki listede yoksa ve çekim varsa önce liste yenilenir, yine yoksa asansör **sunucudan sorulur** (web saha ekranıyla aynı kural ve yetki): bana atanmış arıza, havuzdaki arızayı üstlen, bakımı başlat / devam et sunulur. Çekim yoksa "size atanmamış veya bulunamadı" mesajı kalır.
 - **Bakım formu**, **arıza** (üstlen, yola çıktım, varış, form, parça ekle / onaya gönder, sonra döneceğim), **iş emri adımları**, **denetim kaydı**, **tahsilat al / tahsilatlarım**, **araç stoğum** (salt okunur, fiyatsız).
+  - *İş emri ekranı (24.12.2026 denetim, mobil-06):* uygulamada varış, adım işaretleme (adım notu ve en çok 5 fotoğrafla; çekimsiz), not, yöneticiyi ara ve yol tarifi vardır. Çekim varken **"İşi tamamla"** ve imzalı **teslim** (web saha ekranıyla aynı kurallar: teslim alan, yönetici bilgilendirildi, imza ya da gerekçe, garanti ayı) uygulamadan yapılır. Müşteri işleri, montaj kontrol listesi, malzeme kullanımı, ek iş ve geçmiş kayıtlar şimdilik "Web'de aç" ile web saha sayfasında açılır (açık iş).
 - **Ben:** izin iste + kalan günüm, harcama gir, avans iste, zimmetlerim (imzalı teslim alma), belgelerim, performansım, bildirim tercihlerim.
 - **Bekleyen işlemler** (24.12.2026; eski adı "Bekleyen gönderimler"): çekim gelince gidecek kayıtlar, her biri için durum (bekliyor / gönderiliyor / gönderildi / işlenemedi) ve "Yeniden gönder" düğmesi (B.4).
 
@@ -1355,8 +1356,12 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
   - *Ofise iletilmiş "işlenemedi" kaydında düğme yoktur:* o kayıt fotoğraflarıyla ofistedir ve ofis doğru yere bağlar; telefon da yeniden gönderirse aynı iş iki kez yazılabilir.
   - Çekim yokken düğme sönüktür ve sebebi yazar. Aynı kayıt birkaç saniye içinde ikinci kez gönderilmez.
   - Bekleyen kayıtta teknik kod ("Son hata: NETWORK") yazmaz; okunur sebep yazar: "İnternet yok, bekliyor" / "Sunucu yanıt vermedi, yeniden denenecek" / "Oturum yenilenemedi, yeniden giriş yapınca gönderilecek".
+- **Ofise de iletilemeyen kayıt (24.12.2026 denetim, mobil-10):** "işlenemedi" kaydı ofise iletilirken kalıcı hata alırsa (kayıt çok büyük vb.) önce dosyasız, o da olmazsa içeriksiz kısa bir uyarı olarak iletilmesi denenir. Hiçbiri olmazsa kayıt telefonda **"Ofise iletilemedi"** olarak kalır: her turda yeniden denenmez, sekmedeki sayıdan düşer, teknisyen yazdıklarını ve fotoğraflarını ekranda görür (ofise telefonla aktarsın diye) ve **onay vererek** listeden kaldırabilir. "Yeniden gönder" yine kullanılabilir.
+- **Müşteri teklif onayı uygulamada (24.12.2026 denetim, mobil-18):** müşteri uygulamasında "Tekliflerim" listesi ve teklif ekranı vardır; cevap bekleyen teklif ana ekranda bantla gösterilir, bildirim doğrudan teklifi açar. Onay / red web portalıyla **aynı uç, aynı yetki (`portal.quote`) ve aynı onay metniyle** yapılır (ad, zaman, cihaz kaydı sunucuda); çekim ister. PDF ve müşteri kayıt onayları şimdilik tarayıcıda kalır.
+- **Uygulama dili hesabın dilidir (24.12.2026 denetim, mobil-24):** uygulamada dil değiştirilince hesaptaki dil de güncellenir (bildirim ve SMS dili bu kayıtla üretilir; çekim yoksa bağlantı gelince yazılır). Girişte ve web'de dil değiştiğinde uygulama hesaptaki dile uyar; hesapta dil yoksa telefonun dili kullanılır.
+- **Sırada takılan kayıt (24.12.2026 denetim, mobil-03):** en öndeki kayıt sunucuya ulaştığı hâlde sürekli **sunucu hatası** alırsa (çekimsizlik, oturum ya da güncelleme beklemesi DEĞİL) arkasındaki kayıtları sonsuza kadar bekletmez: aynı kayıt art arda **10 kez** sunucu hatası alırsa ya da ilk sunucu hatasından beri **2 saat** geçtiyse (en az 3 deneme) "işlenemedi" sayılır, fotoğraflarıyla ofisin "İşlenemeyen saha kayıtları" listesine iletilir ve sıra devam eder. Daha erken devretmek isteyen teknisyen için, 3 sunucu hatasından sonra kayıtta **"Ofise ilet ve devam et"** düğmesi çıkar (onay sorar). Kayıt silinmez; ofise iletilene kadar "Yeniden gönder" ile aynı tekil kimlikle yeniden denenebilir.
 - **Uzun süre gönderilemeyen kayıt:** 12 saatten uzun bekleyen kayıt için teknisyene "3 kayıt hâlâ gönderilmedi, çekimli bir yerde uygulamayı açın" hatırlatması. Uygulama her bağlantıda ofise bekleyen kayıt sayısını bildirir; ofis personel listesinde "telefonda bekleyen 3 kayıt, son görülme 14:20" görür.
-- **Çıkış ve güncelleme:** bekleyen kaydı olan kişi uygulamadan çıkış yapmak isterse "3 kayıt gönderilmedi, çıkarsanız kaybolur" uyarısı çıkar ve çıkış için ayrıca onay ister. Uygulama güncellemesi bekleyen kayıtları silmez.
+- **Çıkış ve güncelleme:** bekleyen kaydı olan kişi uygulamadan çıkış yapmak isterse "3 kayıt gönderilmedi, çıkarsanız kaybolur" uyarısı çıkar ve çıkış için ayrıca onay ister. Uygulama güncellemesi bekleyen kayıtları silmez. *24.12.2026 denetim (mobil-05):* "Çıkış yap" **her zaman** onay sorar (eldivenle yanlış dokunma). Bekleyen kayıtların yanında ofise henüz iletilememiş "işlenemedi" kayıtları ve yarıda bırakılmış formlar (bakım, arıza, tahsilat taslağı) da sayılarıyla yazılır; bu durumda onay düğmesi "Sil ve çık"tır.
 
 #### B.5 Bildirimler
 
@@ -1390,7 +1395,7 @@ Değişmeyenler: tüm iş kuralları, yetkiler, belge numaraları, "imza zorunlu
 #### B.6 Giriş, oturum ve telefon kaybı
 
 - Giriş telefon + şifre (değişmez). İlk girişten sonra isteğe bağlı **yüz/parmak iziyle açma**. İki adımlı doğrulama kuralları aynen.
-- Oturum 30 gün açık kalır (mevcut kural); teknisyen her sabah şifre girmez.
+- Oturum 30 gün açık kalır (mevcut kural); teknisyen her sabah şifre girmez. *24.12.2026 denetim (mobil-15):* bugünkü kural "girişten tam 30 gün sonra yeniden giriş"tir. Telefon oturumunun **kullanıldıkça uzaması** (son kullanımdan 30 gün; her gün kullanan usta hiç atılmaz, bildirimi kesilmez) sunucu ayarı olarak hazırdır (`MOBILE_SESSION_SLIDING`), **varsayılan kapalıdır**; açılması proje sahibinin kararını bekler.
 - **Telefon kaybolursa / personel ayrılırsa:** ofis mevcut "tüm oturumları kapat" düğmesini kullanır. Telefon bir sonraki bağlantıda oturumun kapandığını görür ve **telefondaki iş verisini siler** (indirilen listeler, bekleyen kayıtlar, fotoğraflar). Ofis kapatmadan önce o telefonda bekleyen kayıt sayısını görür (B.4).
 - Uygulama fotoğrafları telefonun galerisine **kaydetmez** (müşteri binası, KVKK); yalnız uygulamanın kendi alanında tutar, gönderilince siler.
 - Konum yalnızca uygulama açıkken ve yalnızca belirtilen anlarda alınır (QR, başlat, varış, günü başlat/bitir). **Arka planda konum takibi yoktur** (Aşama 12 kapsam dışı kararı). İzin metni bunu açıkça söyler.
@@ -1474,7 +1479,7 @@ Yeni rapor yok. Ofis için iki küçük liste: **Telefonlar** (personel, uygulam
 #### Kapsam dışı
 
 - Ofisin uzun işlerinin uygulamaya özel yeniden yapılması: teklif hazırlama, sözleşme, stok yönetimi, cari/tahsilat yönetimi, raporlar, yönetim paneli, ayarlar (web'de açılır).
-- iPad/tablet için ayrı tasarım (uygulama yalnız telefon; iPad'de büyütülmüş telefon görünümü). Bu sayede mağazaya iPad ekran görüntüsü de gerekmez.
+- iPad/tablet için ayrı tasarım (uygulama yalnız telefon; iPad'de büyütülmüş telefon görünümü). Bu sayede mağazaya iPad ekran görüntüsü de gerekmez. *24.12.2026 denetim (mobil-14):* karar değişmedi (tablet düzeni ayrı bir karar bekliyor); yalnız geniş ekranda içerik boydan boya uzamasın diye içerik sütunu en çok 720 px genişlikte ortalanır.
 - Apple Watch, CarPlay, ana ekran araçları (widget).
 - Arka planda sürekli konum takibi, rota kaydı.
 - Huawei AppGallery yayını ve Huawei bildirim servisi (Karar 8; ileride değerlendirilir).

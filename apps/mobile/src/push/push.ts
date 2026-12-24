@@ -105,6 +105,16 @@ export async function pushInfo(ask: boolean, staff = true): Promise<PushInfo> {
   };
 }
 
+/**
+ * 24.12.2026 denetim (mobil-02): uygulama açıkken bildirim GELDİĞİ an haber verir (dokunulmasa da). Uygulama bu anda
+ * işleri yeniler; yeni atanan arıza telefona 15 dakikalık turu beklemeden iner. Web ön izlemesinde bildirim yok.
+ */
+export function onNotificationReceived(cb: () => void): () => void {
+  if (Platform.OS === 'web') return () => undefined;
+  const sub = Notifications.addNotificationReceivedListener(() => cb());
+  return () => sub.remove();
+}
+
 /** 12 saat hatırlatması: çekim olmasa da çalışan yerel bildirim (en eski bekleyen kayıttan 12 saat sonra, bir kez). */
 const REMINDER_ID = 'outbox-reminder';
 export async function scheduleOutboxReminder(at: Date | null, title: string, body: string) {
@@ -118,6 +128,12 @@ export async function scheduleOutboxReminder(at: Date | null, title: string, bod
     content: { title, body, data: { url: '/field/outbox' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'my_work' },
   });
+}
+
+/** mobil-16: uygulama simgesindeki sayı = okunmamış bildirim (docs/01 B.5). Bildirim okununca hemen güncellenir. */
+export async function setAppBadge(unread: number) {
+  if (Platform.OS === 'web') return;
+  await Notifications.setBadgeCountAsync(Math.max(0, Math.min(999, Math.floor(unread)))).catch(() => undefined);
 }
 
 export async function clearLocalNotifications() {

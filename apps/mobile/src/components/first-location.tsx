@@ -1,3 +1,4 @@
+import { OpenSettingsButton } from './permission-prompts';
 import { accurateEnough, BUILDING_LOCATION_HINT_AFTER_S, BUILDING_LOCATION_MAX_ACCURACY_M, type FieldLocation } from '@artlift/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -91,7 +92,10 @@ export function FirstLocationModal({ visible, buildingName, onSave, onCancel }: 
             </View>
           )}
           {geo === 'denied' ? (
-            <Banner tone="danger" text={t('denied')} />
+            <>
+              <Banner tone="danger" text={t('denied')} />
+              <OpenSettingsButton testID="first-location-settings" />
+            </>
           ) : geo === 'unavailable' && !fix ? (
             <Banner tone="danger" text={t('unavailable')} />
           ) : !fix ? (

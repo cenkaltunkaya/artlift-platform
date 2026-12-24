@@ -62,3 +62,18 @@ export function useKeyboardScroll(ref?: RefObject<ScrollViewInstance | null>): {
     },
   };
 }
+
+/** mobil-19 — iOS'ta klavye yüksekliği (sabit alt bölümü klavyenin üstüne çıkarmak için). Android'de 0 döner. */
+export function useIosKeyboardHeight(enabled: boolean): number {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (!enabled || Platform.OS !== 'ios') return;
+    const show = Keyboard.addListener('keyboardWillShow', (e) => setH(e.endCoordinates?.height ?? 0));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setH(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [enabled]);
+  return h;
+}

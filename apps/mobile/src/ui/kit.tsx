@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,8 +13,9 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useKeyboardScroll } from './keyboard';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIosKeyboardHeight, useKeyboardScroll } from './keyboard';
+import { stickMove } from './stick-end';
 import { T, useColors } from './theme';
 
 /**
@@ -32,6 +33,8 @@ export function Screen({
   scroll = true,
   edges = ['bottom'],
   testID,
+  footer,
+  stickToEnd,
 }: {
   children: ReactNode;
   refreshing?: boolean;
@@ -39,26 +42,54 @@ export function Screen({
   scroll?: boolean;
   edges?: ('top' | 'bottom')[];
   testID?: string;
+  /** mobil-19: kaydırma alanının altına SABİTLENEN bölüm (ör. cevap kutusu); klavye açılınca klavyenin üstünde kalır. */
+  footer?: ReactNode;
+  /** mobil-19: sayı (ör. mesaj adedi). İlk dolduğunda içerik en alta atlar, sonra her artışta en alta kayar. */
+  stickToEnd?: number;
 }) {
   const c = useColors();
   // mobil-07: klavye açılınca yazılan alan görünür kalır (iOS: kaydırma alanı içeri çekilir; Android: alt boşluk).
   const kb = useKeyboardScroll();
+  const insets = useSafeAreaInsets();
+  const iosKb = useIosKeyboardHeight(!!footer);
+  const seen = useRef(0);
+  const pendingEnd = useRef<'jump' | 'animate' | null>(null);
+  const move = stickMove(seen.current, stickToEnd);
+  if (move) pendingEnd.current = move;
+  if (stickToEnd !== undefined) seen.current = stickToEnd;
+  const toEnd = () => {
+    const how = pendingEnd.current;
+    if (!how) return;
+    pendingEnd.current = null;
+    kb.scrollRef.current?.scrollToEnd({ animated: how === 'animate' });
+  };
   if (!scroll)
     return (
       <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID}>
         <View style={[s.flex, s.pad, s.narrow]}>{children}</View>
       </SafeAreaView>
     );
+  // Sabit alt bölüm varken klavye boşluğu içeriğe değil alt bölüme verilir (kutu klavyenin üstüne çıkar, liste kısalır).
+  const footerPad = footer ? Math.max(0, iosKb - (edges.includes('bottom') ? insets.bottom : 0)) + kb.padBottom : 0;
+  const scrollProps = footer ? { ...kb.props, automaticallyAdjustKeyboardInsets: false } : kb.props;
   return (
     <SafeAreaView edges={edges} style={[s.flex, { backgroundColor: c.canvas }]} testID={testID} onLayout={kb.onLayout}>
       <ScrollView
         ref={kb.scrollRef}
-        contentContainerStyle={[s.pad, s.narrow, { gap: T.space.md }, kb.padBottom > 0 && { paddingBottom: T.space.xxl + kb.padBottom }]}
-        {...kb.props}
+        style={s.flex}
+        contentContainerStyle={[s.pad, s.narrow, { gap: T.space.md }, !footer && kb.padBottom > 0 && { paddingBottom: T.space.xxl + kb.padBottom }]}
+        {...scrollProps}
+        onContentSizeChange={stickToEnd !== undefined ? toEnd : undefined}
+        onLayout={footer && stickToEnd !== undefined ? () => kb.scrollRef.current?.scrollToEnd({ animated: false }) : undefined}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brand} /> : undefined}
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <View style={[s.narrow, { paddingHorizontal: T.space.lg, paddingTop: T.space.sm, paddingBottom: T.space.sm + footerPad, gap: T.space.sm, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.surface }]} testID="screen-footer">
+          {footer}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

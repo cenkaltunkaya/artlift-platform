@@ -41,7 +41,26 @@ export default function ConversationScreen() {
   if (q.isLoading) return <Loading />;
   const d = q.data;
   return (
-    <Screen refreshing={q.isFetching} onRefresh={() => void q.refetch()} testID="portal-conversation-screen">
+    <Screen
+      refreshing={q.isFetching}
+      onRefresh={() => void q.refetch()}
+      testID="portal-conversation-screen"
+      // mobil-19: son mesajda açılır, gönderince yeni mesaja iner; cevap kutusu altta sabit (klavyenin üstünde).
+      stickToEnd={d?.messages.length ?? 0}
+      footer={
+        d ? (
+          <>
+            {reply.isError && <Banner tone="danger" text={errorText(reply.error)} />}
+            <Row gap={T.space.sm} style={{ alignItems: 'flex-end' }}>
+              <View style={{ flex: 1 }}>
+                <Field label={tc('replyPlaceholder')} value={body} onChangeText={setBody} multiline maxLength={2000} testID="conversation-reply" />
+              </View>
+              <Button title={tc('send')} loading={reply.isPending} disabled={!body.trim()} onPress={() => reply.mutate()} testID="conversation-send" />
+            </Row>
+          </>
+        ) : undefined
+      }
+    >
       <Stack.Screen options={{ title: d?.subject ?? t('title') }} />
       {q.isError && <Banner tone="danger" text={errorText(q.error)} />}
       {d && (
@@ -75,9 +94,6 @@ export default function ConversationScreen() {
               );
             })}
           </View>
-          <Field label={tc('replyPlaceholder')} value={body} onChangeText={setBody} multiline maxLength={2000} testID="conversation-reply" />
-          {reply.isError && <Banner tone="danger" text={errorText(reply.error)} />}
-          <Button title={tc('send')} loading={reply.isPending} disabled={!body.trim()} onPress={() => reply.mutate()} testID="conversation-send" />
         </>
       )}
     </Screen>

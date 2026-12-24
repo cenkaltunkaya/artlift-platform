@@ -5782,7 +5782,8 @@
       "emptySearch": "Aramanıza uyan asansör yok",
       "lastContract": "Son sözleşme {number}, bitiş {date}",
       "never": "Hiç sözleşmesi olmamış",
-      "quote": "Bakım teklifi"
+      "quote": "Bakım teklifi",
+      "draftContract": "Taslak sözleşme hazırlanıyor: {number} (henüz yürürlükte değil)"
     },
     "settings": {
       "title": "Sözleşme ayarları",

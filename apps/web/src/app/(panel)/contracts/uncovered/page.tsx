@@ -65,7 +65,8 @@ export default function UncoveredElevatorsPage() {
                   {e.lastContract ? (
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">
                       <ContractStatusBadge status={e.lastContract.status} />
-                      {t('lastContract', { number: e.lastContract.number, date: day(e.lastContract.endDate) })}
+                      {/* 24.12.2026 denetim (ekran-masaustu-para-15): taslak henüz yürürlükte değil; "son sözleşme / bitiş" denmez. */}
+                      {e.lastContract.status === 'DRAFT' ? t('draftContract', { number: e.lastContract.number }) : t('lastContract', { number: e.lastContract.number, date: day(e.lastContract.endDate) })}
                     </span>
                   ) : (
                     <span className="mt-1 block text-[13px] text-warning">{t('never')}</span>

@@ -5782,7 +5782,8 @@
       "emptySearch": "No elevators match your search",
       "lastContract": "Last contract {number}, ended {date}",
       "never": "Never had a contract",
-      "quote": "Maintenance quote"
+      "quote": "Maintenance quote",
+      "draftContract": "Draft contract in preparation: {number} (not in force yet)"
     },
     "settings": {
       "title": "Contract settings",

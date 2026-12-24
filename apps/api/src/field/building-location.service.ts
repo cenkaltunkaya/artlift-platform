@@ -17,6 +17,9 @@ const WORK_ORDER_OPEN = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'] as cons
 
 const has = (auth: AuthContext, p: string) => auth.permissions.has(p);
 
+/** Kayıtlı koordinat (numeric(10,7)) gönderilenle aynı mı. */
+const sameCoordinate = (stored: { toString(): string } | null, sent: number) => stored !== null && Number(stored).toFixed(7) === sent.toFixed(7);
+
 /** İş türüne göre saha izni (başlatma uçlarıyla aynı). */
 function allowedFor(auth: AuthContext, type: RefType): boolean {
   if (type === 'maintenance') return has(auth, 'maintenance.perform');
@@ -69,7 +72,14 @@ export class BuildingLocationService {
         const inScope = await tx.building.count({ where: { AND: [{ id: b.id }, await buildingScopeWhere(tx, auth)] } });
         if (!inScope) throw Errors.notFound();
       }
-      if (b.latitude !== null && b.longitude !== null) throw Errors.conflict('LOCATION_ALREADY_SET');
+      if (b.latitude !== null && b.longitude !== null) {
+        // Çevrimdışı tekrar gönderim (24.12.2026): kayıtlı konum gönderilenle aynıysa istek zaten işlenmiştir; 409 yerine
+        // kayıtlı konum döner (ikinci denetim kaydı yazılmaz). Farklı konum (başkası kaydetmiş) yine 409.
+        if (sameCoordinate(b.latitude, input.latitude) && sameCoordinate(b.longitude, input.longitude)) {
+          return { buildingId: b.id, latitude: Number(b.latitude), longitude: Number(b.longitude), duplicate: true };
+        }
+        throw Errors.conflict('LOCATION_ALREADY_SET');
+      }
       const loc = fieldLocation(input, input.at);
       if (!loc) throw Errors.badRequest('LOCATION_REQUIRED');
       if (!accurateEnough(loc.accuracy)) {
@@ -80,7 +90,13 @@ export class BuildingLocationService {
         where: { id: b.id, OR: [{ latitude: null }, { longitude: null }] },
         data: { latitude: loc.latitude, longitude: loc.longitude, version: { increment: 1 } },
       });
-      if (!done.count) throw Errors.conflict('LOCATION_ALREADY_SET');
+      if (!done.count) {
+        const again = await tx.building.findUnique({ where: { id: b.id }, select: { latitude: true, longitude: true } });
+        if (again && sameCoordinate(again.latitude, loc.latitude) && sameCoordinate(again.longitude, loc.longitude)) {
+          return { buildingId: b.id, latitude: loc.latitude, longitude: loc.longitude, duplicate: true };
+        }
+        throw Errors.conflict('LOCATION_ALREADY_SET');
+      }
       await this.audit.log(tx, {
         tenantId: auth.tenantId,
         userId: auth.userId,

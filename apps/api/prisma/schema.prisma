@@ -854,6 +854,8 @@ model Fault {
   awaitingParts      Boolean     @default(false) @map("awaiting_parts")
   /// Ek istekler 1: "Sonra döneceğim" ile sahadan son ayrılış (varış bilgisi silinmez; yeniden varışta ilk varış korunur)
   leftSiteAt         DateTime?   @map("left_site_at") @db.Timestamptz(3)
+  /// 24.12.2026: çevrimdışı kuyruk kimliği (firma içinde tekil); aynı kimlikle ikinci "arıza aç" isteği yeni kayıt açmaz.
+  clientId           String?     @map("client_id") @db.Uuid
   version            Int         @default(1)
   createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   /// "Sil" (20.12.2026): listelerden kalkar, saklanır; Yönetim > Silinenler'den geri getirilir
@@ -866,6 +868,7 @@ model Fault {
   survey       FaultSurvey?
 
   @@unique([tenantId, number])
+  @@unique([tenantId, clientId])
   @@index([tenantId, status])
   @@index([tenantId, elevatorId, createdAt])
   @@index([tenantId, createdAt, elevatorId])
@@ -1618,7 +1621,10 @@ model WorkOrderStep {
   doneAt       DateTime? @map("done_at") @db.Timestamptz(3)
   photoFileIds String[]  @default([]) @map("photo_file_ids") @db.Uuid
   updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  /// 24.12.2026: sonradan eklenen adımın çevrimdışı kuyruk kimliği (firma içinde tekil).
+  clientId     String?   @map("client_id") @db.Uuid
 
+  @@unique([tenantId, clientId])
   @@index([tenantId, workOrderId])
   @@map("work_order_step")
 }
@@ -1634,7 +1640,10 @@ model WorkOrderCustomerTask {
   status      String    @default("PENDING")
   doneAt      DateTime? @map("done_at") @db.Timestamptz(3)
   doneById    String?   @map("done_by_id") @db.Uuid
+  /// 24.12.2026: sonradan eklenen müşteri işinin çevrimdışı kuyruk kimliği (firma içinde tekil).
+  clientId    String?   @map("client_id") @db.Uuid
 
+  @@unique([tenantId, clientId])
   @@index([tenantId, workOrderId])
   @@map("work_order_customer_task")
 }

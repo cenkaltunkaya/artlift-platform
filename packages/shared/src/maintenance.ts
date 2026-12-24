@@ -86,8 +86,13 @@ export const startMaintenanceSchema = z.object({
   method: z.enum(START_METHODS),
   qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
   location: coordinate.nullable(),
-  /** Aşama 14: telefondaki işlem anı (yalnız "önceki konum" tazeliği için; boşsa sunucu anı). */
+  /**
+   * Telefondaki işlem anı (boşsa sunucu anı). "Önceki konum" tazeliği buna göre ölçülür; 24.12.2026'dan beri başlangıç anı da
+   * budur (çekimsiz kuyruktan geç gelen başlatmada süre doğru kalsın): gelecekteki an sunucu anına çekilir, 7 günden eskisi yok sayılır.
+   */
   at: z.iso.datetime({ offset: true }).optional(),
+  /** Çevrimdışı kuyruk kimliği (isteğe bağlı). Başlatma doğal olarak tekrar güvenlidir: süren bakım `resumed: true` döner. */
+  clientId: z.uuid().optional(),
   /**
    * Bu asansörde kişiye atanmış açık arıza varken bakım başlatma onayı. Verilmezse sunucu 409
    * FAULT_ASSIGNED_ON_ELEVATOR döner (kullanıcı denemesi: arızaya giden teknisyen QR okutunca yanlışlıkla bakım başlıyordu).

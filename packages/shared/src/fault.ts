@@ -83,6 +83,13 @@ export const createFaultSchema = z.object({
   notWorking: z.boolean().default(true),
   /** Doğrudan atama (fault.assign); boşsa havuz veya mesai dışında nöbetçi. */
   assigneeId: z.uuid().nullish(),
+  /**
+   * Çevrimdışı kuyruk (24.12.2026): istemcinin ürettiği tekil kimlik. Aynı firmada aynı kimlikle ikinci istek yeni arıza
+   * açmaz; ilk arıza `duplicate: true` ile döner (bildirim/SMS ikinci kez gitmez).
+   */
+  clientId: z.uuid().optional(),
+  /** Telefonda arızanın açıldığı an (çekimsizken gönderim gecikebilir). Gelecekteki an sunucu anına çekilir; 7 günden eskisi yok sayılır. */
+  occurredAt: z.iso.datetime({ offset: true }).optional(),
 });
 
 export const assignFaultSchema = z.object({ userId: z.uuid() });
@@ -158,15 +165,27 @@ export const arriveFaultSchema = z.object({
   qrSkipReason: z.string().trim().max(300, 'errors.too_long').default(''),
   location: fieldLocationSchema.nullable(),
   faultId: z.uuid().optional(),
-  /** Aşama 14: telefondaki işlem anı (yalnız "önceki konum" tazeliği için; boşsa sunucu anı). */
+  /**
+   * Telefondaki işlem anı (boşsa sunucu anı). "Önceki konum" tazeliği buna göre ölçülür; 24.12.2026'dan beri varış anı da
+   * budur (çekimsiz kuyruktan geç gelen varışta süre doğru kalsın): [arızanın açılışı, şimdi] aralığına çekilir.
+   */
   at: z.iso.datetime({ offset: true }).optional(),
+  /** Çevrimdışı kuyruk kimliği (isteğe bağlı). Varış doğal olarak tekrar güvenlidir: sahadaki arıza `resumed: true` döner. */
+  clientId: z.uuid().optional(),
   description: z.string().trim().max(1000, 'errors.too_long').default(''),
   /** Ar-Ge tur 6 kalanları: QR okunmadı, ofis izin verdi (tek seferlik izin kaydı; MANUAL ile birlikte). */
   qrPermissionId: z.uuid().optional(),
 });
 
 /** Ar-Ge tur 6 kalanları: mahsur arızada "Yolcular kurtarıldı" (telefondaki an; boşsa sunucu anı). */
-export const rescueFaultSchema = z.object({ at: z.iso.datetime({ offset: true }).optional() });
+export const rescueFaultSchema = z.object({
+  at: z.iso.datetime({ offset: true }).optional(),
+  /** Çevrimdışı kuyruk kimliği (isteğe bağlı). İşaret bir kez yazılır; tekrar basış ilk anı döner. */
+  clientId: z.uuid().optional(),
+});
+/** "Sonra döneceğim" (POST /faults/:id/leave-site): gövde isteğe bağlı. `at` telefonda basılan an ([varış, şimdi] aralığına çekilir). */
+export const leaveSiteFaultSchema = z.object({ at: z.iso.datetime({ offset: true }).optional(), clientId: z.uuid().optional() }).default({});
+export type LeaveSiteFaultInput = z.output<typeof leaveSiteFaultSchema>;
 export type RescueFaultInput = z.output<typeof rescueFaultSchema>;
 /** Yolcular kurtarıldı bildirimi (ofise, uygulama içi; SMS yok). */
 export const FAULT_RESCUED_NOTIFICATION = 'fault.rescued';
@@ -191,6 +210,8 @@ export const qrPermissionCreateSchema = z
     faultId: z.uuid().optional(),
     reason: z.enum(QR_PERMISSION_REASONS, 'errors.required'),
     note: z.string().trim().max(300, 'errors.too_long').default(''),
+    /** Çevrimdışı kuyruk kimliği (isteğe bağlı). Aynı iş için bekleyen istek varken yenisi açılmaz (`duplicate: true`). */
+    clientId: z.uuid().optional(),
   })
   .refine((v) => (v.kind === 'FAULT' ? !!v.faultId : v.code.length > 0), { message: 'errors.required', path: ['code'] });
 export type QrPermissionCreateInput = z.output<typeof qrPermissionCreateSchema>;

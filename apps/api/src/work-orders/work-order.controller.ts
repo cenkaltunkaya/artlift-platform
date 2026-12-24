@@ -180,8 +180,8 @@ export class WorkOrderController {
 
   @Post(':id/customer-tasks')
   @RequirePermission('workorder.manage')
-  addCustomerTask(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(addCustomerTaskSchema)) body: { title: string }, @Req() req: AppRequest) {
-    return this.wo.addCustomerTask(auth, id, body.title, requestMeta(req).ip);
+  addCustomerTask(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(addCustomerTaskSchema)) body: z.output<typeof addCustomerTaskSchema>, @Req() req: AppRequest) {
+    return this.wo.addCustomerTask(auth, id, body.title, requestMeta(req).ip, body.clientId);
   }
 
   @Post(':id/dispatch')

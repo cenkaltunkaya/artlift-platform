@@ -4774,6 +4774,12 @@
       "reset": "Upload another file"
     },
     "depots": {
+      "restock": {
+        "title": "Pending vehicle requests",
+        "description": "Missing parts technicians requested for their vehicles. A request closes by itself once you transfer the parts.",
+        "note": "Note: {note}",
+        "requestedAt": "Requested: {date}"
+      },
       "toPrepare": {
         "title": "Parts to prepare",
         "description": "Urgent part requests approved by the customer and waiting to be fitted. Prepare the part and transfer it to the technician's vehicle.",
@@ -5002,6 +5008,8 @@
       "draftClear": "Start over"
     },
     "my": {
+      "requestOpen": "Your request is waiting at the depot ({date}); {remaining} items still missing.",
+      "requestDone": "Your last request ({date}) has been completed.",
       "title": "My vehicle stock",
       "noDepot": "No vehicle depot assigned to you",
       "noDepotHint": "Ask the office to set up a vehicle depot.",

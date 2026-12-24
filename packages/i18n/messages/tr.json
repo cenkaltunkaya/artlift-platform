@@ -4774,6 +4774,12 @@
       "reset": "Başka dosya yükle"
     },
     "depots": {
+      "restock": {
+        "title": "Bekleyen araç talepleri",
+        "description": "Teknisyenlerin aracı için istediği eksik parçalar. Araca transfer yapınca talep kendiliğinden kapanır.",
+        "note": "Not: {note}",
+        "requestedAt": "İstek: {date}"
+      },
       "toPrepare": {
         "title": "Hazırlanacak parçalar",
         "description": "Müşterinin onayladığı, teknisyenin takmayı beklediği acil parça talepleri. Parçayı hazırlayıp teknisyenin aracına transfer edin.",
@@ -5002,6 +5008,8 @@
       "draftClear": "Baştan başla"
     },
     "my": {
+      "requestOpen": "Eksik isteğiniz depoda bekliyor ({date}); {remaining} kalem hâlâ eksik.",
+      "requestDone": "Son eksik isteğiniz ({date}) tamamlandı.",
       "title": "Aracımdaki stok",
       "noDepot": "Size bağlı araç deposu yok",
       "noDepotHint": "Ofisten araç deposu açılmasını isteyin.",

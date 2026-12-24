@@ -13,6 +13,7 @@ import { useErrorText } from '@/lib/errors';
 import { Alert, Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { submitAction } from '@/lib/field-actions';
+import { useDate } from '@/lib/format';
 import { useStockFormat, type MyStock } from '@/lib/stock';
 import { useSearchInUrl } from '@/lib/url-filters';
 
@@ -22,6 +23,7 @@ export default function MyStockPage() {
   const tc = useTranslations('common');
   const [q, setQ] = useSearchInUrl();
   const f = useStockFormat();
+  const d = useDate();
   const my = useQuery({ queryKey: ['stock-my'], queryFn: () => api<MyStock>('/stock/my') });
   const words = searchKey(q).split(' ').filter(Boolean);
   // Araç donanım listesindeki eksikler (ofis hazırlar; teknisyen yalnız görür).
@@ -52,6 +54,14 @@ export default function MyStockPage() {
               <RestockRequest count={missing} />
             </div>
           </Alert>
+        )}
+        {/* Denetim 24.12.2026 (urun-25): teknisyen isteğinin akıbetini görür. */}
+        {my.data.restockRequest && (
+          <p className="text-sm text-muted" data-testid="restock-status">
+            {my.data.restockRequest.open
+              ? t('requestOpen', { date: d.dateTime(my.data.restockRequest.requestedAt), remaining: my.data.restockRequest.remaining })
+              : t('requestDone', { date: d.dateTime(my.data.restockRequest.requestedAt) })}
+          </p>
         )}
         <Card>
           {my.data.items.length > 6 && (

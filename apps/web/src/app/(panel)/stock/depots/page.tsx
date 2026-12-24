@@ -68,6 +68,57 @@ function ToPrepareCard() {
   );
 }
 
+/** urun-25: teknisyenlerin "aracımdaki eksikleri iste" talepleri; eksikler transferle kapanınca listeden düşer. */
+interface RestockRow {
+  id: string;
+  depot: { id: string; name: string; plate: string | null };
+  technician: { firstName: string; lastName: string } | null;
+  requestedAt: string;
+  note: string | null;
+  items: { materialId: string; code: string; name: string; unit: StockUnit; requested: number; stillMissing: number }[];
+}
+
+function RestockRequestsCard() {
+  const t = useTranslations('stock.depots.restock');
+  const f = useStockFormat();
+  const d = useDate();
+  const q = useQuery({ queryKey: ['stock', 'restock-requests'], queryFn: () => api<{ items: RestockRow[] }>('/stock/restock-requests') });
+  const items = q.data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <Card className="mb-4" data-testid="restock-requests">
+      <CardHeader title={t('title')} description={t('description')} />
+      <ul className="divide-y divide-line">
+        {items.map((r) => (
+          <li key={r.id}>
+            <Link href={`/stock/depots/${r.depot.id}`} className="flex gap-3 px-4 py-3 hover:bg-canvas/60 active:bg-canvas sm:px-5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning">
+                <Truck className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium break-words">
+                  {r.depot.name}
+                  {r.technician && <span className="font-normal text-muted"> · {fullName(r.technician)}</span>}
+                </p>
+                <ul className="mt-1 text-sm">
+                  {r.items.filter((i) => i.stillMissing > 0).map((i) => (
+                    <li key={i.materialId} className="break-words">
+                      <span className="font-medium tabular-nums">{f.qtyUnit(i.stillMissing, i.unit)}</span> {i.name} <span className="text-muted">({i.code})</span>
+                    </li>
+                  ))}
+                </ul>
+                {r.note && <p className="mt-1 text-sm break-words">{t('note', { note: r.note })}</p>}
+                <p className="mt-1 text-xs text-muted">{t('requestedAt', { date: d.dateTime(r.requestedAt) })}</p>
+              </div>
+              <ChevronRight className="mt-3 size-4 shrink-0 text-muted rtl:rotate-180" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export default function DepotsPage() {
   const t = useTranslations('stock.depots');
   const ts = useTranslations('stock');
@@ -97,6 +148,7 @@ export default function DepotsPage() {
           )
         }
       />
+      {can('stock.move') && <RestockRequestsCard />}
       {can('stock.move') && <ToPrepareCard />}
       <Card>
         <div className="border-b border-line p-3">

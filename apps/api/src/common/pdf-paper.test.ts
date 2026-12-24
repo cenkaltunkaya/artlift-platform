@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CHECKLIST } from '@artlift/shared';
@@ -12,7 +13,7 @@ import { renderMovementPdf } from '../stock/movement.pdf.js';
 import { renderPurchaseOrderPdf } from '../stock/purchase-order.pdf.js';
 import { renderWorkOrderPdf } from '../work-orders/work-order.pdf.js';
 import { renderContractPdf } from '../contracts/contract.pdf.js';
-import { companyLines, PAPER, pageFrame, pdfPageSizes, splitWidths } from './pdf-paper.js';
+import { companyLines, createPdf, FONT, FONT_BOLD, PAPER, pageFrame, pdfFontPaths, pdfPageSizes, splitWidths } from './pdf-paper.js';
 
 /**
  * Evrak boyutu (Cenk 22.12.2026): her belge dikey; büyük belgeler A4, küçük fişler A5. Makbuz 23.12.2026'dan beri A4.
@@ -387,4 +388,42 @@ describe('Evrak boyutu: her belge dikey, A4 ya da A5', () => {
       }
     });
   }
+});
+
+describe('Belge yazı tipi (denetim 24.12.2026, marka-15): IBM Plex Sans, bulunamazsa yedeğe düşer', () => {
+  const draw = async (fontDir?: string) => {
+    const { doc, done } = createPdf('A4', { Title: 'Deneme', Author: 'Artlift' }, { fontDir });
+    doc.font('regular').fontSize(11).text('Çekirge Şifa Hastanesi — ğüşıöç ĞÜŞİÖÇ ₺1.250,00', 40, 40);
+    doc.font('bold').text('Genel toplam');
+    doc.end();
+    return done;
+  };
+  it('depodaki dosyalar yerinde, lisansıyla birlikte (Docker imajına apps/api/assets ile girer)', () => {
+    expect(FONT).toMatch(/assets[\\/]fonts[\\/]IBMPlexSans-Regular\.woff$/);
+    expect(FONT_BOLD).toMatch(/assets[\\/]fonts[\\/]IBMPlexSans-SemiBold\.woff$/);
+    expect(existsSync(FONT)).toBe(true);
+    expect(existsSync(FONT_BOLD)).toBe(true);
+    expect(readFileSync(join(FONT, '..', 'OFL.txt'), 'utf8')).toContain('SIL Open Font License');
+  });
+  it('normal durumda belgeye Plex gömülür', async () => {
+    const pdf = (await draw()).toString('latin1');
+    expect(pdf).toContain('IBMPlexSans');
+  });
+  it('yazı tipi klasörü yoksa belge yine üretilir (DejaVu)', async () => {
+    const missing = join(tmpdir(), 'artlift-yazi-tipi-yok');
+    expect(pdfFontPaths(missing).regular).toMatch(/DejaVuSans\.ttf$/);
+    expect(pdfFontPaths(missing).bold).toMatch(/DejaVuSans-Bold\.ttf$/);
+    const pdf = await draw(missing);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.toString('latin1')).toContain('DejaVuSans');
+    expect(pdf.toString('latin1')).not.toContain('IBMPlexSans');
+  });
+  it('dosya var ama bozuksa da belge üretimi çökmez (DejaVu)', async () => {
+    const broken = mkdtempSync(join(tmpdir(), 'artlift-bozuk-yazi-tipi-'));
+    writeFileSync(join(broken, 'IBMPlexSans-Regular.woff'), 'bozuk');
+    writeFileSync(join(broken, 'IBMPlexSans-SemiBold.woff'), '');
+    const pdf = await draw(broken);
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.toString('latin1')).toContain('DejaVuSans');
+  });
 });

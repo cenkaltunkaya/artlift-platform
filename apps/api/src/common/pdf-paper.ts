@@ -13,10 +13,16 @@ const FONT_DIR = join(dirname(require.resolve('dejavu-fonts-ttf/package.json')),
  * ✓ ✗ ○ gibi işaretler Plex'te yok; onlar için `symbol` (DejaVu) kayıtlıdır.
  */
 const PLEX_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'fonts');
-const plex = (file: string, fallback: string) => (existsSync(join(PLEX_DIR, file)) ? join(PLEX_DIR, file) : join(FONT_DIR, fallback));
-export const FONT = plex('IBMPlexSans-Regular.woff', 'DejaVuSans.ttf');
-export const FONT_BOLD = plex('IBMPlexSans-SemiBold.woff', 'DejaVuSans-Bold.ttf');
-export const FONT_SYMBOL = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
+const DEJAVU = join(FONT_DIR, 'DejaVuSans.ttf');
+const DEJAVU_BOLD = join(FONT_DIR, 'DejaVuSans-Bold.ttf');
+/** Yazı tipi dosyaları: `dir` içinde Plex varsa o, yoksa (canlıda dosya imaja girmemişse) DejaVu. */
+export function pdfFontPaths(dir: string = PLEX_DIR): { regular: string; bold: string } {
+  const pick = (file: string, fallback: string) => (existsSync(join(dir, file)) ? join(dir, file) : fallback);
+  return { regular: pick('IBMPlexSans-Regular.woff', DEJAVU), bold: pick('IBMPlexSans-SemiBold.woff', DEJAVU_BOLD) };
+}
+export const FONT = pdfFontPaths().regular;
+export const FONT_BOLD = pdfFontPaths().bold;
+export const FONT_SYMBOL = DEJAVU_BOLD;
 
 /**
  * Evrak boyutu (Cenk 22.12.2026; docs/02 §"Evrak boyutu"): her belge dikey. Büyük belgeler A4, küçük fiş ve
@@ -48,12 +54,22 @@ export function pageFrame(paper: Paper): PdfFrame {
 }
 
 /** Yeni PDF: kâğıt boyutu dikey, yazı tipleri kayıtlı. `done` belge bitince içeriği verir. */
-export function createPdf(paper: Paper, info: { Title: string; Author: string }, opts: { bufferPages?: boolean } = {}) {
+export function createPdf(paper: Paper, info: { Title: string; Author: string }, opts: { bufferPages?: boolean; fontDir?: string } = {}) {
   const p = PAPER[paper];
   const doc = new PDFDocument({ size: p.size, layout: 'portrait', margin: p.margin, bufferPages: opts.bufferPages ?? false, info });
-  doc.registerFont('regular', FONT);
-  doc.registerFont('bold', FONT_BOLD);
+  const fonts = opts.fontDir ? pdfFontPaths(opts.fontDir) : { regular: FONT, bold: FONT_BOLD };
+  doc.registerFont('regular', fonts.regular);
+  doc.registerFont('bold', fonts.bold);
   doc.registerFont('symbol', FONT_SYMBOL);
+  // Dosya var ama okunamıyorsa (bozuk/yarım kopya) belge üretimi çökmesin: yazı tipi ilk kullanımda açılır, burada
+  // denenir ve açılamazsa ikisi birden DejaVu'ya çevrilir (kalın ve normal aynı aileden kalsın).
+  try {
+    doc.font('bold').font('regular');
+  } catch {
+    doc.registerFont('regular', DEJAVU);
+    doc.registerFont('bold', DEJAVU_BOLD);
+    doc.font('regular');
+  }
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));

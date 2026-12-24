@@ -1,6 +1,6 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Lock, Mail } from 'lucide-react';
+import { Bell, Lock, Mail, MessageSquareText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -63,6 +63,29 @@ function PreferencesCard({ prefs }: { prefs: Preferences }) {
   );
 }
 
+/**
+ * ekran-portal-16 (24.12.2026 denetim): müşterilerin çoğunun e-postası yok; asıl haber SMS ve uygulama bildirimiyle gider.
+ * Bu kart yalnız bilgi verir: hangi SMS'lerin geldiğini ve nasıl durdurulacağını söyler (kapatma seçeneği Cenk kararı bekliyor).
+ */
+const SMS_ITEMS = ['onTheWay', 'unsigned', 'quote', 'receipt', 'announcement'] as const;
+function CustomerSmsCard() {
+  const t = useTranslations('notificationPrefs.sms');
+  return (
+    <Card data-testid="sms-info">
+      <CardHeader icon={<MessageSquareText />} title={t('title')} description={t('text')} />
+      <div className="flex flex-col gap-3 p-5">
+        <ul className="flex list-disc flex-col gap-1.5 ps-5 text-sm text-ink">
+          {SMS_ITEMS.map((k) => (
+            <li key={k}>{t(`items.${k}`)}</li>
+          ))}
+        </ul>
+        <p className="text-[13px] text-muted">{t('stopNote')}</p>
+        <p className="text-[13px] text-muted">{t('appNote')}</p>
+      </div>
+    </Card>
+  );
+}
+
 export default function NotificationPreferencesPage() {
   const t = useTranslations('notificationPrefs');
   const q = useQuery({ queryKey: KEY, queryFn: () => api<Preferences>('/me/notification-preferences') });
@@ -77,6 +100,7 @@ export default function NotificationPreferencesPage() {
       ) : (
         <>
           {q.data.side === 'COMPANY' && <PushDeviceCard />}
+          {q.data.side === 'CUSTOMER' && <CustomerSmsCard />}
           <PreferencesCard prefs={q.data} />
         </>
       )}

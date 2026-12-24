@@ -5,6 +5,8 @@ import { cn } from '@/lib/cn';
 import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis } from 'lucide-react';
 import { useAccordionItem, useAccordionSection, useFormSteps, useStepSection } from './accordion';
 import { buttonClass } from './button';
+import { LoadError } from './load-error';
+import { useFailedQueries } from '@/lib/failed-queries';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('min-w-0 rounded-xl border border-line bg-surface', className)} {...rest} />;
@@ -613,7 +615,14 @@ function EmptyArt({ icon }: { icon: ReactNode }) {
   );
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode }) {
+/**
+ * Boş liste / "kayıt bulunamadı" kutusu. Ekrandaki bir sorgu sunucu hatası ya da bağlantı kopması yüzünden hiç veri
+ * alamadıysa bu kutu kendiliğinden "Yüklenemedi – Tekrar dene" olur (denetim 24.12, web-kod-04): hata durumunu ayrıca
+ * yazmayı unutan ekran da "kayıt yok" diye yanıltmaz. `ignoreErrors`: sorguyla ilgisi olmayan boş kutular için.
+ */
+export function EmptyState({ icon, title, description, action, ignoreErrors }: { icon?: ReactNode; title: ReactNode; description?: ReactNode; action?: ReactNode; ignoreErrors?: boolean }) {
+  const failed = useFailedQueries();
+  if (failed.failed && !ignoreErrors) return <LoadError error={failed.error} onRetry={failed.retry} />;
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {icon && <EmptyArt icon={icon} />}

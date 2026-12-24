@@ -238,7 +238,7 @@
     "showPassword": "Şifreyi göster",
     "hidePassword": "Şifreyi gizle",
     "totpCode": "Doğrulama kodu",
-    "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin.",
+    "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin. Telefonunuz yanınızda değilse 10 haneli yedek kodlarınızdan birini yazın.",
     "forgotPassword": "Şifremi unuttum",
     "login": "Giriş yap",
     "logout": "Çıkış yap",
@@ -434,6 +434,15 @@
     }
   },
   "users": {
+    "reset2fa": {
+      "action": "İki adımlı doğrulamayı sıfırla",
+      "title": "{name} için iki adımlı doğrulama sıfırlansın mı?",
+      "text": "Kişi telefonunu kaybettiyse ya da doğrulama uygulamasına ulaşamıyorsa kullanın. Sıfırlayınca kişi yalnız şifresiyle girer, açık oturumları kapanır ve kendisine bilgi SMS'i gider. İşlem geçmişine yazılır.",
+      "password": "Kendi şifreniz",
+      "totp": "Kendi doğrulama kodunuz (6 haneli)",
+      "confirm": "Sıfırla",
+      "done": "İki adımlı doğrulama sıfırlandı."
+    },
     "title": "Personel",
     "description": "Sisteme giriş yapabilen ekip üyeleri.",
     "new": "Yeni personel",
@@ -902,6 +911,18 @@
     "sessionsText": "Hesabınıza giriş yapılmış cihazlar. Tanımadığınız bir cihaz varsa oturumu kapatıp şifrenizi değiştirin.",
     "endSession": "Oturumu kapat",
     "twoFactor": {
+      "recovery": {
+        "title": "Yedek kodlar",
+        "left": "{count} yedek kodunuz kaldı. Telefonunuz kaybolursa ya da bozulursa girişte bu kodlardan biriyle girersiniz.",
+        "none": "Yedek kodunuz yok. Telefonunuz kaybolursa hesabınıza giremezsiniz; şimdi yedek kod üretip güvenli bir yere yazın.",
+        "generate": "Yedek kod üret",
+        "regenerate": "Yeni kodlar üret",
+        "askText": "Onaylamak için şifrenizi yazın. Yeni kodlar üretilince eskileri geçersiz olur.",
+        "shownText": "Bu kodlar yalnız şimdi gösterilir. Bir kâğıda yazın ya da güvenli bir yere kaydedin. Her kod bir kez kullanılır.",
+        "copy": "Kodları kopyala",
+        "copied": "Kodlar kopyalandı.",
+        "done": "Kaydettim"
+      },
       "title": "İki adımlı doğrulama",
       "text": "Girişte şifrenize ek olarak telefonunuzdaki doğrulama uygulamasından (Google Authenticator gibi) bir kod istenir.",
       "on": "Açık",
@@ -1183,6 +1204,8 @@
     "loadMore": "Daha fazla göster",
     "actions": {
       "auth": {
+        "2fa_recovery_generated": "İki adımlı doğrulama yedek kodları üretildi",
+        "2fa_recovery_used": "Yedek kodla giriş yapıldı",
         "login": "Giriş yapıldı",
         "password_change": "Şifre değiştirildi",
         "password_reset": "Şifre SMS ile yenilendi",
@@ -1199,6 +1222,7 @@
         "notification_preferences": "Bildirim tercihleri değişti"
       },
       "user": {
+        "2fa_reset": "Personelin iki adımlı doğrulaması sıfırlandı",
         "create": "Personel eklendi",
         "update": "Personel güncellendi",
         "archive": "Personel pasife alındı",
@@ -1727,6 +1751,7 @@
     }
   },
   "errors": {
+    "totp_reset_self": "Kendi iki adımlı doğrulamanızı buradan sıfırlayamazsınız; Profilim sayfasından kapatın.",
     "cleanup_needs_backup": "Son 26 saatte alınmış sağlam bir yedek yok. Toplu temizlik, geri alınabilsin diye güncel yedek olmadan başlamaz. Önce Yedekler sayfasını kontrol edin.",
     "form_link_expired": "Bu bağlantının süresi doldu. Belge için lütfen firmayı arayın.",
     "file_missing": "Dosya bulunamadı. Sorun sürerse yöneticinize haber verin.",
@@ -10733,7 +10758,7 @@
       "phonePlaceholder": "05xx xxx xx xx",
       "password": "Şifre",
       "totpTitle": "İki adımlı doğrulama",
-      "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin.",
+      "totpHint": "Doğrulama uygulamanızdaki 6 haneli kodu girin. Telefonunuz yanınızda değilse 10 haneli yedek kodlarınızdan birini yazın.",
       "totpCode": "Doğrulama kodu",
       "login": "Giriş yap",
       "forgot": "Şifremi unuttum",

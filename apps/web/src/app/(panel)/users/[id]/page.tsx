@@ -2,7 +2,7 @@
 import { BackLink } from '@/components/registry/back-link';
 import { toLocale, type Permission } from '@artlift/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ImageOff, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Archive, ImageOff, KeyRound, LogOut, MonitorSmartphone, MoreHorizontal, RotateCcw, ShieldOff, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -12,6 +12,8 @@ import { CopySecret } from '@/components/copy-secret';
 import { SessionList } from '@/components/session-list';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
+import { Field, Input } from '@/components/ui/field';
+import { PasswordInput } from '@/components/password-input';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { PermissionOverrides } from '@/components/users/permission-overrides';
@@ -34,6 +36,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const [tempPassword, setTempPassword] = useState<string | null>(null);
+  // Denetim guvenlik-18: telefonunu kaybeden kişinin iki adımlı doğrulamasını firma sahibi kendi şifresiyle sıfırlar.
+  const [reset2fa, setReset2fa] = useState<{ password: string; totp: string; busy: boolean; error: string | null } | null>(null);
 
   const key = ['user', id];
   const user = useQuery({ queryKey: key, queryFn: () => api<User>(`/users/${id}`) });
@@ -127,6 +131,11 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                   }
                 >
                   {t('resetPassword')}
+                </MenuItem>
+              )}
+              {me.isOwner && !isSelf && u.totpEnabled && (
+                <MenuItem icon={<ShieldOff />} onSelect={() => setReset2fa({ password: '', totp: '', busy: false, error: null })}>
+                  {t('reset2fa.action')}
                 </MenuItem>
               )}
               {can('user.manage_sessions') && (
@@ -264,6 +273,52 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           <div className="p-5">{sessions.data ? <SessionList sessions={sessions.data} /> : <Skeleton className="h-12" />}</div>
         </Card>
       )}
+
+      <Dialog
+        open={!!reset2fa}
+        onOpenChange={(o) => !o && setReset2fa(null)}
+        title={t('reset2fa.title', { name: fullName(u) })}
+        description={t('reset2fa.text')}
+        footer={
+          <Button
+            variant="danger"
+            data-testid="reset2fa-submit"
+            loading={reset2fa?.busy}
+            disabled={!reset2fa?.password || (me.user.totpEnabled && reset2fa.totp.length !== 6)}
+            onClick={async () => {
+              if (!reset2fa) return;
+              setReset2fa({ ...reset2fa, busy: true, error: null });
+              try {
+                await post(`/users/${id}/2fa/reset`, { password: reset2fa.password, ...(me.user.totpEnabled ? { totp: reset2fa.totp } : {}) });
+                setReset2fa(null);
+                toast.success(t('reset2fa.done'));
+                void user.refetch();
+              } catch (e) {
+                setReset2fa({ ...reset2fa, busy: false, error: errorText(e) });
+              }
+            }}
+          >
+            {t('reset2fa.confirm')}
+          </Button>
+        }
+      >
+        {reset2fa && (
+          <div className="flex flex-col gap-4">
+            <Field label={t('reset2fa.password')} error={reset2fa.error ?? undefined}>
+              {(fid) => (
+                <PasswordInput id={fid} data-testid="reset2fa-password" value={reset2fa.password} onChange={(e) => setReset2fa({ ...reset2fa, password: e.target.value })} autoComplete="current-password" />
+              )}
+            </Field>
+            {me.user.totpEnabled && (
+              <Field label={t('reset2fa.totp')}>
+                {(fid) => (
+                  <Input id={fid} value={reset2fa.totp} onChange={(e) => setReset2fa({ ...reset2fa, totp: e.target.value.replace(/\D/g, '').slice(0, 6) })} inputMode="numeric" autoComplete="one-time-code" dir="ltr" className="text-center tracking-[0.4em]" />
+                )}
+              </Field>
+            )}
+          </div>
+        )}
+      </Dialog>
 
       <Dialog
         open={!!tempPassword}

@@ -95,6 +95,8 @@ model User {
   status             UserStatus @default(ACTIVE)
   totpSecretEnc      String?    @map("totp_secret_enc")
   totpEnabled        Boolean    @default(false) @map("totp_enabled")
+  /// guvenlik-18 (24.12.2026): tek kullanımlık yedek kodların sha256 özetleri (telefon kaybolursa giriş için)
+  totpRecoveryHashes String[]   @default([]) @map("totp_recovery_hashes")
   failedLoginCount   Int        @default(0) @map("failed_login_count")
   lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz(3)
   kvkkConsentAt      DateTime?  @map("kvkk_consent_at") @db.Timestamptz(3)

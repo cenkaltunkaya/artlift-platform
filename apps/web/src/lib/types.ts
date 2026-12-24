@@ -22,6 +22,8 @@ export type Me = {
   permissions: Permission[];
   isOwner: boolean;
   twoFactorSetupRequired: boolean;
+  /** Denetim guvenlik-18: kalan tek kullanımlık yedek kod sayısı (iki adımlı doğrulama açıksa). */
+  twoFactorRecoveryCodesLeft?: number;
   /** Ar-Ge tur 8: ASSIGNED = teknisyen kapsamı (cari/asansör listesi yerine QR ve arama). */
   dataScope?: 'TENANT' | 'ASSIGNED';
   /** 20.12: yalnız kurucuda true ("Kullanıcı gözüyle bak"). */

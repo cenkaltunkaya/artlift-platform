@@ -6,6 +6,8 @@ import {
   loginSchema,
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
+  TOTP_RECOVERY_CODE_COUNT,
+  TOTP_RECOVERY_CODE_LENGTH,
 } from '@artlift/shared';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
@@ -79,7 +81,14 @@ export class AuthService {
       if (user.status !== 'ACTIVE' || user.archivedAt) return { error: 'ACCOUNT_INACTIVE' as const };
       if (user.totpEnabled) {
         if (!input.totp) return { error: 'TOTP_REQUIRED' as const };
-        if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.totp))
+        if (input.totp.length === TOTP_RECOVERY_CODE_LENGTH) {
+          // guvenlik-18: tek kullanımlık yedek kod (telefon kaybolduğunda). Kullanılan kod listeden düşer.
+          const hash = recoveryHash(user.id, input.totp);
+          if (!user.totpRecoveryHashes.some((h) => safeEqualHex(h, hash))) return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_TOTP');
+          const left = user.totpRecoveryHashes.filter((h) => h !== hash);
+          await tx.user.update({ where: { id: user.id }, data: { totpRecoveryHashes: left } });
+          await this.audit.log(tx, { tenantId: tenant.id, userId: user.id, action: 'auth.2fa_recovery_used', entityType: 'user', entityId: user.id, after: { left: left.length }, ip: meta.ip });
+        } else if (!user.totpSecretEnc || !verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.totp))
           return this.registerFailure(tx, user.id, user.failedLoginCount, 'INVALID_TOTP');
       }
       const access = await this.perms.effective(tx, user.id);
@@ -388,7 +397,7 @@ export class AuthService {
       if (!user.totpEnabled || !user.totpSecretEnc) throw Errors.conflict('TOTP_NOT_ENABLED');
       if (!(await verifyPassword(user.passwordHash, input.password))) return 'password' as const;
       if (!verifyTotp(this.cipher.decrypt(user.totpSecretEnc), input.code)) return 'code' as const;
-      await tx.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecretEnc: null } });
+      await tx.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecretEnc: null, totpRecoveryHashes: [] } });
       await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_disabled', entityType: 'user', entityId: userId, ip });
       await notifyUsers(tx, tenantId, [userId], 'security.two_factor_disabled', {});
       await enqueue(tx, tenantId, {
@@ -409,4 +418,52 @@ export class AuthService {
       });
     }
   }
+
+  /**
+   * guvenlik-18 (24.12.2026 denetimi): yedek kodlar. Kişi şifresiyle 10 adet tek kullanımlık kod üretir; kodlar yalnız
+   * bir kez gösterilir, veritabanında özetleri durur. Yeniden üretmek eskileri geçersiz kılar.
+   */
+  async totpRecoveryGenerate(tenantId: string, userId: string, password: string, ip: string) {
+    return this.prisma.tx(tenantId, async (tx) => {
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+      if (!user.totpEnabled) throw Errors.conflict('TOTP_NOT_ENABLED');
+      if (!(await verifyPassword(user.passwordHash, password)))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+      const codes = Array.from({ length: TOTP_RECOVERY_CODE_COUNT }, () => randomDigits(TOTP_RECOVERY_CODE_LENGTH));
+      await tx.user.update({ where: { id: userId }, data: { totpRecoveryHashes: codes.map((c) => recoveryHash(userId, c)) } });
+      await this.audit.log(tx, { tenantId, userId, action: 'auth.2fa_recovery_generated', entityType: 'user', entityId: userId, after: { count: codes.length }, ip });
+      return { codes };
+    });
+  }
+
+  /**
+   * guvenlik-18: yetkili, telefonunu kaybeden kişinin iki adımlı doğrulamasını sıfırlar (kendi şifresi + açıksa kendi
+   * koduyla). Kişinin açık oturumları kapanır; kişiye zil bildirimi ve SMS gider; işlem geçmişine yazılır. Kişi bir
+   * sonraki girişte yalnız şifresiyle girer ve iki adımlı doğrulamayı yeniden kurar.
+   */
+  async totpAdminReset(auth: { tenantId: string; userId: string; isOwner: boolean }, targetId: string, input: { password: string; totp?: string }, ip: string) {
+    if (!auth.isOwner) throw Errors.forbidden();
+    if (targetId === auth.userId) throw Errors.conflict('TOTP_RESET_SELF');
+    await this.prisma.tx(auth.tenantId, async (tx) => {
+      const me = await tx.user.findUniqueOrThrow({ where: { id: auth.userId } });
+      if (!(await verifyPassword(me.passwordHash, input.password)))
+        throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { password: 'errors.wrong_password' } });
+      if (me.totpEnabled) {
+        if (!input.totp) throw new AppError(HttpStatus.UNAUTHORIZED, 'TOTP_REQUIRED');
+        if (!me.totpSecretEnc || !verifyTotp(this.cipher.decrypt(me.totpSecretEnc), input.totp))
+          throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION', { fields: { totp: 'errors.invalid_code' } });
+      }
+      const target = await tx.user.findUnique({ where: { id: targetId } });
+      if (!target) throw Errors.notFound();
+      if (!target.totpEnabled) throw Errors.conflict('TOTP_NOT_ENABLED');
+      await tx.user.update({ where: { id: targetId }, data: { totpEnabled: false, totpSecretEnc: null, totpRecoveryHashes: [], version: { increment: 1 } } });
+      await tx.session.updateMany({ where: { userId: targetId, revokedAt: null }, data: { revokedAt: new Date(), revokeReason: 'ADMIN' } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'user.2fa_reset', entityType: 'user', entityId: targetId, ip });
+      await notifyUsers(tx, auth.tenantId, [targetId], 'security.two_factor_disabled', {});
+      await enqueue(tx, auth.tenantId, { kind: 'SECURITY_2FA_DISABLED', channels: ['SMS'], target: { type: 'USER', userId: targetId }, urgent: true, ref: { type: 'user', id: targetId } });
+    });
+  }
 }
+
+/** Yedek kod özeti (kişiye bağlı; aynı kod başka kişide aynı özeti vermez). */
+const recoveryHash = (userId: string, code: string) => sha256(`2fa-recovery:${userId}:${code}`);

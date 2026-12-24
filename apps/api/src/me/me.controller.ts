@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPi
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { limit } from '../common/throttle.js';
-import { changePasswordSchema, isWorkingTime, quickMenuSchema, toLocale, totpDisableSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, isWorkingTime, quickMenuSchema, toLocale, totpDisableSchema, reauthSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import { verifyPassword } from '../auth/password.js';
@@ -39,6 +39,7 @@ export class MeController {
           photoFileId: true,
           quickMenu: true,
           totpEnabled: true,
+          totpRecoveryHashes: true,
           mustChangePassword: true,
           version: true,
           roleAssignments: { select: { role: { select: { id: true, name: true, side: true } } } },
@@ -49,7 +50,8 @@ export class MeController {
     // Ar-Ge tur 7: mesai dışında (Ayarlar > Mesai saatleri) nöbet hattı girilmişse "Firmayı ara" onu arar.
     const outOfHours = !isWorkingTime(new Date(), await this.settings.workHours(a.tenantId));
     const callPhone = (outOfHours && s.nightPhone) || s.phone || s.nightPhone || null;
-    const { roleAssignments, ...rest } = user;
+    // guvenlik-18: yedek kodların özetleri yanıtta dönmez; yalnız kaç tane kaldığı.
+    const { roleAssignments, totpRecoveryHashes, ...rest } = user;
     // 20.12: kurucu başka kişinin gözüyle bakıyorsa bant için gerçek kişinin adı.
     const real = a.viewAs
       ? await this.prisma.tx(a.tenantId, (tx) => tx.user.findUnique({ where: { id: a.viewAs!.realUserId }, select: { id: true, firstName: true, lastName: true } }))
@@ -62,6 +64,7 @@ export class MeController {
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,
       twoFactorSetupRequired: a.twoFactorSetupRequired,
+      twoFactorRecoveryCodesLeft: rest.totpEnabled ? totpRecoveryHashes.length : 0,
       // Ar-Ge tur 8: arayüz teknisyene (ASSIGNED) cari/asansör liste sayfasını yetki uyarısıyla gösterir (asıl kontrol sunucuda).
       dataScope: a.dataScope ?? 'TENANT',
       canViewAs: Boolean(a.founder),
@@ -169,5 +172,12 @@ export class MeController {
     @Req() req: AppRequest,
   ) {
     await this.auth.totpDisable(a.tenantId, a.userId, body, requestMeta(req).ip);
+  }
+
+  /** guvenlik-18: tek kullanımlık yedek kodları (yeniden) üretir; şifre ister, kodlar yalnız bu yanıtta görünür. */
+  @Post('2fa/recovery-codes')
+  @Throttle({ default: { limit: limit(5), ttl: 60_000 } })
+  totpRecoveryCodes(@CurrentAuth() a: AuthContext, @Body(new ZodPipe(reauthSchema)) body: z.output<typeof reauthSchema>, @Req() req: AppRequest) {
+    return this.auth.totpRecoveryGenerate(a.tenantId, a.userId, body.password, requestMeta(req).ip);
   }
 }

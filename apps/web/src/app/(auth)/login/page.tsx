@@ -85,7 +85,7 @@ function LoginForm() {
                 aria-invalid={!!errors.totp}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
+                maxLength={12}
                 dir="ltr"
                 autoFocus
                 className="tracking-[0.4em]"

@@ -318,6 +318,24 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
                 </a>
               )}
             </p>
+            {!!f.repeatReports?.length && (
+              <div className="text-muted">
+                <p className="font-medium text-ink">{t('repeatReports', { count: f.repeatReports.length })}</p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {f.repeatReports.map((r, i) => (
+                    <li key={i}>
+                      {r.name || '—'}
+                      {r.phone && (
+                        <a href={`tel:${r.phone}`} className="ms-2 text-brand" dir="ltr">
+                          {formatPhone(r.phone)}
+                        </a>
+                      )}
+                      {r.description ? ` · ${r.description}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <p className="text-muted">
               {t('openedBy', { name: fullName(f.openedBy) })} · {t(`source.${f.source}`)}
             </p>

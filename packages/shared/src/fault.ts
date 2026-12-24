@@ -175,6 +175,11 @@ export const arriveFaultSchema = z.object({
    * budur (çekimsiz kuyruktan geç gelen varışta süre doğru kalsın): [arızanın açılışı, şimdi] aralığına çekilir.
    */
   at: z.iso.datetime({ offset: true }).optional(),
+  /**
+   * Denetim 24.12.2026 (backend-saha-09): `faultId` verilmeden okutulan asansörde başkasına atanmış açık arıza varsa
+   * yeni arıza sessizce açılmaz (409 `ELEVATOR_HAS_OPEN_FAULT`); teknisyen "yine de yeni arıza aç" derse `true` gelir.
+   */
+  confirmNew: z.boolean().optional(),
   /** Çevrimdışı kuyruk kimliği (isteğe bağlı). Varış doğal olarak tekrar güvenlidir: sahadaki arıza `resumed: true` döner. */
   clientId: z.uuid().optional(),
   description: z.string().trim().max(1000, 'errors.too_long').default(''),

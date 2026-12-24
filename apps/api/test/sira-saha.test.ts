@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_WORK_HOURS } from '@artlift/shared';
 import { PartRequestService } from '../src/faults/part-request.service.js';
 import { createStaff, loginAs, OWNER, resetData, sentSms, sms, startApp, type Client } from './helpers.js';
+import { portalUser } from './portal-kit.js';
 
 /**
  * Denetim 24.12.2026, saha grubu (backend-saha-08 … -21): arıza, bakım, nöbet, görev, duyuru ve müşteri mesajı
@@ -106,5 +107,75 @@ describe('backend-saha-08: ofisten kapatılan arızanın açık parça talepleri
     const f = await onSite(s);
     expect((await s.t1.client.post(`/faults/${f.id}/office-resolve`, { ...RESOLVE, openPartRequests: 'CANCEL' })).status).toBe(403);
     expect((await owner.post(`/faults/${f.id}/office-resolve`, RESOLVE)).status).toBe(201);
+  });
+});
+
+describe('backend-saha-09: aynı asansör için ikinci arıza kaydı', () => {
+  it('asansörde açık arıza varken portaldan gelen bildirim yeni arıza açmaz; mevcut arızaya not olarak eklenir, personele yeni bildirim/SMS gitmez', async () => {
+    const s = await setup(ALWAYS_CLOSED);
+    const now = (await owner.get('/on-call/now')).body;
+    await owner.put(`/on-call/${now.weekStart}`, { userId: s.t1.id });
+    const r1 = await portalUser(app, owner, 'BUILDING', s.b.id, 'resident', '0532 700 00 01', 'Ayşe');
+    const r2 = await portalUser(app, owner, 'BUILDING', s.b.id, 'resident', '0532 700 00 02', 'Fatma');
+
+    const first = await r1.web.post('/portal/faults', { elevatorId: s.e.id, description: 'Asansör katta kaldı', working: false });
+    expect(first.status).toBe(201);
+    expect(first.body.merged).toBe(false);
+    const smsBefore = (await sentSms(app)).length;
+    const noteBefore = (await notes(s.t1.client, 'fault.assigned')).length;
+    expect(noteBefore).toBe(1);
+
+    const second = await r2.web.post('/portal/faults', { elevatorId: s.e.id, description: 'Kapı açılmıyor', working: false });
+    expect(second.status).toBe(201);
+    expect(second.body).toMatchObject({ id: first.body.id, number: first.body.number, merged: true });
+    expect(await sql(`SELECT id FROM fault`)).toHaveLength(1);
+    expect((await sentSms(app)).length).toBe(smsBefore);
+    expect((await notes(s.t1.client, 'fault.assigned')).length).toBe(noteBefore);
+
+    // Ofis notu görür; müşteri tarafı başka sakinin adını/telefonunu görmez.
+    const office = (await owner.get(`/faults/${first.body.id}`)).body;
+    expect(office.repeatReports).toHaveLength(1);
+    expect(office.repeatReports[0]).toMatchObject({ name: 'Fatma resident', description: 'Kapı açılmıyor', phone: '+905327000002' });
+    const portal = await r1.web.get(`/portal/elevators/${s.e.id}`);
+    expect(portal.status).toBe(200);
+    expect(JSON.stringify(portal.body)).not.toContain('repeatReports');
+    expect(JSON.stringify(portal.body)).not.toContain('5327000002');
+    expect((await sql(`SELECT action FROM audit_log WHERE action = 'fault.repeat_report'`)).length).toBe(1);
+
+    // Başka asansör ayrı arızadır.
+    const other = await r2.web.post('/portal/faults', { elevatorId: s.e2.id, description: 'Ses var', working: true });
+    expect(other.body.id).not.toBe(first.body.id);
+    // Arıza kapandıktan sonra gelen bildirim yeni arıza açar.
+    await owner.post(`/faults/${first.body.id}/cancel`, { reason: 'Telefonda çözüldü' });
+    const third = await r2.web.post('/portal/faults', { elevatorId: s.e.id, description: 'Yine kaldı', working: false });
+    expect(third.body).toMatchObject({ merged: false });
+    expect(third.body.id).not.toBe(first.body.id);
+  });
+
+  it('mevcut arıza mahsur değilken gelen MAHSUR bildirimi birleştirilmez: yeni arıza açılır, uyarılar çıkar', async () => {
+    const s = await setup(ALWAYS_OPEN);
+    const r1 = await portalUser(app, owner, 'BUILDING', s.b.id, 'resident', '0532 700 00 01', 'Ayşe');
+    const first = await r1.web.post('/portal/faults', { elevatorId: s.e.id, description: 'Ses var', working: true });
+    const trapped = await r1.web.post('/portal/faults', { elevatorId: s.e.id, description: 'İçeride kaldım', trapped: true });
+    expect(trapped.body.id).not.toBe(first.body.id);
+    expect((await notes(s.t1.client, 'fault.trapped')).length).toBe(1);
+    // İkinci mahsur bildirimi mahsur arızaya eklenir.
+    const again = await r1.web.post('/portal/faults', { elevatorId: s.e.id, description: 'Hâlâ içerideyim', trapped: true });
+    expect(again.body).toMatchObject({ id: trapped.body.id, merged: true });
+    expect((await notes(s.t1.client, 'fault.trapped')).length).toBe(1);
+  });
+
+  it('teknisyen başkasına atanmış arızası olan asansörde QR okutunca yeni arıza sessizce açılmaz; onaylarsa açılır', async () => {
+    const s = await setup();
+    const f = (await owner.post('/faults', { elevatorId: s.e.id, description: 'Kapı kapanmıyor', assigneeId: s.t1.id })).body;
+    const warn = await arrive(s.t2.client, s.e.code);
+    expect(warn.status).toBe(409);
+    expect(warn.body).toMatchObject({ code: 'ELEVATOR_HAS_OPEN_FAULT', meta: { number: f.number, assignee: 'Test Teknisyen' } });
+    expect(await sql(`SELECT id FROM fault`)).toHaveLength(1);
+    const ok = await arrive(s.t2.client, s.e.code, { confirmNew: true, description: 'Başka sorun: kabin lambası' });
+    expect(ok.status).toBe(201);
+    expect(ok.body.created).toBe(true);
+    // Atanan teknisyenin kendi varışı ve açık arızası olmayan asansör etkilenmez.
+    expect((await arrive(s.t1.client, s.e.code)).body).toMatchObject({ id: f.id, created: false });
   });
 });

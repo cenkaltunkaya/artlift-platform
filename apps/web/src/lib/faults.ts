@@ -85,6 +85,8 @@ export type FaultDetail = FaultRow & {
   survey?: FaultSurveyView | null;
   /** Ofisin iç notu (müşteri tarafına hiç gitmez). */
   internalNote: string;
+  /** Denetim 24.12.2026 (backend-saha-09): arıza açıkken portaldan gelen sonraki bildirimler. */
+  repeatReports?: { at: string; name: string; phone: string | null; description: string; trapped: boolean }[];
   /** 18.12: ofisten "Arızayı gider" ile kapatan */
   officeClosedBy?: { id: string; firstName: string; lastName: string } | null;
   checklist: Checklist | null;

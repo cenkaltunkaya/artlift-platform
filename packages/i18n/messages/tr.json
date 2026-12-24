@@ -1310,7 +1310,8 @@
         "postpone": "Arıza ertelendi",
         "unpostpone": "Arıza ertelemesi kaldırıldı",
         "rescued": "Yolcular kurtarıldı",
-        "handover": "Arıza devredildi (personel ayrılışı)"
+        "handover": "Arıza devredildi (personel ayrılışı)",
+        "repeat_report": "Arıza: bir kişi daha bildirdi"
       },
       "portal": {
         "register": "Portala kayıt olundu",
@@ -2124,7 +2125,8 @@
     "task_customer": "Seçilen cari bulunamadı.",
     "task_partner": "Seçilen çözüm ortağı bulunamadı ya da arşivde.",
     "task_recurrence": "Tekrar için görevin tarihi olmalı; alt görev tekrarlanamaz.",
-    "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın."
+    "fault_has_open_part_requests": "Bu arızada sonuçlanmamış {count} parça talebi var. Arızayı kapatmak için talepleri iptal edin ya da arızayı açık bırakın.",
+    "elevator_has_open_fault": "Bu asansörde açık arıza var ({number})."
   },
   "customers": {
     "title": "Cariler",
@@ -3287,7 +3289,11 @@
       "confirmTitle": "Açık arıza var",
       "trapped": "Mahsur",
       "scanAgain": "Yeniden okut",
-      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi."
+      "referenceSet": "Bu binanın konumu yoktu; şu anki konumunuz binanın konumu olarak kaydedildi.",
+      "openFaultTitle": "Bu asansörde açık arıza var",
+      "openFaultText": "{number} numaralı arıza {assignee} üzerinde açık. Aynı sorun içinse yeni arıza açmayın; ofisi arayıp arızayı üzerinize aldırın. Başka bir sorun içinse yeni arıza açabilirsiniz.",
+      "openFaultNew": "Yine de yeni arıza aç",
+      "openFaultBack": "Vazgeç"
     },
     "notFound": "Bakım bulunamadı.",
     "startedAt": "Bakım başlangıcı",
@@ -3853,7 +3859,8 @@
       "NO_LABEL": "Etiket yok",
       "DAMAGED": "Etiket bozuk / okunmuyor",
       "CAMERA": "Kamera çalışmıyor"
-    }
+    },
+    "repeatReports": "{count, plural, one {Bu arızayı # kişi daha bildirdi} other {Bu arızayı # kişi daha bildirdi}}"
   },
   "fieldFaults": {
     "title": "Arızalarım",
@@ -4177,7 +4184,8 @@
       "workingQuestion": "Asansör şu an çalışıyor mu?",
       "workingYes": "Evet, çalışıyor",
       "workingNo": "Hayır, çalışmıyor",
-      "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür."
+      "workingHint": "\"Hayır\" derseniz asansör firmada \"Çalışmıyor\" görünür.",
+      "merged": "Bu asansör için açık bir arıza kaydı vardı ({number}); bildiriminiz o kayda eklendi."
     },
     "quotesAwaiting": "Cevabınızı bekleyen {count} teklif var",
     "workTasksWaiting": "{count, plural, one {Sizden beklenen 1 iş var} other {Sizden beklenen # iş var}}",

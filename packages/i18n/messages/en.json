@@ -1310,7 +1310,8 @@
         "postpone": "Fault postponed",
         "unpostpone": "Fault postponement removed",
         "rescued": "Passengers rescued",
-        "handover": "Fault handed over (staff departure)"
+        "handover": "Fault handed over (staff departure)",
+        "repeat_report": "Fault: reported by one more person"
       },
       "portal": {
         "register": "Registered to portal",
@@ -2124,7 +2125,8 @@
     "task_customer": "The selected customer was not found.",
     "task_partner": "The selected partner was not found or is archived.",
     "task_recurrence": "A recurring task needs a date; subtasks cannot recur.",
-    "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open."
+    "fault_has_open_part_requests": "This fault has {count} unresolved part request(s). Cancel them to close the fault, or leave the fault open.",
+    "elevator_has_open_fault": "This elevator already has an open fault ({number})."
   },
   "customers": {
     "title": "Customers",
@@ -3287,7 +3289,11 @@
       "confirmTitle": "Open fault",
       "trapped": "Trapped",
       "scanAgain": "Scan again",
-      "referenceSet": "This building had no location; your current location was saved as the building location."
+      "referenceSet": "This building had no location; your current location was saved as the building location.",
+      "openFaultTitle": "This elevator already has an open fault",
+      "openFaultText": "Fault {number} is open and assigned to {assignee}. If this is the same problem, do not open a new fault; call the office to have it reassigned to you. If it is a different problem, you can open a new fault.",
+      "openFaultNew": "Open a new fault anyway",
+      "openFaultBack": "Back"
     },
     "notFound": "Maintenance not found.",
     "startedAt": "Maintenance start",
@@ -3853,7 +3859,8 @@
       "NO_LABEL": "No label",
       "DAMAGED": "Label damaged / unreadable",
       "CAMERA": "Camera not working"
-    }
+    },
+    "repeatReports": "{count, plural, one {# more person reported this fault} other {# more people reported this fault}}"
   },
   "fieldFaults": {
     "title": "My faults",
@@ -4177,7 +4184,8 @@
       "workingQuestion": "Is the elevator working right now?",
       "workingYes": "Yes, it is working",
       "workingNo": "No, it is not working",
-      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company."
+      "workingHint": "If you answer \"No\", the elevator is shown as \"Not working\" to the company.",
+      "merged": "There was already an open fault for this elevator ({number}); your report was added to it."
     },
     "quotesAwaiting": "{count, plural, one {# quote is} other {# quotes are}} waiting for your answer",
     "workTasksWaiting": "{count, plural, one {1 task is waiting for you} other {# tasks are waiting for you}}",

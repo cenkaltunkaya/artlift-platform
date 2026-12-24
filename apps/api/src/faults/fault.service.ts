@@ -385,7 +385,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { id }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.deletedAt) throw Errors.notFound();
-      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, ...rest } = this.detail(f);
+      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, repeatReports: _reports, ...rest } = this.detail(f);
       return rest;
     });
   }
@@ -395,7 +395,7 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     return this.prisma.tx(tenantId, async (tx) => {
       const f = await tx.fault.findUnique({ where: { publicToken: token }, include: { assignee: userRef, openedBy: userRef, elevator: elevatorRef } });
       if (!f || f.status !== 'RESOLVED' || f.deletedAt) throw Errors.notFound();
-      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, ...rest } = this.detail(f);
+      const { internalNote: _internal, postponeReason: _reason, postponeNotifiedAt: _notified, repeatReports: _reports, ...rest } = this.detail(f);
       return rest;
     });
   }
@@ -477,6 +477,11 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
       if (dup) return dup;
     }
     if (self) input = { ...input, assigneeId: auth.userId };
+    // Denetim 24.12.2026 (backend-saha-09): portaldan gelen bildirim, asansörde açık arıza varsa ona eklenir.
+    if (source === 'PORTAL') {
+      const merged = await this.mergePortalReport(auth, input, ip);
+      if (merged) return merged;
+    }
     const now = new Date();
     // Telefonda açıldığı an (çekimsizken geç gelebilir): açılış anı odur; yönlendirme (mesai/nöbet) sunucu anına göredir.
     const openedAt = occurredAtOr(input.occurredAt, now);
@@ -632,6 +637,50 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
     if ('duplicate' in created) return created;
 
     return { id: created.id, number: created.number, status: created.status, assigneeId: created.assigneeId, outOfHours, duplicate: false };
+  }
+
+  /**
+   * Denetim 24.12.2026 (backend-saha-09): asansörde açık arıza varken portaldan gelen bildirim yeni arıza açmaz (beş
+   * sakin bildirirse beş arıza, beş bildirim, gece beş SMS çıkıyordu). Bildiren kişi ve yazdığı, mevcut arızaya "bir
+   * kişi daha bildirdi" notu olarak eklenir; personele yeni bildirim/SMS gitmez. Bildirene "arızanız alındı" e-postası
+   * yine gider (kişi başına bir kez). İstisna: yeni bildirim MAHSUR diyorsa ve mevcut arıza mahsur değilse birleştirilmez;
+   * olağan akışla yeni (mahsur) arıza açılır, uyarılar eksiksiz çıkar. Dönen null: birleştirilecek arıza yok.
+   */
+  private async mergePortalReport(auth: AuthContext, input: CreateInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const open = await tx.fault.findFirst({
+        where: { elevatorId: input.elevatorId, status: { in: [...OPEN_FAULT_STATUSES] }, deletedAt: null, ...(input.trapped ? { trapped: true } : {}) },
+        orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
+        select: { id: true },
+      });
+      if (!open) return null;
+      // Satır kilidi: aynı anda gelen iki bildirim birbirinin notunu ezmesin.
+      await tx.$queryRaw`SELECT id FROM fault WHERE id = ${open.id}::uuid FOR UPDATE`;
+      const f = await tx.fault.findUniqueOrThrow({
+        where: { id: open.id },
+        select: { id: true, number: true, status: true, assigneeId: true, outOfHours: true, repeatReports: true, priorRunState: true, elevator: { select: { name: true, runState: true, buildingId: true, building: { select: { name: true, customerId: true } } } } },
+      });
+      if (!(OPEN_FAULT_STATUSES as readonly string[]).includes(f.status)) return null;
+      const reports = Array.isArray(f.repeatReports) ? (f.repeatReports as Prisma.JsonArray) : [];
+      const report = { at: new Date().toISOString(), userId: auth.userId, name: input.reporterName, phone: input.reporterPhone ?? null, description: input.description, trapped: input.trapped };
+      // İlk bildiren "çalışıyor" demiş, sonraki "çalışmıyor" diyorsa asansör "Çalışmıyor" olur (iptalde geri dönülecek durum saklanır).
+      const stops = input.notWorking && f.elevator.runState !== 'NOT_WORKING';
+      await tx.fault.update({
+        where: { id: f.id },
+        data: { repeatReports: [...reports, report] as Prisma.InputJsonValue, ...(stops && !f.priorRunState ? { priorRunState: f.elevator.runState } : {}), version: { increment: 1 } },
+      });
+      if (stops) await tx.elevator.update({ where: { id: input.elevatorId }, data: { runState: 'NOT_WORKING' } });
+      await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'fault.repeat_report', entityType: 'fault', entityId: f.id, after: { number: f.number, reporter: input.reporterName, description: input.description, count: reports.length + 1, ...(stops ? { runState: 'NOT_WORKING' } : {}) }, ip });
+      await this.messages.enqueue(tx, auth.tenantId, {
+        kind: 'FAULT_RECEIVED',
+        channels: ['EMAIL'],
+        target: { type: 'USER', userId: auth.userId, customerId: f.elevator.building.customerId, buildingId: f.elevator.buildingId },
+        params: { building: f.elevator.building.name, elevator: f.elevator.name, number: f.number },
+        ref: { type: 'fault', id: f.id },
+        dedupe: `FAULT_RECEIVED:${f.id}:${auth.userId}`,
+      });
+      return { id: f.id, number: f.number, status: f.status, assigneeId: f.assigneeId, outOfHours: f.outOfHours, duplicate: false, merged: true as const };
+    });
   }
 
   /**
@@ -1115,6 +1164,15 @@ export class FaultService implements OnModuleInit, OnModuleDestroy {
 
       let created = false;
       if (!f) {
+        // Denetim 24.12.2026 (backend-saha-09): asansörde başkasına atanmış açık arıza varken yeni arıza sessizce açılmaz.
+        if (!input.confirmNew) {
+          const taken = await tx.fault.findFirst({
+            where: { elevatorId: e.id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] }, deletedAt: null },
+            orderBy: [{ trapped: 'desc' }, { createdAt: 'asc' }],
+            select: { number: true, assignee: { select: { firstName: true, lastName: true } } },
+          });
+          if (taken) throw new AppError(HttpStatus.CONFLICT, 'ELEVATOR_HAS_OPEN_FAULT', { meta: { number: taken.number, assignee: taken.assignee ? `${taken.assignee.firstName} ${taken.assignee.lastName}` : '' } });
+        }
         created = true;
         f = await tx.fault.create({
           data: {

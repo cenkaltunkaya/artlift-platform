@@ -66,6 +66,8 @@ function Scanner() {
   const [ctx, setCtx] = useState<ScanContext | null>(null);
   const [none, setNone] = useState(false);
   const [confirm, setConfirm] = useState<{ number: string; text: string; faultId: string } | null>(null);
+  // Denetim 24.12.2026 (backend-saha-09): asansörde başkasına atanmış açık arıza varken yeni arıza açmadan önce sorulur.
+  const [openFault, setOpenFault] = useState<{ number: string; assignee: string } | null>(null);
   // mode=fault: arızaya varış (fault= verilmişse o arıza; yoksa asansördeki arıza ya da sahada yeni arıza).
   const faultMode = params.get('mode') === 'fault';
   const faultId = params.get('fault') ?? undefined;
@@ -103,17 +105,18 @@ function Scanner() {
     }
   };
 
-  const arriveFault = async (s: Scan, fid: string | undefined, check = true) => {
+  const arriveFault = async (s: Scan, fid: string | undefined, check = true, confirmNew = false) => {
     setError(null);
+    setOpenFault(null);
     if (check && needsLocation(ctx)) {
-      setLocate({ request: { building: ctx!.elevator.building, ref: { type: 'fault', ...(fid ? { id: fid } : {}) } }, resume: () => void arriveFault(s, fid, false) });
+      setLocate({ request: { building: ctx!.elevator.building, ref: { type: 'fault', ...(fid ? { id: fid } : {}) } }, resume: () => void arriveFault(s, fid, false, confirmNew) });
       return;
     }
     setBusy('location');
     const location = await currentPosition();
     setBusy('starting');
     try {
-      const r = await post<StartResult>('/faults/arrive', { code: s.code, method: s.method, qrSkipReason: s.reason, location, faultId: fid, ...(s.qrPermissionId ? { qrPermissionId: s.qrPermissionId } : {}) });
+      const r = await post<StartResult>('/faults/arrive', { code: s.code, method: s.method, qrSkipReason: s.reason, location, faultId: fid, ...(confirmNew ? { confirmNew: true } : {}), ...(s.qrPermissionId ? { qrPermissionId: s.qrPermissionId } : {}) });
       if (r.locationStatus === 'FAR') toast.warning(t('far', { distance: r.distanceM ?? 0 }));
       if (r.created) toast.info(t('faultCreated'));
       router.replace(`/field/faults/${r.id}`);
@@ -130,7 +133,12 @@ function Scanner() {
         setError(to(r === 'wrong' ? 'wrongElevator' : 'needsInternet'));
         return;
       }
-      fail(e, () => void arriveFault(s, fid, false));
+      if (e instanceof ApiError && e.code === 'ELEVATOR_HAS_OPEN_FAULT') {
+        setBusy(null);
+        setOpenFault({ number: String(e.body.meta?.number ?? ''), assignee: String(e.body.meta?.assignee ?? '') });
+        return;
+      }
+      fail(e, () => void arriveFault(s, fid, false, confirmNew));
     }
   };
 
@@ -432,6 +440,23 @@ function Scanner() {
           setBusy(null);
           setError(tl('cancelled'));
         }}
+      />
+
+      <Dialog
+        open={!!openFault}
+        onOpenChange={(o) => !o && setOpenFault(null)}
+        title={t('openFaultTitle')}
+        description={openFault ? t('openFaultText', openFault) : undefined}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setOpenFault(null)}>
+              {t('openFaultBack')}
+            </Button>
+            <Button variant="secondary" onClick={() => last.current && void arriveFault(last.current, undefined, true, true)}>
+              {t('openFaultNew')}
+            </Button>
+          </>
+        }
       />
 
       <Dialog

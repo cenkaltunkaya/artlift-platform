@@ -787,6 +787,9 @@ model Fault {
   internalNote       String      @default("") @map("internal_note")
   reporterName       String      @default("") @map("reporter_name")
   reporterPhone      String?     @map("reporter_phone")
+  /// Denetim 24.12.2026 (backend-saha-09): arıza açıkken aynı asansör için portaldan gelen sonraki bildirimler
+  /// ([{ at, userId, name, phone, description, trapped }]). Müşteri yanıtına girmez (başka sakinin adı/telefonu).
+  repeatReports      Json        @default("[]") @map("repeat_reports")
   /// OFFICE: ofiste/telefonla açıldı; FIELD: teknisyen sahada QR ile açtı
   source             String      @default("OFFICE")
   outOfHours         Boolean     @default(false) @map("out_of_hours")

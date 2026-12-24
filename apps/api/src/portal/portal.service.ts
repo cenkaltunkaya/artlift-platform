@@ -736,6 +736,7 @@ export class PortalService {
       ip,
       'PORTAL',
     );
-    return { id: r.id, number: r.number };
+    // Asansörde açık arıza vardı: yeni kayıt açılmadı, bildirim o arızaya eklendi (backend-saha-09).
+    return { id: r.id, number: r.number, merged: 'merged' in r && r.merged === true };
   }
 }

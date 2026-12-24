@@ -210,6 +210,9 @@ export class SettingsController {
       primaryColor: s.primaryColor,
       defaultLocale: s.defaultLocale,
       logoUrl: s.logoFileId ? `/api/v1/public/logo?v=${s.logoFileId}` : null,
+      // ekran-portal-19 (24.12.2026 denetim): açık sayfaların alt bilgisi (firmanın kendi iletişim bilgisi; müşteri verisi değil).
+      phone: s.phone || null,
+      address: s.address || null,
     };
   }
 

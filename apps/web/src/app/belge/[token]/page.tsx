@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, Download, FileX2, Minus, Phone, Printer, TriangleAlert, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { use, useEffect, useState, type ReactNode } from 'react';
+import { CompanyFooter } from '@/components/company-footer';
 import { useBranding } from '@/components/auth-shell';
 import { ApiError, api } from '@/lib/api';
 import { useBrandColor } from '@/lib/brand';
@@ -85,6 +86,8 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
               {t('retry')}
             </button>
           )}
+          {/* ekran-portal-19: belge açılmadıysa müşteri firmayı tek dokunuşla arayabilsin. */}
+          <CompanyFooter className="mt-8" />
         </div>
       </Paper>
     );

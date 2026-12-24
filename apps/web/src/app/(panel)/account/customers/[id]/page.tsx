@@ -9,7 +9,6 @@ import { ManualEntryDialog, OpeningDialog } from '@/components/account/entry-dia
 import { BalanceText, ReasonDialog, useMoney } from '@/components/account/parts';
 import { BackLink } from '@/components/registry/back-link';
 import { EmailSendButton } from '@/components/messages/email-send';
-import { DeleteButton } from '@/components/delete-record';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton, StatTile } from '@/components/ui/misc';
@@ -206,9 +205,7 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
                           <RotateCcw className="size-4" aria-hidden />
                         </Button>
                       )}
-                      {manage && !r.isReversal && r.kind !== 'PAYMENT' && (
-                        <DeleteButton path={`/account/entries/${r.id}`} listHref={`/account/customers/${id}`} iconOnly={t('deleteEntry', { number: r.number })} />
-                      )}
+                      {/* 24.12.2026 denetim (ekran-masaustu-para-11): satırda tek yol "ters kaydet"; "Sil" hareketin kendi sayfasında, menü içinde. */}
                     </div>
                   </li>
                 ))}

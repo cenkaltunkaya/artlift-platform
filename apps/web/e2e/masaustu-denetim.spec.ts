@@ -185,3 +185,21 @@ test('saha-13: takvimde son günü olan görev ve planlı iş emri görünür', 
   const details = page.getByTestId('calendar-day-details').last();
   await expect(details.getByTestId('calendar-task').filter({ hasText: title })).toBeVisible();
 });
+
+test('para-06/11: ekstrede sütun başlıkları var; satırda çöp kutusu yok, "Sil" hareket sayfasında "Diğer işlemler" menüsünde', async ({ page }) => {
+  await loginOwner(page);
+  const { c } = await registry(page, `E2E Ekstre ${tag()}`);
+  const entry = await mk(page, '/account/entries', { customerId: c.id, direction: 'DEBIT', amount: '750', vatRate: '0', description: 'Deneme borcu', reason: 'Ekstre başlığı' });
+  await page.goto(`/account/customers/${c.id}`);
+  const table = page.getByTestId('statement-table');
+  for (const h of ['Borç', 'Alacak', 'Bakiye']) await expect(table.getByRole('columnheader', { name: h, exact: true })).toBeVisible();
+  await expect(table.getByRole('button', { name: /ters kaydet/ })).toHaveCount(1);
+  await expect(table.getByRole('button', { name: /hareketini sil/ })).toHaveCount(0);
+  await page.goto(`/account/entries/${entry.id}`);
+  await expect(page.getByRole('button', { name: 'Sil', exact: true })).toHaveCount(0);
+  await page.getByTestId('more-actions').click();
+  await page.getByRole('menuitem', { name: 'Sil' }).click();
+  await expect(page.getByRole('dialog').getByText('Silinsin mi?')).toBeVisible();
+  await page.getByTestId('delete-confirm').click();
+  await page.waitForURL(/\/account\/customers\//);
+});

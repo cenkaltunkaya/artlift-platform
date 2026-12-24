@@ -1,6 +1,6 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/field';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { Alert } from '@/components/ui/misc';
 import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -100,6 +101,34 @@ export function DeleteButton({
         </Button>
       )}
       <DeleteDialog open={open} onOpenChange={setOpen} path={path} draft={draft} onDone={() => router.push(listHref)} />
+    </>
+  );
+}
+
+/**
+ * 24.12.2026 denetim (ekran-masaustu-para-11): para kayıtlarında "Sil" ana düğmelerin yanında durmaz; "Diğer işlemler"
+ * (üç nokta) menüsünün içindedir. Asıl yol "Geri al"dır. Yetki ve silmenin etkisi aynıdır.
+ */
+export function DeleteMenuButton({ path, listHref }: { path: string; listHref: string }) {
+  const t = useTranslations('deleted');
+  const tc = useTranslations('common');
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Menu>
+        <MenuTrigger asChild>
+          <Button variant="secondary" aria-label={tc('moreActions')} title={tc('moreActions')} data-testid="more-actions">
+            <MoreHorizontal className="size-4" aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent>
+          <MenuItem danger icon={<Trash2 />} onSelect={() => setOpen(true)}>
+            {t('delete')}
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+      <DeleteDialog open={open} onOpenChange={setOpen} path={path} onDone={() => router.push(listHref)} />
     </>
   );
 }

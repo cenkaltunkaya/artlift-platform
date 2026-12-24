@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany, PDF_DANGER, PDF_DANGER_SOFT, PDF_FILL } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
@@ -70,7 +70,7 @@ export function renderStatementPdf(d: StatementPdfData): Promise<Buffer> {
   ];
   const drawHead = () => {
     let x = 40;
-    doc.rect(40, y, W, 16).fill('#F3F4F6');
+    doc.rect(40, y, W, 16).fill(PDF_FILL);
     for (const c of cols) {
       doc.font('bold').fontSize(7.5).fillColor(INK).text(t[`s_${c.key}`] ?? c.key, x + 3, y + 4, { width: c.w - 6, align: c.align });
       x += c.w;
@@ -135,8 +135,8 @@ export function renderReceiptPdf(d: ReceiptPdfData): Promise<Buffer> {
   const L = frame.left;
   let { y, brand } = drawHeader(doc, frame, d.company, t.r_title!, [{ text: `${t.r_number}: ${d.number}` }, { text: `${t.r_date}: ${fmtDay(d.paidOn, loc)}` }], { locale: loc });
   if (d.reversed) {
-    doc.roundedRect(L, y, W, 26, 4).fill('#FEF0EB');
-    doc.font('bold').fontSize(11).fillColor('#C4320A').text(pdfUpper(t.r_reversed!, loc), L, y + 7.5, { width: W, align: 'center' });
+    doc.roundedRect(L, y, W, 26, 4).fill(PDF_DANGER_SOFT);
+    doc.font('bold').fontSize(11).fillColor(PDF_DANGER).text(pdfUpper(t.r_reversed!, loc), L, y + 7.5, { width: W, align: 'center' });
     y += 36;
   }
 

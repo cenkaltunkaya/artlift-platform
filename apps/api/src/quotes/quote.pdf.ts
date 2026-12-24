@@ -1,4 +1,5 @@
-import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { DESIGN_TOKENS } from '@artlift/shared';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, PDF_DANGER, PDF_WHITE } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 /** Müşteri teklif PDF'i verisi. İç maliyet ve kâr bu tipte yoktur (ayrı DTO). */
@@ -36,8 +37,8 @@ export type QuotePdfData = {
   customerTasks: string[];
 };
 
-/** EN 81-20 renkleri: mavi hafif kusur, sarı kusurlu, kırmızı güvensiz. */
-export const EN81_PDF_COLORS: Record<string, string> = { BLUE: '#2563EB', YELLOW: '#EAB308', RED: '#DC2626' };
+/** EN 81-20 renkleri: mavi hafif kusur, sarı kusurlu, kırmızı güvensiz (asansör etiketinin renkleriyle aynı; marka-22). */
+export const EN81_PDF_COLORS: Record<string, string> = { BLUE: DESIGN_TOKENS.label.BLUE, YELLOW: DESIGN_TOKENS.label.YELLOW, RED: DESIGN_TOKENS.label.RED };
 
 /** "1234567.5" → "1.234.567,50 TL" (tr) / "1,234,567.50 TRY" (en). Metin üzerinde; kayan nokta yok. */
 export function formatMoney(value: string, locale: string, currency: string) {
@@ -179,7 +180,7 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
   for (const [k, v, strong] of rows) {
     if (strong) {
       doc.rect(tx0, y - 3, 260, 20).fill(brand);
-      doc.font('bold').fontSize(10).fillColor('#FFFFFF').text(k, tx0 + 6, y + 2, { width: 140 });
+      doc.font('bold').fontSize(10).fillColor(PDF_WHITE).text(k, tx0 + 6, y + 2, { width: 140 });
       doc.text(v, tx0 + 120, y + 2, { width: 134, align: 'right' });
       y += 22;
     } else {
@@ -272,12 +273,12 @@ export function renderQuotePdf(d: QuotePdfData): Promise<Buffer> {
       const cy = doc.page.height / 2;
       doc.save();
       doc.rotate(-35, { origin: [cx, cy] });
-      doc.font('bold').fontSize(110).fillColor('#DC2626').fillOpacity(0.1);
+      doc.font('bold').fontSize(110).fillColor(PDF_DANGER).fillOpacity(0.1);
       doc.text(pdfUpper(t.q_draft!, loc), cx - 400, cy - 60, { width: 800, align: 'center', lineBreak: false });
       doc.restore();
       doc.save();
-      doc.rect(0, 0, doc.page.width, 16).fill('#DC2626');
-      doc.font('bold').fontSize(8).fillColor('#FFFFFF').text(t.q_draftBanner!, 40, 4.5, { width: W, align: 'center', lineBreak: false });
+      doc.rect(0, 0, doc.page.width, 16).fill(PDF_DANGER);
+      doc.font('bold').fontSize(8).fillColor(PDF_WHITE).text(t.q_draftBanner!, 40, 4.5, { width: W, align: 'center', lineBreak: false });
       doc.restore();
     }
   }

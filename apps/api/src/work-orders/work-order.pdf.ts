@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, drawLegend, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, drawLegend, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany, PDF_DANGER, PDF_SUCCESS, PDF_WARNING } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type WorkOrderPdfData = {
@@ -128,14 +128,14 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
   // Yapılan işler ve EN 81-20 kusurları (bkz. stepSections)
   for (const sec of stepSections(d.steps, t)) {
     heading(sec.title);
-    for (const r of sec.rows) row(r.sym, r.tone === 'ok' ? '#127a4b' : r.tone === 'muted' ? muted : '#a15c07', r.text, r.extra);
+    for (const r of sec.rows) row(r.sym, r.tone === 'ok' ? PDF_SUCCESS : r.tone === 'muted' ? muted : PDF_WARNING, r.text, r.extra);
     y += 6;
   }
 
   // Son muayene
   if (d.inspection) {
     heading(t('inspection'));
-    const sym: Record<string, [string, string]> = { OK: ['✓', '#127a4b'], NOT_OK: ['✗', '#c0262d'], NA: ['–', muted] };
+    const sym: Record<string, [string, string]> = { OK: ['✓', PDF_SUCCESS], NOT_OK: ['✗', PDF_DANGER], NA: ['–', muted] };
     let section = '';
     for (const it of d.inspection.items) {
       if (it.section !== section) {
@@ -154,7 +154,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
     drawLegend(doc, [['✓', t('ok')], ['✗', t('notOk')], ['–', t('na')]], 40, y, muted);
     y = doc.y + 2;
     const verdict = notOk === 0 ? t('inspectionPassed') : d.inspection.override ? t('inspectionAccepted') : t('inspectionFailed');
-    doc.font('bold').fontSize(8.5).fillColor(notOk === 0 ? '#127a4b' : '#a15c07').text(verdict, 40, y, { width: W });
+    doc.font('bold').fontSize(8.5).fillColor(notOk === 0 ? PDF_SUCCESS : PDF_WARNING).text(verdict, 40, y, { width: W });
     y = doc.y + 4;
     if (d.inspection.notifiedBody) {
       const nb = d.inspection.notifiedBody;
@@ -169,8 +169,8 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
   if (d.customerTasks.length) {
     heading(t('customerTasks'));
     for (const c of d.customerTasks) {
-      if (c.status === 'DONE') row('✓', '#127a4b', c.title, t('taskDone'));
-      else row('○', '#a15c07', c.title, t('taskPending'));
+      if (c.status === 'DONE') row('✓', PDF_SUCCESS, c.title, t('taskDone'));
+      else row('○', PDF_WARNING, c.title, t('taskPending'));
     }
     y += 6;
   }
@@ -196,7 +196,7 @@ export function renderWorkOrderPdf(d: WorkOrderPdfData): Promise<Buffer> {
     doc.font('bold').fontSize(9).fillColor(ink).text(d.receiverName, 48 + colW + 10, boxY + 58);
   } else {
     doc.font('bold').fontSize(9).fillColor(ink).text(d.receiverName, 48 + colW + 10, boxY + 18, { width: colW - 30 });
-    doc.font('bold').fontSize(8).fillColor('#a15c07').text(t('unsigned'), 48 + colW + 10, doc.y + 2, { width: colW - 30 });
+    doc.font('bold').fontSize(8).fillColor(PDF_WARNING).text(t('unsigned'), 48 + colW + 10, doc.y + 2, { width: colW - 30 });
     doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 1, { width: colW - 30, height: 24, ellipsis: true });
   }
 

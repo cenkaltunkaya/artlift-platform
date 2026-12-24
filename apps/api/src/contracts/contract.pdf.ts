@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, PDF_DANGER, PDF_DANGER_SOFT, PDF_WHITE } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { formatMoney } from '../quotes/quote.pdf.js';
 
@@ -63,8 +63,8 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
   const brand = head.brand;
   let y = head.y;
   if (closed) {
-    doc.roundedRect(40, y - 4, W, 20, 4).fill('#FEF0EB');
-    doc.font('bold').fontSize(9).fillColor('#C4320A').text(closed, 40, y + 1.5, { width: W, align: 'center' });
+    doc.roundedRect(40, y - 4, W, 20, 4).fill(PDF_DANGER_SOFT);
+    doc.font('bold').fontSize(9).fillColor(PDF_DANGER).text(closed, 40, y + 1.5, { width: W, align: 'center' });
     y += 26;
   }
 
@@ -144,7 +144,7 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
   for (const [k, v, strong] of rows) {
     if (strong) {
       doc.rect(tx0, y - 3, 270, 20).fill(brand);
-      doc.font('bold').fontSize(9.5).fillColor('#FFFFFF').text(k, tx0 + 6, y + 2, { width: 150 });
+      doc.font('bold').fontSize(9.5).fillColor(PDF_WHITE).text(k, tx0 + 6, y + 2, { width: 150 });
       doc.text(v, tx0 + 130, y + 2, { width: 134, align: 'right' });
       y += 22;
     } else {
@@ -186,12 +186,12 @@ export function renderContractPdf(d: ContractPdfData): Promise<Buffer> {
       const cy = doc.page.height / 2;
       doc.save();
       doc.rotate(-35, { origin: [cx, cy] });
-      doc.font('bold').fontSize(110).fillColor('#DC2626').fillOpacity(0.1);
+      doc.font('bold').fontSize(110).fillColor(PDF_DANGER).fillOpacity(0.1);
       doc.text(pdfUpper(t('draft'), loc), cx - 400, cy - 60, { width: 800, align: 'center', lineBreak: false });
       doc.restore();
       doc.save();
-      doc.rect(0, 0, doc.page.width, 16).fill('#DC2626');
-      doc.font('bold').fontSize(8).fillColor('#FFFFFF').text(t('draftBanner'), 40, 4.5, { width: W, align: 'center', lineBreak: false });
+      doc.rect(0, 0, doc.page.width, 16).fill(PDF_DANGER);
+      doc.font('bold').fontSize(8).fillColor(PDF_WHITE).text(t('draftBanner'), 40, 4.5, { width: W, align: 'center', lineBreak: false });
       doc.restore();
     }
   }

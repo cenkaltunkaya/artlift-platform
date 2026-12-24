@@ -1,6 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpDown, BadgeCheck, Building, Building2, CalendarOff, Clock, Contact, CornerDownLeft, FileSignature, FileText, HardHat, Package, ReceiptText, Search, TriangleAlert, UserRound, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { BadgeCheck, Building, Building2, CalendarOff, Clock, Contact, CornerDownLeft, FileSignature, FileText, HardHat, Package, ReceiptText, Search, TriangleAlert, UserRound, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { ElevatorIcon, FaultIcon } from '@/components/icons';
 import { Dialog as D } from 'radix-ui';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -43,8 +44,8 @@ const RECENT_MAX = 8;
 type Recent = { id: string; href: string; kind: string; title: string; meta?: string };
 const KIND_ICON: Record<string, LucideIcon> = {
   customers: Building,
-  elevators: ArrowUpDown,
-  faults: TriangleAlert,
+  elevators: ElevatorIcon,
+  faults: FaultIcon,
   quotes: FileText,
   workOrders: HardHat,
   contracts: FileSignature,
@@ -228,7 +229,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       hits: (ready ? (elevators.data?.items ?? []) : []).map((e) => ({
         id: e.id,
         href: `/elevators/${e.id}`,
-        icon: ArrowUpDown,
+        icon: ElevatorIcon,
         title: `${e.building.name} – ${e.name}`,
         meta: [e.code, e.building.customer.name].join(' · '),
       })),

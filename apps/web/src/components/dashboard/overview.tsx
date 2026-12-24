@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CircleAlert,
   CircleCheckBig,
-  ClipboardCheck,
   CloudOff,
   Inbox,
   FileSignature,
@@ -14,10 +13,8 @@ import {
   HardHat,
   Package,
   Send,
-  Siren,
-  TriangleAlert,
-  Wrench,
 } from 'lucide-react';
+import { FaultIcon, TrappedIcon, MaintenanceIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -25,14 +22,14 @@ import { FoldItem, useTabletScreen } from '@/components/ui/accordion';
 import { FaultStatusBadge } from '@/components/faults/badges';
 import { TopFaultsCard } from './top-faults';
 import { WaitingPartsCard } from './waiting-parts';
+import { deadQuery, useTileStats } from './tile-stats';
 import { QueryPending } from '@/components/ui/load-error';
 import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import type { FaultRow } from '@/lib/faults';
 import { useDate } from '@/lib/format';
 import type { OverviewPage } from '@/lib/inspections';
-import type { ContractPage, NotStartedQuotes, QuoteListItem, QuoteStats } from '@/lib/quotes';
+import type { ContractPage, NotStartedQuotes, QuoteListItem } from '@/lib/quotes';
 import { useDay } from '@/lib/quotes';
 import { useApprovalInbox } from '@/lib/approval-inbox';
 import { useCan } from '@/lib/session';
@@ -40,16 +37,7 @@ import type { Material } from '@/lib/stock';
 import type { Page } from '@/lib/types';
 import type { WorkOrderPage } from '@/lib/work-orders';
 
-type FaultPage = Page<FaultRow> & { counts: { OPEN: number; ASSIGNED: number; IN_PROGRESS: number; TRAPPED?: number } };
-type MaintenancePage = Page<unknown> & { counts: { PLANNED: number; IN_PROGRESS: number; COMPLETED: number }; when?: { OVERDUE: number } };
-
 const STALE = 60_000;
-
-/** İçinde bulunulan ay, Türkiye saatiyle (YYYY-MM). */
-function currentPeriod() {
-  const parts = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', timeZone: 'Europe/Istanbul' }).formatToParts(new Date());
-  return `${parts.find((p) => p.type === 'year')!.value}-${parts.find((p) => p.type === 'month')!.value}`;
-}
 
 /** Liste uzunluğu; sayfa dolduysa "50+" gibi gösterilir. */
 const countOf = (p: { items: unknown[]; nextCursor: string | null } | undefined) =>
@@ -69,10 +57,10 @@ const toneDot: Record<Tone, string> = {
  */
 export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {}) {
   const t = useTranslations('dashboard.overview');
+  const tc = useTranslations('common');
   const can = useCan();
   const d = useDate();
   const day = useDay();
-  const period = currentPeriod();
 
   const seeFaults = can('fault.read');
   const seeMaintenance = can('maintenance.read');
@@ -84,14 +72,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   // Onaylar kutusuyla aynı sorgular (menü rozetiyle paylaşılır; yetkisi olmayan kaynak sorgulanmaz).
   const inbox = useApprovalInbox();
 
-  const faults = useQuery({ queryKey: ['dashboard', 'faults'], queryFn: () => api<FaultPage>('/faults?tab=open&limit=5'), enabled: seeFaults, staleTime: STALE });
-  const maintenance = useQuery({
-    queryKey: ['dashboard', 'maintenance', period],
-    queryFn: () => api<MaintenancePage>(`/maintenance?period=${period}&limit=1`),
-    enabled: seeMaintenance,
-    staleTime: STALE,
-  });
-  const quoteStats = useQuery({ queryKey: ['quotes', 'stats'], queryFn: () => api<QuoteStats>('/quotes/stats'), enabled: seeQuotes, staleTime: STALE });
+  // Dört özet sayının sorguları karşılama kutusundaki sayılarla ortaktır (gorsel-09).
+  const { faults, maintenance, quoteStats } = useTileStats();
   const expiringQuotes = useQuery({
     queryKey: ['dashboard', 'quotes-expiring'],
     queryFn: () => api<Page<QuoteListItem>>('/quotes?view=expiring&days=7&limit=50'),
@@ -129,14 +111,22 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   const mTotal = mc ? mc.PLANNED + mc.IN_PROGRESS + mc.COMPLETED : 0;
   const mPct = mc && mTotal ? Math.round((mc.COMPLETED / mTotal) * 100) : 0;
   const overdueMaintenance = maintenance.data?.when?.OVERDUE;
-  const n = (v: number | string | undefined) => (v === undefined ? '…' : v);
+  // Veri hiç alınamadıysa sayı yerinde sonsuza dek "…" kalmaz: "—" ve altında "Bilgi yüklenemedi" (denetim 24.12, gorsel-01).
+  const dead = deadQuery;
+  const n = (v: number | string | undefined, q?: Parameters<typeof dead>[0]) => (v === undefined ? (q && dead(q) ? '—' : '…') : v);
+  const tileFailed = (q: Parameters<typeof dead>[0]) =>
+    dead(q) ? (
+      <span data-testid="tile-load-error" className="mt-1 block text-xs text-danger">
+        {tc('loadError.short')}
+      </span>
+    ) : null;
   // "Onay bekleyen iş": işe dönüşmeyen teklif ve işlenemeyen saha kaydı kendi satırlarında ayrı sayılır.
   const { counts: ic, visible: iv } = inbox;
   const pendingApprovals = ic.staff + ic.parts + ic.portal + ic.inspections + ic.deletion;
   const seeApprovals = iv.staff || iv.parts || iv.portal || iv.inspections || iv.deletion;
 
   const candidates: (Attention | false | 0 | undefined)[] = [
-    seeFaults && trapped > 0 && { key: 'trapped', icon: <Siren />, tone: 'danger' as const, count: trapped, href: '/faults?trapped=true' },
+    seeFaults && trapped > 0 && { key: 'trapped', icon: <TrappedIcon />, tone: 'danger' as const, count: trapped, href: '/faults?trapped=true' },
     seeFaults && fc && fc.OPEN > 0 && { key: 'pool', icon: <CircleAlert />, tone: 'warning' as const, count: fc.OPEN, href: '/faults?status=OPEN' },
     seeApprovals && !inbox.loading && pendingApprovals > 0 && { key: 'approvals', icon: <Inbox />, tone: 'warning' as const, count: pendingApprovals, href: '/staff/approvals' },
     iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', icon: <CloudOff />, tone: 'warning' as const, count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
@@ -149,8 +139,11 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
     seeStock && critical.data && critical.data.items.length > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countOf(critical.data)!, href: '/stock/materials?belowCritical=true' },
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
-  // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09).
-  const attentionFailed = [seeFaults && faults, seeQuotes && expiringQuotes, seeContracts && contracts].some((q) => q && q.isError && q.data === undefined);
+  // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09). gorsel-01: kutuyu
+  // besleyen bütün kaynaklar sayılır (etiket, iş emri, stok, işe dönüşmeyen teklif de); bir kısmı geldiyse gelenler
+  // listelenir, altına "Bilgi yüklenemedi – Tekrar dene" satırı eklenir.
+  const attentionSources = [seeFaults && faults, seeQuotes && expiringQuotes, seeQuotes && notStarted, seeContracts && contracts, seeInspections && labels, seeWorkOrders && overdue, seeStock && critical];
+  const attentionFailed = attentionSources.some((q) => q && q.isError && q.data === undefined);
   const attentionLoading = (seeFaults && faults.isLoading) || (seeQuotes && expiringQuotes.isLoading) || (seeContracts && contracts.isLoading) || inbox.loading;
 
   // Yaklaşan bitişler: 7 gün içinde süresi dolacak teklifler + 30 gün içinde biten sözleşmeler, en yakın önce.
@@ -188,20 +181,24 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
   return (
     <div className="mb-8 flex flex-col gap-5">
       {tiles > 0 && (
-        <div className={cn('grid grid-cols-2 gap-3', tiles >= 4 ? 'lg:grid-cols-4' : tiles === 3 ? 'lg:grid-cols-3' : '')}>
+        // Bilgisayar ve tablette bu dört sayı karşılama kutusunun içindedir (HeroStats, gorsel-09); kutular yalnız telefonda.
+        <div data-testid="home-tiles" className="grid grid-cols-2 gap-3 sm:hidden">
           {seeFaults && (
             <StatTile
               href="/faults"
-              icon={<TriangleAlert />}
+              icon={<FaultIcon />}
               // Kırmızı yalnız mahsur varken (marka-19): açık arıza sayısı sıfırdan büyük diye kırmızı yanmaz.
               tone={trapped > 0 ? 'danger' : 'warning'}
               alert={!!fc?.OPEN}
               label={t('tile.openFaults')}
-              value={n(openFaults)}
-            />
+              value={n(openFaults, faults)}
+            >
+              {tileFailed(faults)}
+            </StatTile>
           )}
           {seeMaintenance && (
-            <StatTile href="/maintenance" icon={<ClipboardCheck />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : '…'}>
+            <StatTile href="/maintenance" icon={<MaintenanceIcon />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : n(undefined, maintenance)}>
+              {tileFailed(maintenance)}
               {mc && mTotal > 0 && (
                 <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
                   <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${mPct}%` }} />
@@ -212,14 +209,16 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
           {seeMaintenance && (
             <StatTile
               href="/maintenance?when=OVERDUE"
-              icon={<Wrench />}
+              icon={<CalendarClock />}
               tone="danger"
               alert={!!overdueMaintenance}
               label={t('tile.overdueMaintenance')}
-              value={n(overdueMaintenance ?? (maintenance.data ? 0 : undefined))}
-            />
+              value={n(overdueMaintenance ?? (maintenance.data ? 0 : undefined), maintenance)}
+            >
+              {tileFailed(maintenance)}
+            </StatTile>
           )}
-          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.byStatus.SENT ?? (quoteStats.data ? 0 : undefined))} />}
+          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.byStatus.SENT ?? (quoteStats.data ? 0 : undefined), quoteStats)}>{tileFailed(quoteStats)}</StatTile>}
         </div>
       )}
       {afterTiles}
@@ -233,8 +232,8 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               <Skeleton className="h-11" />
               <Skeleton className="h-11" />
             </div>
-          ) : attentionFailed ? (
-            <QueryPending queries={[seeFaults && faults, seeQuotes && expiringQuotes, seeContracts && contracts]}>{null}</QueryPending>
+          ) : attentionFailed && attention.length === 0 ? (
+            <QueryPending queries={attentionSources}>{null}</QueryPending>
           ) : attention.length === 0 ? (
             <div className="flex items-center gap-3 px-5 py-6">
               <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-success-soft text-success ring-1 ring-success/15 ring-inset">
@@ -256,6 +255,11 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                   </Link>
                 </li>
               ))}
+              {attentionFailed && (
+                <li>
+                  <QueryPending queries={attentionSources}>{null}</QueryPending>
+                </li>
+              )}
             </ul>
           )}
         </Card>
@@ -312,7 +316,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
           {seeFaults && (
             <Card className="min-w-0">
               <CardHeader
-                icon={<TriangleAlert />}
+                icon={<FaultIcon />}
                 title={t('faults.title')}
                 actions={
                   <Link href="/faults" className="tap-44 text-sm font-medium text-brand hover:underline">

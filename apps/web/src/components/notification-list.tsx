@@ -1,6 +1,7 @@
 'use client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, ClipboardCheck, FilePenLine, FileText, HardHat, Megaphone, MessagesSquare, Package, Siren, UserCheck, Wallet, type LucideIcon } from 'lucide-react';
+import { Bell, ClipboardCheck, FilePenLine, FileText, HardHat, Megaphone, MessagesSquare, Package, UserCheck, Wallet, type LucideIcon } from 'lucide-react';
+import { FaultIcon } from '@/components/icons';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { post } from '@/lib/api';
@@ -11,7 +12,7 @@ import { useCan } from '@/lib/session';
 
 /** Bildirim türünün ilk parçasına göre ikon (fault.new → fault). */
 const TYPE_ICON: Record<string, LucideIcon> = {
-  fault: Siren,
+  fault: FaultIcon,
   workorder: HardHat,
   inspection: ClipboardCheck,
   quote: FileText,
@@ -25,7 +26,7 @@ const TYPE_ICON: Record<string, LucideIcon> = {
  * (ekran-portal-21). Sıra önemli: ilk uyan önek kazanır; hiçbiri uymazsa TYPE_ICON.portal.
  */
 const PORTAL_ICON: [string, LucideIcon][] = [
-  ['fault', Siren],
+  ['fault', FaultIcon],
   ['announcement', Megaphone],
   ['message', MessagesSquare],
   ['maintenance', ClipboardCheck],

@@ -1,5 +1,7 @@
 {
   "common": {
+    "shareDescription": "Asansör bakım ve arıza takibi",
+    "shareImageAlt": "Artlift: asansör bakım ve arıza takibi",
     "close": "Kapat",
     "cancel": "Vazgeç",
     "copy": "Kopyala",
@@ -102,7 +104,8 @@
     "allColumns": "Tüm sütunlar",
     "fewerColumns": "Az sütun",
     "noAccessCustomerTitle": "Bu bölüm size açık değil",
-    "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz."
+    "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz.",
+    "clearSearch": "Aramayı ve süzgeçleri temizle"
   },
   "locale": {
     "choose": "Dil seçin",
@@ -2336,7 +2339,7 @@
     "search": "Ad, cari kodu, yetkili, telefon…",
     "empty": "Henüz cari yok",
     "emptyHint": "Tek tek ekleyebilir ya da Liftdesk/Excel listenizi aktarabilirsiniz.",
-    "emptySearch": "Aramanıza uyan cari bulunamadı",
+    "emptySearch": "Aramaya uyan cari bulunamadı",
     "notFound": "Cari bulunamadı",
     "col": {
       "name": "Cari",
@@ -2452,7 +2455,7 @@
     "kindsLabel": "Kişi türü",
     "empty": "Rehberde henüz kimse yok",
     "emptyHint": "Kişi ekleyin ya da bir cariye yetkili yazın; yetkili kendiliğinden rehbere girer.",
-    "emptySearch": "Aramaya uyan kişi yok",
+    "emptySearch": "Aramaya uyan kişi bulunamadı",
     "emptyArchived": "Arşivde kişi yok",
     "view": {
       "active": "Rehber",
@@ -2711,7 +2714,7 @@
     "create": "Asansörü kaydet",
     "search": "Asansör, bina, cari, kod, kimlik no…",
     "empty": "Henüz asansör yok",
-    "emptySearch": "Aramanıza uyan asansör bulunamadı",
+    "emptySearch": "Aramaya uyan asansör bulunamadı",
     "notFound": "Asansör bulunamadı",
     "info": "Asansör bilgileri",
     "code": "Sistem kodu",
@@ -4588,6 +4591,11 @@
       "INACTIVE": "Pasif"
     },
     "search": "Ad, soyad veya telefon ara",
+    "emptyPENDING": "Onay bekleyen kayıt yok",
+    "emptyACTIVE": "Aktif portal kullanıcısı yok",
+    "emptyINACTIVE": "Pasif portal kullanıcısı yok",
+    "emptyHint": "Bina yöneticisi ya da sakin davet koduyla kaydolduğunda burada görünür; onay bekleyenler ilk sekmede listelenir.",
+    "emptySearch": "Aramaya uyan portal kullanıcısı bulunamadı",
     "empty": "Kayıt yok.",
     "status": {
       "PENDING": "Onay bekliyor",
@@ -4712,7 +4720,7 @@
       "belowCriticalFilter": "Kritik altında",
       "empty": "Henüz malzeme yok",
       "emptyHint": "Tek tek ekleyin veya Excel şablonuyla toplu yükleyin.",
-      "emptySearch": "Aramaya uygun malzeme bulunamadı",
+      "emptySearch": "Aramaya uyan malzeme bulunamadı",
       "col": {
         "code": "Kod",
         "name": "Malzeme",
@@ -5579,7 +5587,7 @@
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
       "search": "Teklif no, cari, bina, konu…",
-      "emptySearch": "Aramanıza uyan teklif yok",
+      "emptySearch": "Aramaya uyan teklif bulunamadı",
       "empty": {
         "all": "Henüz teklif yok",
         "awaiting": "Cevap bekleyen teklif yok",
@@ -5972,7 +5980,7 @@
       "source": "Kaynak",
       "allSources": "Tüm kaynaklar",
       "search": "Sözleşme no veya cari…",
-      "emptySearch": "Aramanıza uyan sözleşme yok",
+      "emptySearch": "Aramaya uyan sözleşme bulunamadı",
       "empty": "Henüz sözleşme yok",
       "emptyHint": "Onaylanan bakım tekliflerinden veya Liftdesk aktarımından oluşturabilirsiniz.",
       "select": "{number} sözleşmesini seç",
@@ -6325,7 +6333,7 @@
       "allHoldReasons": "Tüm sebepler",
       "search": "Şantiye no, cari, bina…",
       "empty": "Bu görünümde şantiye yok",
-      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye bulunamadı",
       "noTeam": "Ekip atanmadı",
       "notPlanned": "Planlanmadı",
       "planned": "{start} – {end}",
@@ -6746,7 +6754,7 @@
       },
       "showAll": "Tümünü göster ({count})",
       "empty": "Aktif şantiye yok",
-      "emptySearch": "Aramaya uyan şantiye yok",
+      "emptySearch": "Aramaya uyan şantiye bulunamadı",
       "emptyHint": "Onaylanan revizyon ve montaj teklifleri burada \"Planlanacak\" olarak görünür."
     },
     "repairParts": {
@@ -7488,7 +7496,14 @@
       "willCollect": "{amount} tahsil edilecek",
       "newAnother": "Yeni tahsilat",
       "enterHint": "Enter ile kaydedilir",
-      "atStaffToday": "Personelde (bugün alındı)"
+      "atStaffToday": "Personelde (bugün alındı)",
+      "sum": {
+        "total": "toplam tahsilat",
+        "period": "dönem toplamı",
+        "cash": "nakit",
+        "transferCard": "havale / kart",
+        "staffHeld": "personelde bekleyen"
+      }
     },
     "cheque": {
       "title": "Çek",
@@ -7503,6 +7518,8 @@
       "due": "Vade",
       "dueAll": "Tüm vadeler",
       "dueWithin": "{days} gün içinde vadesi gelen",
+      "emptyHint": "Tahsilat girerken ödeme türü olarak Çek seçtiğinizde çek burada görünür.",
+      "emptyFiltered": "Bu süzgece uyan çek bulunamadı",
       "empty": "Çek yok",
       "line": "No {no} · {bank} · vade {due}",
       "dueIn": "Vadeye {days} gün",
@@ -8637,6 +8654,7 @@
         "REJECTED": "Reddedildi",
         "ALL": "Tümü"
       },
+      "emptyHint": "Bir müşteri ya da personel uygulamadan hesabının silinmesini istediğinde talep burada görünür.",
       "empty": "Talep yok",
       "status": {
         "OPEN": "Bekliyor",
@@ -9310,6 +9328,8 @@
       "allTypes": "Tüm türler",
       "status": "Durum",
       "allStatuses": "Tüm durumlar",
+      "emptyHint": "Araç, telefon, takım çantası gibi firmaya ait eşyaları ekleyin; kimde olduğu buradan izlenir.",
+      "emptySearch": "Aramaya uyan demirbaş bulunamadı",
       "empty": "Demirbaş yok.",
       "expiring": "Süresi yaklaşıyor",
       "currentHolder": "Şu an kimde",
@@ -9451,7 +9471,10 @@
       "person": "Kişi",
       "showIdle": "Bu dönemde saha işi olmayanları da göster ({count})",
       "scrollHint": "Diğer sütunlar için sağa kaydırın",
-      "allIdle": "Bu dönemde saha işi olan kimse yok."
+      "allIdle": "Bu dönemde saha işi olan kimse yok.",
+      "minutesOnly": "{m} dk",
+      "cardsLabel": "Bu dönemde sahada çalışanlar",
+      "cardElevators": "{count} asansör"
     },
     "metric": {
       "maintCompleted": "Tamamlanan bakım",
@@ -9560,6 +9583,10 @@
       "search": "Ad veya telefon ara",
       "archived": "Pasif",
       "active": "Aktif",
+      "emptyHint": "Kullanıcılar sayfasından personel eklediğinizde kartı burada görünür.",
+      "emptySearch": "Aramaya uyan personel bulunamadı",
+      "emptyArchived": "Arşivde personel yok",
+      "toUsers": "Kullanıcılar",
       "empty": "Personel bulunamadı.",
       "noProfile": "Kart eksik",
       "onLeaveBadge": "İzinde",

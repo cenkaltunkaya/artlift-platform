@@ -6,7 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { CustomerUserList } from '@/components/portal/user-list';
 import { Input } from '@/components/ui/field';
-import { Card, PageHeader, Skeleton } from '@/components/ui/misc';
+import { ClearSearch } from '@/components/ui/clear-search';
+import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import type { CustomerUser } from '@/lib/portal';
@@ -41,7 +42,21 @@ export default function PortalUsersPage() {
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
           </div>
         </div>
-        {list.data ? <CustomerUserList users={list.data} canDeactivate queryKey={key} /> : <Skeleton className="m-5 h-32" />}
+        {list.data ? (
+          <CustomerUserList
+            users={list.data}
+            canDeactivate
+            queryKey={key}
+            empty={
+              <EmptyState
+                icon={<UsersRound />}
+                title={query ? t('emptySearch') : t(`empty${tab}`)}
+                description={query ? undefined : t('emptyHint')}
+                action={query ? <ClearSearch onClear={() => setQ('')} /> : undefined}
+              />
+            }
+          />
+        ) : <Skeleton className="m-5 h-32" />}
       </Card>
     </div>
   );

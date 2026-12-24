@@ -1,7 +1,8 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WARRANTY_NOTICE_DAYS } from '@artlift/shared';
-import { Building2, Navigation, Pencil, QrCode, ArrowUpDown, ShieldCheck } from 'lucide-react';
+import { Building2, Navigation, Pencil, QrCode, ShieldCheck } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -150,7 +151,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
             <HeaderIcon>
-              <ArrowUpDown />
+              <ElevatorIcon />
             </HeaderIcon>
             <h1 className="flex flex-wrap items-center gap-2 title-record">
               {e.name}

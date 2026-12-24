@@ -1,5 +1,7 @@
 {
   "common": {
+    "shareDescription": "Elevator maintenance and fault tracking",
+    "shareImageAlt": "Artlift: elevator maintenance and fault tracking",
     "close": "Close",
     "cancel": "Cancel",
     "copy": "Copy",
@@ -102,7 +104,8 @@
     "allColumns": "All columns",
     "fewerColumns": "Fewer columns",
     "noAccessCustomerTitle": "This section is not available to you",
-    "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us."
+    "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us.",
+    "clearSearch": "Clear search and filters"
   },
   "locale": {
     "choose": "Choose language",
@@ -2452,7 +2455,7 @@
     "kindsLabel": "Contact type",
     "empty": "No contacts yet",
     "emptyHint": "Add a contact or enter a contact person on an account; they are added automatically.",
-    "emptySearch": "No contacts match the search",
+    "emptySearch": "No contacts match your search",
     "emptyArchived": "No archived contacts",
     "view": {
       "active": "Contacts",
@@ -4588,6 +4591,11 @@
       "INACTIVE": "Inactive"
     },
     "search": "Search name or phone",
+    "emptyPENDING": "No registrations awaiting approval",
+    "emptyACTIVE": "No active portal users",
+    "emptyINACTIVE": "No inactive portal users",
+    "emptyHint": "Building managers and residents appear here once they register with an invitation code; those awaiting approval are listed in the first tab.",
+    "emptySearch": "No portal users match your search",
     "empty": "No records.",
     "status": {
       "PENDING": "Pending",
@@ -4712,7 +4720,7 @@
       "belowCriticalFilter": "Below critical",
       "empty": "No materials yet",
       "emptyHint": "Add them one by one or import with the Excel template.",
-      "emptySearch": "No materials match",
+      "emptySearch": "No materials match your search",
       "col": {
         "code": "Code",
         "name": "Material",
@@ -6325,7 +6333,7 @@
       "allHoldReasons": "All reasons",
       "search": "Site no, customer, building…",
       "empty": "No sites in this view",
-      "emptySearch": "No sites match the search",
+      "emptySearch": "No sites match your search",
       "noTeam": "No team assigned",
       "notPlanned": "Not planned",
       "planned": "{start} – {end}",
@@ -6746,7 +6754,7 @@
       },
       "showAll": "Show all ({count})",
       "empty": "No active sites",
-      "emptySearch": "No sites match the search",
+      "emptySearch": "No sites match your search",
       "emptyHint": "Approved revision and installation quotes appear here as \"To plan\"."
     },
     "repairParts": {
@@ -7488,7 +7496,14 @@
       "willCollect": "{amount} will be collected",
       "newAnother": "New payment",
       "enterHint": "Press Enter to save",
-      "atStaffToday": "With staff (collected today)"
+      "atStaffToday": "With staff (collected today)",
+      "sum": {
+        "total": "total collected",
+        "period": "period total",
+        "cash": "cash",
+        "transferCard": "transfer / card",
+        "staffHeld": "held by staff"
+      }
     },
     "cheque": {
       "title": "Cheque",
@@ -7503,6 +7518,8 @@
       "due": "Due",
       "dueAll": "Any due date",
       "dueWithin": "Due within {days} days",
+      "emptyHint": "A cheque appears here when you choose Cheque as the payment method while entering a payment.",
+      "emptyFiltered": "No cheques match this filter",
       "empty": "No cheques",
       "line": "No {no} · {bank} · due {due}",
       "dueIn": "Due in {days} days",
@@ -8637,6 +8654,7 @@
         "REJECTED": "Rejected",
         "ALL": "All"
       },
+      "emptyHint": "A request appears here when a customer or staff member asks in the app for their account to be deleted.",
       "empty": "No requests",
       "status": {
         "OPEN": "Waiting",
@@ -9310,6 +9328,8 @@
       "allTypes": "All types",
       "status": "Status",
       "allStatuses": "All statuses",
+      "emptyHint": "Add company items such as vehicles, phones and tool kits; who holds each one is tracked here.",
+      "emptySearch": "No assets match your search",
       "empty": "No assets.",
       "expiring": "Expiring soon",
       "currentHolder": "Current holder",
@@ -9451,7 +9471,10 @@
       "person": "Person",
       "showIdle": "Also show people with no field work this period ({count})",
       "scrollHint": "Scroll right for more columns",
-      "allIdle": "Nobody has field work in this period."
+      "allIdle": "Nobody has field work in this period.",
+      "minutesOnly": "{m} min",
+      "cardsLabel": "People with field work this period",
+      "cardElevators": "{count, plural, one {# elevator} other {# elevators}}"
     },
     "metric": {
       "maintCompleted": "Completed maintenance",
@@ -9560,6 +9583,10 @@
       "search": "Search name or phone",
       "archived": "Inactive",
       "active": "Active",
+      "emptyHint": "When you add staff on the Users page, their card appears here.",
+      "emptySearch": "No staff match your search",
+      "emptyArchived": "No archived staff",
+      "toUsers": "Users",
       "empty": "No staff found.",
       "noProfile": "Card incomplete",
       "onLeaveBadge": "On leave",

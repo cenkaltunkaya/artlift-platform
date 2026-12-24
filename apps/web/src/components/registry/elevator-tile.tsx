@@ -1,10 +1,11 @@
 'use client';
-import { Accessibility, ArrowUpDown, BedSingle, Box, Car, Droplets, MoveUpRight, Package, PackageOpen, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import { Accessibility, BedSingle, Box, Car, Droplets, MoveUpRight, Package, PackageOpen, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import { ElevatorIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 
 const TYPE_ICON: Record<string, LucideIcon> = {
-  PASSENGER: ArrowUpDown,
-  MRL: ArrowUpDown,
+  PASSENGER: ElevatorIcon,
+  MRL: ElevatorIcon,
   FREIGHT: Package,
   GOODS_PASSENGER: PackageOpen,
   STRETCHER: BedSingle,

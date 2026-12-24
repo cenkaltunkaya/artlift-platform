@@ -118,7 +118,7 @@ export default function AccountDeletionRequestsPage() {
         ) : q.isError && !q.data ? (
           <LoadError error={q.error} retrying={q.isFetching} onRetry={() => q.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<UserX />} title={t('empty')} />
+          <EmptyState icon={<UserX />} title={t('empty')} description={tab === 'OPEN' || tab === 'ALL' ? t('emptyHint') : undefined} />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((r) => (

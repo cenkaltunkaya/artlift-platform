@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AttendancePrompt } from '@/components/staff/parts';
 import { DashboardOverview } from '@/components/dashboard/overview';
 import { SetupCard } from '@/components/dashboard/setup-card';
+import { HeroStats } from '@/components/dashboard/tile-stats';
 import { UrgentPartsStrip } from '@/components/part-requests/office';
 import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
@@ -76,17 +77,18 @@ export default function DashboardPage() {
   return (
     <div>
       {/* Telefonda karşılama tek satır (denetim 24.12.2026, ekran-telefon-13): ilk ekran işe kalsın. */}
-      <section className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white max-sm:mb-3 max-sm:px-4 max-sm:py-3 sm:mb-8 sm:px-8 sm:py-9">
+      {/* Bilgisayar ve tablette (denetim 24.12.2026, gorsel-09): kutu 170 pikselden ~120 piksele indi ve dört özet sayı içine
+          alındı; "Dikkat isteyenler" ilk ekranda görünür. Kuyu çizgisi motifi sağda korunur. */}
+      <section data-testid="home-hero" className="relative mb-6 overflow-hidden rounded-2xl bg-night px-5 py-5 text-white max-sm:mb-3 max-sm:px-4 max-sm:py-3 sm:mb-5 sm:px-6 sm:py-4">
         <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 size-96 rounded-full bg-brand/35 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-24 hidden w-px bg-white/10 sm:block" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-36 hidden w-px bg-white/5 sm:block" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4 sm:gap-6">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-white/60 max-sm:hidden">
+        <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+            <h1 title={t('heroText')} className="truncate text-2xl font-semibold tracking-tight max-sm:text-lg">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
+            <p className="truncate text-sm font-medium text-white/60 max-lg:hidden">
               {me.tenant.name} · {today}
             </p>
-            <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight max-sm:mt-0 max-sm:text-lg sm:text-[30px] sm:leading-tight">{t(`greeting.${greet}`, { name: me.user.firstName })}</h1>
-            <p className="mt-2 hidden max-w-xl text-[15px] text-white/65 sm:block">{t('heroText')}</p>
           </div>
           {/* Telefonda aynı işler alttaki "+" düğmesinde; ilk ekran sayılara kalsın (Ar-Ge 19.12.2026). */}
           <div className="flex flex-wrap gap-2 max-sm:hidden">
@@ -104,6 +106,7 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
+        {!isCustomer && <HeroStats className="relative mt-3 max-sm:hidden" />}
       </section>
 
       {/* 24.12.2026 (Cenk): "Günü başlat / bitir" ana sayfada yalnız hatırlatma olarak, karşılama bandının hemen altında

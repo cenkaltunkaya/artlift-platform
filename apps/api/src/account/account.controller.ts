@@ -377,6 +377,13 @@ export class PaymentController {
     return this.payments.list(auth, q);
   }
 
+  /** Liste üstündeki özet sayılar; kapsam listeyle aynı (gorsel-13). */
+  @Get('summary')
+  summary(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(paymentListSchema)) q: z.output<typeof paymentListSchema>) {
+    this.assertAny(auth, 'payment.read', 'payment.collect');
+    return this.payments.summary(auth, q);
+  }
+
   @Post()
   @AllowOutdatedApp()
   @RequirePermission('payment.collect')

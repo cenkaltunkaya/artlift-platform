@@ -283,6 +283,9 @@ export type PortalAccountHome = {
   bank: { bankName: string; accountHolder: string; iban: string } | null;
 };
 
+/** GET /payments/summary: tahsilat listesinin üstündeki özet sayılar (geri alınanlar hariç). */
+export type PaymentSummary = { count: number; total: Money; cash: Money; transferCard: Money; cheque: Money; staffHeld: Money; staffHeldCount: number };
+
 export type PortalPayment = { id: string; number: string; paidOn: string; amount: Money; currency: string; method: PaymentMethod; status: 'ACTIVE' | 'REVERSED' };
 
 export type OnlineStatus = { id: string; status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED'; amount: Money; customerId: string; payment: { id: string; number: string } | null };

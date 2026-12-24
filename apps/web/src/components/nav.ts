@@ -1,6 +1,7 @@
 import { isFieldPerson as sharedIsFieldPerson, type Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, CloudUpload, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, Building, CalendarClock, Home, QrCode, UserCheck, UsersRound, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, CloudUpload, UserX, Users, Bell, BellRing, FolderDown, Tags, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
+import { ElevatorIcon, FaultIcon, MaintenanceIcon, ProfileIcon, MyWorkIcon } from '@/components/icons';
 
 type Can = (p: Permission) => boolean;
 
@@ -94,7 +95,7 @@ export const NAV: NavGroup[] = [
       // 24.12.2026 Cenk: "Aktif şantiyeler" Ana sayfa'nın hemen altında (iş emirleri sayfası; eski ad Ctrl+K'da bulunur).
       { href: '/work-orders', key: 'workOrders', icon: HardHat, permission: 'workorder.read', alias: ['workOrders'] },
       // 18.12 Cenk: "Benim işlerim" Ana sayfa'nın altında. Yetkili saha listelerine buradan gider.
-      { href: '/me', key: 'me', icon: UserRound, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') || FIELD_SHORTCUT_PERMS.some((p) => can(p)) },
+      { href: '/me', key: 'me', icon: MyWorkIcon, when: (can) => can('leave.request') || can('attendance.record') || can('expense.submit') || can('advance.request') || FIELD_SHORTCUT_PERMS.some((p) => can(p)) },
       // Ar-Ge tur 11: görevler (bana atanan / açtıklarım / tümü); teknisyen yalnız kendisine atananları görür.
       { href: '/tasks', key: 'tasks', icon: ListTodo, permission: 'task.read' },
       // Çözüm ortakları (24.12.2026, Cenk): tedarikçi kartları rehberi (Ametal, Yükseliş...). Stok > Satın alma'da da sekme.
@@ -104,7 +105,7 @@ export const NAV: NavGroup[] = [
       // Ar-Ge tur 7 (aşağıdaki ek kayıtlar): izin `when` ile verilir; yalnız aramayı süzer, sayfanın kendi yetki ekranı değişmez.
       // Menüde durmayan kişisel sayfalar Ctrl+K ile de bulunur (zil ve profil menüsünden açılırlar).
       { href: '/notifications', key: 'notifications', icon: Bell, audience: 'all', menu: false },
-      { href: '/profile', key: 'profile', icon: UserCog, audience: 'all', menu: false },
+      { href: '/profile', key: 'profile', icon: ProfileIcon, audience: 'all', menu: false },
       { href: '/profile/notifications', key: 'notificationPrefs', icon: BellRing, audience: 'all', menu: false, under: 'profile' },
     ],
   },
@@ -138,14 +139,14 @@ export const NAV: NavGroup[] = [
     items: [
       // Saha kopyaları yalnız ofis listesini görmeyen kişide (teknisyen) menüde durur.
       { href: '/field/scan', key: 'fieldScan', icon: QrCode, permission: 'maintenance.perform', flatOnly: true },
-      { href: '/field/faults', key: 'fieldFaults', icon: Siren, permission: 'fault.claim', inMenu: (can) => !can('fault.read') },
-      { href: '/field', key: 'field', icon: Wrench, permission: 'maintenance.perform', inMenu: (can) => !can('maintenance.read') },
+      { href: '/field/faults', key: 'fieldFaults', icon: FaultIcon, permission: 'fault.claim', inMenu: (can) => !can('fault.read') },
+      { href: '/field', key: 'field', icon: MaintenanceIcon, permission: 'maintenance.perform', inMenu: (can) => !can('maintenance.read') },
       { href: '/field/work-orders', key: 'fieldWorkOrders', icon: Hammer, permission: 'workorder.perform', inMenu: (can) => !can('workorder.read'), alias: ['fieldWorkOrders'] },
       { href: '/field/inspections', key: 'fieldInspections', icon: ClipboardPen, permission: 'inspection.record', inMenu: (can) => !officeInspections(can) },
-      { href: '/faults', key: 'faults', icon: TriangleAlert, permission: 'fault.read', alias: ['faults'] },
+      { href: '/faults', key: 'faults', icon: FaultIcon, permission: 'fault.read', alias: ['faults'] },
       // Ar-Ge tur 10: ofisin dağıtım panosu (açık arızalar, günün bakımları, teknisyenler, harita); yalnız arıza atayana
       { href: '/dispatch', key: 'dispatch', icon: MapPinned, permission: 'fault.assign' },
-      { href: '/maintenance', key: 'maintenance', icon: ClipboardCheck, permission: 'maintenance.read', alias: ['maintenance'] },
+      { href: '/maintenance', key: 'maintenance', icon: MaintenanceIcon, permission: 'maintenance.read', alias: ['maintenance'] },
       // Ar-Ge tur 11: tek takvim (bakım, denetim randevusu, izin, nöbet, tatil). Menüde yalnız ofiste; teknisyen kendi
       // takvimini adresle ve Ctrl+K aramasıyla açar (düz menüsü değişmedi).
       { href: '/calendar', key: 'calendar', icon: CalendarRange, when: (can) => can('maintenance.read') || can('maintenance.perform') },
@@ -161,7 +162,7 @@ export const NAV: NavGroup[] = [
       { href: '/calls', key: 'calls', icon: PhoneCall, permission: 'call.read' },
       // 22.12.2026 (Cenk): müşterinin portal/uygulamadan yazdığı mesajlar; teknisyende yalnız kendisine yazılanlar.
       { href: '/customer-messages', key: 'customerMessages', icon: MessageCircle, permission: 'conversation.reply', count: 'customerMessages', alias: ['customerMessages'] },
-      { href: '/elevators', key: 'elevators', icon: ArrowUpDown, permission: 'elevator.read' },
+      { href: '/elevators', key: 'elevators', icon: ElevatorIcon, permission: 'elevator.read' },
       { href: '/portal-users', key: 'portalUsers', icon: UsersRound, permission: 'portal.manage' },
       // 22.12.2026 (Cenk): müşterilere duyuru (uygulama bildirimi, isteğe bağlı SMS).
       { href: '/announcements', key: 'announcements', icon: Megaphone, permission: 'announcement.manage', alias: ['announcements'] },

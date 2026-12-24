@@ -1,6 +1,6 @@
 'use client';
 import { PAYMENT_METHODS, PAYMENT_SOURCES } from '@artlift/shared';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Banknote, FileDown, FileText, Plus, ReceiptText } from 'lucide-react';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useTranslations } from 'next-intl';
@@ -11,8 +11,9 @@ import { PaymentStatusBadge, useMoney } from '@/components/account/parts';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
-import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { fetchPage, type Payment } from '@/lib/account';
+import { Badge, Card, EmptyState, PageHeader, Skeleton, type BandStat } from '@/components/ui/misc';
+import { fetchPage, type Payment, type PaymentSummary } from '@/lib/account';
+import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import { useDay } from '@/lib/quotes';
 import { useCan } from '@/lib/session';
@@ -72,6 +73,19 @@ function Payments() {
     return p;
   };
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
+  // Başlıktaki özet sayılar (denetim 24.12.2026, gorsel-13): listedeki süzgeçlerle toplam, nakit, havale/kart ve
+  // personelin üzerinde bekleyen tutar. "Personelde bekleyen"e dokununca liste o süzgeçle açılır.
+  const summary = useQuery({
+    queryKey: ['account', 'payments', 'summary', customerId, method, source, from, to, undelivered],
+    queryFn: () => api<PaymentSummary>(`/payments/summary?${exportQuery()}`),
+  });
+  const sm = summary.data;
+  const stats: BandStat[] | undefined = sm && [
+    { key: 'total', label: from || to ? t('payments.sum.period') : t('payments.sum.total'), value: money(sm.total) },
+    { key: 'cash', label: t('payments.sum.cash'), value: money(sm.cash), tone: 'success' },
+    { key: 'transferCard', label: t('payments.sum.transferCard'), value: money(sm.transferCard), tone: 'brand' },
+    { key: 'staffHeld', label: t('payments.sum.staffHeld'), value: money(sm.staffHeld), tone: sm.staffHeldCount ? 'danger' : 'neutral', alert: sm.staffHeldCount > 0, active: undelivered, onClick: () => setUndelivered((v) => !v) },
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -80,6 +94,8 @@ function Payments() {
         icon={<ReceiptText />}
         title={t('payments.title')}
         description={t('payments.description')}
+        stats={stats}
+        statsPending
         actions={
           <>
             <ExportButton reportKey="payments" query={exportQuery} />
@@ -112,9 +128,16 @@ function Payments() {
                   </option>
                 ))}
               </Select>
-              <div className="grid grid-cols-2 gap-2 sm:flex">
-                <Input type="date" aria-label={t('statement.from')} value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
-                <Input type="date" aria-label={t('statement.to')} value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+              {/* Tarih kutularının başlığı görünür: hangisi başlangıç, hangisi bitiş belli olsun (gorsel-13). */}
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+                <label className="flex items-center gap-2 text-[13px] text-muted">
+                  <span className="shrink-0">{t('statement.from')}</span>
+                  <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="sm:w-40" />
+                </label>
+                <label className="flex items-center gap-2 text-[13px] text-muted">
+                  <span className="shrink-0">{t('statement.to')}</span>
+                  <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="sm:w-40" />
+                </label>
               </div>
               <Checkbox label={t('payments.undeliveredOnly')} checked={undelivered} onChange={(e) => setUndelivered(e.target.checked)} />
               {customerId && (

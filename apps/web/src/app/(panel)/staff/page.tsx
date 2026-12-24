@@ -8,6 +8,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Input } from '@/components/ui/field';
+import { LinkButton } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { formatPhone, fullName } from '@/lib/format';
@@ -127,7 +129,18 @@ export default function StaffListPage() {
         {list.isLoading ? (
           <Skeleton className="m-4 h-40" />
         ) : !rows.length ? (
-          <EmptyState icon={<Users />} title={t('empty')} />
+          <EmptyState
+            icon={<Users />}
+            title={needle ? t('emptySearch') : archived ? t('emptyArchived') : t('empty')}
+            description={needle || archived ? undefined : t('emptyHint')}
+            action={
+              needle ? (
+                <ClearSearch onClear={() => setQ('')} />
+              ) : (
+                !archived && can('user.read') && <LinkButton href="/users" variant="secondary">{t('toUsers')}</LinkButton>
+              )
+            }
+          />
         ) : (
           <>
           <div className="hidden overflow-x-auto lg:block">

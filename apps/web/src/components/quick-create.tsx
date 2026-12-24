@@ -1,6 +1,7 @@
 'use client';
 import { QUOTE_TYPES, type QuoteType } from '@artlift/shared';
-import { ArrowLeftRight, Building, CalendarDays, ClipboardCheck, Cog, HandCoins, Hammer, Package, Plus, QrCode, ReceiptText, Siren, Wrench, type LucideIcon, BookUser, PhoneCall } from 'lucide-react';
+import { ArrowLeftRight, Building, CalendarDays, Cog, HandCoins, Hammer, Package, Plus, QrCode, ReceiptText, Wrench, type LucideIcon, BookUser, PhoneCall } from 'lucide-react';
+import { FaultIcon, MaintenanceIcon } from '@/components/icons';
 import { Dialog as D, Popover as P } from 'radix-ui';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -25,7 +26,7 @@ export type QuickCreate = {
 };
 
 const QUOTE_ICONS: Record<QuoteType, LucideIcon> = {
-  MAINTENANCE: ClipboardCheck,
+  MAINTENANCE: MaintenanceIcon,
   REVISION: Cog,
   REPAIR: Wrench,
   INSTALLATION: Hammer,
@@ -60,7 +61,7 @@ export function useQuickCreate(): QuickCreate | null {
   const main: (QuickAction | false)[] = [
     // Ar-Ge tur 7: teknisyenin en sık işi en üstte.
     isFieldPerson(can) && can('maintenance.perform') && { key: 'maintenance', href: '/field/scan', icon: QrCode, label: t('maintenance') },
-    can('fault.open') && { key: 'fault', href: `/faults/new${q('elevator', ctx.elevator)}`, icon: Siren, label: t('fault'), tone: 'danger' },
+    can('fault.open') && { key: 'fault', href: `/faults/new${q('elevator', ctx.elevator)}`, icon: FaultIcon, label: t('fault'), tone: 'danger' },
     can('customer.create') && { key: 'customer', href: '/customers/new', icon: Building, label: t('customer') },
     can('contact.manage') && { key: 'contact', href: '/contacts?new=1', icon: BookUser, label: t('contact') },
     can('call.manage') && { key: 'call', href: '/calls?new=1', icon: PhoneCall, label: t('call') },

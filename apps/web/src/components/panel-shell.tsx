@@ -1,6 +1,7 @@
 'use client';
 import { Dialog as D } from 'radix-ui';
-import { Bell, MessagesSquare, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Siren, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { Bell, MessagesSquare, ChevronDown, Eye, ChevronLeft, FileText, HandCoins, UserCheck, Wallet, LayoutDashboard, Lock, LogOut, Menu as MenuIcon, MonitorSmartphone, Moon, Sun, Truck, UserRound, Wrench, X } from 'lucide-react';
+import { FaultIcon, MaintenanceIcon, MyWorkIcon } from '@/components/icons';
 import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -289,7 +290,7 @@ export function useMobileTabs(): Tab[] | null {
     // Cenk 19.12: Ana sayfa · İşlerim · (+) · Teklifler · Menü. Arızalar ve Onaylar alt çubuktan kalktı (menüde duruyor).
     const tabs: (Tab | false)[] = [
       { href: '/', label: t('tab.home'), icon: LayoutDashboard },
-      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), short: t('tab.myWorkShort'), icon: UserRound },
+      (can('attendance.record') || can('expense.submit') || can('leave.request')) && { href: '/me', label: t('tab.myWork'), short: t('tab.myWorkShort'), icon: MyWorkIcon },
       can('quote.read') && { href: '/quotes', label: t('quotes'), icon: FileText, also: ['/contracts'] },
     ];
     return tabs.filter((x): x is Tab => !!x);
@@ -297,12 +298,12 @@ export function useMobileTabs(): Tab[] | null {
   if (!(can('fault.claim') || can('maintenance.perform'))) return null;
   const tabs: (Tab | false)[] = [
     { href: '/', label: t('tab.home'), icon: LayoutDashboard },
-    can('fault.claim') && { href: '/field/faults', label: t('tab.faults'), icon: Siren },
-    can('maintenance.perform') && { href: '/field', label: t('tab.maintenance'), icon: Wrench },
+    can('fault.claim') && { href: '/field/faults', label: t('tab.faults'), icon: FaultIcon },
+    can('maintenance.perform') && { href: '/field', label: t('tab.maintenance'), icon: MaintenanceIcon },
     can('stock.read_own') && { href: '/stock/my', label: t('tab.stock'), icon: Truck },
     can('payment.collect') && !can('payment.read') && { href: '/field/payments', label: t('tab.payments'), icon: HandCoins },
     // Aşama 12: "Ben" (günü başlat/bitir, izin, harcama, zimmet...)
-    (can('attendance.record') || can('expense.submit')) && { href: '/me', label: t('tab.me'), icon: UserRound },
+    (can('attendance.record') || can('expense.submit')) && { href: '/me', label: t('tab.me'), icon: MyWorkIcon },
   ];
   return tabs.filter((x): x is Tab => !!x).slice(0, 5);
 }

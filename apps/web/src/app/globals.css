@@ -208,6 +208,8 @@ code.font-mono,
   .dialog-overlay, .dialog-content { animation: none !important; }
   /* Yanıp sönen iskelet kutuları ve noktalar durur (hiz-erisilebilirlik-16); dönen "bekleyin" işareti kalır. */
   .animate-pulse { animation: none !important; }
+  /* Renk/konum geçişleri de anında olur (gorsel-18); durum yine değişir, yalnız kayma ve solma görünmez. */
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
 /* Koyu yan menüde ince kaydırma çubuğu: normalde görünmez, menünün üzerine gelince belirir. */
@@ -503,4 +505,16 @@ html[data-portal] :is(main, [role='dialog']) :is(.text-sm, .text-\[15px\]):not([
 }
 html[data-portal]:not([data-theme='dark']) :is(main, [role='dialog']) {
   --color-muted: #4a5466;
+}
+
+/*
+ * Açılış ekranı (gorsel-06): logonun altındaki ince ilerleme çizgisi. Hareket varken "Yükleniyor…" yazısı yalnız ekran
+ * okuyucuya; "hareketi azalt" açıkken çizgi durur ve yazı görünür.
+ */
+@keyframes boot-line { from { transform: translateX(0); } to { transform: translateX(150%); } }
+.boot-line { animation: boot-line 0.9s ease-in-out infinite alternate; }
+.boot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .boot-line { animation: none; }
+  .boot-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }

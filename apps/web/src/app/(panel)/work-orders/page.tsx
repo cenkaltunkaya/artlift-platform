@@ -15,6 +15,7 @@ import {
 import { DaysLeftBadge, StepProgress, WorkOrderPriorityBadge, WorkOrderStatusBadge, WorkOrderTypeBadge } from '@/components/work-orders/badges';
 import { useWorkOrderMenu } from '@/components/work-orders/work-order-menu';
 import { Button } from '@/components/ui/button';
+import { ClearSearch } from '@/components/ui/clear-search';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -221,7 +222,7 @@ function Section({ section, filters, menu, limit, onShowAll }: { section: WorkOr
  * Genel bakış (docs/01 "Aktif şantiyeler"): bitişi yaklaşanlar (en çok 5 + Tümünü göster), başlangıcı gelmiş işler,
  * planlanacaklar ve ileri tarihliler alt alta. Kullanıcı işlem yapmadıkça kayıtlar burada bekler.
  */
-function Board({ filters, menu, onShowEnding }: { filters: Filters; menu: Menu; onShowEnding: () => void }) {
+function Board({ filters, menu, onShowEnding, onClear }: { filters: Filters; menu: Menu; onShowEnding: () => void; onClear: () => void }) {
   const t = useTranslations('workOrders.board');
   const any = useQuery({
     queryKey: ['work-orders', 'board-any', filters],
@@ -232,7 +233,14 @@ function Board({ filters, menu, onShowEnding }: { filters: Filters; menu: Menu; 
     },
   });
   if (any.data && !any.data.items.length)
-    return <EmptyState icon={<HardHat className="size-8" />} title={filters.query || filters.type || filters.responsible ? t('emptySearch') : t('empty')} description={t('emptyHint')} />;
+    return (
+      <EmptyState
+        icon={<HardHat className="size-8" />}
+        title={filters.query || filters.type || filters.responsible ? t('emptySearch') : t('empty')}
+        description={t('emptyHint')}
+        action={(filters.query || filters.type || filters.responsible) && <ClearSearch onClear={onClear} />}
+      />
+    );
   return (
     <div>
       <Section section="ending" filters={filters} menu={menu} limit={ENDING_PREVIEW} onShowAll={onShowEnding} />
@@ -394,6 +402,13 @@ function WorkOrdersList() {
   if (tab === 'ON_HOLD' && hold) urlFilters.set('holdReason', hold);
   if (query) urlFilters.set('q', query);
   useFiltersInUrl(urlFilters);
+  /** Boş sonuç kutusundaki "Aramayı ve süzgeçleri temizle" (gorsel-12). */
+  const clearSearch = () => {
+    setQ('');
+    setKind('');
+    setResponsible('');
+    setHold('');
+  };
   const visibleTabs = TABS.filter((k) => k !== 'quotes' || can('quote.read'));
   const respName = staff.data?.find((s) => s.id === responsible);
   const kinds = KINDS.filter((k) => k !== 'REPAIR_PARTS' || can('quote.read'));
@@ -552,7 +567,7 @@ function WorkOrdersList() {
         ) : tab === 'quotes' ? (
           <PendingQuotes />
         ) : tab === 'board' ? (
-          <Board filters={filters} menu={menu} onShowEnding={() => setTab('ending')} />
+          <Board filters={filters} menu={menu} onShowEnding={() => setTab('ending')} onClear={clearSearch} />
         ) : list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 4 }, (_, i) => (
@@ -562,7 +577,7 @@ function WorkOrdersList() {
         ) : list.isError && !list.data ? (
           <LoadError error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
-          <EmptyState icon={<HardHat className="size-8" />} title={query || type || responsible ? t('emptySearch') : t('empty')} />
+          <EmptyState icon={<HardHat className="size-8" />} title={query || type || responsible || hold ? t('emptySearch') : t('empty')} action={(query || type || responsible || hold) && <ClearSearch onClear={clearSearch} />} />
         ) : (
           <>
             <ul className="divide-y divide-line">

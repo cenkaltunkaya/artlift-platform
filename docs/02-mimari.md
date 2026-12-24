@@ -67,6 +67,7 @@ artlift-platform/
 
 Sürümler: Node 22 LTS, pnpm 10, PostgreSQL 17. Kesin sürümler `package.json` ve compose dosyalarında sabittir.
 `packages/api-client` ve `packages/ui` **yoktur**: mobil kendi ince istemcisini kullanır, ortak olan tipler ve kurallar `packages/shared`'dadır (ADR-0006).
+**Ortak kural nereye yazılır (mimari-24, 24.12.2026):** web ve telefonun ikisinde de gereken saf kural (izin ayrımı, biçimleme, hesap) `packages/shared`'a yazılır ve oradan içe aktarılır; uygulamadaki eski ad kalacaksa ince bir sarmalayıcı bırakılır. Taşınanlar (`common-rules.ts`): `isFieldPerson`, `balanceSide`, `initialsOfName`; `formatPhone` (`phone.ts`). **Henüz taşınmayanlar** (dokunuldukça): Excel sütun eşleme tahmini (`guessMapping`: API `opening-import.service.ts` ↔ web `account/opening.tsx`), `shiftPeriod` / `addMonths` ve dört ayrı `todayIso`/`todayIstanbul`. Kullanılmayan `VerificationPurpose.LOGIN_2FA` / `PHONE_CHANGE` değerleri şemada duruyor (enum değeri silmek veritabanı değişikliği; zararsız). 1.400–1.700 satırlık servis dosyaları (`work-order`, `inspection`, `quote`, `fault`) bölünmedi: davranış değiştirmeyen ama geniş çakışma çıkaran bir taşıma, sakin bir dönemde tek başına yapılmalı.
 
 ## 3. Teknoloji Seçimleri ve Gerekçeleri
 

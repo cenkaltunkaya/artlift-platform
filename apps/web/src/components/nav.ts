@@ -1,4 +1,4 @@
-import type { Permission } from '@artlift/shared';
+import { isFieldPerson as sharedIsFieldPerson, type Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
 import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, UserRound, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, ArrowUpDown, Building, CalendarClock, ClipboardCheck, Home, QrCode, Siren, TriangleAlert, UserCheck, UsersRound, Wrench, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, CloudUpload, UserX, Users, Bell, BellRing, FolderDown, Tags, UserCog, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
 
@@ -268,8 +268,7 @@ export function resolveItem(item: NavItem, can: Can): ResolvedItem | null {
  * Teknisyenin menüsü grup başlığı olmayan tek düz listedir.
  */
 export function isFieldPerson(can: Can) {
-  const office = can('fault.read') || can('quote.read');
-  return !office && (can('fault.claim') || can('maintenance.perform'));
+  return sharedIsFieldPerson(can); // kural ortak pakette (mimari-24)
 }
 
 /** Kişinin göreceği menü: gruplar (flat=false) ya da teknisyen için tek grup (flat=true). */

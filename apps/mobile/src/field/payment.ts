@@ -1,4 +1,4 @@
-import { formatDecimalInput, moneyInputError, parseDecimalInput } from '@artlift/shared';
+import { balanceSide as sharedBalanceSide, formatDecimalInput, moneyInputError, parseDecimalInput } from '@artlift/shared';
 
 /**
  * Sahada tahsilat formu (web `field/payments/new` ile aynı kurallar). Tutar METİN olarak gider ("1250.50"); kayan noktalı
@@ -56,8 +56,7 @@ export function buildPayment(
 
 /** Bakiyenin yönü: + müşteri borçlu, − alacaklı (web `balanceSide`; metin üzerinden). */
 export function balanceSide(v: string | null | undefined): 'debit' | 'credit' | 'zero' {
-  if (!v || !/[1-9]/.test(v)) return 'zero';
-  return v.startsWith('-') ? 'credit' : 'debit';
+  return sharedBalanceSide(v); // kural ortak pakette (mimari-24)
 }
 
 /** "1250.5" → "1.250,50 ₺" (tr) / "1250.50 ₺" (en); işaret atılır (yönü ayrıca yazılır). */

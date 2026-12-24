@@ -1,4 +1,4 @@
-import { QUICK_ITEM_KEYS, QUICK_MAX_SECTIONS, QUICK_TITLE_MAX, QUOTE_TYPES, resolveQuickMenu, type QuickMenuConfig } from '@artlift/shared';
+import { isFieldPerson as sharedIsFieldPerson, QUICK_ITEM_KEYS, QUICK_MAX_SECTIONS, QUICK_TITLE_MAX, QUOTE_TYPES, resolveQuickMenu, type QuickMenuConfig } from '@artlift/shared';
 
 /**
  * Uygulamadaki "+" Hızlı oluştur menüsü (23.12.2026): web'de Ayarlar > Hızlı menü ile hesaba kaydedilen düzen
@@ -48,8 +48,7 @@ export function sanitizeQuickMenu(raw: unknown): QuickMenuConfig | null {
 
 /** Web'deki `isFieldPerson` ile aynı: ofis yetkisi olmayan, arıza alan ya da bakım yapan kişi. */
 export function isFieldPerson(perms: Set<string>) {
-  const office = perms.has('fault.read') || perms.has('quote.read');
-  return !office && (perms.has('fault.claim') || perms.has('maintenance.perform'));
+  return sharedIsFieldPerson((p) => perms.has(p)); // kural ortak pakette (mimari-24)
 }
 
 /** Kişinin izinli maddeleri (web `useQuickCreate` ile aynı izinler ve varsayılan sıra) ve uygulamadaki hedefleri. */

@@ -1,5 +1,6 @@
 'use client';
 import type { AccountEntryKind, ChequeStatus, InvoiceStatus, OpeningRowStatus, PaymentMethod } from '@artlift/shared';
+import { balanceSide as sharedBalanceSide } from '@artlift/shared';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import { createQueue, type OpMeta } from './offline-queue';
@@ -298,10 +299,7 @@ export type OnlineSettingsView = {
 export const OPENING_MATCHED: OpeningRowStatus[] = ['MATCHED_CODE', 'MATCHED_TAX', 'MATCHED_NAME', 'MANUAL'];
 
 /** Bakiye işareti: + borçlu (müşteri bize borçlu), − alacaklı. */
-export const balanceSide = (v: Money | null | undefined): 'debit' | 'credit' | 'zero' => {
-  const n = Number(v ?? 0);
-  return n > 0 ? 'debit' : n < 0 ? 'credit' : 'zero';
-};
+export const balanceSide = (v: Money | null | undefined): 'debit' | 'credit' | 'zero' => sharedBalanceSide(v); // kural ortak pakette (mimari-24)
 export const abs = (v: Money) => (v.startsWith('-') ? v.slice(1) : v);
 
 /** Geçen ayın ilk ve son günü (BAYT aktarımında varsayılan dönem). */

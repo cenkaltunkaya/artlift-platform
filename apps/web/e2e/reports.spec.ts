@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { loginOwner, randomPhone } from './helpers';
+import { istanbulDay, istanbulMonth, loginOwner, randomPhone } from './helpers';
 
 /**
  * Aşama 13 — raporlar ve yönetim paneli (web). Tarih ve saat sunucunun Türkiye gününden gelir: test, sayıları
@@ -16,10 +16,6 @@ async function mk(page: Page, url: string, data: object) {
   expect(r.status(), `${url}: ${await r.text()}`).toBe(201);
   return r.json();
 }
-
-/** Türkiye'de bugünün ayı ("2026-12"). */
-const istanbulMonth = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
 
 /** .xlsx (zip) içinden bir dosyayı okur: yerel dosya başlıkları sırayla gezilir (ek kütüphane yok). */
 function unzipEntry(buf: Buffer, name: string): string {
@@ -244,7 +240,7 @@ test('portal yöneticisi aylık bakım özetini ve PDF’ini görür; fiyat yok;
   const c = await mk(page, '/api/v1/customers', { name: `E2E Özet Sitesi ${tag}` });
   const b = await mk(page, '/api/v1/buildings', { customerId: c.id, name: `E2E Özet Blok ${tag}` });
   const e = await mk(page, '/api/v1/elevators', { buildingId: b.id, name: `Yolcu ${tag}` });
-  await mk(page, '/api/v1/contracts', { customerId: c.id, startDate: '2026-01-01', elevators: [{ elevatorId: e.id, monthlyPrice: '1750' }] });
+  await mk(page, '/api/v1/contracts', { customerId: c.id, startDate: istanbulDay(-350), elevators: [{ elevatorId: e.id, monthlyPrice: '1750' }] });
   const fault = await mk(page, '/api/v1/faults', { elevatorId: e.id, description: 'Kapı geç kapanıyor' });
   const month = istanbulMonth();
 

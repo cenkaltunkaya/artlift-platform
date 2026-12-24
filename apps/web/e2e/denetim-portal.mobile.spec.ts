@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { istanbulMonth, loginOwner } from './helpers';
 import { PORTAL_PASS, mk, portalUser, tagOf } from './portal-kit';
 
 /**
@@ -194,7 +194,7 @@ test('ekran-portal-08: aylık özet yeni müşteride içinde bulunulan ayla aç�
 
 test('ekran-portal-08: görevli aylık özeti göremez', async ({ browser }) => {
   const p = await as(browser, 'caretaker');
-  const r = await p.request.get(`/api/v1/portal/reports/monthly?buildingId=${world.buildingId}&month=2026-12`, { headers: { 'x-requested-with': 'artlift' } });
+  const r = await p.request.get(`/api/v1/portal/reports/monthly?buildingId=${world.buildingId}&month=${istanbulMonth()}`, { headers: { 'x-requested-with': 'artlift' } });
   expect([403, 404]).toContain(r.status());
   await p.context().close();
 });

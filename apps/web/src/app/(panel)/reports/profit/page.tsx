@@ -42,6 +42,9 @@ function Flags({ r }: { r: { costMissing: boolean; estimated: boolean } }) {
   );
 }
 
+/** Satırın değişmeyen kimliği (liste yenilenince sıra değişse de aynı satır). */
+const rowKey = (r: ProfitRow) => `${r.workOrder?.id ?? ''}|${r.elevator?.id ?? ''}|${r.customer.id}`;
+
 /** Satır başlığı: görünüme göre asansör / cari / iş emri ("cari geneli" asansöre bağlanamayan gelir). */
 function useRowTitle() {
   const t = useTranslations('reportPages.profit');
@@ -174,7 +177,9 @@ function ProfitPageView() {
     queryKey: ['reports', 'profit', query.toString()],
     queryFn: () => api<ProfitReport>(`/reports/profit?${query}`),
     enabled: allowed && customReady,
-    placeholderData: keepPreviousData,
+    // Dönem değişirken eski satırlar kalır; görünüm (asansör/cari/iş emri) değişince kalmaz: eski görünümün satırına
+    // dokunan, yeni liste gelince başka carinin dökümünü açıyordu.
+    placeholderData: (prev, prevQuery) => (String(prevQuery?.queryKey[2] ?? '').includes(`view=${view}`) ? keepPreviousData(prev) : undefined),
   });
   if (!allowed) return <NoAccess />;
   const d = q.data;
@@ -244,10 +249,10 @@ function ProfitPageView() {
         ) : (
           <ResponsiveList
             label={t('title')}
-            cards={rows.map((r, i) => {
+            cards={rows.map((r) => {
               const h = title(r, view);
               return (
-                <li key={i}>
+                <li key={rowKey(r)}>
                   <button type="button" onClick={() => setOpen(r)} className="flex w-full items-start gap-3 px-4 py-3 text-start active:bg-canvas">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{h.title}</span>
@@ -281,10 +286,10 @@ function ProfitPageView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {rows.map((r, i) => {
+                  {rows.map((r) => {
                     const h = title(r, view);
                     return (
-                      <tr key={i} className="hover:bg-canvas/60">
+                      <tr key={rowKey(r)} className="hover:bg-canvas/60">
                         <td className={td}>
                           <button type="button" onClick={() => setOpen(r)} className="text-start font-medium text-brand hover:underline">
                             {h.title}

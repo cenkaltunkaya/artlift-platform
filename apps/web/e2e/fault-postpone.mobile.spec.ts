@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { loginOwner } from './helpers';
+import { istanbulDay, loginOwner } from './helpers';
 import { longPress } from './touch';
 
 /**
@@ -22,8 +22,6 @@ async function press(page: Page, target: Locator, ms = 700) {
   await longPress(page, target, ms);
 }
 
-/** Bugünden `n` gün sonrası (Türkiye günü). */
-const istanbulDay = (n: number) => new Date(Date.now() + 3 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
 
 test('listede basılı tut → Ertele → takvimden gün seç → rozet; ayrıntıdan kaldır', async ({ page }) => {
   const tag = String(Date.now()).slice(-6);

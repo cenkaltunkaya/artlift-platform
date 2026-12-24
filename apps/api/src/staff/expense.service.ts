@@ -160,11 +160,11 @@ export class ExpenseService {
       const sumOf = (st: string) => groups.find((g) => g.status === st)?._sum.amount ?? ZERO;
       const count = groups.reduce((n, g) => n + g._count._all, 0);
       const users = await this.users(tx, rows.flatMap((e) => [e.userId, e.decidedById]));
-      const totals = { approved: money(sumOf('APPROVED')), submitted: money(sumOf('SUBMITTED')), rejected: money(sumOf('REJECTED')) };
+      const totals = { approved: sumOf('APPROVED').toFixed(2), submitted: sumOf('SUBMITTED').toFixed(2), rejected: sumOf('REJECTED').toFixed(2) };
       return {
         items: rows.map((e) => expenseView(e, users)),
         /** Reddedilenler hariç (onaylanan + onay bekleyen). */
-        total: money(D(totals.approved).plus(totals.submitted)),
+        total: sumOf('APPROVED').plus(sumOf('SUBMITTED')).toFixed(2),
         totals,
         count,
         hasMore: q.offset + rows.length < count,

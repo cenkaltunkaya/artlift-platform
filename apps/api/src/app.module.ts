@@ -153,6 +153,7 @@ import { AccountDeletionService } from './me/account-deletion.service.js';
 import { BackupController } from './system/backup.controller.js';
 import { BackupService } from './system/backup.service.js';
 import { BackupMonitorService } from './system/backup-monitor.service.js';
+import { RetentionService } from './system/retention.service.js';
 import { DataCleanupController } from './system/data-cleanup.controller.js';
 import { DataCleanupService } from './system/data-cleanup.service.js';
 import { DiagnosticsController } from './system/diagnostics.controller.js';
@@ -374,6 +375,7 @@ import { ChainService } from './chain/chain.service.js';
     DiagnosticsService,
     ChainService,
     BackupMonitorService,
+    RetentionService,
   ],
 })
 export class AppModule implements NestModule {

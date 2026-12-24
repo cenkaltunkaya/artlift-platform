@@ -835,6 +835,12 @@
     }
   },
   "settings": {
+    "retentionMessageHint": "The text and recipient number/address of sent SMS and e-mails are hidden after this many months; date, type and counts remain. 0 = indefinitely.",
+    "retentionMessageMonths": "Message texts (months)",
+    "retentionSessionHint": "Device details and IP address of ended sessions are cleared after this many months. 0 = indefinitely.",
+    "retentionSessionMonths": "Sign-in records (months)",
+    "retentionText": "Under data protection law personal data is kept only as long as needed. When the period entered here passes the record is not deleted; the personal details in it are hidden permanently and cannot be brought back. 0 means keep indefinitely. Decide the periods with your lawyer.",
+    "retentionTitle": "Personal data retention periods",
     "portalRegisterPhoneCodeText": "When on, a person registering by elevator QR or invite code must enter the code sent by SMS to the number they typed; nobody can register with someone else's number. One SMS is sent per registration.",
     "portalRegisterPhoneCode": "Send a verification code to the phone at portal registration",
     "title": "Settings",
@@ -1377,6 +1383,7 @@
         "suppression_lift": "Email block removed"
       },
       "system": {
+        "retention_cleanup": "Personal data past its retention period was hidden",
         "backup_test_failed": "Monthly restore test failed: alert sent",
         "backup_restore_requested": "Restore requested",
         "backup_restored": "System restored to a backup",
@@ -11956,6 +11963,7 @@
       "NO_JOBS": "Scheduled jobs do not run in this environment (trial/test)."
     },
     "jobs": {
+      "retention": "Retention clean-up",
       "messages": "Message sending (SMS, e-mail, notifications)",
       "fault_escalation": "Trapped passenger repeat alert",
       "part_requests": "Part request reminders",

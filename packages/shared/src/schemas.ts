@@ -128,6 +128,13 @@ export const tenantSettingsSchema = z.object({
    * oluşmaz. Kayıt başına 1 SMS maliyeti olduğu için varsayılan KAPALI; firma sahibi Ayarlar > Güvenlik'ten açar.
    */
   portalRegisterPhoneCode: z.boolean().default(false),
+  /**
+   * Denetim 24.12.2026, guvenlik-07: kişisel veri saklama süreleri (ay). 0 = süresiz (varsayılan; avukatla süre
+   * belirlenene kadar hiçbir kayıt maskelenmez). Oturum: bitmiş oturumun cihaz bilgisi ve internet adresi boşaltılır.
+   * Mesaj: eski mesajın metni ve alıcı numarası/adresi maskelenir. Satırlar silinmez.
+   */
+  retentionSessionMonths: z.number().int().min(0).max(120).default(0),
+  retentionMessageMonths: z.number().int().min(0).max(120).default(0),
 });
 export type TenantSettings = z.output<typeof tenantSettingsSchema>;
 

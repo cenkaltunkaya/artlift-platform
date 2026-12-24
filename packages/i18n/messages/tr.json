@@ -835,6 +835,12 @@
     }
   },
   "settings": {
+    "retentionMessageHint": "Gönderilmiş SMS ve e-postaların metni ve alıcı numarası/adresi bu kadar ay sonra gizlenir; tarih, tür ve sayılar kalır. 0 = süresiz.",
+    "retentionMessageMonths": "Mesaj metinleri (ay)",
+    "retentionSessionHint": "Bitmiş oturumların cihaz bilgisi ve internet adresi bu kadar ay sonra boşaltılır. 0 = süresiz.",
+    "retentionSessionMonths": "Oturum kayıtları (ay)",
+    "retentionText": "KVKK gereği kişisel veriler gerektiği kadar saklanır. Buraya yazılan süre dolunca kayıt silinmez; içindeki kişisel bilgi kalıcı olarak gizlenir ve geri getirilemez. 0 yazılıysa süresiz saklanır. Süreleri avukatınızla belirleyin.",
+    "retentionTitle": "Kişisel veri saklama süreleri",
     "portalRegisterPhoneCodeText": "Açıkken, asansördeki QR ya da davet koduyla kayıt olan kişi yazdığı numaraya SMS ile gelen kodu girmeden başvuru oluşmaz; böylece kimse başkasının numarasıyla kayıt açamaz. Her kayıt için 1 SMS gider.",
     "portalRegisterPhoneCode": "Portala kayıtta telefona doğrulama kodu gönder",
     "title": "Ayarlar",
@@ -1377,6 +1383,7 @@
         "suppression_lift": "E-posta engeli kaldırıldı"
       },
       "system": {
+        "retention_cleanup": "Saklama süresi dolan kişisel veriler gizlendi",
         "backup_test_failed": "Aylık geri yükleme denemesi başarısız: uyarı gönderildi",
         "backup_restore_requested": "Yedeğe dönüş istendi",
         "backup_restored": "Sistem yedeğe geri döndürüldü",
@@ -11956,6 +11963,7 @@
       "NO_JOBS": "Zamanlanmış işler bu ortamda çalışmıyor (deneme/test ortamı)."
     },
     "jobs": {
+      "retention": "Saklama süresi temizliği",
       "messages": "Mesaj gönderimi (SMS, e-posta, bildirim)",
       "fault_escalation": "Mahsur kalma tekrar uyarısı",
       "part_requests": "Parça talebi hatırlatmaları",

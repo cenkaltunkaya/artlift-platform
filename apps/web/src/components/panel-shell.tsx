@@ -662,9 +662,11 @@ function Shell({ children }: { children: ReactNode }) {
             <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="light" size="sm" />
           </Link>
         )}
+        {/* Telefonda büyüteç sağda, bildirimin hemen solunda (Cenk 25.12.2026: ortada boşta duruyordu); tablet ve bilgisayarda arama kutusu solda kalır. */}
+        <div className="flex-1 md:hidden" />
         {!isCustomerUser && <GlobalSearch />}
         {quick && <QuickCreateButton data={quick} sheetOpen={quickSheet} setSheetOpen={setQuickSheet} compact={hasTabs} />}
-        <div className="flex-1" />
+        <div className="hidden flex-1 md:block" />
         <NotificationBell />
         <Menu>
           <MenuTrigger data-testid="user-menu" aria-label={t('nav.userMenu', { name: fullName(me.user) })} className="ms-1 inline-flex h-11 items-center gap-2 rounded-lg ps-1 pe-2 hover:bg-canvas lg:h-10">

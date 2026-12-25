@@ -16,6 +16,19 @@ test.describe('marka-02: telefonda üst çubukta firma logosu', () => {
   });
 });
 
+test('üst çubukta arama simgesi bildirimin hemen solunda durur (Cenk 25.12.2026)', async ({ page }) => {
+  await loginOwner(page);
+  // Ana sayfa (menü + logo) ve geri düğmeli kayıt sayfası.
+  for (const path of ['/', '/faults/new']) {
+    await page.goto(path);
+    const header = page.locator('[data-shell-header]');
+    const search = (await header.getByRole('button', { name: 'Ara', exact: false }).first().boundingBox())!;
+    const bell = (await header.getByRole('button', { name: /Bildirim/ }).boundingBox())!;
+    expect(bell.x - (search.x + search.width), path).toBeGreaterThanOrEqual(0);
+    expect(bell.x - (search.x + search.width), path).toBeLessThanOrEqual(12);
+  }
+});
+
 test.describe('marka-12: malzeme kaydı telefonda sağa taşmaz', () => {
   test('"Depolardaki miktar" kutusu ekrana sığar (dar ızgarada kısalır)', async ({ page }) => {
     await loginOwner(page);

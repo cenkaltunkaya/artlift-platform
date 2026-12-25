@@ -14,6 +14,7 @@ import { MobileTabSelect } from '@/components/ui/mobile-filters';
 import { formatPhone, fullName, useDate } from '@/lib/format';
 import { Avatar } from '@/components/ui/avatar';
 import { useCan } from '@/lib/session';
+import { userHref } from '@/lib/staff';
 import type { PushSummaryRow } from '@/lib/messages';
 import type { Page, User } from '@/lib/types';
 import { LoadError } from '@/components/ui/load-error';
@@ -156,7 +157,7 @@ export default function UsersPage() {
                 {rows.map((u) => (
                   <tr key={u.id} className="group relative hover:bg-canvas/60">
                     <td className="px-4 py-3">
-                      <Link href={`/users/${u.id}`} className="flex items-center gap-3 font-medium after:absolute after:inset-0">
+                      <Link href={userHref(u, can('staff.read'))} className="flex items-center gap-3 font-medium after:absolute after:inset-0">
                         <Avatar user={u} />
                         <span className="flex items-center gap-1.5">
                           {fullName(u)}
@@ -184,7 +185,7 @@ export default function UsersPage() {
             <ul className="divide-y divide-line md:hidden">
               {rows.map((u) => (
                 <li key={u.id}>
-                  <Link href={`/users/${u.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
+                  <Link href={userHref(u, can('staff.read'))} className="flex items-center gap-3 px-4 py-3 active:bg-canvas">
                     <Avatar user={u} size="lg" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 font-medium">

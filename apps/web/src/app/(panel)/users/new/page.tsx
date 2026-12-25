@@ -13,6 +13,7 @@ import { Card, PageHeader } from '@/components/ui/misc';
 import { UserForm } from '@/components/users/user-form';
 import { post } from '@/lib/api';
 import { useCan } from '@/lib/session';
+import { userHref } from '@/lib/staff';
 import type { User } from '@/lib/types';
 
 export default function NewUserPage() {
@@ -41,7 +42,7 @@ export default function NewUserPage() {
       </Card>
       <Dialog
         open={!!created}
-        onOpenChange={(o) => !o && created && router.replace(`/users/${created.user.id}`)}
+        onOpenChange={(o) => !o && created && router.replace(userHref(created.user, can('staff.read')))}
         title={t('createdTitle')}
         description={t('createdText')}
         footer={
@@ -52,7 +53,7 @@ export default function NewUserPage() {
                 {t('fillStaffCard')}
               </Button>
             )}
-            <Button onClick={() => created && router.replace(`/users/${created.user.id}`)}>{t('done')}</Button>
+            <Button onClick={() => created && router.replace(userHref(created.user, can('staff.read')))}>{t('done')}</Button>
           </>
         }
       >

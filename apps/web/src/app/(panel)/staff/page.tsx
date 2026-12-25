@@ -79,7 +79,7 @@ export default function StaffListPage() {
         wa && { key: 'wa', label: 'WhatsApp', icon: <MessageCircle />, href: wa, newTab: true },
         (can('attendance.read') || can('attendance.manage')) && { key: 'timesheet', label: tt('timesheet'), icon: <CalendarClock />, href: `/staff/${r.id}?tab=timesheet` },
         (can('leave.read') || can('leave.approve') || can('staff.manage')) && { key: 'leave', label: tt('leave'), icon: <Plane />, href: `/staff/${r.id}?tab=leave` },
-        can('user.read') && { key: 'account', label: t('account'), icon: <KeyRound />, href: `/users/${r.id}` },
+        can('user.read') && { key: 'account', label: t('account'), icon: <KeyRound />, href: `/staff/${r.id}?tab=login` },
         can('performance.read') && { key: 'performance', label: tt('performance'), icon: <TrendingUp />, href: `/staff/${r.id}?tab=performance` },
       ],
     };

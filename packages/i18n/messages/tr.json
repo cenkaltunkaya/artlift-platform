@@ -509,7 +509,6 @@
   "users": {
     "allTitle": "Tüm giriş hesapları",
     "allDescription": "Sisteme giriş yapabilen herkes: personel, bina yöneticileri ve onay bekleyenler.",
-    "staffCard": "Personel kartı",
     "fillStaffCard": "Personel kartını doldur",
     "reset2fa": {
       "action": "İki adımlı doğrulamayı sıfırla",
@@ -9644,11 +9643,11 @@
       "expiredBadge": "{count} belge süresi dolmuş",
       "notFound": "Personel bulunamadı",
       "leaveLeft": "Kalan izin: {days} gün",
-      "userAccount": "Kullanıcı hesabı",
       "tabs": "Personel kartı bölümleri",
       "addDocument": "Belge ekle",
       "tab": {
         "general": "Bilgiler",
+        "login": "Giriş ve rol",
         "leave": "İzin",
         "timesheet": "Puantaj",
         "account": "Avans ve hesap",

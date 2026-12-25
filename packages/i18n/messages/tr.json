@@ -960,10 +960,9 @@
     "portalRegisterPhoneCodeText": "Açıkken, asansördeki QR ya da davet koduyla kayıt olan kişi yazdığı numaraya SMS ile gelen kodu girmeden başvuru oluşmaz; böylece kimse başkasının numarasıyla kayıt açamaz. Her kayıt için 1 SMS gider.",
     "portalRegisterPhoneCode": "Portala kayıtta telefona doğrulama kodu gönder",
     "title": "Ayarlar",
-    "description": "Bu bilgiler giriş ekranında, belgelerde ve müşterilere giden mesajlarda kullanılır.",
     "companyTitle": "Firma bilgileri",
     "companyText": "Teklif ve servis formlarının üst bilgisinde görünür.",
-    "appearanceTitle": "Görünüm ve dil",
+    "appearanceTitle": "Firma rengi ve dili",
     "appearanceText": "Panelde ve müşteri ekranlarında kullanılan renk ile varsayılan dil.",
     "securityTitle": "İki adımlı doğrulama zorunluluğu",
     "securityText": "Seçilen rollerdeki kişiler, giriş yapabilmek için iki adımlı doğrulamayı açmak zorunda kalır.",
@@ -1000,20 +999,17 @@
       "nightPhoneHint": "Mesai saatleri dışında müşteri portalındaki \"Firmayı ara\" bu numarayı arar. Boşsa firma telefonu aranır."
     },
     "hub": {
-      "title": "Yönetim ve veri",
-      "text": "Seyrek kullanılan yönetim işleri: roller, veri aktarımı, yedekler.",
-      "roles": "Kim neyi görür ve yapar",
-      "import": "Cari, asansör ve sözleşme listelerini Excel’den yükleyin",
-      "opening": "Devir bakiyelerini tek seferde yazın",
-      "backups": "Günlük yedekler ve geri dönüş",
-      "dataCleanup": "Canlıya geçmeden önce test kayıtları",
-      "diagnostics": "Sistemi kontrol et, sorunları tek düğmeyle düzelt"
+      "title": "Yönetim ve veri"
     },
     "phoneMissing": "Firma telefonu girilmemiş. Müşteri portalındaki \"Firmayı ara\" düğmesi görünmüyor; mahsur kalma anında müşteri sizi arayamaz.",
     "personal": {
-      "title": "Kişisel",
-      "text": "Yalnız sizin ekranınızı etkiler.",
-      "quickMenu": "Ortadaki + ile açılan Hızlı oluştur'da neler, hangi sırada görünsün"
+      "title": "Kişisel"
+    },
+    "groups": {
+      "company": "Firma",
+      "work": "Saha ve personel",
+      "money": "Teklif ve para",
+      "messages": "Mesajlar"
     }
   },
   "profile": {
@@ -10044,10 +10040,10 @@
     "pageInfo": "{from}–{to} / {count}"
   },
   "theme": {
-    "label": "Görünüm",
-    "light": "Açık",
-    "dark": "Koyu",
-    "system": "Otomatik (cihaza göre)"
+    "label": "Karanlık mod",
+    "light": "Kapalı",
+    "dark": "Açık",
+    "system": "Otomatik"
   },
   "reports": {
     "title": "Raporlar",
@@ -11698,10 +11694,10 @@
         "logoutRiskDrafts": "{count} yarım form (işaretlediğiniz maddeler, notlar, fotoğraflar, imza)",
         "logoutRiskHint": "İnternet olan bir yerde önce Bekleyen işlemler ekranından gönderin ve yarım formları tamamlayın. Çıkarsanız bunlar geri getirilemez.",
         "logoutDelete": "Sil ve çık",
-        "theme": "Görünüm",
-        "themeSystem": "Telefonla aynı",
-        "themeLight": "Açık",
-        "themeDark": "Koyu"
+        "theme": "Karanlık mod",
+        "themeSystem": "Otomatik",
+        "themeLight": "Kapalı",
+        "themeDark": "Açık"
       },
       "mobileMaintenance": {
         "torchOn": "Fener: açık",

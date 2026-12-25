@@ -960,10 +960,9 @@
     "portalRegisterPhoneCodeText": "When on, a person registering by elevator QR or invite code must enter the code sent by SMS to the number they typed; nobody can register with someone else's number. One SMS is sent per registration.",
     "portalRegisterPhoneCode": "Send a verification code to the phone at portal registration",
     "title": "Settings",
-    "description": "Used on the sign-in screen, on documents and in messages to customers.",
     "companyTitle": "Company details",
     "companyText": "Shown in the header of quotes and service forms.",
-    "appearanceTitle": "Appearance & language",
+    "appearanceTitle": "Company colour & language",
     "appearanceText": "Brand colour and default language for the panel and customer screens.",
     "securityTitle": "Require two-step verification",
     "securityText": "People in the selected roles must turn on two-step verification to keep using the system.",
@@ -1000,20 +999,17 @@
       "nightPhoneHint": "Outside working hours, \"Call the company\" in the customer portal dials this number. If empty, the company phone is dialled."
     },
     "hub": {
-      "title": "Administration and data",
-      "text": "Rarely used admin tasks: roles, data import, backups.",
-      "roles": "Who can see and do what",
-      "import": "Upload customer, elevator and contract lists from Excel",
-      "opening": "Write opening balances in one go",
-      "backups": "Daily backups and restore",
-      "dataCleanup": "Test records before going live",
-      "diagnostics": "Check the system, fix problems with one button"
+      "title": "Administration and data"
     },
     "phoneMissing": "No company phone is set. The \"Call the company\" button is hidden in the customer portal, so customers cannot reach you when someone is trapped.",
     "personal": {
-      "title": "Personal",
-      "text": "Only affects your own screen.",
-      "quickMenu": "Choose what appears in Quick create (the middle + button) and in which order"
+      "title": "Personal"
+    },
+    "groups": {
+      "company": "Company",
+      "work": "Field & staff",
+      "money": "Quotes & money",
+      "messages": "Messages"
     }
   },
   "profile": {
@@ -10044,10 +10040,10 @@
     "pageInfo": "{from}–{to} of {count}"
   },
   "theme": {
-    "label": "Appearance",
-    "light": "Light",
-    "dark": "Dark",
-    "system": "Automatic (device)"
+    "label": "Dark mode",
+    "light": "Off",
+    "dark": "On",
+    "system": "Automatic"
   },
   "reports": {
     "title": "Reports",
@@ -11698,10 +11694,10 @@
         "logoutRiskDrafts": "{count, plural, one {# unfinished form} other {# unfinished forms}} (checked items, notes, photos, signature)",
         "logoutRiskHint": "Where you have internet, send them from Pending actions and finish the unfinished forms first. Once you sign out they cannot be recovered.",
         "logoutDelete": "Delete and sign out",
-        "theme": "Appearance",
-        "themeSystem": "Same as phone",
-        "themeLight": "Light",
-        "themeDark": "Dark"
+        "theme": "Dark mode",
+        "themeSystem": "Automatic",
+        "themeLight": "Off",
+        "themeDark": "On"
       },
       "mobileMaintenance": {
         "torchOn": "Torch: on",

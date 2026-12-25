@@ -24,7 +24,8 @@ import { LanguageCard } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
-import { LinkTile } from '@/components/ui/link-tile';
+import { SettingsLink, SettingsList } from '@/components/ui/settings-list';
+import { ThemeRow } from '@/components/theme-row';
 import { SetupReopen } from '@/components/dashboard/setup-card';
 import { CompanyDocumentsCard } from '@/components/settings/company-documents-card';
 import { Alert, Card, CardHeader, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -72,7 +73,7 @@ function SettingsForm({ initial, roles }: { initial: TenantSettingsView; roles: 
   );
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+    <form onSubmit={submit} noValidate className="divide-y divide-line">
       <AccordionItem id="company">
         <Card>
           <CardHeader icon={<Building2 />} title={t('companyTitle')} description={t('companyText')} />
@@ -284,84 +285,89 @@ function LogoCard({ logoFileId }: { logoFileId: string | null }) {
  * adresleri ve izinleri aynen duruyor; her bağlantı kendi izniyle görünür.
  */
 function AdminLinks() {
-  const t = useTranslations('settings.hub');
+  const t = useTranslations('settings');
   const tn = useTranslations('nav');
   const can = useCan();
   const links = [
-    can('role.read') && { href: '/roles', icon: <ShieldCheck />, title: tn('roles'), text: t('roles') },
-    can('customer.import') && { href: '/import', icon: <Upload />, title: tn('import'), text: t('import') },
-    can('account.manage') && { href: '/account/opening', icon: <ScrollText />, title: tn('opening'), text: t('opening') },
-    can('system.backup') && { href: '/system/backups', icon: <DatabaseBackup />, title: tn('backups'), text: t('backups') },
-    can('system.backup') && { href: '/system/data-cleanup', icon: <Eraser />, title: tn('dataCleanup'), text: t('dataCleanup') },
-    can('system.diagnose') && { href: '/system/diagnostics', icon: <Stethoscope />, title: tn('diagnostics'), text: t('diagnostics') },
+    can('role.read') && { href: '/roles', icon: <ShieldCheck />, title: tn('roles') },
+    can('customer.import') && { href: '/import', icon: <Upload />, title: tn('import') },
+    can('account.manage') && { href: '/account/opening', icon: <ScrollText />, title: tn('opening') },
+    can('system.backup') && { href: '/system/backups', icon: <DatabaseBackup />, title: tn('backups') },
+    can('system.backup') && { href: '/system/data-cleanup', icon: <Eraser />, title: tn('dataCleanup') },
+    can('system.diagnose') && { href: '/system/diagnostics', icon: <Stethoscope />, title: tn('diagnostics') },
   ].filter((x) => !!x);
   if (!links.length) return null;
   return (
-    <section aria-labelledby="settings-hub" className="mb-6 flex flex-col gap-3">
-      <div>
-        <h2 id="settings-hub" className="text-base font-semibold">{t('title')}</h2>
-        <p className="text-note text-muted">{t('text')}</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {links.map((l) => (
-          <LinkTile key={l.href} href={l.href} icon={l.icon} title={l.title} text={l.text} />
-        ))}
-      </div>
-    </section>
+    <SettingsList title={t('hub.title')}>
+      {links.map((l) => (
+        <SettingsLink key={l.href} {...l} />
+      ))}
+    </SettingsList>
   );
 }
 
+/** Tek tip, sık satırlı ayar listesi (Cenk 25.12.2026); bir satır açılınca açık olan kapanır. */
 export default function SettingsPage() {
   const t = useTranslations('settings');
   const tn = useTranslations('nav');
   const can = useCan();
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<TenantSettingsView>('/settings') });
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
+  const money = can('quote.read') || can('contract.read') || can('account.read') || can('payment.settings') || can('report.read');
+  const messages = can('message.read') || can('message.settings') || can('settings.manage');
   return (
     <div className="pb-20">
-      <PageHeader icon={<Settings />} title={t('title')} description={t('description')} actions={can('settings.manage') ? <SetupReopen /> : undefined} />
-      <AdminLinks />
-      {settings.data && roles.data ? (
-        <AccordionGroup>
-          <div className="flex flex-col gap-3">
-            <SettingsForm initial={settings.data} roles={roles.data} />
-            <AccordionItem id="logo"><LogoCard logoFileId={settings.data.logoFileId} /></AccordionItem>
-            <AccordionItem id="company-documents"><CompanyDocumentsCard /></AccordionItem>
-            <AccordionItem id="work-hours"><WorkHoursCard /></AccordionItem>
-            <AccordionItem id="maintenance"><MaintenanceSettingsCard /></AccordionItem>
-            <AccordionItem id="faults"><FaultSettingsCard /></AccordionItem>
-            <AccordionItem id="stock"><StockSettingsCard /></AccordionItem>
-            {can('quote.read') && <AccordionItem id="quotes"><QuoteSettingsCard /></AccordionItem>}
-            {can('contract.read') && <AccordionItem id="contracts"><ContractSettingsCard /></AccordionItem>}
-            {(can('workorder.read') || can('quote.read')) && <AccordionItem id="work-orders"><WorkOrderSettingsCard /></AccordionItem>}
-            {(can('inspection.read') || can('inspection.manage')) && <AccordionItem id="inspections"><InspectionSettingsCard /></AccordionItem>}
-            {can('account.read') && <AccordionItem id="accounts"><AccountSettingsCard /></AccordionItem>}
-            {can('payment.settings') && <AccordionItem id="online-payment"><OnlinePaymentCard /></AccordionItem>}
-            {(can('message.read') || can('message.settings')) && <AccordionItem id="messaging"><MessagingSettingsCard /></AccordionItem>}
-            {(can('staff.read') || can('staff.manage') || can('settings.manage')) && <AccordionItem id="staff"><StaffSettingsCard /></AccordionItem>}
-            {can('report.read') && <AccordionItem id="reports"><ReportSettingsCard /></AccordionItem>}
-            {can('settings.manage') && <AccordionItem id="sms-test"><SmsTestCard /></AccordionItem>}
-          </div>
-        </AccordionGroup>
-      ) : (
-        <Skeleton className="h-96" />
-      )}
-      {/*
-        Kişisel ayarlar en altta (Cenk 23.12.2026: dil bir kez seçilir, sık kullanılmaz; ortalıkta durmasın).
-        Dil kapalı açılır-kapanır bölüm; yalnız giren kişinin ekranını etkiler.
-      */}
-      <section aria-labelledby="settings-personal" className="mt-8 flex flex-col gap-3">
-        <div>
-          <h2 id="settings-personal" className="text-base font-semibold">{t('personal.title')}</h2>
-          <p className="text-note text-muted">{t('personal.text')}</p>
+      <PageHeader icon={<Settings />} title={t('title')} actions={can('settings.manage') ? <SetupReopen /> : undefined} />
+      <AccordionGroup compact>
+        <div className="flex flex-col gap-4">
+          <SettingsList>
+            <ThemeRow />
+          </SettingsList>
+          {settings.data && roles.data ? (
+            <>
+              <SettingsList title={t('groups.company')}>
+                <SettingsForm initial={settings.data} roles={roles.data} />
+                <AccordionItem id="logo"><LogoCard logoFileId={settings.data.logoFileId} /></AccordionItem>
+                <AccordionItem id="company-documents"><CompanyDocumentsCard /></AccordionItem>
+              </SettingsList>
+              <SettingsList title={t('groups.work')}>
+                <AccordionItem id="work-hours"><WorkHoursCard /></AccordionItem>
+                {(can('staff.read') || can('staff.manage') || can('settings.manage')) && <AccordionItem id="staff"><StaffSettingsCard /></AccordionItem>}
+                <AccordionItem id="maintenance"><MaintenanceSettingsCard /></AccordionItem>
+                <AccordionItem id="faults"><FaultSettingsCard /></AccordionItem>
+                {(can('inspection.read') || can('inspection.manage')) && <AccordionItem id="inspections"><InspectionSettingsCard /></AccordionItem>}
+                {(can('workorder.read') || can('quote.read')) && <AccordionItem id="work-orders"><WorkOrderSettingsCard /></AccordionItem>}
+                <AccordionItem id="stock"><StockSettingsCard /></AccordionItem>
+              </SettingsList>
+              {money && (
+                <SettingsList title={t('groups.money')}>
+                  {can('quote.read') && <AccordionItem id="quotes"><QuoteSettingsCard /></AccordionItem>}
+                  {can('contract.read') && <AccordionItem id="contracts"><ContractSettingsCard /></AccordionItem>}
+                  {can('account.read') && <AccordionItem id="accounts"><AccountSettingsCard /></AccordionItem>}
+                  {can('payment.settings') && <AccordionItem id="online-payment"><OnlinePaymentCard /></AccordionItem>}
+                  {can('report.read') && <AccordionItem id="reports"><ReportSettingsCard /></AccordionItem>}
+                </SettingsList>
+              )}
+              {messages && (
+                <SettingsList title={t('groups.messages')}>
+                  {(can('message.read') || can('message.settings')) && <AccordionItem id="messaging"><MessagingSettingsCard /></AccordionItem>}
+                  {can('settings.manage') && <AccordionItem id="sms-test"><SmsTestCard /></AccordionItem>}
+                </SettingsList>
+              )}
+            </>
+          ) : (
+            <Skeleton className="h-96" />
+          )}
+          <AdminLinks />
+          {/* Dil ve Hızlı menü en altta (Cenk 23.12.2026: dil bir kez seçilir, sık kullanılmaz; ortalıkta durmasın). */}
+          <SettingsList title={t('personal.title')}>
+            <SettingsLink href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} />
+            <AccordionItem id="language">
+              <LanguageCard />
+            </AccordionItem>
+          </SettingsList>
         </div>
-        <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('personal.quickMenu')} />
-        <AccordionGroup>
-          <AccordionItem id="language">
-            <LanguageCard />
-          </AccordionItem>
-        </AccordionGroup>
-      </section>
+      </AccordionGroup>
     </div>
   );
 }

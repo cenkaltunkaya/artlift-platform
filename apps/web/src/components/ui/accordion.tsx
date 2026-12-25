@@ -8,9 +8,10 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
  * `mobileOnly`: yalnız telefonda/tablette akordeon; geniş ekranda (lg+) her şey açık ve başlıklar düz kalır
  * (Cenk 19.12: cari ve asansör detayı telefonda çok uzuyor). `FormSection` de `id` verilince aynı grupta katlanır.
  */
-type GroupCtx = { open: string | null; toggle: (key: string) => void; show: (key: string) => void; off: boolean };
+type GroupCtx = { open: string | null; toggle: (key: string) => void; show: (key: string) => void; off: boolean; compact: boolean };
 const Group = createContext<GroupCtx | null>(null);
-type ItemCtx = { open: boolean; toggle: () => void; controls?: string };
+/** `compact`: başlık tek satırlık ayar satırı olur; açıklama ve düğmeler yalnız açıkken görünür. */
+type ItemCtx = { open: boolean; toggle: () => void; controls?: string; compact?: boolean };
 const Item = createContext<ItemCtx | null>(null);
 
 /**
@@ -212,7 +213,7 @@ export function useDesktopScreen() {
   return useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => false);
 }
 
-export function AccordionGroup({ children, defaultOpen = null, mobileOnly = false }: { children: ReactNode; defaultOpen?: string | null; mobileOnly?: boolean }) {
+export function AccordionGroup({ children, defaultOpen = null, mobileOnly = false, compact = false }: { children: ReactNode; defaultOpen?: string | null; mobileOnly?: boolean; compact?: boolean }) {
   const [open, setOpen] = useState<string | null>(defaultOpen);
   const wide = useWideScreen();
   useEffect(() => {
@@ -220,7 +221,7 @@ export function AccordionGroup({ children, defaultOpen = null, mobileOnly = fals
     if (key) setOpen(key);
   }, []);
   const toggle = useCallback((key: string) => setOpen((cur) => (cur === key ? null : key)), []);
-  return <Group.Provider value={{ open, toggle, show: setOpen, off: mobileOnly && wide }}>{children}</Group.Provider>;
+  return <Group.Provider value={{ open, toggle, show: setOpen, off: mobileOnly && wide, compact }}>{children}</Group.Provider>;
 }
 
 /** Açılan bölümün başlığı ekranın üstüne gelsin (üstteki bölüm kapanınca sayfa kaymasın diye). */
@@ -246,12 +247,12 @@ export function AccordionItem({ id, children }: { id: string; children: ReactNod
   const toggle = useCallback(() => group?.toggle(id), [group, id]);
   if (group?.off) return <div className="empty:hidden">{children}</div>;
   return (
-    <Item.Provider value={{ open, toggle, controls: domId }}>
+    <Item.Provider value={{ open, toggle, controls: domId, compact: group?.compact }}>
       <div
         ref={ref}
         id={domId}
         data-open={open || undefined}
-        className={ITEM_CLASS}
+        className={group?.compact ? COMPACT_CLASS : ITEM_CLASS}
       >
         {children}
       </div>
@@ -306,6 +307,10 @@ export function useRevealInvalid(formRef: RefObject<HTMLFormElement | null>) {
 // Açık kart kapalılardan belli olsun: marka renkli kenar (Cenk 20.12 "açık mı kapalı mı belli değil").
 const ITEM_CLASS =
   'min-w-0 empty:hidden scroll-mt-20 [&[data-open]>*]:border-brand/50 [&[data-open]>*]:shadow-sm [&:not([data-open])>*]:transition-colors [&:not([data-open])>*:hover]:border-brand/40 [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
+
+// Ayar listesi: çerçeveyi SettingsList verir, içteki kart çerçevesiz kalır.
+const COMPACT_CLASS =
+  'min-w-0 empty:hidden scroll-mt-20 [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent [&:not([data-open])>*>:first-child]:border-b-0 [&:not([data-open])>*>:not(:first-child)]:hidden';
 
 /**
  * Bağımsız açılır-kapanır kart (birden çok bölüm aynı anda açık olabilir; uzun formlar için).

@@ -272,7 +272,7 @@ test('koyu tema cihaz ayarına uyar, menüden değiştirilir ve hatırlanır', a
   await expect(html).toHaveAttribute('data-theme', 'dark');
 
   await page.getByRole('button', { name: /Yetkili Kullanıcı/ }).click();
-  await page.getByRole('menuitemradio', { name: 'Açık' }).click();
+  await page.getByRole('menuitemradio', { name: 'Kapalı' }).click();
   await expect(html).toHaveAttribute('data-theme', 'light');
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
@@ -281,6 +281,49 @@ test('koyu tema cihaz ayarına uyar, menüden değiştirilir ve hatırlanır', a
   await page.getByRole('menuitemradio', { name: /Otomatik/ }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await ctx.close();
+});
+
+/** Cenk 25.12.2026: karanlık mod Ayarlar'da; Otomatik cihaz değişince kendiliğinden değişir, seçim hatırlanır. */
+test('karanlık mod Ayarlar ve Profilim’den seçilir; Otomatik cihazı izler', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await loginOwner(page);
+  const html = page.locator('html');
+  const mode = page.getByRole('radiogroup', { name: 'Karanlık mod' });
+  await page.goto('/settings');
+  await expect(mode.getByRole('radio', { name: 'Otomatik' })).toBeChecked();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+
+  await mode.locator('label', { hasText: 'Kapalı' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  // Kişi menüsü aynı seçimi gösterir.
+  await page.getByTestId('user-menu').click();
+  await expect(page.getByRole('menuitemradio', { name: 'Kapalı' })).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/profile');
+  await expect(mode.getByRole('radio', { name: 'Kapalı' })).toBeChecked();
+  await mode.locator('label', { hasText: 'Açık' }).click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});
+
+/** Cenk 25.12.2026: ayar satırları telefonda aynı boyda ve kısa; açıklama yalnız açık satırda. */
+test('ayar satırları telefonda tek tip ve kısa', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loginOwner(page);
+  await page.goto('/settings');
+  await expect(page.getByRole('button', { name: 'Stok', exact: true })).toBeVisible();
+  const rows = await page.locator('main section .divide-y > *:not(form), main section form > *').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)).filter(Boolean));
+  expect(rows.length).toBeGreaterThan(20);
+  for (const h of rows) expect(h).toBeLessThanOrEqual(50);
+  const text = page.getByText('Teklif ve servis formlarının üst bilgisinde görünür.');
+  await expect(text).toBeHidden();
+  await page.getByRole('button', { name: 'Firma bilgileri', exact: true }).click();
+  await expect(text).toBeVisible();
 });
 
 test('ayarlar bölümleri kapalı gelir, biri açılınca diğeri kapanır, #bağlantı ilgili bölümü açar', async ({ page }) => {

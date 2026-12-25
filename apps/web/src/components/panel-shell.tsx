@@ -697,14 +697,14 @@ function Shell({ children }: { children: ReactNode }) {
             <MenuSeparator />
             <MenuLabel>{t('theme.label')}</MenuLabel>
             <MenuRadioGroup value={theme.pref} onValueChange={(v) => theme.set(v as ThemePref)}>
-              <MenuRadioItem value="light" icon={<Sun />}>
-                {t('theme.light')}
+              <MenuRadioItem value="system" icon={<MonitorSmartphone />}>
+                {t('theme.system')}
               </MenuRadioItem>
               <MenuRadioItem value="dark" icon={<Moon />}>
                 {t('theme.dark')}
               </MenuRadioItem>
-              <MenuRadioItem value="system" icon={<MonitorSmartphone />}>
-                {t('theme.system')}
+              <MenuRadioItem value="light" icon={<Sun />}>
+                {t('theme.light')}
               </MenuRadioItem>
             </MenuRadioGroup>
             {/* Cenk 22.12.2026: dil seçimi menüden de kalktı; Ayarlar > Dil ve Profilim > Dil'de (bir kere ayarlanır). */}

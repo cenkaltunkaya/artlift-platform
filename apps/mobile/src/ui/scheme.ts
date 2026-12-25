@@ -1,8 +1,8 @@
 /**
- * mobil-27 — tema seçimi: "Telefonla aynı" (varsayılan; bugüne kadarki davranış), "Açık", "Koyu". Saf; testli.
+ * mobil-27 — tema seçimi: karanlık mod "Otomatik" (telefonla aynı; varsayılan), "Açık", "Kapalı". Saf; testli.
  * Seçim telefonda saklanır (KV.colorScheme) ve açılışta uygulanır.
  */
-export const SCHEMES = ['system', 'light', 'dark'] as const;
+export const SCHEMES = ['system', 'dark', 'light'] as const;
 export type SchemeChoice = (typeof SCHEMES)[number];
 
 export function parseScheme(raw: string | null | undefined): SchemeChoice {
@@ -14,5 +14,5 @@ export function appearanceFor(choice: SchemeChoice): 'light' | 'dark' | 'unspeci
   return choice === 'system' ? 'unspecified' : choice;
 }
 
-/** Saklanacak değer: "Telefonla aynı" seçilince kayıt silinir. */
+/** Saklanacak değer: "Otomatik" seçilince kayıt silinir. */
 export const storedScheme = (choice: SchemeChoice): string | null => (choice === 'system' ? null : choice);

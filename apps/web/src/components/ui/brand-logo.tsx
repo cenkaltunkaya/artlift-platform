@@ -1,19 +1,19 @@
 import { cn } from '@/lib/cn';
 
 /**
- * Firma logosu (denetim 24.12.2026, marka-01/02/03). Logonun her yerde aynı kurallarla kullanılması için tek parça:
- *  - Ayarlar > Logo'dan yüklenen logo varsa o gösterilir; yoksa yazılımla gelen Artlift logosu.
- *  - Koyu zeminde (yan menü, tablet şeridi, karşılama alanı): yüklenen logo beyaz kutu içinde durur (logonun kendi
- *    renkleri korunur, çevresinde boşluk kalır); hazır logonun beyaz sürümü kutusuz kullanılır.
- *  - Açık zeminde: logo olduğu gibi; koyu temada zemin koyulaştığı için yine beyaz kutuya alınır.
- *  - Boy: `rail` tablet şeridi (en çok 56 px en), `sm` 28 px (telefon üst çubuğu), `md` 40 px (yan menü), `lg` 56 px (giriş/karşılama). Logo hiçbir zaman
- *    esnetilmez (en-boy oranı korunur) ve 24 pikselden kısa gösterilmez.
+ * Firma logosu (denetim 24.12.2026, marka-01/02/03; Cenk 25.12.2026). Logonun her yerde aynı kurallarla kullanılması
+ * için tek parça:
+ *  - Logonun arkasına hiçbir yerde kutu konmaz.
+ *  - Koyu zeminde (yan menü, tablet şeridi, giriş bandı) ve koyu temada: zeminsiz, tek renk kırık beyaz logo. Yüklenen
+ *    logonun bu halini sunucu üretir (`public/logo?surface=dark`); hazır logonunki logo-white.svg'dir.
+ *  - Açık zeminde: logonun kendi renkleri. Görselin beyaz zemini sayfaya karışır (`mix-blend-multiply`).
+ *  - Boy: `rail` tablet şeridi (en çok 56 px en), `sm` 32 px (telefon üst çubuğu, müşteri sayfaları), `md` 40 px (yan
+ *    menü), `lg` 56 px (giriş/karşılama). Logo esnetilmez (en-boy oranı korunur).
  */
-const HEIGHT = { rail: 'h-auto max-h-9', sm: 'h-7', md: 'h-10', lg: 'h-14' } as const;
-const MAX_W = { rail: 'max-w-14', sm: 'max-w-24', md: 'max-w-44', lg: 'max-w-64' } as const;
-const BOX = { rail: 'rounded-md bg-white p-1', sm: 'rounded-md bg-white px-1.5 py-0.5', md: 'rounded-lg bg-white px-2 py-1', lg: 'rounded-xl bg-white px-4 py-2.5' } as const;
-/** Açık zeminde yalnız koyu temada kutu (sınıflar Tailwind görsün diye açık yazılı). */
-const BOX_DARK_THEME = { rail: 'dark:rounded-md dark:bg-white dark:p-1', sm: 'dark:rounded-md dark:bg-white dark:px-1.5 dark:py-0.5', md: 'dark:rounded-lg dark:bg-white dark:px-2 dark:py-1', lg: 'dark:rounded-xl dark:bg-white dark:px-4 dark:py-2.5' } as const;
+const SIZE = { rail: 'h-auto max-h-9 max-w-14', sm: 'h-8 max-w-32', md: 'h-10 max-w-44', lg: 'h-14 max-w-64' } as const;
+
+/** Yüklenen logonun koyu zemin adresi. */
+export const darkLogoUrl = (url: string) => `${url}${url.includes('?') ? '&' : '?'}surface=dark`;
 
 export function BrandLogo({
   logoUrl,
@@ -26,26 +26,23 @@ export function BrandLogo({
   logoUrl?: string | null;
   name?: string | null;
   surface: 'dark' | 'light';
-  size?: keyof typeof HEIGHT;
+  size?: keyof typeof SIZE;
   className?: string;
 }) {
-  const base = cn('w-auto shrink-0 object-contain', HEIGHT[size], MAX_W[size]);
-  if (logoUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={logoUrl} alt={name ?? ''} data-brand-logo="tenant" className={cn(base, surface === 'dark' ? BOX[size] : BOX_DARK_THEME[size], className)} />
-    );
-  }
+  const base = cn('w-auto shrink-0 object-contain', SIZE[size]);
+  const kind = logoUrl ? 'tenant' : 'default';
+  const alt = name ?? (logoUrl ? '' : 'Artlift');
+  const dark = logoUrl ? darkLogoUrl(logoUrl) : '/logo-white.svg';
   if (surface === 'dark') {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/logo-white.svg" alt={name ?? 'Artlift'} data-brand-logo="default" className={cn(base, className)} />;
+    return <img src={dark} alt={alt} data-brand-logo={kind} className={cn(base, className)} />;
   }
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt={name ?? 'Artlift'} data-brand-logo="default" className={cn(base, 'dark:hidden', className)} />
+      <img src={logoUrl ?? '/logo.svg'} alt={alt} data-brand-logo={kind} className={cn(base, 'mix-blend-multiply dark:hidden', className)} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-white.svg" alt={name ?? 'Artlift'} data-brand-logo="default" className={cn(base, 'hidden dark:block', className)} />
+      <img src={dark} alt={alt} data-brand-logo={kind} className={cn(base, 'hidden dark:block', className)} />
     </>
   );
 }

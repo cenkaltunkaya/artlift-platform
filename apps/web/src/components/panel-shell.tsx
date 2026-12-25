@@ -316,8 +316,7 @@ function PortalBrand({ name }: { name: string }) {
   return (
     <Link href="/portal" data-testid="portal-brand" aria-label={name} className="flex h-11 min-w-0 items-center rounded-lg px-1 xl:hidden">
       {brand?.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={brand.logoUrl} alt={name} className="h-8 w-auto max-w-36 object-contain dark:rounded-md dark:bg-white dark:px-1.5 dark:py-0.5" />
+        <BrandLogo logoUrl={brand.logoUrl} name={name} surface="light" size="sm" />
       ) : (
         <span className="truncate text-base font-semibold text-ink">{name}</span>
       )}

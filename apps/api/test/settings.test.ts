@@ -48,6 +48,10 @@ describe('Firma ayarları', () => {
     const logo = await client(app).agent.get(branding.body.logoUrl).set('x-tenant', 'artlift');
     expect(logo.status).toBe(200);
     expect(logo.headers['content-type']).toBe('image/png');
+    // Koyu zemin hali her yüklenen logo için istenebilir; ayıklanamayan logoda özgün dosya gelir (kırık görsel olmaz).
+    const dark = await client(app).agent.get(`${branding.body.logoUrl}&surface=dark`).set('x-tenant', 'artlift');
+    expect(dark.status).toBe(200);
+    expect(dark.headers['content-type']).toBe('image/png');
 
     const fake = await owner.agent.post('/api/v1/settings/logo').set(h).attach('file', Buffer.from('<svg/>'), { filename: 'x.png', contentType: 'image/png' });
     expect(fake.body.code).toBe('INVALID_FILE_TYPE');

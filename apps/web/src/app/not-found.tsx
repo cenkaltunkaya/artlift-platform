@@ -2,6 +2,7 @@
 import { House, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { CompanyFooter } from '@/components/company-footer';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { LinkButton } from '@/components/ui/button';
 
 /** Bulunamayan adres: markalı, çevrilmiş sayfa (Next.js'in İngilizce varsayılanı yerine). */
@@ -9,10 +10,7 @@ export default function NotFound() {
   const t = useTranslations('notFound');
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-5 py-10 text-center">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.svg" alt="Artlift" className="mb-10 h-9 w-auto dark:hidden" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-white.svg" alt="Artlift" className="mb-10 hidden h-9 w-auto dark:block" />
+      <BrandLogo surface="light" size="md" className="mb-10" />
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface text-muted shadow-sm">
         <SearchX className="size-6" />
       </span>

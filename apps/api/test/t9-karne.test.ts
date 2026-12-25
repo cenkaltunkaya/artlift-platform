@@ -101,6 +101,15 @@ async function fault(elevatorId: string, body: object, set: string, params: unkn
   return id;
 }
 
+/** İmza dosyası kaydı (arıza, var olmayan dosyaya bağlanamaz: mimari-13). */
+async function signature() {
+  const [f] = await sql(
+    `INSERT INTO stored_file (id, tenant_id, storage_key, name, mime, size) VALUES (gen_random_uuid(), $1, 'test/imza.png', 'imza.png', 'image/png', 1) RETURNING id`,
+    [tenantId],
+  );
+  return f!.id as string;
+}
+
 async function maintenance(elevatorId: string, period: string, status: string, completedAt: Date | null, extra = '') {
   await sql(
     `INSERT INTO maintenance (id, tenant_id, elevator_id, period, status, completed_at, price, performed_by_id, number, updated_at${extra ? ', photo_file_ids' : ''})
@@ -113,10 +122,11 @@ async function maintenance(elevatorId: string, period: string, status: string, c
 async function scenario() {
   const s = await setup();
   const t1 = ago(10 * 24 * H);
-  await fault(s.e1.id, { trapped: true }, `created_at = $2, arrived_at = $3, resolved_at = $4, status = 'RESOLVED', run_state = 'WORKING', photo_file_ids = ARRAY[gen_random_uuid()], signature_file_id = gen_random_uuid(), internal_note = 'İÇ NOT gizli'`, [
+  await fault(s.e1.id, { trapped: true }, `created_at = $2, arrived_at = $3, resolved_at = $4, status = 'RESOLVED', run_state = 'WORKING', photo_file_ids = ARRAY[gen_random_uuid()], signature_file_id = $5, internal_note = 'İÇ NOT gizli'`, [
     t1,
     new Date(t1.getTime() + 20 * MIN),
     new Date(t1.getTime() + H),
+    await signature(),
   ]);
   const t2 = ago(5 * 24 * H);
   await fault(s.e1.id, {}, `created_at = $2, arrived_at = $3, resolved_at = $4, status = 'RESOLVED', run_state = 'WORKING'`, [t2, new Date(t2.getTime() + 10 * H), new Date(t2.getTime() + 11 * H)]);
@@ -216,7 +226,7 @@ describe('Performans karnesi: yetki ve PDF', () => {
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     const text = pdfText(pdf.body as Buffer);
     if (text !== null) {
-      expect(text).toContain('Performans karnesi');
+      expect(text.toLocaleLowerCase('tr')).toContain('performans karnesi'); // belge başlığı büyük harf basılır
       expect(text).toContain('Gül Apt. Yönetimi');
       expect(text).not.toMatch(/1234[.,]56|İÇ NOT|₺|TRY/);
     }

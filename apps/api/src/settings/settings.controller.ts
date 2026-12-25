@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Query, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { limit } from '../common/throttle.js';
@@ -216,9 +216,18 @@ export class SettingsController {
     };
   }
 
+  /** `?surface=dark`: koyu zemin için zeminsiz, tek renk kırık beyaz hali (Cenk 25.12.2026). */
   @Public()
   @Get('public/logo')
-  async logo(@CurrentTenant() tenant: TenantContext, @Res() res: Response) {
+  async logo(@CurrentTenant() tenant: TenantContext, @Res() res: Response, @Query('surface') surface?: string) {
+    const dark = surface === 'dark' ? await this.settings.darkLogo(tenant.id) : null;
+    if (dark) {
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end(dark);
+      return;
+    }
     const logo = await this.settings.logo(tenant.id);
     if (!logo) {
       res.status(404).json({ code: 'NOT_FOUND', messageKey: 'errors.not_found' });

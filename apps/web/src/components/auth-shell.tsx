@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import type { Branding } from '@/lib/types';
 import { ShaftMotif } from './art/shaft-motif';
 import { LocaleSwitcher } from './locale-switcher';
+import { BrandLogo } from './ui/brand-logo';
 
 const FEATURES = [
   ['maintenance', MaintenanceIcon],
@@ -31,13 +32,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
           bir şerit olur; ekran "bomboş beyaz sayfa" kalmaz. Telefonda 120 px (logo + tek satır), tablette 240 px. */}
       <header data-testid="auth-band" className="relative flex h-[120px] flex-col justify-between overflow-hidden bg-night px-5 py-5 text-white sm:h-60 sm:px-10 sm:py-8 lg:hidden dark:border-b dark:border-white/10">
         <ShaftMotif className="absolute inset-y-0 end-4 h-full w-24 text-white sm:end-10 sm:w-40" />
-        {b?.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={b.logoUrl} alt={b.name} className="relative h-10 w-auto max-w-44 self-start rounded-lg bg-white px-2.5 py-1.5 sm:h-14 sm:max-w-64 sm:rounded-xl sm:px-4 sm:py-2.5" />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/logo-white.svg" alt="Artlift" className="relative h-9 w-auto self-start sm:h-12" />
-        )}
+        <BrandLogo logoUrl={b?.logoUrl} name={b?.name} surface="dark" size="md" className="relative self-start sm:h-14 sm:max-w-64" />
         <div className="relative max-w-[62%] sm:max-w-md">
           <p className="line-clamp-2 text-note leading-snug font-medium text-white/75 sm:text-2xl sm:leading-tight sm:font-semibold sm:tracking-tight sm:whitespace-normal sm:text-white">{t('tagline')}</p>
           <p className="mt-2 text-base leading-relaxed text-white/65 max-sm:hidden">{t('taglineSub')}</p>
@@ -47,13 +42,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
         <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 size-[28rem] rounded-full bg-brand/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-16 w-px bg-white/10" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-28 w-px bg-white/5" />
-        {b?.logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={b.logoUrl} alt={b.name} className="relative h-16 w-auto max-w-64 self-start rounded-xl bg-white px-4 py-2.5 shadow-lg shadow-black/20" />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/logo-white.svg" alt="Artlift" className="relative h-14 w-auto self-start" />
-        )}
+        <BrandLogo logoUrl={b?.logoUrl} name={b?.name} surface="dark" size="lg" className="relative self-start" />
         <div className="relative max-w-md">
           <p className="text-3xl leading-tight font-semibold tracking-tight">{t('tagline')}</p>
           <p className="mt-4 text-base leading-relaxed text-white/65">{t('taglineSub')}</p>

@@ -49,6 +49,7 @@ import {
 } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
+import { monoLogo } from '../common/logo-mono.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -408,6 +409,29 @@ export class SettingsService {
     const chunks: Buffer[] = [];
     for await (const c of logo.stream) chunks.push(c as Buffer);
     return Buffer.concat(chunks);
+  }
+
+  /** Koyu zemin logosu, logo dosyası başına bir kez üretilir (dosya değişmez; yeni logo yeni kimlik alır). */
+  private readonly darkLogos = new Map<string, Promise<Buffer | null>>();
+
+  /** Logonun koyu zemin hali (tek renk kırık beyaz, zeminsiz). Üretilemiyorsa null: özgün logo kullanılır. */
+  async darkLogo(tenantId: string): Promise<Buffer | null> {
+    const t = await this.prisma.client.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+    if (!t.logoFileId) return null;
+    const id = t.logoFileId;
+    let made = this.darkLogos.get(id);
+    if (!made) {
+      made = this.logoBuffer(tenantId).then((buf) => (buf ? monoLogo(buf) : null));
+      if (this.darkLogos.size >= 50) this.darkLogos.delete(this.darkLogos.keys().next().value!);
+      this.darkLogos.set(id, made);
+    }
+    try {
+      return await made;
+    } catch (e) {
+      this.darkLogos.delete(id);
+      new Logger('Logo').warn(`Koyu zemin logosu üretilemedi: ${(e as Error).message}`);
+      return null;
+    }
   }
 
   async uploadLogo(auth: AuthContext, file: { buffer: Buffer; mimetype: string; size: number; originalname: string } | undefined, ip: string) {

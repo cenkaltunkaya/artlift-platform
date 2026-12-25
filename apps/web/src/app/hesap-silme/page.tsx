@@ -5,6 +5,7 @@ import { CircleCheck, Database, LogIn, Smartphone, Trash2, UserRound } from 'luc
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
+import { BrandLogo } from '@/components/ui/brand-logo';
 import { useBranding } from '@/components/auth-shell';
 import { CompanyFooter } from '@/components/company-footer';
 import { DeleteAccountCard } from '@/components/delete-account';
@@ -47,8 +48,7 @@ function AccountDeletionInfo() {
     <main className="min-h-dvh bg-canvas px-4 py-6 sm:px-6">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
         <div className="flex items-center justify-between">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={brand?.logoUrl ?? '/logo.svg'} alt={brand?.name ?? 'Artlift'} className="h-10 w-auto dark:rounded-lg dark:bg-white dark:px-2 dark:py-1" />
+          <BrandLogo logoUrl={brand?.logoUrl} name={brand?.name} surface="light" size="md" />
           <LocaleSwitcher />
         </div>
         <div>

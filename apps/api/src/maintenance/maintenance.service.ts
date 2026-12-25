@@ -14,6 +14,7 @@ import {
   maintenanceReassignSchema,
   periodOf,
   searchKey,
+  shiftPeriod,
   startMaintenanceSchema,
   unansweredItems,
   type Checklist,
@@ -30,7 +31,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { assertStartAllowed, checkSite, fieldLocation, locationData } from '../field/site-check.js';
 import { qrPermissionInfo, useQrPermission } from '../field/qr-permission.service.js';
-import { maintenancePriceDay, mineOr, periodDate, shiftPeriod } from './scope.js';
+import { maintenancePriceDay, mineOr, periodDate } from './scope.js';
 import { assertManagerInformed, clampCompletedAt, newPublicToken, splitUploads, storeUpload } from '../field/uploads.js';
 import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { FieldChargeService } from '../account/field-charge.service.js';

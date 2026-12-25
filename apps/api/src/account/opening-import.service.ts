@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
-import { parseAmountCell, searchKey, type OpeningMapping, type OpeningRowStatus } from '@artlift/shared';
+import { guessOpeningMapping, parseAmountCell, searchKey, type OpeningMapping, type OpeningRowStatus } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { nextDocumentNumber } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -41,20 +41,6 @@ const cellText = (c: Cell | undefined): string | null => {
   const s = String(c).trim();
   return s || null;
 };
-
-/** Başlıklardan tahmini eşleme (BAYT biçimi bilinmediği için yalnızca öneri; kullanıcı seçer ve hatırlanır). */
-function guessMapping(headers: string[]): Partial<OpeningMapping> {
-  const find = (...names: string[]) => headers.find((h) => names.includes(h)) ?? headers.find((h) => names.some((n) => h.includes(n))) ?? null;
-  const balance = find('bakiye', 'net bakiye', 'kalan', 'balance');
-  return {
-    code: find('cari kodu', 'cari kod', 'hesap kodu', 'kod', 'code'),
-    name: find('unvan', 'cari unvani', 'cari adi', 'hesap adi', 'firma', 'ad', 'name'),
-    taxNumber: find('vergi no', 'vergi numarasi', 'vkn', 'tckn', 'vergi kimlik no', 'tax number'),
-    balance,
-    debit: balance ? null : find('borc', 'borc toplami', 'debit'),
-    credit: balance ? null : find('alacak', 'alacak toplami', 'credit'),
-  };
-}
 
 /**
  * Açılış Fişi yüklemesi (sahibin kararı, 16.12.2026): BAYT'tan alınan bakiye Excel'i → sütun eşleme (hatırlanır) →
@@ -126,7 +112,7 @@ export class OpeningImportService {
         data: { id, tenantId: auth.tenantId, number, fileId, fileName: file.originalname.slice(0, 200), headers, raw: raw as Prisma.InputJsonValue, createdById: auth.userId },
       });
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'account.opening_upload', entityType: 'opening_import', entityId: id, after: { number, file: file.originalname, rows: raw.length }, ip });
-      return this.view(i, { suggestedMapping: usable ?? guessMapping(headers) });
+      return this.view(i, { suggestedMapping: usable ?? guessOpeningMapping(headers) });
     });
   }
 

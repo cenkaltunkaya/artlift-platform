@@ -3,7 +3,8 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CHECKLIST, istanbulDate } from '@artlift/shared';
 import { AccountService } from '../src/account/account.service.js';
-import { fieldPeriodOr, maintenancePriceDay, periodEnd, shiftPeriod } from '../src/maintenance/scope.js';
+import { shiftPeriod } from '@artlift/shared';
+import { fieldPeriodOr, maintenancePriceDay, periodEnd } from '../src/maintenance/scope.js';
 import { createStaff, loginAs, OWNER, resetData, startApp, STRONG, type Client } from './helpers.js';
 
 /**

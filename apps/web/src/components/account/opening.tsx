@@ -43,20 +43,6 @@ export function OpeningSteps({ current }: { current: number }) {
   );
 }
 
-/** Başlıklardan tahmin (sunucudaki öneriyle aynı mantık; yalnızca öneri yoksa). */
-export function guessMapping(headers: string[]): OpeningMappingValue {
-  const find = (...names: string[]) => headers.find((h) => names.includes(h)) ?? headers.find((h) => names.some((n) => h.includes(n))) ?? null;
-  const balance = find('bakiye', 'net bakiye', 'kalan', 'balance');
-  return {
-    code: find('cari kodu', 'cari kod', 'hesap kodu', 'kod', 'code'),
-    name: find('unvan', 'cari unvani', 'cari adi', 'hesap adi', 'firma', 'ad', 'name'),
-    taxNumber: find('vergi no', 'vergi numarasi', 'vkn', 'tckn', 'vergi kimlik no', 'tax number'),
-    balance,
-    debit: balance ? null : find('borc', 'borc toplami', 'debit'),
-    credit: balance ? null : find('alacak', 'alacak toplami', 'credit'),
-  };
-}
-
 type Key = 'code' | 'name' | 'taxNumber' | 'balance' | 'debit' | 'credit';
 
 /** 2. adım: sütun eşleme + açılış tarihi. Seçim sunucuda hatırlanır. */

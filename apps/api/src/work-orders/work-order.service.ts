@@ -11,6 +11,7 @@ import {
   arrivalSchema,
   createFromQuoteSchema,
   createWorkOrderSchema,
+  addMonths,
   customerTaskMarkSchema,
   deliverSchema,
   dispatchSchema,
@@ -96,15 +97,6 @@ const has = (auth: AuthContext, p: string) => auth.permissions.has(p);
 const dec = (v: string | number) => new Prisma.Decimal(String(v));
 /** Bir kaydın sahada yapılan işlemleri (adım, varış, malzeme...) kapanmış iş emrinde yapılamaz. */
 const FIELD_OPEN = ['TO_PLAN', 'PLANNED', 'IN_PROGRESS', 'ON_HOLD'];
-
-/** ISO gün + n ay (31 Ocak + 1 ay → 28/29 Şubat). */
-export function addMonths(iso: string, n: number): string {
-  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  const target = new Date(Date.UTC(y, m - 1 + n, 1));
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(d, last));
-  return target.toISOString().slice(0, 10);
-}
 
 /** Telefonun bildirdiği an: gelecekte olamaz, iş emrinin açılışından önce olamaz. */
 const clampAt = (claimed: string | undefined, floor: Date, now = new Date()) =>

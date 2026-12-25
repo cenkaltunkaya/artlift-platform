@@ -443,15 +443,37 @@ export function repeatedFaults(
   others: { id: string; elevatorId: string; createdAt: Date; cause: string | null; status: string }[],
   days: number,
 ): string[] {
-  const out: string[] = [];
-  for (const c of closed) {
-    const until = c.resolvedAt.getTime() + days * 86_400_000;
-    const hit = others.some(
-      (o) => o.id !== c.id && o.elevatorId === c.elevatorId && o.status !== 'CANCELLED' && o.cause !== 'USER_ERROR' && o.createdAt.getTime() > c.resolvedAt.getTime() && o.createdAt.getTime() <= until,
-    );
-    if (hit) out.push(c.id);
+  const next = eventsAfter(others.filter((o) => o.status !== 'CANCELLED' && o.cause !== 'USER_ERROR'));
+  return closed.filter((c) => next(c.elevatorId, c.resolvedAt, days, c.id)).map((c) => c.id);
+}
+
+/**
+ * "Bu andan sonraki N gün içinde aynı asansörde kayıt var mı" sorusu. Kayıtlar asansöre göre ayrılıp tarihe göre sıralanır
+ * ve ikili aramayla bulunur: her kaydı her kayıtla karşılaştırmak uzun dönem raporunda sunucuyu kilitliyordu (mimari-09).
+ */
+function eventsAfter(events: { id?: string; elevatorId: string; createdAt: Date }[]) {
+  const byElevator = new Map<string, { id?: string; at: number }[]>();
+  for (const e of events) {
+    const item = { id: e.id, at: e.createdAt.getTime() };
+    const list = byElevator.get(e.elevatorId);
+    if (list) list.push(item);
+    else byElevator.set(e.elevatorId, [item]);
   }
-  return out;
+  for (const list of byElevator.values()) list.sort((a, b) => a.at - b.at);
+  return (elevatorId: string, after: Date, days: number, exceptId?: string): boolean => {
+    const list = byElevator.get(elevatorId) ?? [];
+    const from = after.getTime();
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (list[mid]!.at > from) hi = mid;
+      else lo = mid + 1;
+    }
+    while (exceptId !== undefined && list[lo]?.id === exceptId) lo++;
+    const hit = list[lo];
+    return !!hit && hit.at <= from + days * 86_400_000;
+  };
 }
 
 /** Bakımdan sonraki N gün içinde aynı asansörde arıza açılan bakımlar. */
@@ -460,9 +482,8 @@ export function faultsAfterMaintenance(
   faults: { elevatorId: string; createdAt: Date; status: string }[],
   days = 7,
 ): string[] {
-  return maint
-    .filter((mm) => faults.some((f) => f.elevatorId === mm.elevatorId && f.status !== 'CANCELLED' && f.createdAt.getTime() > mm.completedAt.getTime() && f.createdAt.getTime() <= mm.completedAt.getTime() + days * 86_400_000))
-    .map((mm) => mm.id);
+  const next = eventsAfter(faults.filter((f) => f.status !== 'CANCELLED').map((f) => ({ elevatorId: f.elevatorId, createdAt: f.createdAt })));
+  return maint.filter((mm) => next(mm.elevatorId, mm.completedAt, days)).map((mm) => mm.id);
 }
 
 /** Sayısal ölçütlerin firma ortalaması (isimsiz). null değerler ortalamaya girmez. */

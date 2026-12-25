@@ -113,10 +113,14 @@ export class AnalyticsService {
           ).length,
         };
       };
-      const months = monthsBetween(r).map((m) => ({
-        month: m,
-        ...summarize(rows.filter((f) => istanbulMonth(f.createdAt) === m)),
-      }));
+      const byMonth = new Map<string, typeof rows>();
+      for (const f of rows) {
+        const m = istanbulMonth(f.createdAt);
+        const list = byMonth.get(m);
+        if (list) list.push(f);
+        else byMonth.set(m, [f]);
+      }
+      const months = monthsBetween(r).map((m) => ({ month: m, ...summarize(byMonth.get(m) ?? []) }));
       return { period: { from: r.from, to: r.to }, targets, total: summarize(rows), months };
     });
   }
@@ -274,9 +278,11 @@ export class AnalyticsService {
           })
         : [];
       const byId = new Map(elevators.map((e) => [e.id, e]));
+      const closedOf = new Map<string, typeof closed>(elevatorIds.map((id) => [id, []]));
+      for (const f of closed) closedOf.get(f.elevatorId)!.push(f);
       const items = elevatorIds
         .map((id) => {
-          const mine = closed.filter((f) => f.elevatorId === id);
+          const mine = closedOf.get(id)!;
           const rep = mine.filter((f) => repeated.has(f.id));
           const e = byId.get(id)!;
           return {

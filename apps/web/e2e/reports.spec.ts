@@ -255,7 +255,7 @@ test('portal yöneticisi aylık bakım özetini ve PDF’ini görür; fiyat yok;
   const resident = await portalPage(page, browser, b.id, 'resident', `${tag}s`);
   try {
     const m = manager.page;
-    await m.getByRole('button', { name: 'Menüyü aç' }).click();
+    await m.getByRole('button', { name: /^Menü/ }).click();
     await m.getByRole('dialog').getByRole('link', { name: 'Aylık bakım özeti' }).click();
     await expect(m).toHaveURL(/\/portal\/reports\/monthly/);
     await expect(m.getByRole('heading', { level: 1, name: 'Aylık bakım özeti' })).toBeVisible();

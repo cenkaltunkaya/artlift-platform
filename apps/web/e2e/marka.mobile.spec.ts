@@ -16,6 +16,17 @@ test.describe('marka-02: telefonda üst çubukta firma logosu', () => {
   });
 });
 
+test('üst çubukta menü düğmesi yok: logo en solda, menüyü alt çubuktaki Menü açar (Cenk 26.12.2026)', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/');
+  const header = page.locator('[data-shell-header]');
+  const logo = (await header.getByTestId('topbar-logo').locator('img:visible').boundingBox())!;
+  expect(logo.x).toBeLessThanOrEqual(20);
+  await expect(header.getByRole('button', { name: 'Menüyü aç' })).toHaveCount(0);
+  await page.getByRole('navigation', { name: 'Hızlı geçiş' }).getByRole('button', { name: /^Menü/ }).click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Ana sayfa' }).first()).toBeVisible();
+});
+
 test('üst çubukta arama simgesi bildirimin hemen solunda durur (Cenk 25.12.2026)', async ({ page }) => {
   await loginOwner(page);
   // Ana sayfa (menü + logo) ve geri düğmeli kayıt sayfası.

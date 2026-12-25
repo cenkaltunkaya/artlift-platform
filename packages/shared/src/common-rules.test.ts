@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balanceSide, initialsOfName, isFieldPerson } from './common-rules.js';
+import { guessOpeningMapping, balanceSide, initialsOfName, isFieldPerson, shiftPeriod } from './common-rules.js';
 import { formatPhone } from './phone.js';
 import type { Permission } from './permissions.js';
 
@@ -41,5 +41,16 @@ describe('formatPhone', () => {
     expect(formatPhone('+905321112233')).toBe('+90 532 111 22 33');
     expect(formatPhone('+90 (532) 111-22 33')).toBe('+90 532 111 22 33');
     expect(formatPhone('+4915112345678')).toBe('+4915112345678');
+  });
+});
+
+describe('dönem kaydırma ve Açılış Fişi sütun tahmini (mimari-24)', () => {
+  it('yıl sınırını geçer, geri de gider', () => {
+    expect(shiftPeriod('2026-12', 1)).toBe('2027-01');
+    expect(shiftPeriod('2026-01', -1)).toBe('2025-12');
+  });
+  it('bakiye sütunu varsa borç/alacak önerilmez; yoksa ikisi önerilir', () => {
+    expect(guessOpeningMapping(['cari kodu', 'unvan', 'bakiye', 'borc'])).toMatchObject({ code: 'cari kodu', name: 'unvan', balance: 'bakiye', debit: null, credit: null });
+    expect(guessOpeningMapping(['kod', 'firma', 'borc', 'alacak'])).toMatchObject({ balance: null, debit: 'borc', credit: 'alacak' });
   });
 });

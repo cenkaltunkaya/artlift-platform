@@ -55,7 +55,7 @@ export default function MaintenanceTrendPage() {
                       <span className="font-medium capitalize">{monthName(r.period)}</span>
                       <span className="text-lg font-semibold tabular-nums">{f.pct(r.rate)}</span>
                     </span>
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-note text-muted">
                       {t('line', { completed: r.completed, total: r.total, unsigned: f.pct(r.unsignedRate), qr: f.pct(r.qrSkippedRate), far: f.pct(r.farRate) })}
                     </span>
                   </Link>

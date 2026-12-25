@@ -280,7 +280,7 @@ function CountForm() {
                 })}
               </ul>
             )}
-            {depotId && rows.length === 0 && <ScanButton onFound={onScan} className="h-11 self-start sm:h-10" />}
+            {depotId && rows.length === 0 && <ScanButton onFound={onScan} className="self-start" />}
             {depotId && (
               <MaterialSearch
                 label={t('addMaterial')}
@@ -299,7 +299,7 @@ function CountForm() {
 
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex items-center justify-end gap-3">
-          <p className="me-auto text-[0.8125rem] text-muted">{t('summary', { entered: entered.length, differences: diffs.length })}</p>
+          <p className="me-auto text-note text-muted">{t('summary', { entered: entered.length, differences: diffs.length })}</p>
           <Button
             size="lg" className="px-6"
             disabled={!entered.length || invalid}

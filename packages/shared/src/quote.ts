@@ -219,8 +219,11 @@ export function addYears(iso: string, n: number): string {
 export const defaultContractEnd = (start: string) => addDays(addYears(start, 1), -1);
 
 /** Türkiye saatine göre gün ("2026-12-30"). */
+let dayFormat: Intl.DateTimeFormat | undefined;
 export function istanbulDate(d: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  // Biçimleyici bir kez kurulur: her çağrıda yeniden kurmak raporlarda on binlerce kayıtta saniyeler tutuyordu (mimari-09).
+  dayFormat ??= new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
+  return dayFormat.format(d);
 }
 
 /** İki ISO gün arasındaki gün farkı (b − a). */

@@ -37,13 +37,13 @@ test('arama yaz → kayda gir → geri: arama kutusu dolu, liste süzülü (teda
     hidden: `Arama Armut ${tag}`,
   });
 
-  const me = (await (await page.request.get('/api/v1/me', { headers: H })).json()) as { user: { id: string; firstName: string } };
+  const me = (await (await page.request.get('/api/v1/me', { headers: H })).json()) as { user: { firstName: string } };
   await searchOpenBack(page, {
     path: '/users',
     box: 'Ad veya telefon ile ara',
     text: me.user.firstName,
     open: new RegExp(me.user.firstName),
-    detail: new RegExp(`/users/${me.user.id}`),
+    detail: /\/staff\/[0-9a-f-]{36}\?tab=login/,
   });
 
   await searchOpenBack(page, {
@@ -51,7 +51,7 @@ test('arama yaz → kayda gir → geri: arama kutusu dolu, liste süzülü (teda
     box: 'Ad veya telefon ara',
     text: me.user.firstName,
     open: new RegExp(me.user.firstName),
-    detail: new RegExp(`/staff/${me.user.id}`),
+    detail: /\/staff\/[0-9a-f-]{36}/,
   });
 
   // Arama silinince adresten de kalkar.

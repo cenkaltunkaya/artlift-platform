@@ -29,7 +29,7 @@ function Flags({ r }: { r: { costMissing: boolean; estimated: boolean } }) {
     <>
       {r.costMissing && (
         <Badge tone="danger" className="h-5 px-1.5">
-          <TriangleAlert className="size-3" aria-hidden />
+          <TriangleAlert className="size-3.5" aria-hidden />
           {t('costMissing')}
         </Badge>
       )}

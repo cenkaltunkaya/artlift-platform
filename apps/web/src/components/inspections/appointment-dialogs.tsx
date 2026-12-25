@@ -95,9 +95,9 @@ function NotifyManager({ elevatorId, value, onChange }: { elevatorId: string; va
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
       <Checkbox label={t('notifyManager')} checked={value && !off} disabled={!preview.data || off} onChange={(e) => onChange(e.target.checked)} />
       {off ? (
-        <p className="text-[0.8125rem] text-muted">{t('smsOff')}</p>
+        <p className="text-note text-muted">{t('smsOff')}</p>
       ) : value && preview.data?.phone ? (
-        <p className="text-[0.8125rem] text-muted">
+        <p className="text-note text-muted">
           {t('smsTo')} <span className="ltr-nums font-medium text-ink">{preview.data.phone}</span>
         </p>
       ) : null}

@@ -45,7 +45,7 @@ export default function PortalWorkOrdersPage() {
                       {w.canAcknowledge && <Badge tone="brand">{t('ackWaiting')}</Badge>}
                     </span>
                     <span className="mt-1 block truncate font-medium">{w.title || w.building.name}</span>
-                    <span className="block truncate text-[0.8125rem] text-muted">
+                    <span className="block truncate text-note text-muted">
                       <span className="font-mono">{w.number}</span> · {w.building.name}
                       {w.plannedStart ? ` · ${day(w.plannedStart)} – ${day(w.plannedEnd)}` : ''}
                     </span>

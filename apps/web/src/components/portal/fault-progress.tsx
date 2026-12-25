@@ -64,7 +64,7 @@ export function FaultTimeline({
       </span>
       <div className="min-w-0 pt-0.5">
         <p className="text-sm leading-5 font-semibold text-success">{t('rescued')}</p>
-        <p className="text-[0.8125rem] text-muted">{d.dateTime(rescuedAt)}</p>
+        <p className="text-note text-muted">{d.dateTime(rescuedAt)}</p>
       </div>
     </li>
   ) : null;
@@ -75,7 +75,7 @@ export function FaultTimeline({
         <div className="flex items-center gap-3" data-testid="fault-technician">
           <Avatar user={{ name: fault.technician, photoUrl: fault.technicianPhotoUrl }} size="xl" />
           <div className="min-w-0">
-            <p className="text-[0.8125rem] text-muted">{t('technician')}</p>
+            <p className="text-note text-muted">{t('technician')}</p>
             <p className="truncate text-base font-semibold text-ink">{fault.technician}</p>
           </div>
         </div>
@@ -104,7 +104,7 @@ export function FaultTimeline({
                   {t(s)}
                   {s === 'ASSIGNED' && done && fault.technician ? <span className="font-normal text-muted"> · {fault.technician}</span> : null}
                 </p>
-                {done && at[s] && <p className="text-[0.8125rem] text-muted">{d.dateTime(at[s]!)}</p>}
+                {done && at[s] && <p className="text-note text-muted">{d.dateTime(at[s]!)}</p>}
               </div>
             </li>
           );

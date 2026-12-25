@@ -81,10 +81,10 @@ export function FieldCharges() {
                     {r.refNumber}
                   </Link>
                 </span>
-                <span className="block text-[0.8125rem] text-muted">
+                <span className="block text-note text-muted">
                   {[r.building?.name, r.elevator ? `${r.elevator.name} (${r.elevator.code})` : null, d.date(r.createdAt), r.technician ? t('fcBy', { name: fullName(r.technician) }) : null].filter(Boolean).join(' · ')}
                 </span>
-                <span className="mt-1 block text-[0.8125rem] break-words">
+                <span className="mt-1 block text-note break-words">
                   {r.lines.map((l) => (l.kind === 'SERVICE' ? l.name : `${l.name} × ${l.quantity}`)).join(', ')}
                 </span>
               </span>

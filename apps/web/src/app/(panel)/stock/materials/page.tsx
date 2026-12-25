@@ -179,7 +179,7 @@ function MaterialsList() {
           q={q}
           onQ={setQ}
           placeholder={t('search')}
-          leading={<ScanButton label={t('scan')} onFound={(m) => router.push(`/stock/materials/${m.id}`)} className="h-11 shrink-0" />}
+          leading={<ScanButton label={t('scan')} onFound={(m) => router.push(`/stock/materials/${m.id}`)} />}
           chips={[
             ...(category ? [{ key: 'cat', label: `${t('category')}: ${category}`, onRemove: () => setCategory('') }] : []),
             ...(critical ? [{ key: 'critical', label: t('belowCriticalFilter'), onRemove: () => setCritical(false) }] : []),

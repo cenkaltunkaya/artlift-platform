@@ -85,7 +85,7 @@ export function PeriodPicker({
               <Input id={id} type="date" value={to} onChange={(e) => onChange({ to: e.target.value })} className="w-40!" />
             )}
           </Field>
-          {from && to && from > to && <p className="text-[0.8125rem] text-danger">{t('badRange')}</p>}
+          {from && to && from > to && <p className="text-note text-danger">{t('badRange')}</p>}
         </div>
       )}
     </div>
@@ -316,7 +316,7 @@ export function SummaryStrip({ items }: { items: { label: string; value: ReactNo
     <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface lg:grid-cols-4">
       {items.map((it, i) => (
         <div key={i} className="flex min-w-0 flex-col gap-0.5 border-line px-4 py-3 max-lg:nth-[n+3]:border-t max-lg:even:border-s lg:not-first:border-s">
-          <dt className="text-[0.8125rem] text-muted">{it.label}</dt>
+          <dt className="text-note text-muted">{it.label}</dt>
           <dd
             className={cn(
               'text-lg leading-tight font-semibold tabular-nums break-words sm:text-xl',

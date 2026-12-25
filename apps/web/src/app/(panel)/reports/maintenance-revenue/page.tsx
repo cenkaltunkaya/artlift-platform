@@ -87,11 +87,11 @@ function RevenueListView() {
                     <span className="block truncate font-medium">
                       {r.elevator.code} · {r.elevator.name}
                     </span>
-                    <span className="block truncate text-[0.8125rem] text-muted">
+                    <span className="block truncate text-note text-muted">
                       {r.building.name} · {r.customer.name}
                     </span>
                     {r.contract && (
-                      <span className="block text-[0.8125rem] text-muted">
+                      <span className="block text-note text-muted">
                         {r.contract.number}
                         {r.contract.endDate ? ` · ${t('ends', { date: day(r.contract.endDate) })}` : ''}
                       </span>

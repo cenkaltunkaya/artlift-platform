@@ -11,7 +11,8 @@ import { BackLink } from '@/components/registry/back-link';
 import { EmailSendButton } from '@/components/messages/email-send';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
-import { Alert, Badge, Card, CardHeader, EmptyState, HeaderIcon, Skeleton, StatTile } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton, StatTile } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { type AccountSummary, type Statement, type StatementRow } from '@/lib/account';
 import { api, post } from '@/lib/api';
 import { useDay } from '@/lib/quotes';
@@ -48,21 +49,11 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/account">{t('balances.title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <ScrollText />
-            </HeaderIcon>
-            <h1 className="title-record">{s.customer.name}</h1>
-            <p className="mt-1 text-sm text-muted">
-              {[s.customer.code, t('statement.title')].filter(Boolean).join(' · ')}{' '}
-              <Link href={`/customers/${id}`} className="text-brand hover:underline">
-                {t('statement.customerCard')}
-              </Link>
-            </p>
-          </div>
+      <RecordHeader
+        back={<BackLink href="/account">{t('balances.title')}</BackLink>}
+        icon={<ScrollText />}
+        title={s.customer.name}
+        actions={
           <div className="flex flex-wrap gap-2">
             {manage && (
               <Button variant="secondary" onClick={() => setManual(true)}>
@@ -77,8 +68,15 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
               </LinkButton>
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-1 text-sm text-muted">
+          {[s.customer.code, t('statement.title')].filter(Boolean).join(' · ')}{' '}
+          <Link href={`/customers/${id}`} className="text-brand hover:underline">
+            {t('statement.customerCard')}
+          </Link>
+        </p>
+      </RecordHeader>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile icon={<Wallet />} label={t('summary.balance')} value={<BalanceText value={s.balance} />} />
@@ -230,7 +228,7 @@ export default function StatementPage({ params }: { params: Promise<{ id: string
           </>
         )}
       </Card>
-      <p className="text-[0.8125rem] text-muted">
+      <p className="text-note text-muted">
         {t('statement.paymentHint')}{' '}
         <Link href={`/account/payments?customer=${id}`} className="text-brand underline underline-offset-2">
           {t('statement.paymentsLink')}

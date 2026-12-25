@@ -93,7 +93,7 @@ export default function PortalHomePage() {
                 <ElevatorTile type={e.type} runState={e.runState} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{e.name}</span>
-                  <span className="block truncate text-[0.8125rem] text-muted">{e.building}</span>
+                  <span className="block truncate text-note text-muted">{e.building}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
               </Link>
@@ -107,7 +107,7 @@ export default function PortalHomePage() {
             <Wallet className="size-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.8125rem] text-muted">{ta('balanceOf', { name: c.name })}</span>
+            <span className="block text-note text-muted">{ta('balanceOf', { name: c.name })}</span>
             <BalanceText value={c.balance} size="lg" />
           </span>
           {c.level === 'FULL' && can('portal.account') && (
@@ -154,7 +154,7 @@ export default function PortalHomePage() {
               </span>
               <div className="min-w-0">
                 <h2 className="font-semibold">{b.name}</h2>
-                <p className="truncate text-[0.8125rem] text-muted">{addressLine(b.address, b.district, b.city) || b.customer.name}</p>
+                <p className="truncate text-note text-muted">{addressLine(b.address, b.district, b.city) || b.customer.name}</p>
               </div>
             </div>
             <ul className="grid gap-3 md:grid-cols-2">
@@ -174,7 +174,7 @@ export default function PortalHomePage() {
                     </div>
                     <ChevronRight className="mt-1 size-4 shrink-0 text-muted" aria-hidden />
                   </div>
-                  <dl className="flex flex-col gap-1.5 border-t border-line px-4 py-3 text-[0.8125rem]">
+                  <dl className="flex flex-col gap-1.5 border-t border-line px-4 py-3 text-note">
                     <div className="flex items-center justify-between gap-3">
                       <dt className="text-muted">{t('card.maintenance')}</dt>
                       <dd className="text-end">{e.lastMaintenanceAt ? d.date(e.lastMaintenanceAt) : <span className="text-muted">{t('card.noMaintenance')}</span>}</dd>

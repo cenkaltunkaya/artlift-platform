@@ -39,7 +39,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
           <img src="/logo-white.svg" alt="Artlift" className="relative h-9 w-auto self-start sm:h-12" />
         )}
         <div className="relative max-w-[62%] sm:max-w-md">
-          <p className="line-clamp-2 text-[0.8125rem] leading-snug font-medium text-white/75 sm:text-2xl sm:leading-tight sm:font-semibold sm:tracking-tight sm:whitespace-normal sm:text-white">{t('tagline')}</p>
+          <p className="line-clamp-2 text-note leading-snug font-medium text-white/75 sm:text-2xl sm:leading-tight sm:font-semibold sm:tracking-tight sm:whitespace-normal sm:text-white">{t('tagline')}</p>
           <p className="mt-2 text-base leading-relaxed text-white/65 max-sm:hidden">{t('taglineSub')}</p>
         </div>
       </header>

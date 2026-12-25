@@ -562,7 +562,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                       setLines((ls) => ls.filter((l) => !l.elevatorId));
                     }}
                   />
-                  {customer && !customer.addVat && <p className="text-[0.8125rem] text-muted">{t('noVatCustomer')}</p>}
+                  {customer && !customer.addVat && <p className="text-note text-muted">{t('noVatCustomer')}</p>}
                 </div>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <span className="text-sm font-medium" id="quote-type">
@@ -692,7 +692,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                     title={t('showCosts')}
                     className={cn(
                       // Telefonda kısa ad: açıklama başlığın yanında sıkışmasın (Cenk 20.12: düğmeler kartı uzatmasın).
-                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[0.8125rem] font-medium transition-colors max-sm:px-2.5',
+                      'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-note font-medium transition-colors max-sm:px-2.5',
                       showCosts ? 'border-warning/50 bg-warning-soft text-warning' : 'border-line text-muted hover:text-ink',
                     )}
                   >
@@ -757,7 +757,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                               title={t('lineDetailsTitle')}
                               className={cn('relative flex size-10 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink', open && 'text-brand')}
                             >
-                              <ChevronDown className={cn('size-4.5 transition-transform', open && 'rotate-180')} aria-hidden />
+                              <ChevronDown className={cn('size-5 transition-transform', open && 'rotate-180')} aria-hidden />
                               {extras && !open && <span aria-hidden className="absolute end-2 top-2 size-1.5 rounded-full bg-brand" />}
                             </button>
                             <button
@@ -822,7 +822,7 @@ export function QuoteEditor({ initial, preset }: { initial?: QuoteDetail; preset
                             )}
                             {!l.elevatorId && (
                               <div className="sm:col-span-4">
-                                <Button variant="ghost" className="h-9 px-2 text-[0.8125rem]" onClick={() => duplicateLine(l.key)}>
+                                <Button variant="ghost" size="sm" className="px-2" onClick={() => duplicateLine(l.key)}>
                                   <Copy className="size-4" aria-hidden />
                                   {t('duplicateLine')}
                                 </Button>

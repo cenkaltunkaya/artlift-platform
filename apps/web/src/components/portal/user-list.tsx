@@ -56,7 +56,7 @@ export function CustomerUserList({ users, canDeactivate, queryKey, empty }: { us
                   {a.scopeType === 'CUSTOMER' ? ` (${t('allBuildings')})` : a.customerName && a.customerName !== a.place ? ` · ${a.customerName}` : ''}
                 </p>
               ))}
-              <p className="text-[0.8125rem] text-muted">
+              <p className="text-note text-muted">
                 <a href={`tel:${u.phone}`} className="inline-flex items-center gap-1 text-brand" dir="ltr">
                   <Phone className="size-3.5" aria-hidden />
                   {formatPhone(u.phone)}

@@ -361,7 +361,7 @@ export default function DispatchPage() {
                 </span>
                 {f.building.latitude === null && (
                   <span className="text-xs text-muted">
-                    <MapPin className="me-1 inline size-3" aria-hidden />
+                    <MapPin className="me-1 inline size-3.5" aria-hidden />
                     {t('faults.noLocation')}
                   </span>
                 )}

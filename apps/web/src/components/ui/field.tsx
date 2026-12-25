@@ -32,7 +32,7 @@ export function Field({ label, error, hint, children, className, required }: Fie
           {t.has(error) ? t(error) : t('errors.invalid')}
         </p>
       ) : hint ? (
-        <p id={msgId} className="text-[0.8125rem] text-muted">
+        <p id={msgId} className="text-note text-muted">
           {hint}
         </p>
       ) : null}

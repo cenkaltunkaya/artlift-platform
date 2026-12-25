@@ -94,7 +94,8 @@ export function AdvanceForm({ userId, onDone, onQueued }: { userId?: string; onD
         )}
       </Field>
       <Button
-        className="h-12 w-full text-base"
+        size="lg"
+        className="w-full"
         loading={busy}
         disabled={!value || Number(value) <= 0 || reason.trim().length < 2}
         onClick={submit}

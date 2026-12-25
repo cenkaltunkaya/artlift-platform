@@ -3,6 +3,7 @@ import { materialCodeFromScan } from '@artlift/shared';
 import { Loader2, ScanLine } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/field';
@@ -176,7 +177,7 @@ export function ScanButton({ onFound, label, className }: { onFound: (m: Materia
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="secondary" className={className ?? 'h-11 shrink-0 sm:h-10'} onClick={() => setOpen(true)}>
+      <Button type="button" variant="secondary" size="touch" className={cn('shrink-0', className)} onClick={() => setOpen(true)}>
         <ScanLine className="size-4" aria-hidden />
         {label ?? t('button')}
       </Button>

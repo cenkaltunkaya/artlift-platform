@@ -386,7 +386,7 @@ function FaultStats() {
             {t('groupByBuilding')}
           </Button>
         </div>
-        {custom && !customReady && <p className="text-[0.8125rem] text-danger">{t('filter.badRange')}</p>}
+        {custom && !customReady && <p className="text-note text-danger">{t('filter.badRange')}</p>}
         {/* Telefonda süzgeçler açılır-kapanır: liste ekranın altında kaybolmasın. */}
         <Button
           variant="ghost"
@@ -530,12 +530,12 @@ function FaultStats() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{r.elevator.name}</span>
-                          <span className="block truncate text-[0.8125rem] text-muted">
+                          <span className="block truncate text-note text-muted">
                             {r.building.name} · <span className="font-mono">{r.elevator.code}</span>
                           </span>
                           {r.trapped > 0 && (
                             <Badge tone="danger" className="mt-1 h-5 px-1.5">
-                              <Siren className="size-3" aria-hidden />
+                              <Siren className="size-3.5" aria-hidden />
                               {t('trappedCount', { count: r.trapped })}
                             </Badge>
                           )}
@@ -556,12 +556,12 @@ function FaultStats() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{r.building.name}</span>
-                          <span className="block truncate text-[0.8125rem] text-muted">
+                          <span className="block truncate text-note text-muted">
                             {t('elevatorCount', { count: r.elevatorCount })} · {r.customer.name}
                           </span>
                           {r.trapped > 0 && (
                             <Badge tone="danger" className="mt-1 h-5 px-1.5">
-                              <Siren className="size-3" aria-hidden />
+                              <Siren className="size-3.5" aria-hidden />
                               {t('trappedCount', { count: r.trapped })}
                             </Badge>
                           )}

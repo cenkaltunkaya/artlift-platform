@@ -155,7 +155,7 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
           </div>
         )}
         <input ref={camera} type="file" accept="image/*" capture="environment" multiple className="hidden" aria-hidden tabIndex={-1} data-testid="inspection-camera" onChange={(e) => void addPhotos(e.target.files)} />
-        <Button variant="secondary" className="h-14 text-base" disabled={d.photos.length >= INSPECTION_FILE_MAX} onClick={() => camera.current?.click()}>
+        <Button variant="secondary" size="lg" disabled={d.photos.length >= INSPECTION_FILE_MAX} onClick={() => camera.current?.click()}>
           <Camera className="size-5" aria-hidden />
           {t('takePhoto')}
         </Button>
@@ -174,8 +174,8 @@ function RecordForm({ elevatorId }: { elevatorId: string }) {
       )}
 
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] flex flex-col items-center [&>*]:w-full [&>*]:max-w-(--page-w)">
-        {!ready && <p className="mb-2 text-center text-[0.8125rem] text-muted">{t('required')}</p>}
-        <Button className="h-14 w-full text-base" loading={busy} disabled={!ready} onClick={send}>
+        {!ready && <p className="mb-2 text-center text-note text-muted">{t('required')}</p>}
+        <Button size="lg" className="w-full" loading={busy} disabled={!ready} onClick={send}>
           <Send className="size-5" aria-hidden />
           {t('send')}
         </Button>

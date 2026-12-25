@@ -1,10 +1,11 @@
 'use client';
+import { guessOpeningMapping } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScrollText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
-import { guessMapping, MappingStep, OpeningSteps, PreviewStep, suggestKey } from '@/components/account/opening';
+import { MappingStep, OpeningSteps, PreviewStep, suggestKey } from '@/components/account/opening';
 import { BackLink } from '@/components/registry/back-link';
 import { EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import type { OpeningImport, OpeningMappingValue } from '@/lib/account';
@@ -33,7 +34,7 @@ export default function OpeningWizardPage({ params }: { params: Promise<{ id: st
     } catch {
       // yok sayılır
     }
-    return guessMapping(imp.headers);
+    return guessOpeningMapping(imp.headers);
   };
   const mappingStep = imp.status === 'DRAFT' || remap;
   const step = mappingStep ? 1 : imp.status === 'COMMITTED' ? 3 : 2;

@@ -68,7 +68,7 @@ export default function MyExportsPage() {
               <li key={j.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{tr.has(j.reportKey) ? tr(j.reportKey) : j.reportKey}</span>
-                  <span className="block text-[0.8125rem] text-muted">
+                  <span className="block text-note text-muted">
                     {d.dateTime(j.createdAt)}
                     {j.rowCount !== null && ` · ${t('rows', { count: j.rowCount })}`}
                     {j.status === 'READY' && j.expiresAt && ` · ${t('expires', { date: d.date(j.expiresAt) })}`}

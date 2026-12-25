@@ -15,7 +15,8 @@ import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
 import { Button } from '@/components/ui/button';
-import { Alert, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Card, CardHeader, EmptyState, FactStrip, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
@@ -29,7 +30,7 @@ import { thumbUrl } from '@/lib/thumb';
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-[0.8125rem] text-muted">{label}</dt>
+      <dt className="text-note text-muted">{label}</dt>
       <dd className="mt-0.5 font-medium">{children}</dd>
     </div>
   );
@@ -57,31 +58,12 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
   return (
     <div className="flex flex-col gap-6">
       {dialog}
-      <div>
-        <BackLink href="/maintenance">{t('title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon>
-              <Wrench />
-            </HeaderIcon>
-            <h1 className="title-record">{elevatorLabel(m.elevator)}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              {m.number && (
-                <>
-                  <span className="font-mono">{m.number}</span>·
-                </>
-              )}
-              <Link href={`/elevators/${m.elevator.id}`} className="font-mono text-brand hover:underline">
-                {m.elevator.code}
-              </Link>
-              ·
-              <Link href={`/buildings/${b.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
-                <Building2 className="size-3.5" aria-hidden />
-                {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
-              </Link>
-            </p>
-          </div>
-          {!deleted && <div className="flex flex-wrap gap-2">
+      <RecordHeader
+        back={<BackLink href="/maintenance">{t('title')}</BackLink>}
+        icon={<Wrench />}
+        title={elevatorLabel(m.elevator)}
+        actions={
+          !deleted && <div className="flex flex-wrap gap-2">
             {m.status === 'PLANNED' && can('maintenance.manage') && (
               <>
                 <Button variant="secondary" onClick={() => setPlan('date')}>
@@ -128,9 +110,25 @@ export default function MaintenanceDetailPage({ params }: { params: Promise<{ id
               <PdfButton variant="primary" url={`/api/v1/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf')} />
             )}
             {m.status !== 'COMPLETED' && can('maintenance.manage') && <DeleteButton path={`/maintenance/${m.id}`} listHref="/maintenance" />}
-          </div>}
-        </div>
-      </div>
+          </div>
+        }
+      >
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          {m.number && (
+            <>
+              <span className="font-mono">{m.number}</span>·
+            </>
+          )}
+          <Link href={`/elevators/${m.elevator.id}`} className="font-mono text-brand hover:underline">
+            {m.elevator.code}
+          </Link>
+          ·
+          <Link href={`/buildings/${b.id}`} className="inline-flex items-center gap-1 text-brand hover:underline">
+            <Building2 className="size-3.5" aria-hidden />
+            {b.customer.name === b.name ? b.name : `${b.name} · ${b.customer.name}`}
+          </Link>
+        </p>
+      </RecordHeader>
       <DeletedBanner record={m} path={`/maintenance/${m.id}`} canRestore={can('maintenance.manage')} />
       {m.skippedAt && <Alert tone="warning">{t('skip.closed', { reason: m.skipReason || '—' })}</Alert>}
       <LinkedRecordsBand type="maintenance" id={m.id} listHref="/maintenance" />

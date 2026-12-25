@@ -34,7 +34,7 @@ export function Thread({ messages, ownSide }: { messages: ThreadMessage[]; ownSi
               <span>{d.dateTime(m.createdAt)}</span>
               {m.internal && (
                 <Badge tone="warning">
-                  <Lock className="size-3" aria-hidden />
+                  <Lock className="size-3.5" aria-hidden />
                   {t('internalBadge')}
                 </Badge>
               )}
@@ -75,7 +75,7 @@ export function ReplyBox({ onSend, allowInternal, disabledText }: { onSend: (bod
   };
   return (
     <div className={cn('flex flex-col gap-2 border-t border-line p-4', internal && 'bg-warning-soft/60')}>
-      {disabledText && <p className="text-[0.8125rem] text-muted">{disabledText}</p>}
+      {disabledText && <p className="text-note text-muted">{disabledText}</p>}
       <Textarea
         aria-label={internal ? t('notePlaceholder') : t('replyPlaceholder')}
         placeholder={internal ? t('notePlaceholder') : t('replyPlaceholder')}

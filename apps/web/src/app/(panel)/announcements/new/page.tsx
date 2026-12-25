@@ -113,7 +113,7 @@ export default function NewAnnouncementPage() {
                       <input type="radio" name="level" className="mt-1 accent-current" checked={level === l} onChange={() => setLevel(l)} />
                       <span className="min-w-0">
                         <span className={cn('block text-sm font-semibold', LEVEL_TEXT[l])}>{t(`level.${l}`)}</span>
-                        <span className="block text-[0.8125rem] text-muted">{tf(`levelHint.${l}`)}</span>
+                        <span className="block text-note text-muted">{tf(`levelHint.${l}`)}</span>
                       </span>
                     </label>
                   ))}
@@ -174,7 +174,7 @@ export default function NewAnnouncementPage() {
                     <label key={d.name} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 has-checked:border-brand">
                       <Checkbox checked={districts.includes(d.name)} onChange={() => setDistricts((x) => toggle(x, d.name))} />
                       <span className="flex-1 text-sm font-medium">{d.name}</span>
-                      <span className="text-[0.8125rem] text-muted">{tf('buildingCount', { count: d.buildings })}</span>
+                      <span className="text-note text-muted">{tf('buildingCount', { count: d.buildings })}</span>
                     </label>
                   ))}
                   {options.data && !options.data.districts.length && <p className="text-sm text-muted">{tf('noDistricts')}</p>}
@@ -190,7 +190,7 @@ export default function NewAnnouncementPage() {
                     </label>
                   ))}
                 </div>
-                <p className="mt-1 text-[0.8125rem] text-muted">{tf('rolesHint')}</p>
+                <p className="mt-1 text-note text-muted">{tf('rolesHint')}</p>
               </fieldset>
             </div>
           </Card>
@@ -202,21 +202,21 @@ export default function NewAnnouncementPage() {
                 <Checkbox checked disabled readOnly />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{tf('channel.APP')}</span>
-                  <span className="block text-[0.8125rem] text-muted">{tf('channelHint.APP')}</span>
+                  <span className="block text-note text-muted">{tf('channelHint.APP')}</span>
                 </span>
               </label>
               <label className="flex min-h-12 items-center gap-3 rounded-lg border border-line px-4 py-2 opacity-90">
                 <Checkbox checked disabled readOnly />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{tf('channel.WEB')}</span>
-                  <span className="block text-[0.8125rem] text-muted">{tf('channelHint.WEB')}</span>
+                  <span className="block text-note text-muted">{tf('channelHint.WEB')}</span>
                 </span>
               </label>
               <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-2 has-checked:border-warning">
                 <Checkbox checked={sms} onChange={() => setSms((x) => !x)} aria-label={tf('channel.SMS')} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{tf('channel.SMS')}</span>
-                  <span className="block text-[0.8125rem] text-muted">{tf('channelHint.SMS')}</span>
+                  <span className="block text-note text-muted">{tf('channelHint.SMS')}</span>
                 </span>
               </label>
             </div>
@@ -246,7 +246,7 @@ export default function NewAnnouncementPage() {
               ) : (
                 <p className="text-sm text-muted">{tc('loading')}</p>
               )}
-              <p className="text-[0.8125rem] font-medium text-muted">{tf('looksLike')}</p>
+              <p className="text-note font-medium text-muted">{tf('looksLike')}</p>
               <AnnouncementCard level={level} title={title || tf('titlePlaceholder')} body={body || tf('bodyPlaceholder')} />
             </div>
           </Card>
@@ -294,7 +294,7 @@ function TargetRow({ icon, label, sub, onAdd }: { icon: React.ReactNode; label: 
         <span aria-hidden className="text-muted [&>svg]:size-4">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{label}</span>
-          <span className="block truncate text-[0.8125rem] text-muted">{sub}</span>
+          <span className="block truncate text-note text-muted">{sub}</span>
         </span>
         <span className="text-sm font-medium text-brand">{tf('add')}</span>
       </button>

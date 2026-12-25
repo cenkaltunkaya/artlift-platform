@@ -148,7 +148,7 @@ export function FieldPartRequestsCard({
           >
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={PART_REQUEST_TONE[r.status]}>{ts(r.status)}</Badge>
-              <span className="text-[0.8125rem] text-muted">{d.dateTime(r.requestedAt)}</span>
+              <span className="text-note text-muted">{d.dateTime(r.requestedAt)}</span>
             </div>
             <LinesText lines={r.lines} />
             {(() => {
@@ -160,13 +160,13 @@ export function FieldPartRequestsCard({
             ) : r.status === 'REJECTED' ? (
               <Alert tone="danger">{t('statusHint.REJECTED')}</Alert>
             ) : (
-              <p className="text-[0.8125rem] text-muted">{t(`statusHint.${r.status}`)}</p>
+              <p className="text-note text-muted">{t(`statusHint.${r.status}`)}</p>
             )}
-            {r.note && <p className="text-[0.8125rem] whitespace-pre-wrap">{r.note}</p>}
+            {r.note && <p className="text-note whitespace-pre-wrap">{r.note}</p>}
             {withdrawing.some((o) => o.refId === r.id) ? (
               <WaitingToSend text={to('withdrawWaiting')} />
             ) : r.status === 'AWAITING_PRICE' && canAdd && (
-              <Button variant="ghost" size="sm" className="h-10 self-start" onClick={() => withdraw(r)}>
+              <Button variant="ghost" size="sm" className="self-start" onClick={() => withdraw(r)}>
                 <Undo2 className="size-4" aria-hidden />
                 {t('withdraw')}
               </Button>
@@ -270,7 +270,7 @@ export function PartRequestComposer({ f, onClose }: { f: FaultDetail; onClose: (
       <PhotosCard draft={draft} update={update} storageFull={storageFull} />
       <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 flex flex-col items-center border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)] [&>*]:w-full [&>*]:max-w-(--page-w)">
         <div className="flex flex-col gap-1.5">
-          {!ready && <p className="text-center text-[0.8125rem] text-muted">{t('needPart')}</p>}
+          {!ready && <p className="text-center text-note text-muted">{t('needPart')}</p>}
           <Button size="lg" className="w-full" disabled={!ready} loading={busy} onClick={send}>
             <Send className="size-5" aria-hidden />
             {t('send')}

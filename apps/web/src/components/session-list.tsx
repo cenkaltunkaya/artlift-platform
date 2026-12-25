@@ -24,14 +24,14 @@ export function SessionList({ sessions, action, hideIp = false }: { sessions: Se
       {sessions.map((s) => (
         <li key={s.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-muted">
-            {s.client === 'mobile' ? <Smartphone className="size-4.5" /> : <Monitor className="size-4.5" />}
+            {s.client === 'mobile' ? <Smartphone className="size-5" /> : <Monitor className="size-5" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
               {deviceName(s.userAgent) ?? t(s.client === 'mobile' ? 'mobileApp' : 'browser')}
               {s.current && <Badge tone="success">{t('current')}</Badge>}
             </p>
-            <p className="text-[0.8125rem] text-muted">
+            <p className="text-note text-muted">
               {t('lastActive', { date: d.dateTime(s.lastUsedAt) })}
               {s.ip && !hideIp && (
                 <>

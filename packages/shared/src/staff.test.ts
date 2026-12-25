@@ -158,6 +158,27 @@ describe('performans', () => {
     expect(repeatedFaults(closed, [{ ...ordinary[0]!, cause: 'USER_ERROR' }], 30)).toEqual([]);
     expect(repeatedFaults(closed, [{ ...ordinary[0]!, status: 'CANCELLED' }], 30)).toEqual([]);
   });
+
+  it('hızlı arama, tek tek karşılaştırmayla aynı sonucu verir; büyük dönemde takılmaz (mimari-09)', () => {
+    const day = 86_400_000;
+    const start = Date.UTC(2026, 0, 1);
+    let seed = 7;
+    const rnd = (n: number) => (seed = (seed * 48_271) % 2_147_483_647) % n;
+    const all = Array.from({ length: 400 }, (_, i) => {
+      const createdAt = new Date(start + rnd(365) * day);
+      return { id: `f${i}`, elevatorId: `e${rnd(25)}`, createdAt, resolvedAt: new Date(createdAt.getTime() + (rnd(5) - 1) * day), cause: rnd(6) ? null : 'USER_ERROR', status: rnd(6) ? 'RESOLVED' : 'CANCELLED' };
+    });
+    const slow = all
+      .filter((c) => all.some((o) => o.id !== c.id && o.elevatorId === c.elevatorId && o.status !== 'CANCELLED' && o.cause !== 'USER_ERROR' && o.createdAt > c.resolvedAt && o.createdAt.getTime() <= c.resolvedAt.getTime() + 7 * day))
+      .map((c) => c.id);
+    expect(slow.length).toBeGreaterThan(0);
+    expect(repeatedFaults(all, all, 7)).toEqual(slow);
+
+    const many = Array.from({ length: 30_000 }, (_, i) => ({ id: `m${i}`, elevatorId: `e${i % 4}`, createdAt: new Date(start + i * 900_000), resolvedAt: new Date(start + i * 900_000), cause: null, status: 'RESOLVED' }));
+    const t = performance.now();
+    expect(repeatedFaults(many, many, 0.001)).toHaveLength(0);
+    expect(performance.now() - t).toBeLessThan(1_000);
+  });
   it('bakımdan sonra 7 gün içinde arıza', () => {
     const m = [{ id: 'm', elevatorId: 'e', completedAt: at('2027-03-01T10:00:00Z') }];
     expect(faultsAfterMaintenance(m, [{ elevatorId: 'e', createdAt: at('2027-03-07T10:00:00Z'), status: 'OPEN' }])).toEqual(['m']);

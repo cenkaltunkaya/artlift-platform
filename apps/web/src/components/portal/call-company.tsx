@@ -25,7 +25,7 @@ export function CallCompany({ urgent, className, label }: { urgent?: boolean; cl
         <Phone className="size-5 shrink-0" aria-hidden />
         <span>
           {t('emergency')}
-          <span className="block text-[0.8125rem] font-normal text-white/85">{t('emergencyHint')}</span>
+          <span className="block text-note font-normal text-white/85">{t('emergencyHint')}</span>
         </span>
       </a>
     ) : null;
@@ -42,14 +42,14 @@ export function CallCompany({ urgent, className, label }: { urgent?: boolean; cl
         <Phone className="size-5 shrink-0" aria-hidden />
         <span>
           {label ?? t('urgent')}
-          <span className="block text-[0.8125rem] font-normal text-white/85 tabular-nums">
+          <span className="block text-note font-normal text-white/85 tabular-nums">
             {me.tenant.outOfHours && me.tenant.callPhone && me.tenant.callPhone !== me.tenant.phone ? `${t('nightLine')} · ${phone}` : phone}
           </span>
         </span>
       </a>
     );
   return (
-    <a href={tel} className={buttonClass({ variant: 'secondary', className: cn('h-11', className) })}>
+    <a href={tel} className={buttonClass({ variant: 'secondary', size: 'touch', className })}>
       <Phone className="size-4" aria-hidden />
       {label ?? t('button')}
     </a>

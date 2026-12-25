@@ -67,7 +67,7 @@ function DeductionsTab() {
                 <li key={i.advanceId} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{i.user ? fullName(i.user) : ''}</span>
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-note text-muted">
                       <Link
                         href={`/advances/${i.advanceId}`}
                         className="font-mono text-brand hover:underline"
@@ -134,10 +134,10 @@ function AccountsTab() {
                   className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-canvas"
                 >
                   <span className="min-w-0 flex-1 font-medium">{fullName(a.user)}</span>
-                  <span className="text-[0.8125rem] text-muted">
+                  <span className="text-note text-muted">
                     {t('advanceDebtShort', { amount: f.money(a.advanceDebt) })}
                   </span>
-                  <span className="text-[0.8125rem] text-muted">
+                  <span className="text-note text-muted">
                     {t('owedShort', { amount: f.money(a.owedToStaff) })}
                   </span>
                 </Link>

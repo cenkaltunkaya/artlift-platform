@@ -29,7 +29,7 @@ export function LabelSummaryTile({ href }: { href: string }) {
           <li key={s}>
             <Link href={href === '/inspections' ? `/inspections?labelStatus=${s}` : href} className="flex min-h-14 flex-col justify-center rounded-lg border border-line px-3 py-2 hover:border-brand/40">
               <span className={cn('text-xl font-semibold tabular-nums', q.data?.counts[s] ? tone[s] : '')}>{q.data ? q.data.counts[s] : '…'}</span>
-              <span className="text-[0.8125rem] text-muted">{t(`labelStatus.${s}`)}</span>
+              <span className="text-note text-muted">{t(`labelStatus.${s}`)}</span>
             </Link>
           </li>
         ))}

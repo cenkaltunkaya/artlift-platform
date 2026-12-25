@@ -88,9 +88,9 @@ export function PendingNotice() {
         failed ? 'border-danger/25 bg-danger-soft text-danger' : 'border-warning/25 bg-warning-soft text-warning',
       )}
     >
-      <Icon className="size-4.5 shrink-0" aria-hidden />
+      <Icon className="size-5 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">{text}</span>
-      <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.8125rem]">
+      <span className="inline-flex shrink-0 items-center gap-0.5 text-note">
         {t('noticeOpen')}
         <ChevronRight className="size-4" aria-hidden />
       </span>

@@ -212,7 +212,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
                       </button>
                     </span>
                     {manage && open && !e.removedOn && (
-                      <Button variant="ghost" size="sm" className="h-10" aria-label={t('removeElevator', { name: e.elevator.name })} onClick={() => setRemoveRow(e)}>
+                      <Button variant="ghost" size="sm" aria-label={t('removeElevator', { name: e.elevator.name })} onClick={() => setRemoveRow(e)}>
                         <X className="size-4" aria-hidden />
                       </Button>
                     )}

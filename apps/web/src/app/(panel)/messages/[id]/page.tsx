@@ -20,7 +20,7 @@ import { useCan } from '@/lib/session';
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="grid gap-0.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4">
-      <dt className="text-[0.8125rem] text-muted">{label}</dt>
+      <dt className="text-note text-muted">{label}</dt>
       <dd className="min-w-0 text-sm break-words">{children}</dd>
     </div>
   );
@@ -81,7 +81,7 @@ function ResendButton({ m }: { m: MessageDetail }) {
           </Button>
         )}
       </div>
-      <p className="text-[0.8125rem] text-muted" aria-live="polite">
+      <p className="text-note text-muted" aria-live="polite">
         {armed ? t('resendArmedHint', { to: recipientText(m) }) : t('resendHint')}
       </p>
     </div>

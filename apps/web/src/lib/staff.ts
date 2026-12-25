@@ -667,3 +667,6 @@ export const fileUrl = {
   document: (id: string, fileId: string) => `/api/v1/staff-documents/${id}/files/${fileId}`,
 };
 
+/** Kişinin sayfası: personelse (kartı görebilene) personel kartının "Giriş ve rol" sekmesi, değilse hesap sayfası. */
+export const userHref = (u: { id: string; roleAssignments: { role: { side: string } }[] }, canReadStaff: boolean) =>
+  canReadStaff && u.roleAssignments.some((a) => a.role.side === 'COMPANY') ? `/staff/${u.id}?tab=login` : `/users/${u.id}`;

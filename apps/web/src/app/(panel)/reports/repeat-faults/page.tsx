@@ -80,10 +80,10 @@ function RepeatView() {
                     <span className="block truncate font-medium">
                       {r.elevator.code} · {r.elevator.name}
                     </span>
-                    <span className="block truncate text-[0.8125rem] text-muted">
+                    <span className="block truncate text-note text-muted">
                       {r.building.name} · {r.customer.name}
                     </span>
-                    <span className="block text-[0.8125rem] text-muted">{r.faults.map((x) => x.number).join(', ')}</span>
+                    <span className="block text-note text-muted">{r.faults.map((x) => x.number).join(', ')}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end">
                     <span className="text-lg font-semibold text-danger tabular-nums">{r.repeated}</span>

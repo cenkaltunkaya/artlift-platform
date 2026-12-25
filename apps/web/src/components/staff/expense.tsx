@@ -261,7 +261,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
             </button>
           ))}
         </div>
-        {err('category') && <p className="mt-1 text-[0.8125rem] text-danger">{t('chooseCategory')}</p>}
+        {err('category') && <p className="mt-1 text-note text-danger">{t('chooseCategory')}</p>}
       </fieldset>
 
       <fieldset>
@@ -286,7 +286,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
             </button>
           ))}
         </div>
-        {err('paymentSource') && <p className="mt-1 text-[0.8125rem] text-danger">{t('chooseSource')}</p>}
+        {err('paymentSource') && <p className="mt-1 text-note text-danger">{t('chooseSource')}</p>}
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -317,7 +317,7 @@ export function ExpenseForm({ onDone }: { onDone: (r: { queued: boolean; expense
 
       {/* Gönder düğmesi altta sabit (denetim 24.12.2026, ekran-telefon-07): telefonda ekranın altında kalıyordu. */}
       <div className="sticky bottom-[calc(var(--tabbar-h,0px)+0.5rem)] z-10 -mx-1 rounded-xl bg-surface/95 p-1 backdrop-blur">
-        <Button className="h-14 w-full text-base" loading={busy} onClick={submit}>
+        <Button size="lg" className="w-full" loading={busy} onClick={submit}>
           <ReceiptText className="size-5" aria-hidden />
           {t('submit')}
         </Button>

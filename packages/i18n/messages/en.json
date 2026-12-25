@@ -509,7 +509,6 @@
   "users": {
     "allTitle": "All login accounts",
     "allDescription": "Everyone who can sign in: staff, building managers and people awaiting approval.",
-    "staffCard": "Staff card",
     "fillStaffCard": "Fill in the staff card",
     "reset2fa": {
       "action": "Reset two-step verification",
@@ -9644,11 +9643,11 @@
       "expiredBadge": "{count} documents expired",
       "notFound": "Staff not found",
       "leaveLeft": "Leave left: {days} days",
-      "userAccount": "User account",
       "tabs": "Staff card sections",
       "addDocument": "Add document",
       "tab": {
         "general": "Details",
+        "login": "Login and role",
         "leave": "Leave",
         "timesheet": "Timesheet",
         "account": "Advances and account",

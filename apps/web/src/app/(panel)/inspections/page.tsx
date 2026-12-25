@@ -71,7 +71,7 @@ function SetValidUntilButton({ inspectionId, label }: { inspectionId: string; la
   };
   return (
     <>
-      <Button variant="secondary" size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="touch" className="flex-1 sm:flex-none" onClick={() => setOpen(true)}>
         <CalendarPlus className="size-4" aria-hidden />
         {t('overview.setValidUntil')}
       </Button>
@@ -168,7 +168,7 @@ function OverviewItem({ r }: { r: OverviewRow }) {
             {t('overview.record')}
           </LinkButton>
           {r.nextAppointment ? (
-            <LinkButton href={`/inspections?tab=appointments`} variant="secondary" size="sm" className="h-11 flex-1 sm:h-9 sm:flex-none">
+            <LinkButton href={`/inspections?tab=appointments`} variant="secondary" size="touch" className="flex-1 sm:flex-none">
               <CalendarClock className="size-4" aria-hidden />
               {t('overview.appointmentLink')}
             </LinkButton>

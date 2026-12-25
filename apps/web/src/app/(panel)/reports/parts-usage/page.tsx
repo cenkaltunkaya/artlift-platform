@@ -99,11 +99,11 @@ function PartsView() {
                   <span className="w-6 shrink-0 text-center text-xs font-semibold text-muted">{r.rank}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{r.material.name}</span>
-                    <span className="block truncate text-[0.8125rem] text-muted">
+                    <span className="block truncate text-note text-muted">
                       {r.material.code} · {t('usesLine', { uses: r.uses, faults: r.faults })}
                     </span>
                     {withCost && (
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[0.8125rem]">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1 text-note">
                         {f.money(r.amount)}
                         {r.costMissing && <Badge tone="danger" className="h-5 px-1.5">{t('costMissing')}</Badge>}
                         {r.estimated && <Badge tone="warning" className="h-5 px-1.5">{t('estimated')}</Badge>}

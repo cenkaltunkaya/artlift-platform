@@ -166,7 +166,7 @@ export function AddDefectsDialog({ inspection, open, onOpenChange, onSaved }: { 
             ) : (
               <p className="p-2 text-sm text-muted">{t('noTasks')}</p>
             )}
-            <p className="px-2 pt-1 text-[0.8125rem] text-muted">{t('tasksHint')}</p>
+            <p className="px-2 pt-1 text-note text-muted">{t('tasksHint')}</p>
           </div>
         )}
         {source === 'free' && (
@@ -354,15 +354,15 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
                   <ResponsibilityBadge value={d.responsibility} />
                   <DefectStatusBadge status={d.status} />
                   {d.quote && (
-                    <Link href={`/quotes/${d.quote.id}`} className="font-mono text-[0.8125rem] text-brand hover:underline">
+                    <Link href={`/quotes/${d.quote.id}`} className="font-mono text-note text-brand hover:underline">
                       {d.quote.number}
                     </Link>
                   )}
                 </span>
                 <p className="mt-1 text-sm font-medium">{d.title}</p>
-                {d.group && <p className="text-[0.8125rem] text-muted">{d.group}</p>}
-                {d.note && <p className="mt-0.5 text-[0.8125rem]">{d.note}</p>}
-                {d.status === 'DECLINED' && d.declineReason && <p className="mt-0.5 text-[0.8125rem] text-muted">{t('declineReasonShown', { reason: d.declineReason })}</p>}
+                {d.group && <p className="text-note text-muted">{d.group}</p>}
+                {d.note && <p className="mt-0.5 text-note">{d.note}</p>}
+                {d.status === 'DECLINED' && d.declineReason && <p className="mt-0.5 text-note text-muted">{t('declineReasonShown', { reason: d.declineReason })}</p>}
                 {d.photoFileId && (
                   <MediaLink items={[{ url: inspectionFileUrl(inspection.id, d.photoFileId), label: t('photoOf', { title: d.title }) }]} className="mt-2 inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -414,7 +414,7 @@ export function DefectsCard({ inspection, onChange, addOpen, setAddOpen }: { ins
       )}
       {can.quote && inspection.defects.length > 0 && (
         <div className="flex flex-wrap items-center justify-end gap-3 rounded-b-xl border-t border-line bg-canvas/60 px-4 py-3">
-          <p className="me-auto text-[0.8125rem] text-muted">{t('selectedHint', { count: selected.length })}</p>
+          <p className="me-auto text-note text-muted">{t('selectedHint', { count: selected.length })}</p>
           <Button loading={busy} disabled={!selected.length} onClick={() => void makeQuote()}>
             <FilePlus2 className="size-4" aria-hidden />
             {t('makeQuote')}

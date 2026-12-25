@@ -25,7 +25,7 @@ function Sample({ rows }: { rows: Row[] }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-line">
       <table className="w-full text-sm">
-        <thead className="bg-canvas text-[0.8125rem] text-muted">
+        <thead className="bg-canvas text-note text-muted">
           <tr>
             <th className="px-3 py-2 text-start font-medium">{t('colMaterial')}</th>
             <th className="px-3 py-2 text-end font-medium">{t('colSale')}</th>
@@ -154,7 +154,7 @@ function Prices() {
             <div className="flex flex-col gap-3" data-testid="price-preview">
               <Alert tone={pre.toUpdate ? 'brand' : 'warning'}>{t('previewText', { count: pre.toUpdate, noPrice: pre.noPrice })}</Alert>
               <Sample rows={pre.sample} />
-              {pre.toUpdate > pre.sample.length && <p className="text-[0.8125rem] text-muted">{t('more', { count: pre.toUpdate - pre.sample.length })}</p>}
+              {pre.toUpdate > pre.sample.length && <p className="text-note text-muted">{t('more', { count: pre.toUpdate - pre.sample.length })}</p>}
               <div>
                 <Button onClick={() => run(false)} loading={busy} disabled={!pre.toUpdate}>
                   {t('apply', { count: pre.toUpdate })}
@@ -188,7 +188,7 @@ function Prices() {
           <label htmlFor="price-file" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line px-6 py-6 text-center hover:border-brand/50 hover:bg-brand-soft/30">
             <Upload className="size-6 text-muted" aria-hidden />
             <span className="font-medium text-brand">{t('choose')}</span>
-            <span className="text-[0.8125rem] text-muted">.xlsx · .csv</span>
+            <span className="text-note text-muted">.xlsx · .csv</span>
           </label>
           {file && (
             <p className="flex min-w-0 items-center gap-2 text-sm">
@@ -205,9 +205,9 @@ function Prices() {
             <div className="flex flex-col gap-3" data-testid="price-import-preview">
               <Alert tone={imp.errors.length ? 'danger' : imp.toUpdate ? 'brand' : 'warning'}>{t('importText', { count: imp.toUpdate, unchanged: imp.unchanged, notFound: imp.notFound.length })}</Alert>
               {imp.purchaseIgnored && <Alert tone="warning">{t('purchaseIgnored')}</Alert>}
-              {imp.notFound.length > 0 && <p className="text-[0.8125rem] break-words text-muted">{t('notFoundCodes', { codes: imp.notFound.slice(0, 30).map((n) => n.code).join(', ') })}</p>}
+              {imp.notFound.length > 0 && <p className="text-note break-words text-muted">{t('notFoundCodes', { codes: imp.notFound.slice(0, 30).map((n) => n.code).join(', ') })}</p>}
               {imp.errors.length > 0 && (
-                <ul className="text-[0.8125rem] text-danger">
+                <ul className="text-note text-danger">
                   {imp.errors.slice(0, 20).map((e, i) => (
                     <li key={i}>{t('rowError', { row: e.row, column: e.column, message: tAll.has(e.messageKey) ? tAll(e.messageKey) : e.messageKey })}</li>
                   ))}

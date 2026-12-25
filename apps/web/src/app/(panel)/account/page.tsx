@@ -203,7 +203,7 @@ function AccountBalances() {
                         <span className="truncate">{r.customer.name}</span>
                         {r.customer.deactivatedAt && <Badge>{t('inactive')}</Badge>}
                       </span>
-                      <span className="block truncate text-[0.8125rem] text-muted">
+                      <span className="block truncate text-note text-muted">
                         {[r.customer.code, r.lastPaymentOn ? t('balances.lastPayment', { date: day(r.lastPaymentOn) }) : null, r.lastReminderAt ? t('balances.lastReminder', { date: day(r.lastReminderAt.slice(0, 10)) }) : null]
                           .filter(Boolean)
                           .join(' · ')}
@@ -292,7 +292,7 @@ function AccountBalances() {
               <Checkbox checked={channels.includes(c)} onChange={() => toggleChannel(c)} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t(`balances.channel.${c}`)}</span>
-                <span className="block text-[0.8125rem] text-muted">{t(`balances.channelHint.${c}`)}</span>
+                <span className="block text-note text-muted">{t(`balances.channelHint.${c}`)}</span>
               </span>
             </label>
           ))}
@@ -300,8 +300,8 @@ function AccountBalances() {
             <Checkbox checked={appReady && channels.includes('APP')} disabled={!appReady} onChange={() => toggleChannel('APP')} />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{t('balances.channel.APP')}</span>
-              <span className="block text-[0.8125rem] text-muted">{t('balances.channelHint.APP')}</span>
-              <span className="mt-1 block text-[0.8125rem]" data-testid="reminder-app-status">
+              <span className="block text-note text-muted">{t('balances.channelHint.APP')}</span>
+              <span className="mt-1 block text-note" data-testid="reminder-app-status">
                 {preview.isLoading ? (
                   <span className="text-muted">{t('balances.appChecking')}</span>
                 ) : preview.data && appReady ? (
@@ -310,7 +310,7 @@ function AccountBalances() {
                   <span className="text-warning">{t('balances.appUnavailable')}</span>
                 )}
               </span>
-              {appReady && preview.data && !preview.data.app.providerConfigured && <span className="mt-1 block text-[0.8125rem] text-muted">{t('balances.appNoProvider')}</span>}
+              {appReady && preview.data && !preview.data.app.providerConfigured && <span className="mt-1 block text-note text-muted">{t('balances.appNoProvider')}</span>}
             </span>
           </label>
         </fieldset>

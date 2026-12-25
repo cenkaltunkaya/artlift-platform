@@ -39,14 +39,14 @@ function FaultItem({ f, action }: { f: FaultRow; action?: React.ReactNode }) {
           <FaultFlags f={f} />
         </span>
         <span className="mt-0.5 block text-sm">{f.description || t('noDescription')}</span>
-        <span className="block truncate text-[0.8125rem] text-muted">
+        <span className="block truncate text-note text-muted">
           {[f.number, b.region, b.address].filter(Boolean).join(' · ')} · {d.relative(f.createdAt)}
         </span>
       </Link>
       <div className="flex flex-wrap gap-2">
         {action}
         {b.latitude !== null && b.longitude !== null && (
-          <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[0.8125rem] font-medium text-brand">
+          <a href={directionsUrl(b.latitude, b.longitude)} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-note font-medium text-brand">
             <Navigation className="size-4" aria-hidden />
             {t('directions')}
           </a>

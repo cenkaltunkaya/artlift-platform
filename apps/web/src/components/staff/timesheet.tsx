@@ -143,7 +143,7 @@ export function TimesheetView({
                     {d.warnings.includes('DAY_OVER_LIMIT') && <Badge tone="danger">{t('overLimit')}</Badge>}
                     {d.calloutMinutes > 0 && (
                       <Badge tone="danger">
-                        <Moon className="size-3" aria-hidden />
+                        <Moon className="size-3.5" aria-hidden />
                         {dur(d.calloutMinutes)}
                         {d.calloutEstimated ? ` · ${t('estimated')}` : ''}
                       </Badge>
@@ -372,7 +372,7 @@ function DayDialog({
         )}
         {requesting && (
           <>
-            <p className="flex items-start gap-2 text-[0.8125rem] text-muted">
+            <p className="flex items-start gap-2 text-note text-muted">
               <MessageSquareWarning className="mt-0.5 size-4 shrink-0" aria-hidden />
               {t('requestHint')}
             </p>

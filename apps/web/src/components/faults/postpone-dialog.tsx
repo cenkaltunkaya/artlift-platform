@@ -127,7 +127,7 @@ export function DayPickerDialog({
     { key: 'weekend', day: presets.weekend, icon: <Sofa className="text-label-blue dark:text-info-bright" /> },
     { key: 'nextWeek', day: presets.nextWeek, icon: <CalendarArrowUp className="text-brand dark:text-brand-strong" /> },
   ];
-  const rowCls = 'flex min-h-12 w-full items-center gap-3.5 px-4 text-start transition-colors sm:px-5 [&>svg]:size-5.5 [&>svg]:shrink-0';
+  const rowCls = 'flex min-h-12 w-full items-center gap-3.5 px-4 text-start transition-colors sm:px-5 [&>svg]:size-6 [&>svg]:shrink-0';
 
   return (
     <Dialog

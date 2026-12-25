@@ -20,7 +20,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HT
         aria-label={show ? t('hidePassword') : t('showPassword')}
         aria-pressed={show}
       >
-        {show ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+        {show ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
       </button>
     </div>
   );

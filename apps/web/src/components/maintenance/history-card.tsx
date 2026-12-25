@@ -31,9 +31,9 @@ export function MaintenanceHistoryCard({ elevatorId }: { elevatorId: string }) {
                     <MaintenanceStatusBadge status={m.status} skipped={!!m.skippedAt} />
                     <MaintenanceFlags m={m} />
                   </span>
-                  {m.skippedAt && <span className="mt-0.5 block text-[13px] break-words text-muted">{m.skipReason}</span>}
+                  {m.skippedAt && <span className="mt-0.5 block text-note break-words text-muted">{m.skipReason}</span>}
                   {m.completedAt && (
-                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
+                    <span className="mt-0.5 block text-note text-muted">
                       {d.dateTime(m.completedAt)}
                       {m.performedBy ? ` · ${fullName(m.performedBy)}` : ''}
                     </span>

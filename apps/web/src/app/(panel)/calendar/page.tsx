@@ -81,7 +81,7 @@ function Chip({ kind, children, warn }: { kind: CalendarKind; children: React.Re
       // Yazı, zemin renginin koyusu (koyu temada açığı): küçük etiket güneşte de okunur (hiz-erisilebilirlik-10).
       style={{ backgroundColor: `color-mix(in oklab, ${CALENDAR_COLORS[kind]} 13%, transparent)`, color: `color-mix(in oklab, ${CALENDAR_COLORS[kind]} 72%, var(--color-ink))` }}
     >
-      {warn && <TriangleAlert className="size-3 shrink-0 text-danger" aria-hidden />}
+      {warn && <TriangleAlert className="size-3.5 shrink-0 text-danger" aria-hidden />}
       <span className="truncate">{children}</span>
     </span>
   );

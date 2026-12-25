@@ -8,7 +8,8 @@ import { AssetFormDialog, AssignDialog } from '@/components/staff/asset';
 import { AssignmentRows } from '@/components/staff/assignments';
 import { AssetStatusBadge, InfoRow } from '@/components/staff/parts';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api } from '@/lib/api';
 import { fullName } from '@/lib/format';
 import { useDay, useQuoteFormat } from '@/lib/quotes';
@@ -37,21 +38,12 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
   ).filter((k) => a[k]);
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <BackLink href="/staff/assets">{t('listTitle')}</BackLink>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-            <HeaderIcon>
-              <Package />
-            </HeaderIcon>
-            <h1 className="title-record">{a.name}</h1>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span className="font-mono">{a.code}</span>
-              <span>{ta(a.type)}</span>
-              <AssetStatusBadge status={a.status} />
-            </p>
-          </div>
-          {manage && (
+      <RecordHeader
+        back={<BackLink href="/staff/assets">{t('listTitle')}</BackLink>}
+        icon={<Package />}
+        title={a.name}
+        actions={
+          manage && (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => setEdit(true)}>
                 <Pencil className="size-4" aria-hidden />
@@ -64,9 +56,15 @@ export default function AssetPage({ params }: { params: Promise<{ id: string }> 
                 </Button>
               )}
             </div>
-          )}
-        </div>
-      </div>
+          )
+        }
+      >
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="font-mono">{a.code}</span>
+          <span>{ta(a.type)}</span>
+          <AssetStatusBadge status={a.status} />
+        </p>
+      </RecordHeader>
       <Card className="divide-y divide-line px-4">
         {a.current?.user && <InfoRow label={t('currentHolder')}>{fullName(a.current.user)}</InfoRow>}
         {a.serial && <InfoRow label={t('field.serial')}>{a.serial}</InfoRow>}

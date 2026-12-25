@@ -308,7 +308,7 @@ export function AttendancePrompt() {
             {queue.length > 0 && <p className="mt-1 text-xs text-warning">{ta('waiting', { count: queue.length })}</p>}
           </div>
         </div>
-        <Button className="h-14 w-full text-base sm:h-12 sm:w-auto sm:px-8" variant={start ? 'primary' : 'secondary'} loading={busy} onClick={tap}>
+        <Button size="lg" className="w-full sm:w-auto sm:px-8" variant={start ? 'primary' : 'secondary'} loading={busy} onClick={tap}>
           {start ? <LogIn className="size-5" aria-hidden /> : <LogOut className="size-5" aria-hidden />}
           {start ? ta('start') : ta('end')}
         </Button>
@@ -339,7 +339,7 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
         {detail && <span className="text-muted tabular-nums"> · {detail}</span>}
         {queue.length > 0 && <span className="text-warning"> · {t('waiting', { count: queue.length })}</span>}
       </p>
-      <Button size="sm" className="h-11 shrink-0 px-3" variant={checkedIn ? 'secondary' : 'primary'} loading={busy} onClick={tap}>
+      <Button size="touch" className="shrink-0" variant={checkedIn ? 'secondary' : 'primary'} loading={busy} onClick={tap}>
         {checkedIn ? <LogOut className="size-4" aria-hidden /> : <LogIn className="size-4" aria-hidden />}
         {checkedIn ? t('end') : t('start')}
       </Button>
@@ -363,7 +363,7 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{status}</p>
-          <p className="text-[0.8125rem] text-muted tabular-nums">
+          <p className="text-note text-muted tabular-nums">
             {dayDone
               ? t('range', { start: time(firstIn.at), end: time(lastOut.at) })
               : firstIn
@@ -389,7 +389,8 @@ export function AttendanceCard({ compact = false }: { compact?: boolean } = {}) 
         </div>
       )}
       <Button
-        className="h-14 w-full text-base sm:h-12 sm:w-auto sm:px-6"
+        size="lg"
+        className="w-full sm:w-auto sm:px-6"
         variant={checkedIn ? 'secondary' : 'primary'}
         loading={busy}
         onClick={tap}

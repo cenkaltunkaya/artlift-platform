@@ -50,7 +50,8 @@ export function RescueButton({ faultId, big, label }: { faultId: string; big?: b
       <Button
         data-testid="rescue-button"
         variant={big ? 'primary' : 'secondary'}
-        className={cn(big && 'h-12 w-full text-base')}
+        size={big ? 'lg' : 'md'}
+        className={cn(big && 'w-full')}
         onClick={() => confirm({ title: t('confirmTitle'), description: t('confirmText'), confirmLabel: t('button'), run })}
       >
         <LifeBuoy className={big ? 'size-5' : 'size-4'} aria-hidden />

@@ -1,6 +1,6 @@
 'use client';
 import { SavedViews } from '@/components/saved-views';
-import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
+import { MAINTENANCE_FLAGS, MAINTENANCE_STATUSES, MAINTENANCE_WHEN, periodOf, shiftPeriod, type MaintenanceStatus, type MaintenanceWhen } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronLeft, ChevronRight, CircleOff, Search, UserRoundCog, Wrench, X } from 'lucide-react';
 import { MaintenanceIcon } from '@/components/icons';
@@ -32,12 +32,6 @@ import { LoadError } from '@/components/ui/load-error';
 
 // Sayılar yalnız ilk sayfada gelir (mimari-08).
 type ListResponse = Page<MaintenanceRow> & { period?: string; counts?: Record<MaintenanceStatus, number>; when?: Record<MaintenanceWhen, number> };
-
-function shiftPeriod(p: string, n: number) {
-  const [y, m] = p.split('-').map(Number) as [number, number];
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  return d.toISOString().slice(0, 7);
-}
 
 const pickEnum = <T extends string>(all: readonly T[], v: string | null): T | '' => ((all as readonly string[]).includes(v ?? '') ? (v as T) : '');
 
@@ -328,7 +322,7 @@ function MaintenanceList() {
                 aria-pressed={on}
                 onClick={() => setWhen(on ? '' : w)}
                 className={cn(
-                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[0.8125rem] transition-colors lg:gap-2 lg:px-3 lg:text-sm',
+                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-note transition-colors lg:gap-2 lg:px-3 lg:text-sm',
                   on ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface hover:border-brand/40',
                   !on && n === 0 && 'text-muted',
                 )}

@@ -7,7 +7,8 @@ import { BackLink } from '@/components/registry/back-link';
 import { AssignmentPdfLink, ReturnDialog, SignDialog } from '@/components/staff/asset';
 import { InfoRow } from '@/components/staff/parts';
 import { Button } from '@/components/ui/button';
-import { Alert, Badge, Card, EmptyState, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api } from '@/lib/api';
 import { fullName, useDate } from '@/lib/format';
 import { useCan, useMe } from '@/lib/session';
@@ -36,28 +37,27 @@ export default function AssignmentPage({ params }: { params: Promise<{ id: strin
   const office = can('asset.read');
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <BackLink href={office && a.asset ? `/staff/assets/${a.asset.id}` : '/me/assets'}>
-          {office ? t('assetCard') : t('mineTitle')}
-        </BackLink>
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-4">
-          <HeaderIcon>
-            <PackageCheck />
-          </HeaderIcon>
-          <h1 className="title-record">{a.asset?.name}</h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span className="font-mono">{a.number}</span>
-            {a.asset && <span>{ta(a.asset.type)}</span>}
-            {a.returnedAt ? (
-              <Badge>{t('returnedShort')}</Badge>
-            ) : a.signed ? (
-              <Badge tone="success">{t('signedShort')}</Badge>
-            ) : (
-              <Badge tone="warning">{t('unsigned')}</Badge>
-            )}
-          </p>
-        </div>
-      </div>
+      <RecordHeader
+        back={
+          <BackLink href={office && a.asset ? `/staff/assets/${a.asset.id}` : '/me/assets'}>
+            {office ? t('assetCard') : t('mineTitle')}
+          </BackLink>
+        }
+        icon={<PackageCheck />}
+        title={a.asset?.name}
+      >
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="font-mono">{a.number}</span>
+          {a.asset && <span>{ta(a.asset.type)}</span>}
+          {a.returnedAt ? (
+            <Badge>{t('returnedShort')}</Badge>
+          ) : a.signed ? (
+            <Badge tone="success">{t('signedShort')}</Badge>
+          ) : (
+            <Badge tone="warning">{t('unsigned')}</Badge>
+          )}
+        </p>
+      </RecordHeader>
       {!a.signed && !a.returnedAt && own && <Alert tone="warning">{t('pendingAlert', { count: 1 })}</Alert>}
       <Card className="divide-y divide-line px-4">
         {a.user && <InfoRow label={t('person')}>{fullName(a.user)}</InfoRow>}

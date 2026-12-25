@@ -411,7 +411,7 @@ export function StatTile({
           >
             {value}
           </span>
-          <span data-tile-label className="block text-[0.8125rem] leading-snug text-muted">{label}</span>
+          <span data-tile-label className="block text-note leading-snug text-muted">{label}</span>
         </span>
       </span>
       {children}
@@ -492,7 +492,7 @@ export function FormSection({
   const step = useStepSection(id, title, ref);
   const tc = useTranslations('common');
   const iconBox = icon && (
-    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4.5">
+    <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-5">
       {icon}
     </span>
   );

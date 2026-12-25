@@ -47,7 +47,7 @@ export default function PortalConversationPage() {
       ) : (
         <Card>
           {c.status === 'RESOLVED' && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-[0.8125rem] text-muted">
+            <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-note text-muted">
               <Badge tone="success">{t('resolved')}</Badge>
               {t('resolvedHint')}
             </div>

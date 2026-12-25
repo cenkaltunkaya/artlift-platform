@@ -137,7 +137,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
               className="-me-1.5 -mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
               aria-label={t('close')}
             >
-              <X className="size-4.5" />
+              <X className="size-5" />
             </D.Close>
             )}
           </div>

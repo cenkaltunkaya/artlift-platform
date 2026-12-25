@@ -56,7 +56,7 @@ function Choice<T extends string>({ label, options, value, onChange, text }: { l
             role="radio"
             aria-checked={value === o}
             onClick={() => onChange(o)}
-            className={cn('min-h-12 rounded-lg border px-1.5 py-1 text-[0.8125rem] font-medium leading-tight sm:px-3 sm:text-sm', value === o ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line bg-surface')}
+            className={cn('min-h-12 rounded-lg border px-1.5 py-1 text-note font-medium leading-tight sm:px-3 sm:text-sm', value === o ? 'border-brand bg-brand-soft text-brand-strong ring-1 ring-brand' : 'border-line bg-surface')}
           >
             {text(o)}
           </button>
@@ -155,7 +155,7 @@ function Form({ f }: { f: FaultDetail }) {
                   aria-pressed={on}
                   onClick={() => toggle(it.id)}
                   className={cn(
-                    'flex min-h-12 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start text-[0.8125rem] leading-tight',
+                    'flex min-h-12 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start text-note leading-tight',
                     on ? 'border-danger bg-danger-soft font-semibold text-danger' : 'border-line',
                   )}
                 >
@@ -280,7 +280,7 @@ export default function FieldFaultPage({ params }: { params: Promise<{ id: strin
       <div className="flex flex-col gap-4 max-md:contents md:sticky md:top-20">
       <Card className="flex flex-col gap-3 p-4">
         <p className="font-medium">{f.description || t('noDescription')}</p>
-        <p className="text-[0.8125rem] text-muted">
+        <p className="text-note text-muted">
           {t('opened', { time: d.dateTime(f.createdAt) })}
           {f.reporterName ? ` · ${f.reporterName}` : ''}
         </p>

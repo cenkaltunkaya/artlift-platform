@@ -93,7 +93,7 @@ function PendingQuotes() {
               </span>
             </Link>
             {can('workorder.manage') && (
-              <Button className="h-11 shrink-0 sm:h-9" onClick={() => setPicked(r)}>
+              <Button size="touch" className="shrink-0" onClick={() => setPicked(r)}>
                 <ClipboardList className="size-4" aria-hidden />
                 {t('openWorkOrder')}
               </Button>

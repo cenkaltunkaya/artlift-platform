@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
 import {
+  istanbulDate,
   closePurchaseOrderSchema,
   createPurchaseOrderSchema,
   purchaseOrderListSchema,
@@ -87,7 +88,7 @@ export async function onOrderQuantities(tx: Tx, materialIds: string[]): Promise<
 }
 
 /** Türkiye saatiyle bugün (YYYY-MM-DD). */
-const todayIstanbul = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+const todayIstanbul = () => istanbulDate(new Date());
 const isoDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 export function orderView(o: OrderRow, received: Map<string, Dec>, withCost: boolean) {

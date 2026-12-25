@@ -72,7 +72,7 @@ function Editor({ initial }: { initial: InspectionSettings }) {
       <fieldset disabled={!editable} className="flex flex-col gap-5 p-5">
         <div>
           <p className="text-sm font-medium">{t('reminderDays')}</p>
-          <p className="mb-2 text-[0.8125rem] text-muted">{t('reminderDaysHint')}</p>
+          <p className="mb-2 text-note text-muted">{t('reminderDaysHint')}</p>
           <div className="flex flex-wrap items-center gap-2">
             {days.map((d) => (
               <span key={d} className="inline-flex h-10 items-center gap-1 rounded-full bg-brand-soft ps-3 pe-1 text-sm font-medium text-brand-strong">
@@ -116,7 +116,7 @@ function Editor({ initial }: { initial: InspectionSettings }) {
             <MapPin className="size-4 text-brand" aria-hidden />
             {t('districts')}
           </h3>
-          <p className="mb-3 text-[0.8125rem] text-muted">{bodyList.length ? t('districtsHint') : t('districtsEmpty')}</p>
+          <p className="mb-3 text-note text-muted">{bodyList.length ? t('districtsHint') : t('districtsEmpty')}</p>
           <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2" data-testid="district-bodies">
             {BURSA_DISTRICTS.map((district, i) => (
               <li key={district} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">

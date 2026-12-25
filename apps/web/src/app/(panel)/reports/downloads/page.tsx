@@ -51,13 +51,13 @@ function DownloadsView() {
       {r.personal && <Badge tone="warning" className="h-5 px-1.5">{t('personal')}</Badge>}
       {r.hasContact && (
         <Badge tone="warning" className="h-5 px-1.5">
-          <Phone className="size-3" aria-hidden />
+          <Phone className="size-3.5" aria-hidden />
           {t('contact')}
         </Badge>
       )}
       {r.hasCost && (
         <Badge tone="danger" className="h-5 px-1.5">
-          <Wallet className="size-3" aria-hidden />
+          <Wallet className="size-3.5" aria-hidden />
           {t('cost')}
         </Badge>
       )}
@@ -111,7 +111,7 @@ function DownloadsView() {
                   {r.format === 'pdf' ? <FileText className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden /> : <FileSpreadsheet className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />}
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{reportName(r.report)}</span>
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-note text-muted">
                       {r.user ? fullName(r.user) : '—'} · {d.dateTime(r.at)}
                       {r.rows !== null && ` · ${t('rows', { count: r.rows })}`}
                     </span>

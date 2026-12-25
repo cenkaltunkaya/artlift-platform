@@ -125,7 +125,7 @@ test('urun-33: kayıtlı görünüm aynı listedeyken de uygulanır, Hızlı men
   }
 });
 
-test('urun-30: Personel tek listedir; son giriş aynı satırda, giriş/rol sayfası kişinin menüsünden açılır', async ({ page }) => {
+test('urun-30: Personel tek listedir; son giriş aynı satırda, giriş/rol sekmesi kişinin menüsünden açılır', async ({ page }) => {
   test.setTimeout(90_000);
   await loginOwner(page);
   await page.goto('/staff');
@@ -138,7 +138,9 @@ test('urun-30: Personel tek listedir; son giriş aynı satırda, giriş/rol sayf
   expect(await page.getByTestId('staff-table').evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth)).toBe(true);
   await page.getByTestId('staff-table').getByRole('row').nth(1).getByRole('button').click();
   await page.getByRole('menuitem', { name: 'Giriş ve rol' }).click();
-  await expect(page).toHaveURL(/\/users\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/staff\/[0-9a-f-]{36}\?tab=login$/);
+  await expect(page.getByRole('tab', { name: 'Giriş ve rol' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('user-account')).toBeVisible();
   // Portal ve onay bekleyenler dahil bütün hesaplar ayrı sayfada; oradan Personel'e dönülür.
   await page.goto('/staff');
   await page.getByRole('link', { name: 'Tüm hesaplar' }).click();

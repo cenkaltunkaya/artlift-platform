@@ -135,11 +135,11 @@ export default function AccountDeletionRequestsPage() {
                     <Badge tone={DELETION_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
                     {r.user?.archivedAt && <Badge>{t('archived')}</Badge>}
                   </span>
-                  <span className="mt-0.5 block text-[0.8125rem] text-muted">
+                  <span className="mt-0.5 block text-note text-muted">
                     {t('requestedAt', { time: d.dateTime(r.createdAt) })} · {t(`source.${r.source}`)}
                   </span>
                   {r.status !== 'OPEN' && (
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-note text-muted">
                       {t('handled', { name: r.handledBy ? fullName(r.handledBy) : '—', time: d.dateTime(r.handledAt) })}
                       {r.note ? ` · ${r.note}` : ''}
                     </span>
@@ -147,11 +147,11 @@ export default function AccountDeletionRequestsPage() {
                 </span>
                 {r.status === 'OPEN' && (
                   <span className="flex w-full gap-2 sm:w-auto">
-                    <Button className="h-11 flex-1 sm:h-9 sm:flex-none" size="sm" onClick={() => setResolving({ row: r, status: 'DONE' })}>
+                    <Button size="touch" className="flex-1 sm:flex-none" onClick={() => setResolving({ row: r, status: 'DONE' })}>
                       <Check className="size-4" aria-hidden />
                       {t('resolve.DONE')}
                     </Button>
-                    <Button className="h-11 flex-1 sm:h-9 sm:flex-none" size="sm" variant="secondary" onClick={() => setResolving({ row: r, status: 'REJECTED' })}>
+                    <Button size="touch" className="flex-1 sm:flex-none" variant="secondary" onClick={() => setResolving({ row: r, status: 'REJECTED' })}>
                       <X className="size-4" aria-hidden />
                       {t('resolve.REJECTED')}
                     </Button>

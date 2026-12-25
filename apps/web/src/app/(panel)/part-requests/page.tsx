@@ -138,12 +138,12 @@ function PartRequestsList() {
                       )}
                       {r.late && <Badge tone="warning">{t('late')}</Badge>}
                     </span>
-                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
+                    <span className="mt-0.5 block text-note text-muted">
                       <span className="font-mono">{r.fault.number}</span> · {fullName(r.requestedBy)} ·{' '}
                       {t('lines', { count: r.lineCount })}
                       {r.unregisteredCount > 0 && ` · ${t('unregistered', { count: r.unregisteredCount })}`}
                     </span>
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-note text-muted">
                       {r.status === 'AWAITING_PRICE'
                         ? t('waiting', { wait: waitingText(r.minutesWaiting, (k, v) => tw(k, v)) })
                         : r.quote

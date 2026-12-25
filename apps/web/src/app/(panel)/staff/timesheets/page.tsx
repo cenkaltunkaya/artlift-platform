@@ -121,13 +121,13 @@ export default function TimesheetsPage() {
                       <span className="inline-flex gap-1">
                         {i.locked && (
                           <Badge>
-                            <Lock className="size-3" aria-hidden />
+                            <Lock className="size-3.5" aria-hidden />
                             {t('lockedShort')}
                           </Badge>
                         )}
                         {i.warnings.length > 0 && (
                           <Badge tone="warning">
-                            <TriangleAlert className="size-3" aria-hidden />
+                            <TriangleAlert className="size-3.5" aria-hidden />
                             {i.warnings.length}
                           </Badge>
                         )}

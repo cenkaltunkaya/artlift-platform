@@ -112,7 +112,7 @@ export function FaultQuotesCard({ f, linkQuotes }: { f: FaultDetail; linkQuotes:
                   <span className="font-mono text-sm font-medium">{q.number}</span>
                 )}
                 <Badge tone={QUOTE_STATUS_TONE[q.status]}>{ts(q.status)}</Badge>
-                <span className="text-[0.8125rem] text-muted">{d.dateTime(q.decidedAt ?? q.sentAt ?? q.createdAt)}</span>
+                <span className="text-note text-muted">{d.dateTime(q.decidedAt ?? q.sentAt ?? q.createdAt)}</span>
               </div>
               {q.parts.length > 0 && <p className="text-sm">{partsText(q.parts)}</p>}
               {steps && <PartsSteps steps={steps} />}

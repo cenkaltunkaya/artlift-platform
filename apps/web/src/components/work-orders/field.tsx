@@ -178,7 +178,7 @@ export function ExtraWorkCard({ w }: { w: WorkOrderDetail }) {
             {t('addPhoto')}
           </Button>
           <Button
-            className="h-12"
+            size="lg"
             loading={busy}
             disabled={text.trim().length < 3}
             onClick={async () => {

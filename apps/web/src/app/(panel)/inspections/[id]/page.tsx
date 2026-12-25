@@ -18,6 +18,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { fullName, useDate } from '@/lib/format';
@@ -205,7 +206,7 @@ function AddFiles({ r, onSaved }: { r: InspectionDetail; onSaved: (x: Inspection
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.8125rem] text-muted">{label}</dt>
+      <dt className="text-note text-muted">{label}</dt>
       <dd className="mt-0.5 text-sm break-words">{children || '—'}</dd>
     </div>
   );
@@ -242,31 +243,17 @@ function Detail({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-6">
       {dialog}
-      <div>
-        <BackLink href="/inspections">{t('title')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="flex flex-wrap items-center gap-2 title-record">
-              <span className="font-mono">{r.number}</span>
-              <InspectionStatusBadge status={r.status} />
-              <KindBadge kind={r.kind} />
-            </h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <ColorName color={r.labelColor} className="text-base font-semibold" />
-              {r.validUntil && <span className="text-sm text-muted">{t('overview.validUntil', { date: day(r.validUntil) })}</span>}
-              {r.fixState && r.fixDeadline && <FixStateBadge state={r.fixState} deadline={day(r.fixDeadline)} />}
-            </p>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <Link href={`/elevators/${r.elevator.id}`} className="font-medium text-brand hover:underline">
-                {r.building.name} – {r.elevator.name} <span className="font-mono text-xs">{r.elevator.code}</span>
-              </Link>
-              <span className="text-muted">· {r.customer.name}</span>
-              <RunStateBadge state={r.elevatorRunState} />
-            </p>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
-              {td('elevatorLabel')}: <ColorName color={r.elevator.labelColor} /> <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} color={r.elevator.labelColor} fixDaysLeft={r.elevator.fixDaysLeft} />
-            </p>
-          </div>
+      <RecordHeader
+        back={<BackLink href="/inspections">{t('title')}</BackLink>}
+        icon={<ShieldCheck />}
+        title={
+          <>
+            <span className="font-mono">{r.number}</span>
+            <InspectionStatusBadge status={r.status} />
+            <KindBadge kind={r.kind} />
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {r.can.approve && (
               <Button onClick={() => setMode('approve')}>
@@ -293,8 +280,24 @@ function Detail({ id }: { id: string }) {
               </LinkButton>
             )}
           </div>
-        </div>
-      </div>
+        }
+      >
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <ColorName color={r.labelColor} className="text-base font-semibold" />
+          {r.validUntil && <span className="text-sm text-muted">{t('overview.validUntil', { date: day(r.validUntil) })}</span>}
+          {r.fixState && r.fixDeadline && <FixStateBadge state={r.fixState} deadline={day(r.fixDeadline)} />}
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <Link href={`/elevators/${r.elevator.id}`} className="font-medium text-brand hover:underline">
+            {r.building.name} – {r.elevator.name} <span className="font-mono text-xs">{r.elevator.code}</span>
+          </Link>
+          <span className="text-muted">· {r.customer.name}</span>
+          <RunStateBadge state={r.elevatorRunState} />
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-note text-muted">
+          {td('elevatorLabel')}: <ColorName color={r.elevator.labelColor} /> <LabelStatusBadge status={r.elevator.labelStatus} daysLeft={r.elevator.daysLeft} color={r.elevator.labelColor} fixDaysLeft={r.elevator.fixDaysLeft} />
+        </p>
+      </RecordHeader>
 
       {pending && <Alert tone="warning">{r.can.approve ? td('pendingOffice') : td('pendingTech')}</Alert>}
       {r.askOutOfService && (
@@ -438,12 +441,12 @@ function Detail({ id }: { id: string }) {
                 <li key={h.id} className="px-5 py-3 text-sm">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{ACTION_KEYS.includes(h.action) ? td(`action.${h.action.replace('inspection.', '')}`) : h.action}</span>
-                    <span className="text-[0.8125rem] text-muted">
+                    <span className="text-note text-muted">
                       {h.by ? fullName(h.by) : ''} · {d.dateTime(h.at)}
                     </span>
                   </span>
                   {h.action === 'inspection.correct' && (
-                    <span className="mt-1 block text-[0.8125rem] text-muted">
+                    <span className="mt-1 block text-note text-muted">
                       {typeof after.reason === 'string' && <Badge>{after.reason}</Badge>}{' '}
                       {Object.keys(after)
                         .filter((k) => k !== 'reason')

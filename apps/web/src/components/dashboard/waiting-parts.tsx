@@ -35,7 +35,7 @@ export function WaitingPartsCard() {
         {items.slice(0, 5).map((e) => (
           <li key={e.id}>
             <Link href={`/elevators/${e.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning [&>svg]:size-4.5">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning [&>svg]:size-5">
                 <PackageSearch />
               </span>
               <span className="min-w-0 flex-1">

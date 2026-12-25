@@ -125,7 +125,7 @@ export function ViewAsDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </ul>
           </>
         )}
-        <p className="text-[0.8125rem] text-muted">{t('readOnlyNote')}</p>
+        <p className="text-note text-muted">{t('readOnlyNote')}</p>
       </div>
     </Dialog>
   );

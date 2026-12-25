@@ -42,7 +42,7 @@ function ElevatorPicker({ value, onChange }: { value: Elevator | null; onChange:
           <span className="block font-medium">
             {value.building.name} – {value.name} <span className="font-mono text-xs text-muted">{value.code}</span>
           </span>
-          <span className="block text-[0.8125rem] text-muted">{value.building.customer.name}</span>
+          <span className="block text-note text-muted">{value.building.customer.name}</span>
         </span>
         <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
           {tc('edit')}
@@ -64,7 +64,7 @@ function ElevatorPicker({ value, onChange }: { value: Elevator | null; onChange:
                   <span className="font-medium">
                     {e.building.name} – {e.name} <span className="font-mono text-xs text-muted">{e.code}</span>
                   </span>
-                  <span className="text-[0.8125rem] text-muted">{e.building.customer.name}</span>
+                  <span className="text-note text-muted">{e.building.customer.name}</span>
                 </button>
               </li>
             ))}
@@ -188,7 +188,7 @@ function NewInspection() {
                     <span className="text-muted">{day(r.inspectedOn)}</span>
                   </label>
                 ))}
-                <p className="text-[0.8125rem] text-muted">{targets.length ? t('form.followsHint') : t('form.noFollowTarget')}</p>
+                <p className="text-note text-muted">{targets.length ? t('form.followsHint') : t('form.noFollowTarget')}</p>
               </div>
             )}
           </div>

@@ -210,7 +210,7 @@ export function MaterialForm({
             {text('shelfLocation', { hint: t('shelfLocationHint') })}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <Checkbox label={t('showInField')} {...form.register('showInField')} />
-              <p className="ps-7 text-[0.8125rem] text-muted">{t('showInFieldHint')}</p>
+              <p className="ps-7 text-note text-muted">{t('showInFieldHint')}</p>
             </div>
           </div>
         </FormSection>

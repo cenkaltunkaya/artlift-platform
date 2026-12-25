@@ -122,9 +122,9 @@ function NextMaintenance({ currentId }: { currentId: string }) {
   return (
     <Card className="flex flex-col gap-3 border-brand/30 p-4" data-testid="next-maintenance">
       <div className="min-w-0">
-        <p className="text-[0.8125rem] font-medium text-brand">{t('next.title', { count: todo.length })}</p>
+        <p className="text-note font-medium text-brand">{t('next.title', { count: todo.length })}</p>
         <p className="truncate font-semibold">{elevatorLabel(next.elevator)}</p>
-        <p className="truncate text-[0.8125rem] text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</p>
+        <p className="truncate text-note text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</p>
       </div>
       <div className={b.latitude !== null && b.longitude !== null ? 'grid grid-cols-2 gap-2' : 'grid'}>
         {b.latitude !== null && b.longitude !== null && (
@@ -178,7 +178,7 @@ export default function FieldMaintenancePage({ params }: { params: Promise<{ id:
       <Card className="flex flex-wrap items-center gap-3 p-4">
         <Clock className="size-5 text-brand" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-[0.8125rem] text-muted">{t('startedAt')}</p>
+          <p className="text-note text-muted">{t('startedAt')}</p>
           <p className="font-medium tabular-nums">{d.dateTime(m.startedAt)}</p>
         </div>
         {b.latitude !== null && b.longitude !== null && (

@@ -48,7 +48,7 @@ export function MonthlySummaryView({ data, portal }: { data: MonthlySummary; por
           { icon: <Wrench />, label: t('openDefects'), value: defects },
         ].map((x) => (
           <Card key={x.label} className="flex items-center gap-3 p-3.5">
-            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4.5">
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-5">
               {x.icon}
             </span>
             <span className="min-w-0">

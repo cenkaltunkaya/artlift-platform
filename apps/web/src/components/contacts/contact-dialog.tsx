@@ -110,7 +110,7 @@ export function ContactDialog({
           {(id, d) => <Input id={id} aria-describedby={d} aria-invalid={!!errors.email} value={v.email} onChange={set('email')} type="email" dir="ltr" className="text-start" autoComplete="off" />}
         </Field>
         {twins.length > 0 && (
-          <p className="text-[0.8125rem] text-warning sm:col-span-2" role="status">
+          <p className="text-note text-warning sm:col-span-2" role="status">
             {t('samePhone')}{' '}
             {twins.map((c, i) => (
               <span key={c.id}>

@@ -35,7 +35,7 @@ type View = (typeof VIEWS)[number];
 function CancelledHint({ onShow }: { onShow: () => void }) {
   const t = useTranslations('quotes.list');
   return (
-    <p className="text-[0.8125rem] text-muted">
+    <p className="text-note text-muted">
       {t('archiveHidden')}{' '}
       <button type="button" className="font-medium text-brand hover:underline" onClick={onShow}>
         {t('showArchive')}
@@ -227,7 +227,7 @@ function QuotesList() {
                   <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
                 </div>
               </div>
-              {view !== 'all' && <p className="text-[0.8125rem] text-muted">{t(`viewHint.${view}`)}</p>}
+              {view !== 'all' && <p className="text-note text-muted">{t(`viewHint.${view}`)}</p>}
               {view === 'all' && !status && <CancelledHint onShow={() => setView('archive')} />}
             </div>
           }
@@ -241,7 +241,7 @@ function QuotesList() {
             setType('');
             setStatus('');
           }}
-          below={view !== 'all' ? <p className="text-[0.8125rem] text-muted">{t(`viewHint.${view}`)}</p> : !status && <CancelledHint onShow={() => setView('archive')} />}
+          below={view !== 'all' ? <p className="text-note text-muted">{t(`viewHint.${view}`)}</p> : !status && <CancelledHint onShow={() => setView('archive')} />}
         >
           <Field label={t('type')}>
             {(id) => (
@@ -315,15 +315,15 @@ function QuotesList() {
                 {rows.map((r) => (
                   <tr key={r.id} {...menu.bind(r)} className="relative hover:bg-canvas/60">
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <Link href={`/quotes/${r.id}`} className="font-mono text-[0.8125rem] font-medium after:absolute after:inset-0">
+                      <Link href={`/quotes/${r.id}`} className="font-mono text-note font-medium after:absolute after:inset-0">
                         {r.displayNumber}
                       </Link>
-                      <span className="block text-[0.8125rem] text-muted xl:hidden">{tt(r.type)}</span>
+                      <span className="block text-note text-muted xl:hidden">{tt(r.type)}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="font-medium">{r.customer.name}</span>
                       <ProspectBadge status={r.customer.status} className="ms-2" />
-                      <span className="block text-[0.8125rem] text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
+                      <span className="block text-note text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
                     </td>
                     <td className="px-4 py-3 text-muted max-xl:hidden">{tt(r.type)}</td>
                     <td className="px-4 py-3">
@@ -350,11 +350,11 @@ function QuotesList() {
                         <span className="truncate font-medium">{r.customer.name}</span>
                         <ProspectBadge status={r.customer.status} />
                       </span>
-                      <span className="block truncate text-[0.8125rem] text-muted">
+                      <span className="block truncate text-note text-muted">
                         <span className="font-mono">{r.displayNumber}</span> · {tt(r.type)}
                         {r.title ? ` · ${r.title}` : ''}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-note text-muted">
                         <QuoteStatusBadge status={r.status} />
                         {r.status === 'APPROVED' && r.orderedAt && <Badge>{tn('orderedBadge')}</Badge>}
                         <span className={cn(view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>{meta(r)}</span>

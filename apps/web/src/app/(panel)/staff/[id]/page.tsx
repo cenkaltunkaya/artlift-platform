@@ -2,7 +2,7 @@
 import { LIST_CAP, type PerformancePeriod } from '@artlift/shared';
 import { ListCapNote } from '@/components/list-cap-note';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { HandCoins, Plus, UserCog } from 'lucide-react';
+import { HandCoins, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, use, useState } from 'react';
@@ -16,9 +16,10 @@ import { AdvanceRows, ExpenseRows } from '@/components/staff/lists';
 import { MonthPicker, Tabs } from '@/components/staff/parts';
 import { MetricsView, PeriodPicker, RecordsDialog } from '@/components/staff/performance';
 import { TimesheetView } from '@/components/staff/timesheet';
-import { Button, LinkButton } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { UserAccount } from '@/components/users/user-account';
 import { api } from '@/lib/api';
 import { Avatar } from '@/components/ui/avatar';
 import { formatPhone, fullName } from '@/lib/format';
@@ -37,6 +38,7 @@ import {
 
 const TABS = [
   'general',
+  'login',
   'leave',
   'timesheet',
   'account',
@@ -146,7 +148,7 @@ function Card_({ id }: { id: string }) {
   const can = useCan();
   const params = useSearchParams();
   const initial = (params.get('tab') as Tab | null) ?? 'general';
-  const [tab, setTab] = useState<Tab>(TABS.includes(initial) ? initial : 'general');
+  const [picked, setTab] = useState<Tab>(TABS.includes(initial) ? initial : 'general');
   const [docOpen, setDocOpen] = useState(false);
   const card = useQuery({
     queryKey: ['staff', id],
@@ -155,6 +157,7 @@ function Card_({ id }: { id: string }) {
   });
   const show: Record<Tab, boolean> = {
     general: true,
+    login: can('user.read'),
     leave: can('leave.read') || can('leave.approve') || can('staff.manage'),
     timesheet: can('attendance.read') || can('attendance.manage'),
     account: can('advance.manage') || can('expense.approve'),
@@ -165,6 +168,8 @@ function Card_({ id }: { id: string }) {
     offboarding: can('staff.manage'),
   };
   const tabs = TABS.filter((x) => show[x]);
+  // Bağlantıyla gelen sekme kişinin yetkisinde yoksa Bilgiler açılır (boş sayfa kalmasın).
+  const tab = show[picked] ? picked : 'general';
   const expenses = useQuery({
     queryKey: ['expenses', 'user', id],
     queryFn: () => api<{ items: Expense[] }>(`/expenses?userId=${id}&limit=${LIST_CAP.advances}`),
@@ -205,12 +210,6 @@ function Card_({ id }: { id: string }) {
               {t('leaveLeft', { days: c.leaveBalance })}
             </p>
           </div>
-          {can('user.read') && (
-            <LinkButton href={`/users/${id}`} variant="secondary">
-              <UserCog className="size-4" aria-hidden />
-              {t('userAccount')}
-            </LinkButton>
-          )}
         </div>
       </div>
       <Tabs tabs={tabs} value={tab} onChange={setTab} label={t('tabs')} text={(x) => tt(x)} />
@@ -221,6 +220,7 @@ function Card_({ id }: { id: string }) {
             <StaffWorkHoursCard key={`${c.user.workStart}-${c.user.workEnd}`} card={c} onSaved={() => void card.refetch()} />
           </>
         )}
+        {tab === 'login' && <UserAccount id={id} embedded onChanged={() => void card.refetch()} />}
         {tab === 'leave' && <LeaveTab userId={id} />}
         {tab === 'timesheet' && <TimesheetTab userId={id} />}
         {tab === 'account' && <AccountTab userId={id} />}

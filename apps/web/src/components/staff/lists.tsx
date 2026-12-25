@@ -35,7 +35,7 @@ export function ExpenseRows({
                 {showUser && e.user ? `${fullName(e.user)} · ` : ''}
                 {cat(e.category)}
               </span>
-              <span className="block truncate text-[0.8125rem] text-muted">
+              <span className="block truncate text-note text-muted">
                 {day(e.spentOn)} · {tp(e.paymentSource)} · <span className="font-mono">{e.number}</span>
                 {e.noReceipt ? ` · ${t('noReceipt')}` : ''}
               </span>
@@ -73,7 +73,7 @@ export function AdvanceRows({
           <Link href={`/advances/${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
             <span className="min-w-0 flex-1">
               <span className="block font-medium">{showUser && a.user ? fullName(a.user) : a.reason}</span>
-              <span className="block truncate text-[0.8125rem] text-muted">
+              <span className="block truncate text-note text-muted">
                 <span className="font-mono">{a.number}</span> · {day(a.createdAt.slice(0, 10))} ·{' '}
                 {a.installments === 1 ? t('once') : t('months', { n: a.installments })}
                 {a.outstanding && a.status === 'PAID'

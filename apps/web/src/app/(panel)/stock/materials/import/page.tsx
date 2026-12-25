@@ -129,7 +129,7 @@ export default function MaterialImportPage() {
             >
               <Upload className="size-6 text-muted" aria-hidden />
               <span className="font-medium text-brand">{t('choose')}</span>
-              <span className="text-[0.8125rem] text-muted">.xlsx · .csv</span>
+              <span className="text-note text-muted">.xlsx · .csv</span>
             </label>
             {file && (
               <p className="flex items-center gap-2 text-sm">
@@ -175,18 +175,18 @@ export default function MaterialImportPage() {
               </h3>
               {preview.errors.length > 0 ? (
                 <>
-                  <p className="mt-0.5 text-[0.8125rem] text-muted">{t('errorsHint')}</p>
+                  <p className="mt-0.5 text-note text-muted">{t('errorsHint')}</p>
                   <ul className="mt-3 max-h-96 divide-y divide-line overflow-y-auto rounded-lg border border-line text-sm">
                     {preview.errors.slice(0, 300).map((e, i) => (
                       <li key={i} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:gap-3">
-                        <span className="shrink-0 text-[0.8125rem] text-muted sm:w-48">{t('rowColumn', { row: e.row, column: e.column })}</span>
+                        <span className="shrink-0 text-note text-muted sm:w-48">{t('rowColumn', { row: e.row, column: e.column })}</span>
                         <span className="text-danger">{tAll.has(e.messageKey) ? tAll(e.messageKey) : tAll('errors.invalid')}</span>
                       </li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <p className="mt-0.5 text-[0.8125rem] text-muted">{t('noErrors')}</p>
+                <p className="mt-0.5 text-note text-muted">{t('noErrors')}</p>
               )}
             </section>
 

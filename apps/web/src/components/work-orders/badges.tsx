@@ -66,7 +66,7 @@ export function En81Dot({ color, className }: { color: En81Color; className?: st
 export function En81Legend() {
   const t = useTranslations('workOrders.en81');
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem] text-muted">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-note text-muted">
       {(['BLUE', 'YELLOW', 'RED'] as const).map((c) => (
         <li key={c} className="inline-flex items-center gap-1.5">
           <span aria-hidden className={cn('inline-block size-3 rounded-full', EN81_DOT[c])} />

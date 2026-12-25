@@ -114,7 +114,7 @@ function Tile({ a, onPick, large }: { a: QuickAction; onPick: () => void; large?
       <span
         aria-hidden
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4.5',
+          'flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-5',
           a.tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-brand-soft text-brand',
         )}
       >
@@ -205,7 +205,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
               compact ? 'hidden md:inline-flex md:px-3.5' : 'inline-flex w-9 sm:w-auto sm:px-3.5',
             )}
           >
-            <Plus className="size-4.5" strokeWidth={2.25} aria-hidden />
+            <Plus className="size-5" strokeWidth={2.25} aria-hidden />
             <span className={cn(compact ? '' : 'hidden sm:inline')}>{t('button')}</span>
           </button>
         </P.Anchor>

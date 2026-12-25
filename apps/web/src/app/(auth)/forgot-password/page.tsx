@@ -110,7 +110,7 @@ export default function ForgotPasswordPage() {
             <Mail className="size-4" aria-hidden />
             {t('sendEmailLink')}
           </Button>
-          <p className="text-[0.8125rem] text-muted">{t('emailOptionHint')}</p>
+          <p className="text-note text-muted">{t('emailOptionHint')}</p>
         </form>
         {back}
       </AuthShell>

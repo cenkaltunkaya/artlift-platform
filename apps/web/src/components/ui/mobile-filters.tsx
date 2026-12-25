@@ -116,7 +116,7 @@ export function MobileTabSelect<K extends string>({
                   <span className="flex size-5 shrink-0 items-center justify-center">
                     {on && (
                       <>
-                        <Check className="size-4.5" aria-hidden />
+                        <Check className="size-5" aria-hidden />
                         <span className="sr-only">{t('current')}</span>
                       </>
                     )}
@@ -201,7 +201,7 @@ export function FilterBar({
               !search && !leading && 'flex-1',
             )}
           >
-            <SlidersHorizontal className="size-4.5" aria-hidden />
+            <SlidersHorizontal className="size-5" aria-hidden />
             {/* Arama veya sekme düğmesi varsa yer kazanmak için yalnız ikon + sayı. */}
             {(!search || !leading) && <span>{t('button')}</span>}
             {count > 0 && (

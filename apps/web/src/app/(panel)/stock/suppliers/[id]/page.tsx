@@ -12,6 +12,7 @@ import { SupplierContacts } from '@/components/stock/supplier-contacts';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
@@ -104,17 +105,17 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
     <div className="flex flex-col gap-6">
       {editing && <SupplierDialog open onOpenChange={setEditing} supplier={s} />}
       {newTask && <TaskDialog open onOpenChange={setNewTask} initialPartner={{ id: s.id, name: s.name, phone: s.phone }} onSaved={() => void qc.invalidateQueries({ queryKey: ['supplier', id] })} />}
-      <div>
-        <BackLink href="/stock/suppliers">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="flex flex-wrap items-center gap-2 title-record">
-            <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand-strong [&>svg]:size-5">
-              <Factory aria-hidden />
-            </span>
+      <RecordHeader
+        back={<BackLink href="/stock/suppliers">{t('back')}</BackLink>}
+        icon={<Factory />}
+        title={
+          <>
             {s.name}
             <Badge tone="brand">{t(`kind.${s.kind}`)}</Badge>
             {s.archivedAt && <Badge>{tc('archived')}</Badge>}
-          </h1>
+          </>
+        }
+        actions={
           <div className="flex flex-wrap gap-2">
             {manage && !s.archivedAt && (
               <LinkButton href={`/stock/purchase-orders/new?supplier=${encodeURIComponent(s.name)}`}>
@@ -137,8 +138,8 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
               )}
             </DangerActions>
           </div>
-        </div>
-      </div>
+        }
+      />
       {s.archivedAt && <Alert tone="warning">{t('archivedAlert')}</Alert>}
 
       <Card>
@@ -247,7 +248,7 @@ export default function SupplierPage({ params }: { params: Promise<{ id: string 
               {s.materials.map((m) => (
                 <li key={m.id}>
                   <Link href={`/stock/materials/${m.id}`} className={cn('flex items-center gap-3 px-5 py-3 text-sm hover:bg-canvas/60')}>
-                    <span className="font-mono text-[0.8125rem] text-muted">{m.code}</span>
+                    <span className="font-mono text-note text-muted">{m.code}</span>
                     <span className="font-medium">{m.name}</span>
                   </Link>
                 </li>

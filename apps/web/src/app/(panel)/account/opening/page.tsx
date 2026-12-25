@@ -63,7 +63,7 @@ export default function OpeningPage() {
             className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${drag ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/60'}`}
           >
             <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-brand text-on-brand shadow-lg shadow-brand/30">
-              <FileSpreadsheet className="size-7" />
+              <FileSpreadsheet className="size-6" />
             </span>
             <span className="font-medium">{t('pick')}</span>
             <span className="text-sm text-muted">{t('pickHint')}</span>
@@ -74,7 +74,7 @@ export default function OpeningPage() {
               </Button>
             )}
           </label>
-          <ul className="mt-4 list-disc space-y-1 ps-5 text-[0.8125rem] text-muted">
+          <ul className="mt-4 list-disc space-y-1 ps-5 text-note text-muted">
             <li>{t('rule1')}</li>
             <li>{t('rule2')}</li>
             <li>{t('rule3')}</li>
@@ -101,7 +101,7 @@ export default function OpeningPage() {
                         <Badge tone={i.status === 'COMMITTED' ? 'success' : 'warning'}>{t(`status.${i.status}`)}</Badge>
                         {(i.counts.UNMATCHED ?? 0) > 0 && <Badge tone="danger">{t('unmatchedCount', { count: i.counts.UNMATCHED ?? 0 })}</Badge>}
                       </span>
-                      <span className="block truncate text-[0.8125rem] text-muted">
+                      <span className="block truncate text-note text-muted">
                         {i.fileName} · {t('rowsLine', { rows: i.rowCount, written: i.counts.WRITTEN ?? 0, matched })} · {d.dateTime(i.createdAt)}
                       </span>
                     </span>

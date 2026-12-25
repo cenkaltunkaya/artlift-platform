@@ -26,7 +26,7 @@ function IconLink({ href, label, children, external }: { href: string; label: st
       aria-label={label}
       title={label}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-brand transition-colors hover:bg-canvas active:scale-95 [&>svg]:size-4.5"
+      className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-brand transition-colors hover:bg-canvas active:scale-95 [&>svg]:size-5"
     >
       {children}
     </a>
@@ -40,7 +40,7 @@ function PillLink({ href, children, external, strong }: { href: string; children
       href={href}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
       className={cn(
-        'inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-semibold transition-colors active:scale-95 [&>svg]:size-4',
+        'inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-note font-semibold transition-colors active:scale-95 [&>svg]:size-4',
         strong ? 'bg-brand text-on-brand hover:bg-brand-strong' : 'border border-line bg-surface text-brand hover:bg-canvas',
       )}
     >
@@ -121,10 +121,10 @@ export function TodayWork() {
               className="flex items-center gap-3 border-b border-line bg-brand-soft px-4 py-3 sm:px-5"
             >
               <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
-                <Play className="size-4.5" />
+                <Play className="size-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[0.8125rem] font-medium text-brand-strong">{activeFault ? t('activeFault') : t('activeMaintenance')}</span>
+                <span className="block text-note font-medium text-brand-strong">{activeFault ? t('activeFault') : t('activeMaintenance')}</span>
                 <span className="block truncate font-semibold">{elevatorLabel((activeFault ?? activeMaint)!.elevator)}</span>
               </span>
               <span className="text-sm font-semibold text-brand">{t('continue')}</span>
@@ -142,7 +142,7 @@ export function TodayWork() {
 
           {seeFaults && myFaults.length > 0 && (
             <section aria-labelledby="today-faults">
-              <h3 id="today-faults" className="flex items-center justify-between px-4 pt-4 pb-1 text-[0.8125rem] font-semibold text-muted sm:px-5">
+              <h3 id="today-faults" className="flex items-center justify-between px-4 pt-4 pb-1 text-note font-semibold text-muted sm:px-5">
                 {t('faults')}
                 <Link href="/field/faults" className="font-medium text-brand hover:underline">
                   {t('all')}
@@ -156,7 +156,7 @@ export function TodayWork() {
                       <span
                         aria-hidden
                         className={cn(
-                          'flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4.5',
+                          'flex size-10 shrink-0 items-center justify-center rounded-xl [&>svg]:size-5',
                           f.trapped ? 'bg-danger text-white' : 'bg-warning-soft text-warning',
                         )}
                       >
@@ -165,7 +165,7 @@ export function TodayWork() {
                       <div className="min-w-0 flex-1">
                         <Link href={`/field/faults/${f.id}`} className="block">
                           <span className="block truncate font-medium">{elevatorLabel(f.elevator)}</span>
-                          <span className="line-clamp-2 text-[0.8125rem] text-muted">{f.description || place(b)}</span>
+                          <span className="line-clamp-2 text-note text-muted">{f.description || place(b)}</span>
                           <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <FaultStatusBadge status={f.status} />
                             <FaultFlags f={f} />
@@ -201,7 +201,7 @@ export function TodayWork() {
 
           {seeMaintenance && shownMaint.length > 0 && (
             <section aria-labelledby="today-maintenance" className={cn(myFaults.length > 0 && 'border-t border-line')}>
-              <h3 id="today-maintenance" className="flex items-center justify-between px-4 pt-4 pb-1 text-[0.8125rem] font-semibold text-muted sm:px-5">
+              <h3 id="today-maintenance" className="flex items-center justify-between px-4 pt-4 pb-1 text-note font-semibold text-muted sm:px-5">
                 {t('maintenance')}
                 <Link href="/field" className="font-medium text-brand hover:underline">
                   {todo.length > shownMaint.length ? t('allCount', { count: todo.length }) : t('all')}
@@ -212,12 +212,12 @@ export function TodayWork() {
                   const b = m.elevator.building;
                   return (
                     <li key={m.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success [&>svg]:size-4.5">
+                      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success [&>svg]:size-5">
                         <Wrench />
                       </span>
                       <Link href={m.status === 'PLANNED' ? `/elevators/${m.elevator.id}` : `/field/${m.id}`} className="min-w-0 flex-1">
                         <span className="line-clamp-2 font-medium">{elevatorLabel(m.elevator)}</span>
-                        <span className="block truncate text-[0.8125rem] text-muted">{place(b)}</span>
+                        <span className="block truncate text-note text-muted">{place(b)}</span>
                         {(m.status !== 'PLANNED' || m.plannedDate) && (
                           <span className="mt-1 flex flex-wrap gap-1.5">
                             {m.status !== 'PLANNED' && <MaintenanceStatusBadge status={m.status} />}

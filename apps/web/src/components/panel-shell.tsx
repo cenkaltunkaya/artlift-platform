@@ -176,7 +176,7 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
                     {/* Ön yükleme kapalı (hiz-erisilebilirlik-06): sayfalar dinamik olduğundan kazandırmıyor, her açılışta menü
                         bağlantısı başına bir istek daha gidiyordu (ofiste 30-50 istek). */}
                     <Link href={i.href} prefetch={false} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={rowClass(active)}>
-                      <i.item.icon className="size-4.5 shrink-0" aria-hidden />
+                      <i.item.icon className="size-5 shrink-0" aria-hidden />
                       {t(i.key)}
                       <CountBadge n={countOf(i)} label={i.item.href === '/portal/messages' ? t('unreadCount', { count: countOf(i) }) : t('openCount', { count: countOf(i) })} />
                     </Link>
@@ -226,19 +226,19 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
           <ul className="mt-1 flex flex-col gap-0.5 border-t border-white/10 pt-3 pb-3">
             <li>
               <Link href="/profile" onClick={onNavigate} aria-current={pathname === '/profile' ? 'page' : undefined} className={rowClass(pathname === '/profile')}>
-                <UserRound className="size-4.5 shrink-0" aria-hidden />
+                <UserRound className="size-5 shrink-0" aria-hidden />
                 {t('profile')}
               </Link>
             </li>
             <li>
               <Link href="/profile/notifications" onClick={onNavigate} aria-current={pathname === '/profile/notifications' ? 'page' : undefined} className={rowClass(pathname === '/profile/notifications')}>
-                <Bell className="size-4.5 shrink-0" aria-hidden />
+                <Bell className="size-5 shrink-0" aria-hidden />
                 {t('notificationPrefs')}
               </Link>
             </li>
             <li>
               <button type="button" onClick={onLogout} className={rowClass(false)}>
-                <LogOut className="size-4.5 shrink-0" aria-hidden />
+                <LogOut className="size-5 shrink-0" aria-hidden />
                 {tAuth('logout')}
               </button>
             </li>
@@ -362,7 +362,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
                 active ? 'bg-brand shadow-sm shadow-brand/40' : 'group-active:bg-white/10',
               )}
             >
-              <x.icon className="size-5.5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+              <x.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
               {!!x.badge && (
                 <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
@@ -378,7 +378,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
       <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/60 transition-colors active:bg-white/5">
         <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
-          <MenuIcon className="size-5.5" strokeWidth={1.75} aria-hidden />
+          <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />
           {menuBadge + menuPending > 0 && (
             <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
@@ -417,7 +417,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
       <nav aria-label={t('label')} className="sidebar-scroll flex flex-1 flex-col gap-1 overflow-y-auto px-1 py-2">
         <button type="button" onClick={onMenu} aria-label={tNav('openMenu')} className={cn(cell, 'font-medium text-white/70 hover:bg-white/5 hover:text-white active:bg-white/10')}>
           <span className="relative flex h-8 w-12 items-center justify-center">
-            <MenuIcon className="size-5.5" strokeWidth={1.75} aria-hidden />
+            <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />
             {badge > 0 && (
               <span aria-hidden data-testid="rail-menu-badge" className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                 {badge > 99 ? '99+' : badge}
@@ -434,7 +434,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
           return (
             <Link key={x.href} href={x.href} aria-current={active ? 'page' : undefined} aria-label={x.label} className={cn(cell, active ? 'font-semibold text-white' : 'font-medium text-white/60 hover:bg-white/5 hover:text-white active:bg-white/10')}>
               <span className={cn('relative flex h-8 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-brand text-on-brand shadow-sm shadow-brand/40')}>
-                <x.icon className="size-5.5" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+                <x.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
                 {!!x.badge && (
                   <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
                     {x.badge > 99 ? '99+' : x.badge}

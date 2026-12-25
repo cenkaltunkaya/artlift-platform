@@ -37,7 +37,7 @@ export function MovementList({ items, materialId }: { items: Movement[]; materia
             <Link href={`/stock/movements/${m.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas/60 active:bg-canvas sm:px-5">
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[0.8125rem] font-medium" dir="ltr">
+                  <span className="font-mono text-note font-medium" dir="ltr">
                     {m.number}
                   </span>
                   <MovementTypeBadge type={m.type} />

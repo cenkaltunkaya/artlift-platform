@@ -148,7 +148,7 @@ export default function DaySummaryPage() {
                     {d.faults.list.map((x) => (
                       <li key={x.id}>
                         <Link href={`/faults/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-canvas/60 sm:px-5">
-                          <span className="font-mono text-[0.8125rem] text-muted">{fmt.dateTime(new Date(x.createdAt), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</span>
+                          <span className="font-mono text-note text-muted">{fmt.dateTime(new Date(x.createdAt), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</span>
                           <span className="font-medium">{x.number}</span>
                           <span className="min-w-0 flex-1 truncate">
                             {x.buildingName} · {x.elevatorCode}
@@ -196,7 +196,7 @@ export default function DaySummaryPage() {
                     </span>
                     <span>
                       <span className="block text-2xl leading-tight font-semibold tabular-nums">{f.money(d.payments.total)}</span>
-                      <span className="block text-[0.8125rem] text-muted">{t('paymentCount', { count: d.payments.count })}</span>
+                      <span className="block text-note text-muted">{t('paymentCount', { count: d.payments.count })}</span>
                     </span>
                   </div>
                   {Object.keys(d.payments.byMethod).length > 0 && (

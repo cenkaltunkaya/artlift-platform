@@ -328,7 +328,7 @@ export function QuickMenuEditor() {
         title={t('listTitle')}
         description={t('hint')}
         actions={
-          <span id={live} role="status" aria-live="polite" className="text-[0.8125rem] text-muted">
+          <span id={live} role="status" aria-live="polite" className="text-note text-muted">
             {status === 'saving' ? t('saving') : status === 'saved' ? t('saved') : ''}
           </span>
         }
@@ -346,8 +346,8 @@ export function QuickMenuEditor() {
           <RotateCcw className="size-4" aria-hidden />
           {t('reset')}
         </Button>
-        {sectionCount >= QUICK_MAX_SECTIONS && <p className="w-full text-[0.8125rem] text-muted">{t('tooMany', { max: QUICK_MAX_SECTIONS })}</p>}
-        {pageCount >= QUICK_MAX_PAGES && <p className="w-full text-[0.8125rem] text-muted">{t('tooManyPages', { max: QUICK_MAX_PAGES })}</p>}
+        {sectionCount >= QUICK_MAX_SECTIONS && <p className="w-full text-note text-muted">{t('tooMany', { max: QUICK_MAX_SECTIONS })}</p>}
+        {pageCount >= QUICK_MAX_PAGES && <p className="w-full text-note text-muted">{t('tooManyPages', { max: QUICK_MAX_PAGES })}</p>}
       </div>
       <PagePicker open={picking} onOpenChange={setPicking} pages={pages} added={added} onPick={addPage} />
       {adding && (
@@ -388,7 +388,7 @@ export function QuickMenuEditor() {
                       {arrows(i, name)}
                     </div>
                   )}
-                  {empty && <p className="px-3 pb-2.5 text-[0.8125rem] text-muted">{t('emptySection')}</p>}
+                  {empty && <p className="px-3 pb-2.5 text-note text-muted">{t('emptySection')}</p>}
                 </li>
               </FragmentRow>
             );
@@ -407,7 +407,7 @@ export function QuickMenuEditor() {
                 </span>
                 {a?.page && (
                   <button type="button" data-action="remove" onClick={() => removePage(i)} aria-label={t('removePage', { name })} className={cn(ICON_BTN, 'size-9 hover:text-danger')}>
-                    <X className="size-4.5" aria-hidden />
+                    <X className="size-5" aria-hidden />
                   </button>
                 )}
                 <Switch checked={!r.off} onChange={() => toggle(i)} label={name} />

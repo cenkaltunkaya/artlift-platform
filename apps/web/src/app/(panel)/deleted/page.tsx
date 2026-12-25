@@ -128,8 +128,8 @@ function DeletedList() {
                         <span className="ltr-nums">{r.number}</span>
                       )}
                     </p>
-                    {r.title && <p className="truncate text-[0.8125rem] text-ink">{r.title}</p>}
-                    <p className="text-[0.8125rem] text-muted">{t('deletedBy', { who: r.deletedBy ? fullName(r.deletedBy) : t('someone'), when: d.dateTime(r.deletedAt) })}</p>
+                    {r.title && <p className="truncate text-note text-ink">{r.title}</p>}
+                    <p className="text-note text-muted">{t('deletedBy', { who: r.deletedBy ? fullName(r.deletedBy) : t('someone'), when: d.dateTime(r.deletedAt) })}</p>
                   </div>
                   {r.canRestore && (
                     <Button size="sm" variant="secondary" loading={busy === r.id} onClick={() => restore(r)}>

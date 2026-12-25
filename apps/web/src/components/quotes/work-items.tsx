@@ -344,7 +344,7 @@ export function WorkItemsEditor({
                         </div>
                         <Button
                           variant="ghost"
-                          className="h-10 shrink-0 px-3"
+                          className="shrink-0 px-3"
                           aria-label={t('remove', { title: i.title || String(n + 1) })}
                           onClick={() => setEn81((xs) => xs.filter((x) => x.key !== i.key))}
                         >
@@ -495,7 +495,7 @@ export function WorkItemsEditor({
                     />
                     <Button
                       variant="ghost"
-                      className="h-10 px-3"
+                      className="px-3"
                       aria-label={t('remove', { title: x.title })}
                       onClick={() => setTasks((xs) => xs.filter((y) => y.key !== x.key))}
                     >
@@ -559,7 +559,7 @@ export function WorkItemsView({
                 <En81Dot color={i.color} className="mt-1" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{i.title}</span>
-                  <span className="block text-[0.8125rem] text-muted">
+                  <span className="block text-note text-muted">
                     {[
                       i.group,
                       i.elevator?.code,
@@ -568,7 +568,7 @@ export function WorkItemsView({
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
-                  {i.note && <span className="block text-[0.8125rem]">{i.note}</span>}
+                  {i.note && <span className="block text-note">{i.note}</span>}
                 </span>
               </li>
             ))}

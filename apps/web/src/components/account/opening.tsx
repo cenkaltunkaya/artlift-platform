@@ -113,14 +113,14 @@ export function MappingStep({ imp, initial, onDone, onCancel }: { imp: OpeningIm
             {col('taxNumber', t('col.taxNumber'))}
             {col('name', t('col.name'))}
           </div>
-          {errors.balance === undefined && errors.code && <p className="text-[0.8125rem] text-danger">{t('needKey')}</p>}
+          {errors.balance === undefined && errors.code && <p className="text-note text-danger">{t('needKey')}</p>}
           <div role="radiogroup" aria-label={t('amountMode')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {(['balance', 'split'] as const).map((k) => (
               <label key={k} className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm', mode === k ? 'border-brand bg-brand-soft ring-1 ring-brand' : 'border-line')}>
                 <input type="radio" className="accent-(--color-brand)" checked={mode === k} onChange={() => setMode(k)} />
                 <span>
                   <span className="block font-medium">{t(`mode.${k}`)}</span>
-                  <span className="block text-[0.8125rem] text-muted">{t(`mode.${k}Hint`)}</span>
+                  <span className="block text-note text-muted">{t(`mode.${k}Hint`)}</span>
                 </span>
               </label>
             ))}
@@ -312,11 +312,11 @@ export function PreviewStep({ imp, onChange, onRemap }: { imp: OpeningImport; on
                     <span className="font-medium">{r.name ?? r.code ?? '—'}</span>
                     <Badge tone={TONE[g]}>{t(`status.${r.status}`)}</Badge>
                   </span>
-                  <span className="block text-[0.8125rem] text-muted">
+                  <span className="block text-note text-muted">
                     {[r.code && t('codeIs', { code: r.code }), r.taxNumber && t('taxIs', { tax: r.taxNumber }), r.note && t(`note.${r.note as 'AMBIGUOUS_TAX'}`)].filter(Boolean).join(' · ')}
                   </span>
                   {r.customerName && (
-                    <span className="block text-[0.8125rem]">
+                    <span className="block text-note">
                       → <span className="font-medium">{r.customerName}</span>
                       {r.entryNumber && <span className="ms-2 font-mono text-xs text-muted">{r.entryNumber}</span>}
                     </span>
@@ -325,12 +325,12 @@ export function PreviewStep({ imp, onChange, onRemap }: { imp: OpeningImport; on
                 <span className="sm:w-40 sm:text-end">{r.amount ? <BalanceText value={r.amount} /> : '—'}</span>
                 {editable && (
                   <span className="grid grid-cols-2 gap-2 sm:flex">
-                    <Button size="sm" variant="secondary" className="h-10 sm:h-8" onClick={() => setPick(r)} disabled={busyRow === r.row}>
+                    <Button size="sm" variant="secondary" onClick={() => setPick(r)} disabled={busyRow === r.row}>
                       <UserSearch className="size-4" aria-hidden />
                       {g === 'unmatched' || g === 'skipped' ? t('pickCustomer') : t('changeCustomer')}
                     </Button>
                     {g !== 'skipped' && (
-                      <Button size="sm" variant="ghost" className="h-10 sm:h-8" loading={busyRow === r.row} onClick={() => void setRow(r, { skip: true })}>
+                      <Button size="sm" variant="ghost" loading={busyRow === r.row} onClick={() => void setRow(r, { skip: true })}>
                         <SkipForward className="size-4" aria-hidden />
                         {t('skip')}
                       </Button>

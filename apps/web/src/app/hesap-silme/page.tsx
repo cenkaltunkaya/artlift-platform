@@ -105,7 +105,7 @@ function AccountDeletionInfo() {
               </Card>
             )
           ))}
-        <p className="text-[0.8125rem] text-muted">{t('legal')}</p>
+        <p className="text-note text-muted">{t('legal')}</p>
         <CompanyFooter className="border-t border-line pt-4 pb-4" />
       </div>
     </main>

@@ -37,7 +37,7 @@ export function FaultInternalNote({ faultId, note, canEdit }: { faultId: string;
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line bg-canvas p-3">
-      <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-muted">
+      <p className="flex items-center gap-1.5 text-note font-semibold text-muted">
         <Lock className="size-3.5" aria-hidden />
         {t('title')}
       </p>

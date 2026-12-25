@@ -47,7 +47,7 @@ function Row({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium max-sm:line-clamp-2">{title}</span>
-          <span className="block truncate text-[0.8125rem] text-muted">{text}</span>
+          <span className="block truncate text-note text-muted">{text}</span>
         </span>
         {end && <span className="flex shrink-0 items-center gap-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:justify-self-start">{end}</span>}
         <ChevronRight className="size-4 shrink-0 text-muted max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1" aria-hidden />
@@ -139,7 +139,7 @@ export default function ApprovalsPage() {
               href={counts[k] ? `#onay-${k}` : undefined}
               aria-disabled={!counts[k]}
               className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[0.8125rem] font-medium',
+                'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-note font-medium',
                 counts[k] ? 'border-warning/30 bg-warning-soft text-ink hover:border-warning' : 'border-line bg-surface text-muted',
               )}
             >

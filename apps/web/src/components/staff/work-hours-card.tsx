@@ -78,7 +78,7 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
                     <span className="text-sm text-muted">{t('closed')}</span>
                   )}
                   {err && (
-                    <span className="w-full text-[0.8125rem] text-danger" role="alert">
+                    <span className="w-full text-note text-danger" role="alert">
                       {tErr.has(err) ? tErr(err) : tErr("errors.invalid")}
                     </span>
                   )}
@@ -96,7 +96,7 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold">{t('holidays')}</h3>
-              <p className="text-[0.8125rem] text-muted">{t('holidaysHint')}</p>
+              <p className="text-note text-muted">{t('holidaysHint')}</p>
             </div>
             {editable && (
               <div className="flex flex-wrap gap-2">
@@ -114,7 +114,7 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
           {/* Denetim 24.12.2026 (backend-saha-12): sabit resmi tatiller her yıl kendiliğinden tatil sayılsın (varsayılan kapalı). */}
           <div className="mb-3">
             <Checkbox label={t('autoNational')} {...form.register('autoNationalHolidays')} />
-            <p className="ms-7 text-[0.8125rem] text-muted">{t('autoNationalHint')}</p>
+            <p className="ms-7 text-note text-muted">{t('autoNationalHint')}</p>
           </div>
           {holidays.fields.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-sm text-muted">{t('noHolidays')}</p>
@@ -132,7 +132,7 @@ function WorkHoursForm({ initial }: { initial: WorkHours }) {
                       </Button>
                     )}
                     {err && (
-                      <span className="w-full text-[0.8125rem] text-danger" role="alert">
+                      <span className="w-full text-note text-danger" role="alert">
                         {tErr.has(err) ? tErr(err) : tErr("errors.invalid")}
                       </span>
                     )}

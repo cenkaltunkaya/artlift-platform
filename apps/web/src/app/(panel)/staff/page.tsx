@@ -242,7 +242,7 @@ export default function StaffListPage() {
                   <Avatar user={r} size="md" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{fullName(r)}</span>
-                    <span className="block truncate text-[0.8125rem] text-muted">
+                    <span className="block truncate text-note text-muted">
                       {r.profile?.jobTitle || (r.profile ? (r.roles ?? []).join(', ') : t('noProfile'))}
                     </span>
                   </span>

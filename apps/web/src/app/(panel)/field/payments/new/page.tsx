@@ -249,7 +249,7 @@ function Collect() {
             )}
           </Card>
           <div className="fixed inset-x-0 bottom-(--tabbar-h) z-20 border-t border-line bg-surface px-4 py-3 backdrop-blur ps-[calc(var(--side-w)+1rem)]">
-            <Button className="h-14 w-full text-base" loading={busy} onClick={submit}>
+            <Button size="lg" className="w-full" loading={busy} onClick={submit}>
               <HandCoins className="size-5" aria-hidden />
               {t('submit')}
             </Button>

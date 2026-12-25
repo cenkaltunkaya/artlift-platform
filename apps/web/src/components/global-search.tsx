@@ -106,7 +106,7 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         className="inline-flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink md:h-11 md:w-72 lg:h-9 md:justify-start md:gap-2.5 md:border md:border-line md:bg-canvas/60 md:px-3 md:text-sm md:hover:border-ink/15 lg:w-80"
       >
-        <Search className="size-4.5 shrink-0 md:size-4" aria-hidden />
+        <Search className="size-5 shrink-0 md:size-4" aria-hidden />
         {/* Telefonda yalnız simge görünür: adı buradan okunur. Geniş ekranda okunan ad görünen yazının kendisidir (hiz-erisilebilirlik-14). */}
         <span className="sr-only md:hidden">{t('open')}</span>
         <span className="hidden min-w-0 flex-1 truncate text-start whitespace-nowrap md:block">{t('button')}</span>
@@ -374,7 +374,7 @@ function Palette({ onClose }: { onClose: () => void }) {
           className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
         />
         {loading && <span aria-hidden className="size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand" />}
-        <D.Close className="shrink-0 rounded-md px-2 py-1 text-[0.8125rem] text-muted hover:bg-canvas hover:text-ink">{tc('close')}</D.Close>
+        <D.Close className="shrink-0 rounded-md px-2 py-1 text-note text-muted hover:bg-canvas hover:text-ink">{tc('close')}</D.Close>
       </div>
       <div ref={listRef} id="global-search-list" role="listbox" aria-label={t('results')} className="min-h-0 flex-1 overflow-y-auto p-2">
         {!q && !recentGroup && <p className="px-3 py-8 text-center text-sm text-muted">{t('hint')}</p>}
@@ -403,7 +403,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{h.title}</span>
-                    {h.meta && <span className="block truncate text-[0.8125rem] text-muted">{h.meta}</span>}
+                    {h.meta && <span className="block truncate text-note text-muted">{h.meta}</span>}
                   </span>
                   {on && <CornerDownLeft aria-hidden className="hidden size-4 shrink-0 text-brand sm:block" />}
                 </div>

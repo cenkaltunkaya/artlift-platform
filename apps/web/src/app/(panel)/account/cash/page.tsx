@@ -99,7 +99,7 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         <Field label={t('accountingCode')} error={f.errors.accountingCode} hint={t('accountingCodeHint')}>
           {(id, d) => <Input id={id} aria-describedby={d} value={code} onChange={(e) => setCode(e.target.value)} />}
         </Field>
-        {f.formError && <p role="alert" className="text-[0.8125rem] text-danger">{f.formError}</p>}
+        {f.formError && <p role="alert" className="text-note text-danger">{f.formError}</p>}
       </div>
     </Dialog>
   );
@@ -180,7 +180,7 @@ function TransferDialog({ accounts, open, onOpenChange }: { accounts: CashAccoun
           <Field label={t('date')}>{(id) => <Input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}</Field>
         </div>
         <Field label={t('description')}>{(id) => <Input id={id} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
-        {f.formError && <p role="alert" className="text-[0.8125rem] text-danger">{f.formError}</p>}
+        {f.formError && <p role="alert" className="text-note text-danger">{f.formError}</p>}
       </div>
     </Dialog>
   );

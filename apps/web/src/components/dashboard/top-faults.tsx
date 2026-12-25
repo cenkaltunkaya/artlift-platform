@@ -60,7 +60,7 @@ export function TopFaultsCard() {
                     <span className="font-mono text-xs text-muted">{r.elevator.code}</span>
                     {r.trapped > 0 && (
                       <Badge tone="danger" className="h-5 px-1.5">
-                        <Siren className="size-3" aria-hidden />
+                        <Siren className="size-3.5" aria-hidden />
                         {t('trapped', { count: r.trapped })}
                       </Badge>
                     )}

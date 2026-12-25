@@ -159,7 +159,7 @@ export default function MonthOverviewPage() {
         <Skeleton className="h-64" />
       ) : (
         <>
-          {!d.current && <p className="text-[0.8125rem] text-muted">{t('pastMonthNote')}</p>}
+          {!d.current && <p className="text-note text-muted">{t('pastMonthNote')}</p>}
           {(w.maintenance || w.faults || w.approvals !== null) &&
             section(
               'mo-work',
@@ -272,7 +272,7 @@ export default function MonthOverviewPage() {
                   {vsLine(m.profit.realProfit, f.moneyShort)}
                 </StatTile>
               </div>
-              <Card className="px-4 py-3 text-[0.8125rem] text-muted sm:px-5">
+              <Card className="px-4 py-3 text-note text-muted sm:px-5">
                 <p>{t('profitNote')}</p>
                 {m.profit.costMissing && <p className="mt-1 text-warning">{t('costMissing')}</p>}
               </Card>

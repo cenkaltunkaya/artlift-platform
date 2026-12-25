@@ -256,7 +256,7 @@ export function ManualEntryDialog({
           </Alert>
         )}
         {formError && (
-          <p role="alert" className="text-[0.8125rem] text-danger">
+          <p role="alert" className="text-note text-danger">
             {formError}
           </p>
         )}
@@ -326,7 +326,7 @@ export function OpeningDialog({ customerId, open, onOpenChange, onDone }: { cust
         </Field>
         <Field label={t('note')}>{(id) => <Input id={id} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
         {formError && (
-          <p role="alert" className="text-[0.8125rem] text-danger">
+          <p role="alert" className="text-note text-danger">
             {formError}
           </p>
         )}

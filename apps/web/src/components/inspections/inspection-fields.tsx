@@ -85,7 +85,7 @@ export function InspectionFields({
         <p className="mb-2 text-sm font-medium">{ti('form.color')}</p>
         <ColorPicker label={ti('form.color')} options={LABEL_COLORS} value={value.labelColor} onChange={(c) => set({ labelColor: c })} big />
         {errors.labelColor && (
-          <p className="mt-1.5 text-[0.8125rem] text-danger" role="alert">
+          <p className="mt-1.5 text-note text-danger" role="alert">
             {t('colorRequired')}
           </p>
         )}

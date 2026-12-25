@@ -48,7 +48,7 @@ function PreferencesCard({ prefs }: { prefs: Preferences }) {
             badge={
               i.locked && (
                 <Badge tone="danger">
-                  <Lock className="size-3" aria-hidden />
+                  <Lock className="size-3.5" aria-hidden />
                   {t('locked')}
                 </Badge>
               )
@@ -56,8 +56,8 @@ function PreferencesCard({ prefs }: { prefs: Preferences }) {
             onChange={(v) => void set(i.category, i.channel, v)}
           />
         ))}
-        {!customer && <p className="text-[0.8125rem] text-muted">{t('bellNote')}</p>}
-        {customer && <p className="text-[0.8125rem] text-muted">{t('customerNote')}</p>}
+        {!customer && <p className="text-note text-muted">{t('bellNote')}</p>}
+        {customer && <p className="text-note text-muted">{t('customerNote')}</p>}
       </div>
     </Card>
   );
@@ -79,8 +79,8 @@ function CustomerSmsCard() {
             <li key={k}>{t(`items.${k}`)}</li>
           ))}
         </ul>
-        <p className="text-[0.8125rem] text-muted">{t('stopNote')}</p>
-        <p className="text-[0.8125rem] text-muted">{t('appNote')}</p>
+        <p className="text-note text-muted">{t('stopNote')}</p>
+        <p className="text-note text-muted">{t('appNote')}</p>
       </div>
     </Card>
   );

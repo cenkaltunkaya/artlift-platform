@@ -157,7 +157,7 @@ export function CustomerPicker({ value, onChange, disabled }: { value: PickedCus
           </Field>
           <div className="flex flex-col gap-1">
             <Checkbox label={t('prospectSms')} checked={sms} onChange={(e) => setSms(e.target.checked)} />
-            <p className="ps-7 text-[0.8125rem] text-muted">{t('prospectSmsHint')}</p>
+            <p className="ps-7 text-note text-muted">{t('prospectSmsHint')}</p>
           </div>
           {formError && <p className="text-sm text-danger" role="alert">{formError}</p>}
         </div>

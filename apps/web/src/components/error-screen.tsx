@@ -17,7 +17,7 @@ export function ErrorScreen({ error, reset, full }: { error: Error & { digest?: 
   return (
     <div role="alert" data-testid="error-screen" className={full ? 'flex min-h-dvh flex-col items-center justify-center bg-canvas px-5 py-10 text-center' : 'flex flex-col items-center px-5 py-16 text-center'}>
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl bg-danger-soft text-danger ring-1 ring-danger/20">
-        <TriangleAlert className="size-7" />
+        <TriangleAlert className="size-6" />
       </span>
       <h1 className="mt-6 title-record">{t('crashTitle')}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">{t('crashText')}</p>

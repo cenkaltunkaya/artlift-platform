@@ -157,11 +157,11 @@ export function PartRequestAlert() {
   return (
     <div role="alert" data-testid="part-request-alert" className="mb-4 flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-2 ps-2 pe-1.5 sm:mb-5 print:hidden">
       <span aria-hidden className="flex size-9 shrink-0 animate-pulse items-center justify-center rounded-lg bg-danger text-white">
-        <PackageSearch className="size-4.5" />
+        <PackageSearch className="size-5" />
       </span>
       <button type="button" onClick={openIt} className="min-w-0 flex-1 text-start">
         <span className="block text-sm font-semibold text-danger">{fresh.length > 1 ? t('titleMany', { count: fresh.length }) : t('title')}</span>
-        <span className="block truncate text-[0.8125rem] text-ink/80">{text}</span>
+        <span className="block truncate text-note text-ink/80">{text}</span>
       </button>
       <button type="button" onClick={openIt} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-danger px-3 text-sm font-medium text-white hover:opacity-90">
         {t('open')}

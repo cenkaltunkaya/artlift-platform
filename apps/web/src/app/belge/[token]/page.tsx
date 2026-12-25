@@ -165,7 +165,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
               </div>
             </div>
             <div className="print:hidden">
-              <p className="text-[0.8125rem] font-medium tracking-wide text-brand uppercase" lang="tr">
+              <p className="text-note font-medium tracking-wide text-brand uppercase" lang="tr">
                 {v.title}
               </p>
               <h1 className="mt-1 text-2xl font-semibold tabular-nums">{v.number}</h1>
@@ -269,7 +269,7 @@ function SectionView({ s }: { s: Section }) {
                 <li key={i} className="flex items-start gap-3 py-2 first:pt-0 last:pb-0 print:py-1">
                   {(it.tone ?? s.tone) && <Dot tone={(it.tone ?? s.tone)!} />}
                   <span className={cn('min-w-0 flex-1 text-base print:text-[9pt]', (it.tone ?? s.tone) === 'bad' && 'text-danger')}>{it.text}</span>
-                  {it.extra && <span className="shrink-0 text-end text-[0.8125rem] text-muted print:text-[8pt]">{it.extra}</span>}
+                  {it.extra && <span className="shrink-0 text-end text-note text-muted print:text-[8pt]">{it.extra}</span>}
                 </li>
               ))}
             </ul>
@@ -289,7 +289,7 @@ function SectionView({ s }: { s: Section }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={g.image} alt="" className="max-h-16 w-auto max-w-full object-contain print:max-h-[12mm]" />
                 ) : g.missing ? (
-                  <p className="text-[0.8125rem] font-medium text-warning print:text-[8.5pt]">{g.missing}</p>
+                  <p className="text-note font-medium text-warning print:text-[8.5pt]">{g.missing}</p>
                 ) : null}
               </div>
               <p className="text-sm font-semibold print:text-[9pt]">{g.name}</p>
@@ -317,7 +317,7 @@ function Checklist({ s, wrap }: { s: Extract<Section, { type: 'checklist' }>; wr
   const [open, setOpen] = useState<number | null>(null);
   return (
     <section className={wrap}>
-      <SectionTitle aside={<span className="text-[0.8125rem] text-muted print:text-[8pt]">{s.summary}</span>}>{s.title}</SectionTitle>
+      <SectionTitle aside={<span className="text-note text-muted print:text-[8pt]">{s.summary}</span>}>{s.title}</SectionTitle>
       <div className="flex flex-col gap-2 print:block print:columns-2 print:gap-6">
         {s.groups.map((g, i) => {
           const bad = g.items.filter((x) => x.result === 'FAULT').length;
@@ -332,7 +332,7 @@ function Checklist({ s, wrap }: { s: Extract<Section, { type: 'checklist' }>; wr
                 className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-start print:hidden"
               >
                 <span className="min-w-0 flex-1 text-base font-medium">{g.title}</span>
-                <span className={cn('shrink-0 text-[0.8125rem] tabular-nums', bad ? 'font-semibold text-danger' : 'text-muted')}>
+                <span className={cn('shrink-0 text-note tabular-nums', bad ? 'font-semibold text-danger' : 'text-muted')}>
                   {bad ? t('faultCount', { count: bad }) : ok ? `${ok}/${g.items.length}` : s.legend.NA}
                 </span>
                 <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', isOpen && 'rotate-180 text-brand')} aria-hidden />

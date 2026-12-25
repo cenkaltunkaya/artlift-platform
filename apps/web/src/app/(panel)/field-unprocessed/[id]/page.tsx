@@ -11,7 +11,8 @@ import { BackLink } from '@/components/registry/back-link';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
-import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, HeaderIcon, Skeleton } from '@/components/ui/misc';
+import { Alert, Badge, Card, CardHeader, EmptyState, FactStrip, Skeleton } from '@/components/ui/misc';
+import { RecordHeader } from '@/components/ui/record-header';
 import { api, ApiError, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { errorReason, extractId, targetHref, unprocessedCountKey, type UnprocessedDetail, type UnprocessedRelated } from '@/lib/field-unprocessed';
@@ -194,7 +195,7 @@ function LinkDialog({ r, open, onOpenChange, onDone }: { r: UnprocessedDetail; o
         <Field label={t('note')} hint={tc('optional')}>
           {(fid, d) => <Textarea id={fid} aria-describedby={d} rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Field>
-        <p className="text-[0.8125rem] text-muted">{t('linkRule')}</p>
+        <p className="text-note text-muted">{t('linkRule')}</p>
         {error && <Alert>{error}</Alert>}
       </div>
     </Dialog>
@@ -226,17 +227,13 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <BackLink href="/field-unprocessed">{t('back')}</BackLink>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
-            <HeaderIcon tone={open ? 'danger' : 'brand'}>
-              <CloudOff />
-            </HeaderIcon>
-            <h1 className="title-record">{t(`action.${r.action}`)}</h1>
-            <p className="mt-1 text-sm text-muted">{errorReason(r.errorCode, r.errorStatus, tr, r.errorParams)}</p>
-          </div>
-          {open && (
+      <RecordHeader
+        back={<BackLink href="/field-unprocessed">{t('back')}</BackLink>}
+        icon={<CloudOff />}
+        tone={open ? 'danger' : 'brand'}
+        title={t(`action.${r.action}`)}
+        actions={
+          open && (
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Button size="touch" className="text-base sm:text-sm" onClick={() => setLinkOpen(true)}>
                 <Link2 className="size-4" aria-hidden />
@@ -247,9 +244,11 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
                 {t('close')}
               </Button>
             </div>
-          )}
-        </div>
-      </div>
+          )
+        }
+      >
+        <p className="mt-1 text-sm text-muted">{errorReason(r.errorCode, r.errorStatus, tr, r.errorParams)}</p>
+      </RecordHeader>
 
       <FactStrip
         items={[
@@ -278,7 +277,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
                 t('closedText')
               )}
             </span>
-            <span className="text-[0.8125rem]">
+            <span className="text-note">
               {/* Ar-Ge tur 6 kalanları: kural reddi kendiliğinden kapanır (teknisyene gösterildi; ofisin işi yok). */}
               {r.resolutionNote === 'RULE_REJECTION'
                 ? t('ruleRejection', { time: d.dateTime(r.resolvedAt) })
@@ -341,7 +340,7 @@ export default function UnprocessedDetailPage({ params }: { params: Promise<{ id
                     <Link href={`/elevators/${r.related.elevator.id}`} className="font-medium text-brand hover:underline">
                       <span className="font-mono">{r.related.elevator.code}</span> · {r.related.elevator.name}
                     </Link>
-                    <span className="block text-[0.8125rem] text-muted">{r.related.elevator.building}</span>
+                    <span className="block text-note text-muted">{r.related.elevator.building}</span>
                   </dd>
                 </div>
               )}

@@ -66,7 +66,7 @@ export function EmailStatusAlert({ customerId }: { customerId: string }) {
             </li>
           ))}
         </ul>
-        <p className="text-[0.8125rem]">{t('hint')}</p>
+        <p className="text-note">{t('hint')}</p>
       </div>
     </Alert>
   );
@@ -102,7 +102,7 @@ export function CustomerMessagesCard({ customerId, customerName }: { customerId:
                 <ChannelIcon channel={m.channel} className="shrink-0 text-muted" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{t(`kind.${m.kind}`)}</span>
-                  <span className="block truncate text-[0.8125rem] text-muted">
+                  <span className="block truncate text-note text-muted">
                     {d.dateTime(m.createdAt)} · <span dir="ltr">{recipientText(m)}</span>
                   </span>
                 </span>

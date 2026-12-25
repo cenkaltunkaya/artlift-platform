@@ -136,7 +136,7 @@ export default function BackupsPage() {
                   {o.offsite.configured && o.offsite.stale && <Alert>{t('status.offsiteFailedText')}</Alert>}
                 </div>
               )}
-              <p className="text-[0.8125rem] text-muted sm:col-span-3">{t('status.schedule')}</p>
+              <p className="text-note text-muted sm:col-span-3">{t('status.schedule')}</p>
               {o.stale && (
                 <div className="sm:col-span-3">
                   <Alert>{t('status.staleText')}</Alert>
@@ -160,7 +160,7 @@ export default function BackupsPage() {
                   <li key={b.id} className="flex items-center gap-3 px-5 py-3.5">
                     <div className="min-w-0 flex-1">
                       <p className="text-base font-semibold">{d.longDate(b.createdAt)}</p>
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-muted">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-muted">
                         <span className="ltr-nums">{d.time(b.createdAt)}</span>
                         <span aria-hidden>·</span>
                         <span>{t(`kind.${b.kind}`)}</span>
@@ -223,7 +223,7 @@ function RestoreProgress({ r }: { r: BackupRestoreState }) {
         </div>
         <p className="text-sm font-medium">{steps.has(r.step) ? steps(r.step) : r.step}</p>
         {r.status === 'BASARISIZ' && r.error && <Alert>{t.has(`error.${r.error}`) ? t(`error.${r.error}`) : t('error.other')}</Alert>}
-        {(r.status === 'BEKLIYOR' || r.status === 'CALISIYOR') && <p className="text-[0.8125rem] text-muted">{t('runningNote')}</p>}
+        {(r.status === 'BEKLIYOR' || r.status === 'CALISIYOR') && <p className="text-note text-muted">{t('runningNote')}</p>}
       </div>
     </Card>
   );

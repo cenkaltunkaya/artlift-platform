@@ -78,7 +78,7 @@ export function TaskSubtasks({ task, manage, canTick }: { task: Task; manage: bo
                     done ? 'border-success bg-success text-white' : 'border-muted/60 text-transparent hover:text-muted',
                   )}
                 >
-                  <Check className="size-3" strokeWidth={3} aria-hidden />
+                  <Check className="size-3.5" strokeWidth={3} aria-hidden />
                 </button>
                 <div className="min-w-0 flex-1">
                   <p className={cn('text-sm font-medium text-ink', done && 'text-muted line-through decoration-muted/60')}>{s.title}</p>

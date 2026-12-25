@@ -135,7 +135,7 @@ export function BulkPriceDialog({ open, onOpenChange, contractIds, onApplied }: 
             {preview.oldPriceMaintenances.length > 0 && (
               <Alert tone="warning">
                 <p className="font-medium">{t('oldPriceTitle', { count: preview.oldPriceMaintenances.length })}</p>
-                <p className="mt-0.5 text-[0.8125rem]">{t('oldPriceHint')}</p>
+                <p className="mt-0.5 text-note">{t('oldPriceHint')}</p>
                 <ul className="mt-1 list-disc ps-5">
                   {preview.oldPriceMaintenances.map((m) => (
                     <li key={m.maintenanceId}>

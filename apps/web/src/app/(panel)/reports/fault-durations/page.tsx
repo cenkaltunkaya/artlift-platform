@@ -106,14 +106,14 @@ function DurationsView() {
               const bad = over(m, x.avg);
               return (
                 <Card key={m} className={cn('flex flex-col gap-1 p-4', bad && 'border-danger/40')} data-testid={`duration-${m}`}>
-                  <span className="flex items-center gap-2 text-[0.8125rem] text-muted">
+                  <span className="flex items-center gap-2 text-note text-muted">
                     {m === 'arrivalTrapped' ? <Siren className="size-4 text-danger" aria-hidden /> : <Clock className="size-4 text-brand" aria-hidden />}
                     {t(`metric.${m}`)}
                   </span>
                   <span className={cn('text-2xl font-semibold tabular-nums', bad && 'text-danger')}>{x.count ? min(x.avg) : '—'}</span>
-                  <span className="text-[0.8125rem] text-muted">{t('medianLine', { median: min(x.median), count: x.count })}</span>
+                  <span className="text-note text-muted">{t('medianLine', { median: min(x.median), count: x.count })}</span>
                   {target !== null && (
-                    <span className={cn('text-[0.8125rem]', d.total.overTarget[m] ? 'text-danger' : 'text-success')}>
+                    <span className={cn('text-note', d.total.overTarget[m] ? 'text-danger' : 'text-success')}>
                       {t('targetLine', { target: min(target), over: d.total.overTarget[m] })}
                     </span>
                   )}
@@ -136,7 +136,7 @@ function DurationsView() {
             </Card>
           </div>
           {d.total.lateSync > 0 && (
-            <p className="flex items-center gap-2 text-[0.8125rem] text-muted">
+            <p className="flex items-center gap-2 text-note text-muted">
               <TriangleAlert className="size-4 text-warning" aria-hidden />
               {t('lateSync', { count: d.total.lateSync })}
             </p>
@@ -153,7 +153,7 @@ function DurationsView() {
                     <p className="font-medium capitalize">
                       {monthName(m.month)} · {t('faultCount', { count: m.count })}
                     </p>
-                    <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[0.8125rem]">
+                    <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-note">
                       {(['claim', 'arrival', 'arrivalTrapped', 'resolution'] as const).map((k) => (
                         <div key={k} className="contents">
                           <dt className="text-muted">{t(`metric.${k}`)}</dt>

@@ -50,7 +50,7 @@ function Row({ title, meta, action }: { title: ReactNode; meta?: ReactNode; acti
       <FileText className="size-5 shrink-0 text-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium break-words">{title}</span>
-        {meta && <span className="mt-0.5 block text-[0.8125rem] text-muted">{meta}</span>}
+        {meta && <span className="mt-0.5 block text-note text-muted">{meta}</span>}
       </span>
       <span className="shrink-0">{action}</span>
     </li>
@@ -177,7 +177,7 @@ function PortalDocuments() {
               {header.map((e) => (
                 <li key={e.id} className="flex flex-col gap-1 py-2 text-sm first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4">
                   <span className="min-w-0 font-medium sm:w-56 sm:truncate">
-                    {e.name} <span className="text-[0.8125rem] font-normal text-muted">· {e.building}</span>
+                    {e.name} <span className="text-note font-normal text-muted">· {e.building}</span>
                   </span>
                   <span className="text-muted">
                     {t('nextMaintenance')} <span className="font-medium text-ink">{nextText(e.nextMaintenance)}</span>
@@ -334,7 +334,7 @@ function PortalDocuments() {
           </ul>
         )}
       </Card>
-      {tab === 'scorecards' && year !== thisYear && <p className="text-[0.8125rem] text-muted">{t('scorecardThisYear')}</p>}
+      {tab === 'scorecards' && year !== thisYear && <p className="text-note text-muted">{t('scorecardThisYear')}</p>}
     </div>
   );
 }

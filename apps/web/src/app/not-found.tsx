@@ -14,7 +14,7 @@ export default function NotFound() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/logo-white.svg" alt="Artlift" className="mb-10 hidden h-9 w-auto dark:block" />
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface text-muted shadow-sm">
-        <SearchX className="size-7" />
+        <SearchX className="size-6" />
       </span>
       <p className="mt-6 font-mono text-sm text-muted">404</p>
       <h1 className="mt-1 title-record">{t('title')}</h1>

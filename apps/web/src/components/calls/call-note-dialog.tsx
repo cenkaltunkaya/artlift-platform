@@ -25,7 +25,7 @@ export type CallLink = {
 
 const chip = (on: boolean) =>
   cn(
-    'h-9 shrink-0 rounded-full border px-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors',
+    'h-9 shrink-0 rounded-full border px-3 text-note font-medium whitespace-nowrap transition-colors',
     on ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line text-muted hover:text-ink',
   );
 
@@ -186,7 +186,7 @@ export function CallNoteDialog({
           </div>
         ) : matches.length > 0 ? (
           <div className="flex flex-col gap-2" role="group" aria-label={t('matchesLabel')}>
-            <p className="text-[0.8125rem] text-muted">{t('matchesLabel')}</p>
+            <p className="text-note text-muted">{t('matchesLabel')}</p>
             {matches.map((m) => (
               <button
                 key={`${m.kind}-${m.id}`}
@@ -207,14 +207,14 @@ export function CallNoteDialog({
         ) : (
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-ink">{t('field.customer')}</span>
-            {digits.length >= 10 && lookup.isSuccess && <p className="text-[0.8125rem] text-muted">{t('unknownCaller')}</p>}
+            {digits.length >= 10 && lookup.isSuccess && <p className="text-note text-muted">{t('unknownCaller')}</p>}
             <CustomerPicker value={null} onChange={(c: PickedCustomer | null) => c && setLink({ customer: { id: c.id, name: c.name } })} />
           </div>
         )}
 
         {recent.length > 0 && (
           <div className="rounded-lg bg-canvas px-3 py-2.5" data-testid="call-recent">
-            <p className="text-[0.8125rem] font-medium text-muted">{t('recentForPhone')}</p>
+            <p className="text-note font-medium text-muted">{t('recentForPhone')}</p>
             <ul className="mt-1 flex flex-col gap-1.5">
               {recent.map((r) => (
                 <li key={r.id} className="text-sm">

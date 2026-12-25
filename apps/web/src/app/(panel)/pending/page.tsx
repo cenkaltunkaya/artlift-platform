@@ -112,8 +112,8 @@ export default function PendingOpsPage() {
         </Alert>
       )}
       {ops.length > 0 && (
-        <Button className="h-12 w-full text-base sm:h-11 sm:w-auto sm:self-end sm:text-sm" onClick={() => void sendAll()} loading={busyAll} disabled={!online} title={online ? undefined : t('offlineHint')}>
-          {!busyAll && <RefreshCw className="size-4.5" aria-hidden />}
+        <Button size="touch" className="w-full sm:w-auto sm:self-end" onClick={() => void sendAll()} loading={busyAll} disabled={!online} title={online ? undefined : t('offlineHint')}>
+          {!busyAll && <RefreshCw className="size-5" aria-hidden />}
           {t('sendAll')}
         </Button>
       )}
@@ -135,12 +135,12 @@ export default function PendingOpsPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium break-words">{name(o)}</p>
-                      <p className="text-[0.8125rem] text-muted">{meta.join(' · ')}</p>
+                      <p className="text-note text-muted">{meta.join(' · ')}</p>
                       <p className="mt-1.5">
                         <Badge tone={TONE[o.status]}>{t(`status.${o.status}`)}</Badge>
                       </p>
-                      {err && <p className={`mt-1.5 text-[0.8125rem] ${o.status === 'failed' ? 'text-danger' : 'text-muted'}`}>{err}</p>}
-                      {o.status === 'failed' && <p className="mt-1 text-[0.8125rem] text-muted">{t('failedHelp')}</p>}
+                      {err && <p className={`mt-1.5 text-note ${o.status === 'failed' ? 'text-danger' : 'text-muted'}`}>{err}</p>}
+                      {o.status === 'failed' && <p className="mt-1 text-note text-muted">{t('failedHelp')}</p>}
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-2 sm:flex-col lg:flex-row">
@@ -184,7 +184,7 @@ export default function PendingOpsPage() {
         )}
       </Card>
       {storage !== 'unknown' && (
-        <p data-testid="storage-status" data-state={storage} className={`flex items-center gap-2 px-1 text-[0.8125rem] ${storage === 'low' ? 'font-medium text-danger' : 'text-muted'}`}>
+        <p data-testid="storage-status" data-state={storage} className={`flex items-center gap-2 px-1 text-note ${storage === 'low' ? 'font-medium text-danger' : 'text-muted'}`}>
           <HardDrive className="size-4 shrink-0" aria-hidden />
           {t(storage === 'low' ? 'storageLow' : 'storageOk')}
         </p>

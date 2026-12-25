@@ -168,7 +168,7 @@ function Form({ initial }: { initial: WorkOrderSettingsView }) {
         title={t('steps')}
         count={s.stepTemplates.REVISION.length + s.stepTemplates.INSTALLATION.length}
       >
-        <p className="mb-2 text-[0.8125rem] text-muted">{t('stepsHint')}</p>
+        <p className="mb-2 text-note text-muted">{t('stepsHint')}</p>
         <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-canvas p-1">
           {WORK_ORDER_TYPES.map((k) => (
             <button
@@ -232,7 +232,7 @@ function Form({ initial }: { initial: WorkOrderSettingsView }) {
       </Section>
 
       <Section title={t('en81')} count={s.en81Items.length}>
-        <p className="mb-2 text-[0.8125rem] text-muted">{t('en81Hint')}</p>
+        <p className="mb-2 text-note text-muted">{t('en81Hint')}</p>
         <ol className="flex flex-col gap-3">
           {s.en81Items.map((x, i) => {
             const set = (p: Partial<typeof x>) =>
@@ -376,7 +376,7 @@ function Form({ initial }: { initial: WorkOrderSettingsView }) {
           up((v) => ({ ...v, inspectionTemplates: { ...v.inspectionTemplates, [sec]: l } }));
         return (
           <Section key={sec} title={t('inspection', { section: tw(`section.${sec}`) })} count={list.length}>
-            {sec === 'common' && <p className="mb-2 text-[0.8125rem] text-muted">{t('inspectionHint')}</p>}
+            {sec === 'common' && <p className="mb-2 text-note text-muted">{t('inspectionHint')}</p>}
             <ol className="flex flex-col gap-2">
               {list.map((x, i) => (
                 <li key={x.id} className="flex flex-wrap items-center gap-2">

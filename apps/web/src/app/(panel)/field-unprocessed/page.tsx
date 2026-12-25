@@ -104,10 +104,10 @@ function UnprocessedList() {
                         </Badge>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-[0.8125rem] text-muted">
+                    <span className="mt-0.5 block text-note text-muted">
                       {r.user ? fullName(r.user) : '—'} · {t('occurredAt', { time: d.dateTime(r.occurredAt) })}
                     </span>
-                    <span className="block text-[0.8125rem] text-muted">{errorReason(r.errorCode, r.errorStatus, tr)}</span>
+                    <span className="block text-note text-muted">{errorReason(r.errorCode, r.errorStatus, tr)}</span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden />
                 </Link>

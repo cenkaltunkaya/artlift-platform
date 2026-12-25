@@ -143,7 +143,7 @@ function Editor({ initial }: { initial: StaffSettings }) {
         </section>
         <section className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold">{t('attendanceTitle')}</h3>
-          <p className="text-[0.8125rem] text-muted">{t('attendanceHint')}</p>
+          <p className="text-note text-muted">{t('attendanceHint')}</p>
           <div className="flex flex-wrap gap-3">
             <NumberField
               label={t('weeklyHours')}
@@ -195,7 +195,7 @@ function Editor({ initial }: { initial: StaffSettings }) {
             />
           </div>
           {/* Mesai hatırlatmaları (19.12.2026, sahip isteği) */}
-          <p className="text-[0.8125rem] text-muted">{t('remindersHint')}</p>
+          <p className="text-note text-muted">{t('remindersHint')}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <Checkbox

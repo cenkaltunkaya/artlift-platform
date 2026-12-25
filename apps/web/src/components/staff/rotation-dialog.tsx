@@ -92,7 +92,7 @@ export function RotationDialog({ open, onOpenChange, current, staff }: { open: b
 
         <fieldset>
           <legend className="mb-1 text-sm font-medium">{t('people')}</legend>
-          <p className="mb-2 text-[0.8125rem] text-muted">{t('peopleHint')}</p>
+          <p className="mb-2 text-note text-muted">{t('peopleHint')}</p>
           <ul className="max-h-48 overflow-y-auto rounded-lg border border-line p-2">
             {staff.map((s) => (
               <li key={s.id} className="px-1 py-1">

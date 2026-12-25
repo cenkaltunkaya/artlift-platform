@@ -81,7 +81,7 @@ export function PushDeviceCard() {
           <Alert tone={p.state === 'denied' ? 'danger' : 'warning'}>{t(`help.${p.state}`)}</Alert>
         )}
         {isIos() && p.state === 'unsupported' && <IosInstallHint />}
-        {p.otherDevices > 0 && <p className="text-[0.8125rem] text-muted">{t('otherDevices', { count: p.otherDevices })}</p>}
+        {p.otherDevices > 0 && <p className="text-note text-muted">{t('otherDevices', { count: p.otherDevices })}</p>}
       </div>
     </Card>
   );

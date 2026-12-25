@@ -215,7 +215,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
               {attention.map((a) => (
                 <li key={a.key}>
                   <Link href={a.href} className="flex min-h-14 items-center gap-3 px-5 py-2.5 hover:bg-canvas">
-                    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset [&>svg]:size-4.5', toneDot[a.tone])}>
+                    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset [&>svg]:size-5', toneDot[a.tone])}>
                       {a.icon}
                     </span>
                     <span className="min-w-0 flex-1 text-sm font-medium">{t(`attention.${a.key}`)}</span>
@@ -344,7 +344,7 @@ export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {
                       <Link href={u.href} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
                         <span
                           aria-hidden
-                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/15 ring-inset [&>svg]:size-4.5"
+                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/15 ring-inset [&>svg]:size-5"
                         >
                           {u.kind === 'quote' ? <FileText /> : <FileSignature />}
                         </span>

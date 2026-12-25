@@ -107,7 +107,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
           <Siren className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {t('trapped')}
-            <span className={cn('block text-[0.8125rem] font-normal', trapped ? 'text-white/85' : 'text-muted')}>{t('trappedHint')}</span>
+            <span className={cn('block text-note font-normal', trapped ? 'text-white/85' : 'text-muted')}>{t('trappedHint')}</span>
           </span>
         </button>
         {trapped && <CallCompany urgent />}
@@ -186,7 +186,7 @@ function ReportFault({ elevatorId, open }: { elevatorId: string; open: boolean }
                 {t('missingWorking')}
               </p>
             )}
-            <span className="text-[0.8125rem] text-muted">{t('workingHint')}</span>
+            <span className="text-note text-muted">{t('workingHint')}</span>
           </div>
         )}
         <Button size="lg" loading={busy} variant={trapped ? 'danger' : 'primary'} onClick={submit}>
@@ -211,7 +211,7 @@ function PortalFaultRow({ f, awaitingLabel }: { f: PortalElevatorDetail['faults'
             {f.trapped && <Siren className="mt-0.5 size-4 shrink-0 text-danger" aria-label={tf('flag.trapped')} />}
             <span className="line-clamp-2 break-words">{f.description || (f.trapped ? t('trappedNoText') : t('faultNoText'))}</span>
           </span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-note">
             <FaultStageText fault={f} />
             {f.awaitingParts && f.status !== 'RESOLVED' && <AwaitingPartsBadge label={awaitingLabel} />}
             <span className="text-muted">{d.dateTime(f.createdAt)}</span>
@@ -290,11 +290,11 @@ function ElevatorPage({ id }: { id: string }) {
                   {m.technician && <Avatar user={{ name: m.technician, photoUrl: m.technicianPhotoUrl }} size="md" />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{d.date(m.completedAt)}</span>
-                    <span className="block text-[0.8125rem] text-muted">
+                    <span className="block text-note text-muted">
                       {m.number}
                       {m.faultCount > 0 ? ` · ${t('faultItems', { count: m.faultCount })}` : ''}
                     </span>
-                    {m.technician && <span className="block truncate text-[0.8125rem] text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
+                    {m.technician && <span className="block truncate text-note text-muted">{t('timeline.doneBy', { name: m.technician })}</span>}
                   </span>
                   {/* Tüm müşteri rolleri bakım formunu açar; sakine giden formda adlar kısaltılır (19.12.2026). */}
                   <PdfButton iconOnly url={`/api/v1/portal/maintenance/${m.id}/pdf`} filename={`${m.number ?? 'bakim'}-bakim-formu.pdf`} label={t('pdf', { number: m.number ?? '' })} />

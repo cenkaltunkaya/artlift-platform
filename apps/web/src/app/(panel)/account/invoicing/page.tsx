@@ -155,7 +155,7 @@ function ToInvoiceTab({ onExported }: { onExported: () => void }) {
           </Button>
         </div>
       )}
-      <p className="text-[0.8125rem] text-muted">{ta('invoicing.formatNote')}</p>
+      <p className="text-note text-muted">{ta('invoicing.formatNote')}</p>
     </div>
   );
 }
@@ -183,15 +183,15 @@ function HistoryTab() {
                   {b.revertedAt && <Badge tone="danger">{t('reverted')}</Badge>}
                   {!!b.warnings?.length && <Badge tone="warning">{t('warnings', { count: b.warnings.length })}</Badge>}
                 </span>
-                <span className="block text-[0.8125rem] text-muted">
+                <span className="block text-note text-muted">
                   {t('batchLine', { from: day(b.from), to: day(b.to), rows: b.entryCount, payments: b.paymentCount, customers: b.customerCount })} · {d.dateTime(b.createdAt)}
                 </span>
-                {b.revertReason && <span className="block text-[0.8125rem] text-muted">{b.revertReason}</span>}
+                {b.revertReason && <span className="block text-note text-muted">{b.revertReason}</span>}
               </span>
               <span className="font-semibold tabular-nums">{money(b.total)}</span>
               <span className="flex gap-2">
                 {b.hasFile && (
-                  <a href={`/api/v1/account/exports/${b.id}/file`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[0.8125rem] font-medium hover:bg-canvas">
+                  <a href={`/api/v1/account/exports/${b.id}/file`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-note font-medium hover:bg-canvas">
                     <FileDown className="size-4" aria-hidden />
                     {t('download')}
                   </a>
@@ -299,7 +299,7 @@ function NumbersTab() {
           {result && (
             <Alert tone={result.ok === result.rows.length ? 'success' : 'warning'}>
               <p>{t('bulkResult', { ok: result.ok, total: result.rows.length })}</p>
-              <ul className="mt-1 text-[0.8125rem]">
+              <ul className="mt-1 text-note">
                 {result.rows
                   .filter((r) => r.result !== 'OK')
                   .map((r) => (
@@ -328,7 +328,7 @@ function NumbersTab() {
                     <span className="font-medium">{e.customer?.name}</span>
                     <InvoiceStatusBadge status={e.invoiceStatus} />
                   </span>
-                  <span className="block truncate text-[0.8125rem] text-muted">
+                  <span className="block truncate text-note text-muted">
                     {day(e.entryDate)} · {e.description} · {money(e.totalAmount)}
                   </span>
                 </span>

@@ -139,7 +139,7 @@ function RegisterForm() {
                   className={cn('rounded-lg border px-3 py-2 text-start text-sm', roleKey === k ? 'border-brand bg-brand-soft ring-1 ring-brand' : 'border-line')}
                 >
                   <span className="block font-medium">{t(`role.${k}`)}</span>
-                  <span className="block text-[0.8125rem] text-muted">{t(`roleHint.${k}`)}</span>
+                  <span className="block text-note text-muted">{t(`roleHint.${k}`)}</span>
                 </button>
               ))}
             </div>

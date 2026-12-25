@@ -45,7 +45,7 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
                   <td className="px-4 py-3">
                     <span className="font-medium">{l.name}</span>
                     {l.elevator && <span className="ms-2 font-mono text-xs text-muted">{l.elevator.code}</span>}
-                    {l.description && <span className="block text-[0.8125rem] whitespace-pre-wrap text-muted">{l.description}</span>}
+                    {l.description && <span className="block text-note whitespace-pre-wrap text-muted">{l.description}</span>}
                   </td>
                   <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums">
                     {f.qty(l.quantity)} {f.unit(l.unit)}
@@ -66,12 +66,12 @@ export function QuoteLinesCard({ lines, currency, withCost }: { lines: QuoteLine
                 <li key={l.id} className="flex items-start gap-3 px-4 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{l.name}</span>
-                    {l.description && <span className="block text-[0.8125rem] whitespace-pre-wrap text-muted">{l.description}</span>}
-                    <span className="block text-[0.8125rem] text-muted tabular-nums">
+                    {l.description && <span className="block text-note whitespace-pre-wrap text-muted">{l.description}</span>}
+                    <span className="block text-note text-muted tabular-nums">
                       {f.qty(l.quantity)} {f.unit(l.unit)} × {f.money(l.unitPrice, currency)}
                       {d ? ` · ${t('discountShort', { value: d })}` : ''} · {t('vatShort', { rate: f.percent(l.vatRate) })}
                     </span>
-                    {withCost && l.profit && <span className="block text-[0.8125rem] text-muted">{t('profitShort', { value: f.money(l.profit, currency) })}</span>}
+                    {withCost && l.profit && <span className="block text-note text-muted">{t('profitShort', { value: f.money(l.profit, currency) })}</span>}
                   </span>
                   <span className="shrink-0 font-medium tabular-nums">{f.money(l.amount, currency)}</span>
                 </li>
@@ -110,7 +110,7 @@ export function QuoteTotals({ totals, currency, addVat = true, withCost, classNa
           totals.vatBreakdown.map((b) => (
             <div key={b.rate}>{row(t('vatRate', { rate: b.rate }), b.vat)}</div>
           ))}
-        {!addVat && <p className="text-[0.8125rem] text-muted">{t('noVat')}</p>}
+        {!addVat && <p className="text-note text-muted">{t('noVat')}</p>}
         {totals.withholdingTenths > 0 && row(t('withholding', { tenths: totals.withholdingTenths }), totals.withholding, false, true)}
         <div className="my-1 border-t border-line" />
         {row(t('grandTotal'), totals.grandTotal, true)}
@@ -153,12 +153,12 @@ export function QuoteAmountBox({ quote, label }: { quote: { currency: string; ad
         <span className="text-lg font-semibold tabular-nums">{f.money(totals.grandTotal, currency)}</span>
       </div>
       {totals.withholdingTenths > 0 && (
-        <p className="flex justify-between gap-4 text-[0.8125rem] text-muted">
+        <p className="flex justify-between gap-4 text-note text-muted">
           <span>{t('withVatShort')}</span>
           <span className="tabular-nums">{f.money(totals.totalWithVat, currency)}</span>
         </p>
       )}
-      {!quote.addVat && <p className="text-[0.8125rem] text-muted">{t('noVatShort')}</p>}
+      {!quote.addVat && <p className="text-note text-muted">{t('noVatShort')}</p>}
     </div>
   );
 }

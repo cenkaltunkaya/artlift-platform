@@ -6,7 +6,7 @@ export function ListCapNote({ count, cap }: { count: number | undefined; cap: nu
   const t = useTranslations('common');
   if (!count || count < cap) return null;
   return (
-    <p className="border-t border-line px-4 py-3 text-[13px] text-muted sm:px-5" data-testid="list-cap-note">
+    <p className="border-t border-line px-4 py-3 text-note text-muted sm:px-5" data-testid="list-cap-note">
       {t('listCapped', { count: cap })}
     </p>
   );

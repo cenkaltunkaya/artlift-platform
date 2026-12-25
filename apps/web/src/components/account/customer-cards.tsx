@@ -73,7 +73,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
             <dd className="font-medium">{s.lastPayment ? `${money(s.lastPayment.amount)} · ${day(s.lastPayment.paidOn)}` : '—'}</dd>
           </div>
         </dl>
-          <div className="col-span-2 sm:col-span-4 text-[0.8125rem] text-muted">
+          <div className="col-span-2 sm:col-span-4 text-note text-muted">
             {s.opening ? t('summary.openingShort', { number: s.opening.number, date: day(s.opening.date) }) : t('summary.noOpeningShort')}
             {/* Ar-Ge 19.12.2026: tıklanınca faturalanacaklar bu carinin bekleyen satırlarıyla açılır (aynı sayı). */}
             {s.toInvoiceCount > 0 && (

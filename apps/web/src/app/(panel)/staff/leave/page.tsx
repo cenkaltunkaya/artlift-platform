@@ -77,7 +77,7 @@ export default function LeaveListPage() {
                         key={l.leaveId}
                         href={`/leave/${l.leaveId}`}
                         className={cn(
-                          'inline-flex h-7 items-center gap-1 rounded-md px-2 text-[0.8125rem] ring-1 ring-inset',
+                          'inline-flex h-7 items-center gap-1 rounded-md px-2 text-note ring-1 ring-inset',
                           l.status === 'APPROVED'
                             ? 'bg-success-soft text-success ring-success/20'
                             : 'bg-warning-soft text-warning ring-warning/25',
@@ -89,13 +89,13 @@ export default function LeaveListPage() {
                       </Link>
                     ))
                   ) : (
-                    <span className="text-[0.8125rem] text-muted">—</span>
+                    <span className="text-note text-muted">—</span>
                   )}
                 </span>
                 {d.onCall && (
                   <span
                     className={cn(
-                      'flex items-center gap-1 text-[0.8125rem]',
+                      'flex items-center gap-1 text-note',
                       d.onLeave.some((l) => l.user?.id === d.onCall?.id && l.status === 'APPROVED')
                         ? 'font-medium text-danger'
                         : 'text-muted',

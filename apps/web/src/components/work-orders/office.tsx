@@ -512,7 +512,7 @@ export function MaterialsCard({ w }: { w: WorkOrderDetail }) {
                   {m.outOfQuote && <Badge tone="warning">{t('outOfQuote')}</Badge>}
                   {m.missing > 0 && <Badge tone="danger">{t('missingN', { qty: m.missing })}</Badge>}
                 </p>
-                <p className="mt-1 grid grid-cols-3 gap-x-2 gap-y-0.5 text-[0.8125rem] text-muted">
+                <p className="mt-1 grid grid-cols-3 gap-x-2 gap-y-0.5 text-note text-muted">
                   <span>
                     {t('col.quoted')}: <Qty value={m.quoted} />
                   </span>
@@ -530,7 +530,7 @@ export function MaterialsCard({ w }: { w: WorkOrderDetail }) {
                   </span>
                 </p>
                 {withCost && m.cost && (
-                  <p className="text-[0.8125rem] text-muted">
+                  <p className="text-note text-muted">
                     {t('col.cost')}: {qf.money(m.cost)}
                   </p>
                 )}

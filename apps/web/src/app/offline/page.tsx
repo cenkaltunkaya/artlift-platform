@@ -12,7 +12,7 @@ export default function OfflinePage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-canvas px-5 py-10 text-center">
       <span aria-hidden className="flex size-14 items-center justify-center rounded-2xl border border-line bg-surface text-muted shadow-sm">
-        <WifiOff className="size-7" />
+        <WifiOff className="size-6" />
       </span>
       <h1 className="mt-6 title-record">{t('pageTitle')}</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">{t('pageText')}</p>

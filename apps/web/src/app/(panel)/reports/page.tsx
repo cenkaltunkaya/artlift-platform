@@ -137,11 +137,11 @@ export default function ReportsPage() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">{t(`${g.key}.${i.key}.name`)}</span>
-                        <span className="block text-[0.8125rem] text-muted">{t(`${g.key}.${i.key}.description`)}</span>
+                        <span className="block text-note text-muted">{t(`${g.key}.${i.key}.description`)}</span>
                       </span>
                       {i.exportKey && can('report.export') && (
                         <Badge className="shrink-0">
-                          <FileSpreadsheet className="size-3" aria-hidden />
+                          <FileSpreadsheet className="size-3.5" aria-hidden />
                           {tp('menu.excel')}
                         </Badge>
                       )}

@@ -127,20 +127,20 @@ export default function CustomerMessagePage() {
                 )}
               </Field>
             ) : (
-              <p className="text-[0.8125rem] text-muted">{c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned')}</p>
+              <p className="text-note text-muted">{c.assignee ? t('assignedTo', { name: c.assignee.name }) : t('unassigned')}</p>
             )}
           </Card>
           <Card>
             <Thread messages={c.messages} ownSide="STAFF" />
             {/* backend-saha-17: müşterinin son mesajını hangi personel açtı. */}
             {!!c.readers?.length && (
-              <p className="px-4 pb-3 text-[13px] text-muted" data-testid="conversation-readers">
+              <p className="px-4 pb-3 text-note text-muted" data-testid="conversation-readers">
                 {t('readBy', { names: c.readers.map((r) => `${r.name} (${d.dateTime(r.readAt)})`).join(', ') })}
               </p>
             )}
             <ReplyBox allowInternal onSend={send} disabledText={c.status === 'RESOLVED' ? t('resolvedHint') : undefined} />
           </Card>
-          <p className="text-[0.8125rem] text-muted">{t('noAttachments')}</p>
+          <p className="text-note text-muted">{t('noAttachments')}</p>
         </>
       )}
     </div>

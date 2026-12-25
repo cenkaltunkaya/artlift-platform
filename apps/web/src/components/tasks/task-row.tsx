@@ -162,7 +162,7 @@ export function TaskCheck({ task, actions, onDone }: { task: Task; actions: Retu
       )}
     >
       <Check
-        className={cn('size-3 transition-opacity', filled ? 'opacity-100' : enabled ? 'opacity-0 group-hover/check:opacity-70' : 'opacity-0')}
+        className={cn('size-3.5 transition-opacity', filled ? 'opacity-100' : enabled ? 'opacity-0 group-hover/check:opacity-70' : 'opacity-0')}
         strokeWidth={3}
         aria-hidden
       />

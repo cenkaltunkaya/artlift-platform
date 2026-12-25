@@ -13,15 +13,15 @@ async function withTenantLogo(page: Page, logoUrl: string | null) {
 }
 
 test.describe('marka-03: yan menüdeki logo firma ayarından gelir', () => {
-  test('logo yüklüyse o gösterilir (koyu zeminde beyaz kutuda), yoksa hazır logo', async ({ page }) => {
+  test('logo yüklüyse koyu zemin hali gösterilir (arkasında kutu yok), yoksa hazır logo', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await loginOwner(page);
     await withTenantLogo(page, '/logo.svg?firma=1');
     await page.goto('/');
     const logo = page.locator('aside img[data-brand-logo]').first();
     await expect(logo).toHaveAttribute('data-brand-logo', 'tenant');
-    await expect(logo).toHaveAttribute('src', '/logo.svg?firma=1');
-    await expect(logo).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(logo).toHaveAttribute('src', '/logo.svg?firma=1&surface=dark');
+    await expect(logo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     expect((await logo.boundingBox())!.height).toBeGreaterThanOrEqual(40);
 
     await page.unroute('**/api/v1/me');
@@ -32,18 +32,34 @@ test.describe('marka-03: yan menüdeki logo firma ayarından gelir', () => {
 });
 
 test.describe('marka-02: tablette sol şeritte firma logosu', () => {
-  test('"LI" simgesi yerine logo; yüklü logo beyaz kutuda', async ({ page }) => {
+  test('"LI" simgesi yerine logo; yüklü logo kutusuz', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await loginOwner(page);
     await withTenantLogo(page, '/logo.svg?firma=1');
     await page.goto('/faults');
     const logo = page.getByTestId('tablet-rail').locator('img[data-brand-logo]').first();
     await expect(logo).toBeVisible();
-    await expect(logo).toHaveAttribute('src', '/logo.svg?firma=1');
+    await expect(logo).toHaveAttribute('src', '/logo.svg?firma=1&surface=dark');
     const box = (await logo.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(40);
     expect(box.width).toBeLessThanOrEqual(56);
   });
+});
+
+test.describe('telefon üst çubuğu: logo temaya uyar, arkasında kutu yok (Cenk 25.12.2026)', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(scheme === 'dark' ? 'koyu temada kırık beyaz hali' : 'açık temada özgün renkler', async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await loginOwner(page);
+      await withTenantLogo(page, '/logo.svg?firma=1');
+      await page.goto('/');
+      const logo = page.getByTestId('topbar-logo').locator('img:visible');
+      await expect(logo).toHaveCount(1);
+      await expect(logo).toHaveAttribute('src', scheme === 'dark' ? '/logo.svg?firma=1&surface=dark' : '/logo.svg?firma=1');
+      await expect(logo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    });
+  }
 });
 
 test.describe('marka-13: açık marka renginde renkli yazı ve bağlantılar okunur', () => {

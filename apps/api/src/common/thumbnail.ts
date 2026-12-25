@@ -15,7 +15,7 @@ const logger = new Logger('Onizleme');
 type Sharp = typeof import('sharp').default;
 let loading: Promise<Sharp | null> | undefined;
 /** Kitaplık ilk istekte yüklenir; bu makinede çalışmıyorsa program yine açılır ve asıl fotoğraf gönderilir. */
-function load() {
+export function loadSharp() {
   loading ??= import('sharp')
     .then(({ default: sharp }) => {
       // Sunucu küçük: görsel başına tek iş parçacığı, bellekte görüntü önbelleği yok.
@@ -35,7 +35,7 @@ export const wantsThumbnail = (w: unknown, mime: unknown) => w === String(THUMB_
 
 /** Küçük WebP kopya; üretilemezse (bozuk dosya, kitaplık yok) ya da asıldan küçük çıkmazsa `null`. */
 export async function thumbnail(source: Buffer): Promise<Buffer | null> {
-  const sharp = await load();
+  const sharp = await loadSharp();
   if (!sharp) return null;
   try {
     const out = await sharp(source, { limitInputPixels: MAX_PIXELS })

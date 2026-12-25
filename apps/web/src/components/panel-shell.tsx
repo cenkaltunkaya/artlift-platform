@@ -644,7 +644,9 @@ function Shell({ children }: { children: ReactNode }) {
 
       <header data-shell-header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
         {back && <HeaderBack back={back} />}
-        {!(back && hasTabs) && (
+        {/* Telefonda menüyü alt çubuktaki "Menü" açar (Cenk 26.12.2026: sol üstteki üç çizgi aynı işi yapıyordu, parmak da yetişmiyordu).
+            Alt çubuğun çizilmediği yerde (sekmesi olmayan kişi, alta sabit Kaydet çubuklu geri düğmesiz sayfa) burada kalır. */}
+        {!showTabs && !(back && hasTabs) && (
           <button
             className="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-canvas md:hidden"
             onClick={() => setOpen(true)}
@@ -657,7 +659,7 @@ function Shell({ children }: { children: ReactNode }) {
         {isCustomerUser && <PortalBrand name={me.tenant.name} />}
         {/* Telefonda üst çubukta firma logosu (marka-02): personel hangi firmanın sayfasında olduğunu görür. Geri düğmesi varken yer açmak için gizlenir; tablette logo sol şeritte, bilgisayarda yan menüdedir. */}
         {!back && !isCustomerUser && (
-          <Link href="/" aria-label={me.tenant.name} data-testid="topbar-logo" className="flex h-11 shrink-0 items-center px-1 md:hidden">
+          <Link href="/" aria-label={me.tenant.name} data-testid="topbar-logo" className="flex h-11 min-w-11 shrink-0 items-center px-1 md:hidden">
             <BrandLogo logoUrl={me.tenant.logoUrl} name={me.tenant.name} surface="light" size="sm" />
           </Link>
         )}

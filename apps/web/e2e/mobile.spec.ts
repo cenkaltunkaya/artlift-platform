@@ -92,7 +92,7 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await page.mouse.wheel(0, 2000);
   await page.getByRole('banner').getByRole('link', { name: 'Arıza listesi' }).click();
   await expect(page).toHaveURL(/\/faults$/);
-  await expect(page.getByRole('button', { name: 'Menüyü aç' })).toBeVisible();
+  await expect(tabs.getByRole('button', { name: 'Menü' })).toBeVisible();
 });
 
 test('telefonda soldan çekince gelinen sayfaya döner, menü sayfasında durur, sağdan çekince bir şey olmaz', async ({ browser }) => {

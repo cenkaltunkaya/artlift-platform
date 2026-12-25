@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { readSheet } from 'read-excel-file/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { istanbulDate } from '@artlift/shared';
+import { addDays, istanbulDate, weekStartOf } from '@artlift/shared';
 import { client, createStaff, loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
 
 /** Ar-Ge tur 7 (hızlı kazanımlar): Ctrl+K arama ucu, tüm bildirimler sayfalaması, işlem geçmişi süzgeci ve Excel'i. */
@@ -262,7 +262,9 @@ describe('24.12.2026 denetim (ekran-masaustu-saha-06) — arama: yönetici/rehbe
     const insp = (await owner.get(`/inspections?elevatorId=${e3.id}`)).body.items[0] as { id: string; number: string };
     expect(insp.number).toMatch(/^DNT-/);
     expect((await owner.get(`/search?q=${insp.number}`)).body.inspections.map((x: { id: string }) => x.id)).toEqual([insp.id]);
-    const leave = await s.tech.client.post('/leave', { type: 'ANNUAL', startDate: TODAY, endDate: TODAY });
+    // Hafta sonu çalışınca "iş günü yok" denmesin: iki hafta sonraki pazartesi.
+    const monday = addDays(weekStartOf(TODAY), 14);
+    const leave = await s.tech.client.post('/leave', { type: 'ANNUAL', startDate: monday, endDate: monday });
     expect(leave.status).toBe(201);
     expect((await owner.get(`/search?q=${leave.body.number}`)).body.leaves.map((x: { id: string }) => x.id)).toEqual([leave.body.id]);
 

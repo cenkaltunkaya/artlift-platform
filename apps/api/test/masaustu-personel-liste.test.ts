@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { istanbulDate } from '@artlift/shared';
+import { addDays, istanbulDate, weekStartOf } from '@artlift/shared';
 import { createStaff, loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
 
 /** 24.12.2026 denetim (ekran-masaustu-para-10): personel listesi bilgisayarda tablo; ek sütunlar izne bağlı. */
@@ -22,8 +22,9 @@ type Row = { id: string; roles: string[]; leaveBalance?: string | null; pendingR
 describe('personel listesi: rol, kalan izin, bekleyen talep, zimmet', () => {
   it('yetkili hepsini görür; bekleyen izin talebi sayılır; yalnız personel okuyan role izin/talep/zimmet alanları gönderilmez; teknisyen listeyi alamaz', async () => {
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
-    const today = istanbulDate();
-    const leave = await tech.client.post('/leave', { type: 'ANNUAL', startDate: today, endDate: today });
+    // Hafta sonu ya da tatilde çalışınca "iş günü yok" denmesin: izin iki hafta sonraki pazartesi için istenir.
+    const monday = addDays(weekStartOf(istanbulDate()), 14);
+    const leave = await tech.client.post('/leave', { type: 'ANNUAL', startDate: monday, endDate: monday });
     expect(leave.status, JSON.stringify(leave.body)).toBe(201);
 
     const list = (await owner.get('/staff')).body as Row[];
@@ -53,7 +54,6 @@ describe('personel listesi: rol, kalan izin, bekleyen talep, zimmet', () => {
 
 describe('24.12.2026 denetim (ekran-masaustu-para-13) — onay kutusunda izin uyarıları', () => {
   it('izin isteyen o hafta nöbetçiyse ve aynı günlerde başkası izinliyse onay satırında yazar', async () => {
-    const { addDays, weekStartOf } = await import('@artlift/shared');
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
     const tech2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
     const monday = addDays(weekStartOf(istanbulDate()), 14);

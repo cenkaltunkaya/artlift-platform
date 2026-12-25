@@ -179,7 +179,7 @@ test('randevu verilir, teknisyen görür; teknisyen sonucu çekimsiz girer, çek
   await t.goto('/field/inspections');
   await expect(t.getByRole('heading', { name: 'Denetimlerim', level: 1 })).toBeVisible();
   // Teknisyen ofis denetim listesini menüde görmez; başka asansöre kayıt giremez (sunucu 404).
-  await t.getByRole('button', { name: 'Menüyü aç' }).click();
+  await t.getByRole('button', { name: /^Menü/ }).click();
   await expect(t.getByRole('dialog').getByRole('link', { name: 'Denetimlerim' })).toBeVisible();
   await expect(t.getByRole('dialog').getByRole('link', { name: 'Denetim ve etiketler' })).toHaveCount(0);
   await t.keyboard.press('Escape');

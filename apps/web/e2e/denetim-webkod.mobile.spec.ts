@@ -24,7 +24,7 @@ test('hiz-erisilebilirlik-08: telefonda üst çubuk düğmeleri 44 piksel; kısa
   expect(await hitsSelf(forgot, 8)).toBe(true);
 
   await loginOwner(page);
-  for (const name of [/^Bildirimler/, /^Ara/, 'Menüyü aç']) {
+  for (const name of [/^Bildirimler/, /^Ara/, /^Menü/]) {
     const box = (await page.getByRole('button', { name }).first().boundingBox())!;
     expect(box.width, String(name)).toBeGreaterThanOrEqual(44);
     expect(box.height, String(name)).toBeGreaterThanOrEqual(44);

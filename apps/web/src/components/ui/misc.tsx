@@ -29,9 +29,11 @@ export function CardHeader({
   summary?: ReactNode;
 }) {
   const acc = useAccordionItem();
-  const desc = acc && !acc.open && summary !== undefined && summary !== null && summary !== false ? summary : description;
+  const compact = !!acc?.compact;
+  const folded = compact && !acc?.open;
+  const desc = folded ? undefined : acc && !acc.open && summary !== undefined && summary !== null && summary !== false ? summary : description;
   return (
-    <div className={cn('flex items-start justify-between gap-3 border-b border-line px-5 py-4', acc ? 'relative cursor-pointer select-none pe-12 max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
+    <div className={cn('flex justify-between gap-3 border-b border-line', compact ? 'min-h-11 items-center px-3 py-1 sm:px-4' : 'items-start px-5 py-4', acc ? 'relative cursor-pointer select-none pe-12 max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
       {acc && (
         <button
           type="button"
@@ -43,14 +45,14 @@ export function CardHeader({
           <span className="sr-only">{title}</span>
         </button>
       )}
-      <div className={cn('flex min-w-0 items-start gap-3', acc ? 'flex-1 max-sm:min-w-[45%]' : 'max-sm:min-w-[45%] max-sm:flex-1')}>
+      <div className={cn('flex min-w-0 gap-3', compact ? 'items-center' : 'items-start', acc ? 'flex-1 max-sm:min-w-[45%]' : 'max-sm:min-w-[45%] max-sm:flex-1')}>
         {icon && (
           <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4">
             {icon}
           </span>
         )}
         <div className={cn('min-w-0', icon && !desc && 'self-center')}>
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className={cn('text-base', folded ? 'font-medium' : 'font-semibold')}>{title}</h2>
           {desc && <div className="mt-0.5 text-sm text-muted">{desc}</div>}
         </div>
       </div>
@@ -58,13 +60,14 @@ export function CardHeader({
         Akordeonda düğmeler sığıyorsa başlık satırında kalır, sığmazsa alt satıra iner; ok hep sağ üstte (Cenk 20.12:
         "Bina ekle" gibi düğmeler kartı uzatmasın). Düğmeler kart kapalıyken de çalışır.
       */}
-      {actions && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:ms-auto max-sm:flex-wrap')}>{actions}</div>}
+      {actions && !folded && <div className={cn('flex items-center gap-2', acc && 'relative z-10 max-sm:ms-auto max-sm:flex-wrap')}>{actions}</div>}
       {acc && (
         <ChevronDown
           aria-hidden
           className={cn(
-            'pointer-events-none absolute end-5 size-5 text-muted transition-transform',
-            icon ? 'top-[1.375rem]' : 'top-[1.0625rem]',
+            'pointer-events-none absolute size-5 text-muted transition-transform',
+            compact ? 'end-3 sm:end-4' : 'end-5',
+            compact ? 'top-3' : icon ? 'top-[1.375rem]' : 'top-[1.0625rem]',
             acc.open && 'rotate-180 text-brand',
           )}
         />

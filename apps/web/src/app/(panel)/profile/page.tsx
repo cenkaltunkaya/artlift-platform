@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { DeleteAccountCard } from '@/components/delete-account';
 import { LanguageCard } from '@/components/locale-switcher';
+import { ThemeRow } from '@/components/theme-row';
 import { ProfilePhoto } from '@/components/profile-photo';
 import { useQuickCreate } from '@/components/quick-create';
 import { LinkTile } from '@/components/ui/link-tile';
@@ -441,6 +442,9 @@ export default function ProfilePage() {
       <PageHeader icon={<UserRound />} title={t('title')} description={t('description')} />
       <IdentityCard />
       <ProfileCard />
+      <Card>
+        <ThemeRow />
+      </Card>
       <LanguageCard />
       {quick && <LinkTile href="/settings/quick-menu" icon={<Zap />} title={tn('quickMenu')} text={t('quickMenuText')} />}
       <PasswordCard />

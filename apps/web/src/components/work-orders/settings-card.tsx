@@ -7,7 +7,7 @@ import {
   type WorkOrderType,
 } from '@artlift/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Hammer, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
@@ -110,7 +110,7 @@ export function WorkOrderSettingsCard() {
   });
   return (
     <Card>
-      <CardHeader title={t('title')} description={t('description')} />
+      <CardHeader icon={<Hammer />} title={t('title')} description={t('description')} />
       <div className="p-5">{q.data ? <Form initial={q.data} /> : <Skeleton className="h-40" />}</div>
     </Card>
   );

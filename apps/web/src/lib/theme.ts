@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export type ThemePref = 'light' | 'dark' | 'system';
 const KEY = 'artlift.theme';
@@ -22,25 +22,37 @@ function apply(pref: ThemePref) {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 
-/** Görünüm tercihi: Açık / Koyu / Otomatik (cihaza uyar). Tarayıcıda saklanır. */
-export function useTheme() {
-  const [pref, setPref] = useState<ThemePref>('system');
-  useEffect(() => {
-    setPref(readPref());
-    const m = media();
-    const onChange = () => readPref() === 'system' && apply('system');
-    m.addEventListener('change', onChange);
-    return () => m.removeEventListener('change', onChange);
-  }, []);
-  const set = (p: ThemePref) => {
-    try {
-      if (p === 'system') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, p);
-    } catch {
-      /* gizli sekme: yalnız bu oturum */
-    }
-    setPref(p);
-    apply(p);
+// Kişi menüsü, Ayarlar ve Profilim aynı tercihi gösterir; biri değişince hepsi değişir.
+const listeners = new Set<() => void>();
+/** Gizli sekmede kayıt yapılamazsa tercih yalnız bu oturumda geçerli olur. */
+let session: ThemePref | null = null;
+const getPref = () => session ?? readPref();
+
+function subscribe(cb: () => void) {
+  const m = media();
+  const onDevice = () => getPref() === 'system' && apply('system');
+  listeners.add(cb);
+  m.addEventListener('change', onDevice);
+  return () => {
+    listeners.delete(cb);
+    m.removeEventListener('change', onDevice);
   };
-  return { pref, set };
+}
+
+function setPref(p: ThemePref) {
+  try {
+    if (p === 'system') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, p);
+    session = null;
+  } catch {
+    session = p;
+  }
+  apply(p);
+  listeners.forEach((l) => l());
+}
+
+/** Karanlık mod tercihi: Otomatik (cihaza uyar) / Açık / Kapalı. Tarayıcıda saklanır. */
+export function useTheme() {
+  const pref = useSyncExternalStore<ThemePref>(subscribe, getPref, () => 'system');
+  return { pref, set: setPref };
 }

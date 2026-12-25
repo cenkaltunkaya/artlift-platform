@@ -75,6 +75,7 @@ export function CompanyDocumentsCard() {
   return (
     <Card data-testid="company-documents">
       <CardHeader
+        icon={<FileBadge />}
         title={t('title')}
         description={t('description')}
         summary={q.data ? t('summary', { count: rows.length }) : undefined}

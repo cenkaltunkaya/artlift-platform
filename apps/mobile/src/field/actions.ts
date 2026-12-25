@@ -228,6 +228,31 @@ export function deliverWorkOrder(o: Outbox, workOrderId: string, label: string, 
   return o.enqueue({ clientId: body.clientId, action: 'WORK_ORDER_ENTRY', method: 'POST', path: `/work-orders/${workOrderId}/deliver`, body, multipart: true, files: signature, label, refType: 'WORK_ORDER', refId: workOrderId, alwaysReport: true });
 }
 
+type WoOp = { workOrderId: string; label: string; clientId: string };
+const workOrderOp = (o: Outbox, a: WoOp, op: { method?: 'POST' | 'PUT'; path: string; body: Record<string, unknown>; files?: OutboxFile[]; multipart?: boolean; alwaysReport?: boolean }) =>
+  o.enqueue({
+    clientId: a.clientId,
+    action: 'WORK_ORDER_ENTRY',
+    method: op.method ?? 'POST',
+    path: `/work-orders/${a.workOrderId}/${op.path}`,
+    body: { clientId: a.clientId, ...op.body },
+    multipart: !!op.multipart,
+    files: op.files ?? [],
+    label: a.label,
+    refType: 'WORK_ORDER',
+    refId: a.workOrderId,
+    alwaysReport: op.alwaysReport,
+  });
+
+/**
+ * mobil-06 — müşteri işi, son muayene cevapları, araçtan malzeme kullanımı ve ek iş: web saha ekranıyla aynı uç ve gövdeler.
+ * `clientId` gövdededir; tekrar gönderimde sunucu ikinci kayıt yazmaz. Veri taşıyan kayıt reddedilirse ofise iletilir.
+ */
+export const markCustomerTask = (o: Outbox, a: WoOp, taskId: string, status: 'PENDING' | 'DONE') => workOrderOp(o, a, { path: `customer-tasks/${taskId}/mark`, body: { status } });
+export const answerInspection = (o: Outbox, a: WoOp, answers: Record<string, { result: string; value: string }>) => workOrderOp(o, a, { method: 'PUT', path: 'inspection', body: { answers }, alwaysReport: true });
+export const workOrderUsage = (o: Outbox, a: WoOp, lines: DraftPart[]) => workOrderOp(o, a, { path: 'usage', body: { parts: parts(lines), occurredAt: at() }, alwaysReport: true });
+export const workOrderExtraWork = (o: Outbox, a: WoOp, text: string, photos: OutboxFile[]) => workOrderOp(o, a, { path: 'extra-work', body: { text: text.trim(), occurredAt: at() }, files: photos, multipart: true, alwaysReport: true });
+
 export function workOrderNote(o: Outbox, workOrderId: string, label: string, text: string) {
   const clientId = newClientId();
   return o.enqueue({ clientId, action: 'WORK_ORDER_ENTRY', method: 'POST', path: `/work-orders/${workOrderId}/notes`, body: { clientId, text: text.trim() }, multipart: false, files: [], label, refType: 'WORK_ORDER', refId: workOrderId });

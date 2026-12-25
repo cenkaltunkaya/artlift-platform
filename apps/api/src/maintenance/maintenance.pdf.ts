@@ -4,7 +4,7 @@ import type { Checklist, CheckResult } from '@artlift/shared';
 
 const require = createRequire(import.meta.url);
 export { FONT, FONT_BOLD } from '../common/pdf-paper.js';
-import { createPdf, drawFooter, drawHeader, drawLegend, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, drawLegend, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany, PDF_DANGER, PDF_DANGER_SOFT, PDF_FILL, PDF_SUCCESS, PDF_SUCCESS_SOFT, PDF_WARNING } from '../common/pdf-paper.js';
 
 type Messages = Record<string, string>;
 const cache = new Map<string, Messages>();
@@ -113,7 +113,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     rowHeights.push(9 + Math.min(Math.max(tallest, lineH), 3 * lineH) + 6);
   }
   const infoH = rowHeights.reduce((a2, h) => a2 + h, 0) + 8;
-  doc.roundedRect(40, y - 2, W, infoH, 5).fill('#F6F7F9');
+  doc.roundedRect(40, y - 2, W, infoH, 5).fill(PDF_FILL);
   info.forEach(([k, v], i) => {
     const r = Math.floor(i / 4);
     const cx = 48 + (i % 4) * infoW;
@@ -127,7 +127,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   const allItems = d.checklist.flatMap((g) => g.items);
   const badCount = allItems.filter((i) => d.answers[i.id] === 'FAULT').length;
   const okCount = allItems.filter((i) => d.answers[i.id] === 'OK').length;
-  const [bandBg, bandInk] = badCount ? ['#FEF0EB', '#C4320A'] : ['#E9F7EF', '#127A4B'];
+  const [bandBg, bandInk] = badCount ? [PDF_DANGER_SOFT, PDF_DANGER] : [PDF_SUCCESS_SOFT, PDF_SUCCESS];
   doc.roundedRect(40, y, W, 24, 5).fill(bandBg);
   doc.font('bold').fontSize(9.5).fillColor(bandInk).text(badCount ? (t.view_faultCount ?? '{count}').replace('{count}', String(badCount)) : (t.view_allOk ?? t.ok!), 50, y + 7.5, { width: W / 2 });
   doc.font('regular').fontSize(8).fillColor(bandInk).text((t.view_okOf ?? '{ok}/{total}').replace('{ok}', String(okCount)).replace('{total}', String(allItems.length)), 40 + W / 2, y + 8.5, { width: W / 2 - 10, align: 'right' });
@@ -136,7 +136,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
   // Kontrol listesi: gruplar iki sütunda, her madde için sonuç.
   doc.font('bold').fontSize(10).fillColor(ink).text(t.checklist!, 40, y);
   y = doc.y + 4;
-  const mark: Record<CheckResult, [string, string]> = { OK: ['✓', '#127a4b'], FAULT: ['✗', '#c0262d'], NA: ['–', muted] };
+  const mark: Record<CheckResult, [string, string]> = { OK: ['✓', PDF_SUCCESS], FAULT: ['✗', PDF_DANGER], NA: ['–', muted] };
   const rowH = 9.6;
   const col = [40, 40 + colW + 6];
   let colIdx = 0;
@@ -160,7 +160,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     ensureSpace(Math.min(h, 120));
     const cx = col[colIdx]!;
     const w = colW - 6;
-    doc.rect(cx, colY[colIdx]!, w, 13).fill('#F3F4F6');
+    doc.rect(cx, colY[colIdx]!, w, 13).fill(PDF_FILL);
     doc.font('bold').fontSize(8).fillColor(ink).text(pdfUpper(g.title, d.locale), cx + 4, colY[colIdx]! + 3, { width: w - 8 });
     colY[colIdx]! += 15;
     for (const it of g.items) {
@@ -169,7 +169,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
       const r = d.answers[it.id] ?? 'NA';
       const [sym, color] = mark[r];
       doc.font('symbol').fontSize(7.8).fillColor(color).text(sym, ix + 4, colY[colIdx]!, { width: 10 });
-      doc.font('regular').fontSize(7.3).fillColor(r === 'FAULT' ? '#c0262d' : ink).text(it.title, ix + 16, colY[colIdx]! + 0.5, { width: w - 20, height: rowH, ellipsis: true });
+      doc.font('regular').fontSize(7.3).fillColor(r === 'FAULT' ? PDF_DANGER : ink).text(it.title, ix + 16, colY[colIdx]! + 0.5, { width: w - 20, height: rowH, ellipsis: true });
       colY[colIdx]! += rowH;
     }
     colY[colIdx]! += 4;
@@ -220,7 +220,7 @@ export function renderMaintenancePdf(d: MaintenancePdfData): Promise<Buffer> {
     }
     doc.font('bold').fontSize(9).fillColor(ink).text(d.signerName, 48 + colW + 10, boxY + signH - 17);
   } else {
-    doc.font('bold').fontSize(9).fillColor('#a15c07').text(t.unsigned!, 48 + colW + 10, boxY + 18, { width: colW - 30 });
+    doc.font('bold').fontSize(9).fillColor(PDF_WARNING).text(t.unsigned!, 48 + colW + 10, boxY + 18, { width: colW - 30 });
     doc.font('regular').fontSize(8).fillColor(ink).text(d.signatureMissingReason, 48 + colW + 10, doc.y + 1, { width: colW - 30, height: signH - 36, ellipsis: true });
   }
 

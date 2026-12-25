@@ -87,7 +87,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
     <div className="flex flex-col gap-6">
       {dialog}
       <div>
-        <BackLink href="/users">{t('title')}</BackLink>
+        <BackLink href={can('staff.read') ? '/staff' : '/users'}>{t('title')}</BackLink>
         <div className="flex flex-wrap items-center gap-4">
           <Avatar user={u} size="xl" tone="brand" />
           <div className="min-w-0 flex-1">

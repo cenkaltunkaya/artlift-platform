@@ -1,5 +1,5 @@
 import type { Checklist } from '@artlift/shared';
-import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany, PDF_DANGER, PDF_FILL, PDF_WARNING } from '../common/pdf-paper.js';
 import { pdfMessages, pdfUpper } from '../maintenance/maintenance.pdf.js';
 
 export type FaultPdfData = {
@@ -49,7 +49,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
     [t.technician!, d.technician],
   ];
   const infoW = (W - 16) / 4;
-  doc.roundedRect(40, y - 2, W, 2 * 34 + 6, 5).fill('#F6F7F9');
+  doc.roundedRect(40, y - 2, W, 2 * 34 + 6, 5).fill(PDF_FILL);
   info.forEach(([k, v], i) => {
     const cx = 48 + (i % 4) * infoW;
     const cy = y + 6 + Math.floor(i / 4) * 34;
@@ -68,8 +68,8 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
 
   // Sonuç: durum ve sebep yan yana kutularda.
   const half = W / 2;
-  doc.roundedRect(40, y, half - 6, 40, 4).fill('#F3F4F6');
-  doc.roundedRect(40 + half + 6, y, half - 6, 40, 4).fill('#F3F4F6');
+  doc.roundedRect(40, y, half - 6, 40, 4).fill(PDF_FILL);
+  doc.roundedRect(40 + half + 6, y, half - 6, 40, 4).fill(PDF_FILL);
   doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t.f_runState!, d.locale), 48, y + 7);
   doc.font('bold').fontSize(10).fillColor(ink).text(t[`run_${d.runState}`] ?? d.runState, 48, y + 19);
   doc.font('regular').fontSize(7).fillColor(muted).text(pdfUpper(t.f_cause!, d.locale), 48 + half + 6, y + 7);
@@ -80,7 +80,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
   const items = d.checklist.flatMap((g) => g.items);
   section(t.f_checked!, () => {
     const list = items.filter((i) => faulty.has(i.id)).map((i) => i.title);
-    if (list.length) doc.font('regular').fontSize(9).fillColor('#c0262d').list(list, { bulletRadius: 1.5 });
+    if (list.length) doc.font('regular').fontSize(9).fillColor(PDF_DANGER).list(list, { bulletRadius: 1.5 });
     else doc.font('regular').fontSize(9).fillColor(muted).text(t.f_noneMarked!);
   });
   if (d.parts.length) section(t.parts!, () => doc.font('regular').fontSize(9).fillColor(ink).list(d.parts.map((p) => `${p.name} × ${p.quantity}${p.unit ? ` ${t[`unit_${p.unit}`] ?? p.unit}` : ''}`), { bulletRadius: 1.5 }));
@@ -104,7 +104,7 @@ export function renderFaultPdf(d: FaultPdfData): Promise<Buffer> {
     }
     doc.font('bold').fontSize(9).fillColor(ink).text(d.signerName, 48 + half + 10, boxY + 58);
   } else {
-    doc.font('bold').fontSize(9).fillColor('#a15c07').text(t.unsigned!, 48 + half + 10, boxY + 28, { width: half - 30 });
+    doc.font('bold').fontSize(9).fillColor(PDF_WARNING).text(t.unsigned!, 48 + half + 10, boxY + 28, { width: half - 30 });
   }
   drawFooter(doc, frame, footerLabel(d.company, d.number));
   doc.end();

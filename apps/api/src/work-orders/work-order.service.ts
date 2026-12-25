@@ -1260,7 +1260,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
     const { allowNegative } = await this.settings.stockSettings(auth.tenantId);
     return this.run(auth.tenantId, async (tx) => {
       // Denetim 24.12.2026 (backend-saha-10): aynı anda iki sevk aynı kalemi oku-topla-yaz ile ezmesin.
-      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
       const { w, access } = await this.loadWithAccess(tx, auth, id);
       if (!access.dispatch) throw Errors.forbidden();
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
@@ -1318,7 +1318,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
   async returnMaterials(auth: AuthContext, id: string, input: DispatchInput, ip: string) {
     return this.run(auth.tenantId, async (tx) => {
       // Denetim 24.12.2026 (backend-saha-10): aynı anda iki iade "işte olandan fazlası" denetimini birlikte aşmasın.
-      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
       const { w, access } = await this.loadWithAccess(tx, auth, id);
       if (!access.dispatch) throw Errors.forbidden();
       if (await this.seen(tx, id, input.clientId)) return this.reload(tx, auth, id);
@@ -1764,7 +1764,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
    * iş emri iptal edilmeden (tutanak değişmeden) yalnız gizlenir; parası ve stoğu akışın önceki adımlarında geri alınır.
    */
   async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
-    await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM work_order WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
     const { w, access } = await this.loadWithAccess(tx, auth, id);
     if (!access.manage) throw Errors.forbidden();
     if (w.deletedAt) throw alreadyDeleted();

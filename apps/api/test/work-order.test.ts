@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, DEFAULT_EN81_ITEMS, DEFAULT_WORK_ORDER_SETTINGS, istanbulDate, periodOf } from '@artlift/shared';
+import { findForbiddenKey } from '../src/field/sync.views.js';
 import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
 import { QuotePdfService } from '../src/quotes/quote-pdf.service.js';
 import { WorkOrderPdfService } from '../src/work-orders/work-order-pdf.service.js';
@@ -362,7 +363,19 @@ describe('Montaj: asansör yaşam döngüsü, son muayene, teslim', () => {
     expect(new Set(items.map((i) => i.section))).toEqual(new Set(['common', 'HYDRAULIC']));
     const answers = Object.fromEntries(items.map((i, n) => [i.id, { result: n === 0 ? 'NOT_OK' : 'OK', value: i.unit ? '0.5' : '' }]));
     const half = Object.fromEntries(Object.entries(answers).slice(0, 3));
-    await s.t1.client.put(`/work-orders/${w.id}/inspection`, { answers: half });
+    // mobil-06: çekimsiz gönderilen cevap aynı clientId ile iki kez gelirse tek kayıt; saha paketi formu ve müşteri işlerini
+    // yalnız ekipteki teknisyene, fiyatsız ve "kim cevapladı" bilgisi olmadan taşır.
+    const answerId = uuid();
+    for (let i = 0; i < 2; i++) expect((await s.t1.client.put(`/work-orders/${w.id}/inspection`, { clientId: answerId, answers: half })).status).toBe(200);
+    expect(await sql(`SELECT 1 FROM work_order_entry WHERE client_id = $1`, [answerId])).toHaveLength(1);
+    const pack = (await s.t1.client.get('/field/sync')).body;
+    const mine = pack.workOrders.find((x: { id: string }) => x.id === w.id);
+    expect(mine).toMatchObject({ inspectionRequired: true, inspection: { driveType: 'HYDRAULIC', elevatorId: w.createdElevatorId } });
+    expect(mine.inspection.items).toHaveLength(items.length);
+    expect(mine.inspection.items[0]).toEqual({ ...items[0], result: 'NOT_OK', value: items[0]!.unit ? '0.5' : '' });
+    expect(Object.keys(mine.customerTasks[0] ?? { id: 1, title: 1, status: 1 }).sort()).toEqual(['id', 'status', 'title']);
+    expect(findForbiddenKey(pack)).toBeNull();
+    expect((await s.t2.client.get('/field/sync')).body.workOrders).toEqual([]);
     expect((await s.t1.client.post(`/work-orders/${w.id}/complete`)).body.code).toBe('WORK_ORDER_INSPECTION_INCOMPLETE');
     await s.t1.client.put(`/work-orders/${w.id}/inspection`, { answers });
     // K11: "Uygun değil" madde varken tamamlanamaz; teknisyen onaylayamaz, ofis gerekçeyle onaylar.

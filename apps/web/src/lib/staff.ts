@@ -321,6 +321,8 @@ export type StaffListRow = StaffRef & {
   leaveBalance?: string | null;
   pendingRequests?: number;
   openAssets?: number;
+  /** urun-30: giriş bilgisi (yalnız user.read izniyle gelir). */
+  account?: { lastLoginAt: string | null; totpEnabled: boolean };
 };
 export type StaffCard = {
   user: StaffRef & { phone: string; email: string | null; status: string; archivedAt: string | null; workStart?: string | null; workEnd?: string | null };

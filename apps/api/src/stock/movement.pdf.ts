@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, splitWidths, type PdfCompany, PDF_DANGER, PDF_FILL } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -49,7 +49,7 @@ export function renderMovementPdf(d: MovementPdfData): Promise<Buffer> {
   };
 
   if (d.reversed) {
-    doc.font('bold').fontSize(9).fillColor('#C4320A').text(t('reversed'), L, y, { width: W });
+    doc.font('bold').fontSize(9).fillColor(PDF_DANGER).text(t('reversed'), L, y, { width: W });
     y = doc.y + 6;
   }
 
@@ -78,7 +78,7 @@ export function renderMovementPdf(d: MovementPdfData): Promise<Buffer> {
   const xName = xCode + codeW;
   const xQty = xName + nameW;
   const head = () => {
-    doc.rect(L, y, W, 16).fill('#F5F6F8');
+    doc.rect(L, y, W, 16).fill(PDF_FILL);
     doc.font('bold').fontSize(7.5).fillColor(muted);
     doc.text('#', xNo + 3, y + 4.5, { width: noW - 4, lineBreak: false });
     doc.text(t('code'), xCode, y + 4.5, { width: codeW - 6, height: 10, ellipsis: true });

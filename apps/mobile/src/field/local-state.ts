@@ -14,7 +14,7 @@ export type LocalFault = SyncFault & { closing: boolean; localPending: boolean }
 
 const isPending = (o: OutboxItem) => o.status === 'PENDING' || o.status === 'SENDING';
 
-function effective(items: OutboxItem[], generatedAt: string | null): OutboxItem[] {
+export function effective(items: OutboxItem[], generatedAt: string | null): OutboxItem[] {
   const pkgAt = generatedAt ? new Date(generatedAt).getTime() : 0;
   return items.filter((o) => isPending(o) || (o.status === 'SENT' && !!o.sentAt && new Date(o.sentAt).getTime() > pkgAt));
 }

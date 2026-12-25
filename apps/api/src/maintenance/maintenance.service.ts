@@ -314,16 +314,36 @@ export class MaintenanceService {
       });
       const today = istanbulDate();
       const page = toPage(rows.map((r) => listView(r, today)), q.limit);
-      if (q.elevatorId) return page;
+      // mimari-08: sayılar yalnız ilk sayfada döner ("devamını yükle" listeyi uzatır, üstteki sayıları değiştirmez).
+      if (q.elevatorId || q.cursor) return page;
       const { status: _s, flag: _f, when: _w, ...rest } = q;
-      const grouped = await tx.maintenance.groupBy({ by: ['status'], where: this.where({ ...rest }, { carryOver: true }), _count: { _all: true } });
-      const counts = { PLANNED: 0, IN_PROGRESS: 0, COMPLETED: 0 };
-      for (const g of grouped) counts[g.status] = g._count._all;
-      const when = Object.fromEntries(
-        await Promise.all(MAINTENANCE_WHEN.map(async (w) => [w, await tx.maintenance.count({ where: this.where({ ...rest, when: w }, { carryOver: true }) })] as const)),
-      ) as Record<MaintenanceWhen, number>;
+      const { counts, when } = await this.listCounts(tx, this.where({ ...rest }, { carryOver: true }), period, today);
       return { ...page, period, counts, when };
     });
+  }
+
+  /**
+   * mimari-08: durum ve zaman dilimi sayıları tek sorguda (önce 5 ayrı sorguydu). Kayıtlar veritabanında durum + gün + ay
+   * kümelerine toplanır; dilimler burada `where({ when })` ile aynı tanımla ayrılır (eşitliği testle korunur).
+   */
+  private async listCounts(tx: Tx, where: Prisma.MaintenanceWhereInput, period: string, today: string) {
+    const counts = { PLANNED: 0, IN_PROGRESS: 0, COMPLETED: 0 };
+    const when: Record<MaintenanceWhen, number> = { OVERDUE: 0, TODAY: 0, WEEK: 0, UNPLANNED: 0 };
+    const current = periodOf(new Date());
+    const weekEnd = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+    const groups = await tx.maintenance.groupBy({ by: ['status', 'plannedDate', 'period'], where, _count: { _all: true } });
+    for (const g of groups) {
+      const n = g._count._all;
+      const day = dayText(g.plannedDate);
+      const past = periodText(g.period) < current;
+      const open = g.status !== 'COMPLETED';
+      counts[g.status] += n;
+      if (open && ((day && day < today) || past)) when.OVERDUE += n;
+      if (day === today) when.TODAY += n;
+      if (day && day >= today && day < weekEnd) when.WEEK += n;
+      if (open && !day && !(period === current && past)) when.UNPLANNED += n;
+    }
+    return { counts, when };
   }
 
   /**
@@ -645,7 +665,7 @@ export class MaintenanceService {
       if (!m) throw Errors.notFound();
       // Denetim 24.12.2026 (backend-saha-10): satır kilidiyle durum yeniden okunur. Aynı anda iki teknisyen okutursa
       // ikincisi "başka teknisyen başlatmış" yanıtını alır (eskiden sonuncusu kaydın üzerine yazıyordu).
-      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${m.id}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${m.id}::uuid FOR NO KEY UPDATE`;
       const locked = await tx.maintenance.findUniqueOrThrow({ where: { id: m.id }, select: { status: true, performedById: true, deletedAt: true, locationStatus: true, distanceM: true } });
       Object.assign(m, locked);
       // "Sil" (docs/01 §3): ofisin sildiği ayın bakımı sahada başlatılmaz (Yönetim > Silinenler'den geri getirilir).
@@ -805,7 +825,7 @@ export class MaintenanceService {
 
   /** İşlem içi silme. `closed`: yalnız test verisi temizliği; tamamlanmış bakım durumu değişmeden gizlenir. */
   async deleteInTx(tx: Tx, auth: AuthContext, id: string, reason: string, ip: string, opts: { closed?: boolean; chain?: boolean } = {}) {
-    await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
     const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true } } } });
     if (!m) throw Errors.notFound();
     this.assertCanCancel(auth, m);
@@ -871,7 +891,7 @@ export class MaintenanceService {
       async (tx) => {
         // Denetim 24.12.2026 (backend-saha-10): satır kilidi. Çift gönderimde ikinci istek ilkini bekler ve "zaten
         // tamamlandı" yanıtını alır: ikinci belge numarası verilmez, parça iki kez düşmez.
-        await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM maintenance WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
         const m = await tx.maintenance.findUnique({ where: { id }, include: { elevator: { select: { code: true, name: true, importData: true, building: { select: { name: true } } } } } });
         if (!m) throw Errors.notFound();
         if (m.performedById !== auth.userId) throw Errors.notFound();

@@ -40,6 +40,14 @@ export type Paper = keyof typeof PAPER;
 export const PDF_INK = DESIGN_TOKENS.light.ink;
 export const PDF_MUTED = DESIGN_TOKENS.light.muted;
 export const PDF_LINE = DESIGN_TOKENS.light.line;
+/** marka-22: belgelerdeki bütün sabit renkler buradan gelir; *.pdf.ts içinde elle renk yazılmaz (test korur). */
+export const PDF_WHITE = DESIGN_TOKENS.light.surface;
+export const PDF_FILL = DESIGN_TOKENS.light.canvas;
+export const PDF_DANGER = DESIGN_TOKENS.light.danger;
+export const PDF_DANGER_SOFT = DESIGN_TOKENS.light.dangerSoft;
+export const PDF_WARNING = DESIGN_TOKENS.light.warning;
+export const PDF_SUCCESS = DESIGN_TOKENS.light.success;
+export const PDF_SUCCESS_SOFT = DESIGN_TOKENS.light.successSoft;
 
 /** Antette basılan firma bilgileri. Vergi ve web alanları boşsa o satır hiç basılmaz. */
 export type PdfCompany = { name: string; phone: string; address: string; email: string; logo: Buffer | null; color: string; taxOffice?: string; taxNumber?: string; website?: string };
@@ -84,7 +92,7 @@ export function splitWidths(total: number, cols: ({ fixed: number } | { weight: 
   return cols.map((c) => ('fixed' in c ? c.fixed : weights ? (c.weight / weights) * rest : 0));
 }
 
-export const brandColor = (color: string) => (/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#3E6CBD');
+export const brandColor = (color: string) => (/^#[0-9a-fA-F]{6}$/.test(color) ? color : DESIGN_TOKENS.light.brand);
 
 export type HeaderLine = { text: string; bold?: boolean; muted?: boolean };
 

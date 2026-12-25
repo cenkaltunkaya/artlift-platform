@@ -15,7 +15,7 @@ import { RejectionBanner, useSubmit } from '../../src/components/submit-feedback
 import { completeMaintenance, startMaintenance } from '../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../src/field/data';
 import { clearDraft, emptyDraft, loadDraft, saveDraft, type Draft } from '../../src/field/drafts';
-import { completionProblems, directionsUrl, formatPhone, pickNextMaintenance, qrMatches, restOk, type CompletionProblem } from '../../src/field/maintenance-form';
+import { completionProblems, directionsUrl, formatPhone, pickNextMaintenance, qrMatches, restOk, withAbsentGroups, type CompletionProblem } from '../../src/field/maintenance-form';
 import { takePhoto } from '../../src/field/photos';
 import { QrScanSheet } from '../../src/field/qr-scan-sheet';
 import { signatureFile } from '../../src/field/signature-file';
@@ -51,7 +51,7 @@ export default function MaintenanceScreen() {
   const tm = useTranslations('maintenance.status');
   const p = usePackage();
   const ob = useOutbox();
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [stored, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -82,12 +82,12 @@ export default function MaintenanceScreen() {
     if (scan === '1') setScanOpen(true);
   }, [id, scan]);
   useEffect(() => {
-    if (draft && loaded.current && !justCompleted) void saveDraft(services.db, 'maintenance', id, draft);
-  }, [draft, services.db, id, justCompleted]);
+    if (stored && loaded.current && !justCompleted) void saveDraft(services.db, 'maintenance', id, stored);
+  }, [stored, services.db, id, justCompleted]);
 
   const v = p.data;
   const m = v?.pkg?.maintenances.find((x) => x.id === id);
-  if (!v || !m || !draft) return <Screen>{!v || m ? null : <MissingRecord text={t('common.notInPackage')} loading={p.isLoading} />}</Screen>;
+  if (!v || !m || !stored) return <Screen>{!v || m ? null : <MissingRecord text={t('common.notInPackage')} loading={p.isLoading} />}</Screen>;
   const pkg = v.pkg!;
   const e = v.elevator(m.elevatorId);
   const b = e ? v.building(e.buildingId) : undefined;
@@ -100,6 +100,8 @@ export default function MaintenanceScreen() {
   const label = `${e?.code ?? ''} ${t('field.maintenance.title').toLocaleLowerCase('tr')}`;
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
   const checklist = pkg.templates.maintenanceChecklist;
+  // ekran-telefon-18: bu asansörde olmayan bölümler "yok" olarak hazır; taslakta yalnız teknisyenin işaretledikleri saklanır.
+  const draft: Draft = { ...stored, answers: withAbsentGroups(checklist, e?.driveType, stored.answers) };
   const missing = unansweredItems(checklist, draft.answers);
   const total = checklist.reduce((a, g) => a + g.items.length, 0);
   const problems = completionProblems(checklist, draft);
@@ -256,7 +258,7 @@ export default function MaintenanceScreen() {
 
             <H2>{t('field.maintenance.parts')}</H2>
             <P small muted>{tf('partsHint')}</P>
-            <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} stock={pkg.vehicleStock} />
+            <PartsEditor parts={draft.parts} onChange={(parts) => set({ parts })} catalog={v.catalog?.items ?? []} stock={pkg.vehicleStock} elevatorId={m.elevatorId} />
 
             <PhotoStrip
               photos={draft.photos}

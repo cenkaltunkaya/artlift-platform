@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarPlus, ClipboardCheck, Copy, PackageCheck, Truck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -8,7 +9,6 @@ import { Suspense, use, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { DecisionDialog, ShareDialog, SimpleDialog } from '@/components/quotes/quote-dialogs';
-import { QuoteEditor } from '@/components/quotes/quote-editor';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
 import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
@@ -30,6 +30,9 @@ import { useCan } from '@/lib/session';
 import { PdfButton } from '@/components/pdf-actions';
 import { MediaLink } from '@/components/ui/media-viewer';
 import { RecordHeader } from '@/components/ui/record-header';
+
+/** Düzenleyici yalnız taslakta görünür; gönderilmiş teklifi açan onu indirmez (hiz-erisilebilirlik-06). */
+const QuoteEditor = dynamic(() => import('@/components/quotes/quote-editor').then((m) => m.QuoteEditor), { loading: () => <Skeleton className="h-96" /> });
 
 type DialogKind = 'share' | 'extend' | 'decision' | 'cancel' | 'copy' | 'convert' | 'workOrder' | 'schedule' | 'deliver' | null;
 

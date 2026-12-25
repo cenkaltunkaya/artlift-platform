@@ -1,6 +1,6 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, CalendarOff, FileWarning, IdCard, MessageCircle, Phone, Plane, Search, TrendingUp, Users } from 'lucide-react';
+import { CalendarClock, CalendarOff, FileWarning, IdCard, KeyRound, MessageCircle, Phone, Plane, Plus, Search, ShieldCheck, Smartphone, TrendingUp, Users } from 'lucide-react';
 import { whatsappLink } from '@artlift/shared';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { useCan } from '@/lib/session';
@@ -12,14 +12,16 @@ import { LinkButton } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, StatTile, StatTileRow } from '@/components/ui/misc';
 import { api } from '@/lib/api';
-import { formatPhone, fullName } from '@/lib/format';
+import { formatPhone, fullName, useDate } from '@/lib/format';
 import { SortTh } from '@/components/ui/sort-th';
 import { Avatar } from '@/components/ui/avatar';
 import type { StaffListRow } from '@/lib/staff';
-import { StaffTabs } from '@/components/section-tabs';
 import { useSearchInUrl } from '@/lib/url-filters';
 
-/** Personel kartları listesi: bugün izinde olanlar ve süresi geçmiş belgesi olanlar bir bakışta. */
+/**
+ * Tek personel listesi (urun-30): personel kartları; hesap izni (user.read) olan aynı satırda son girişi de görür, kişinin
+ * giriş/rol sayfasına menüden geçer. İzinler ayrıdır: hesap izni olmayana giriş bilgisi ve düğmeleri gelmez.
+ */
 export default function StaffListPage() {
   const t = useTranslations('hr.staff');
   const [archived, setArchived] = useState(false);
@@ -58,6 +60,9 @@ export default function StaffListPage() {
     });
   const first = list.data?.[0];
   const cols = { leave: first?.leaveBalance !== undefined, pending: first?.pendingRequests !== undefined, assets: first?.openAssets !== undefined };
+  const d = useDate();
+  const tu = useTranslations('users');
+  const lastLogin = (r: StaffListRow) => (r.account?.lastLoginAt ? tu('lastLogin', { date: d.dateTime(r.account.lastLoginAt) }) : tu('neverLoggedIn'));
   const dayCount = (v: string | null | undefined) => (v === null || v === undefined ? '—' : f.number(Number(v), { maximumFractionDigits: 1 }));
   const can = useCan();
   const tt = useTranslations('hr.staff.tab');
@@ -74,6 +79,7 @@ export default function StaffListPage() {
         wa && { key: 'wa', label: 'WhatsApp', icon: <MessageCircle />, href: wa, newTab: true },
         (can('attendance.read') || can('attendance.manage')) && { key: 'timesheet', label: tt('timesheet'), icon: <CalendarClock />, href: `/staff/${r.id}?tab=timesheet` },
         (can('leave.read') || can('leave.approve') || can('staff.manage')) && { key: 'leave', label: tt('leave'), icon: <Plane />, href: `/staff/${r.id}?tab=leave` },
+        can('user.read') && { key: 'account', label: t('account'), icon: <KeyRound />, href: `/users/${r.id}` },
         can('performance.read') && { key: 'performance', label: tt('performance'), icon: <TrendingUp />, href: `/staff/${r.id}?tab=performance` },
       ],
     };
@@ -83,8 +89,35 @@ export default function StaffListPage() {
   return (
     <div className="flex flex-col gap-6">
       {menu.element}
-      <StaffTabs />
-      <PageHeader icon={<IdCard />} title={t('title')} description={t('description')} />
+      <PageHeader
+        icon={<IdCard />}
+        title={t('title')}
+        description={t('description')}
+        actions={
+          (can('user.read') || can('user.create')) && (
+            <>
+              {can('user.read') && (
+                <LinkButton href="/users" variant="secondary">
+                  <KeyRound className="size-4" aria-hidden />
+                  {t('allAccounts')}
+                </LinkButton>
+              )}
+              {can('user.read') && (
+                <LinkButton href="/users/phones" variant="secondary">
+                  <Smartphone className="size-4" aria-hidden />
+                  {tu('phones.button')}
+                </LinkButton>
+              )}
+              {can('user.create') && (
+                <LinkButton href="/users/new">
+                  <Plus className="size-4" aria-hidden />
+                  {tu('new')}
+                </LinkButton>
+              )}
+            </>
+          )
+        }
+      />
       <StatTileRow className="sm:grid-cols-3">
         <StatTile icon={<Users />} label={t('count')} value={list.data?.length ?? '–'} />
         <StatTile icon={<CalendarOff />} label={t('onLeaveToday')} value={onLeave} tone="warning" />
@@ -182,7 +215,15 @@ export default function StaffListPage() {
                         '—'
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-muted">{(r.roles ?? []).join(', ') || '—'}</td>
+                    <td className="px-4 py-2.5 text-muted">
+                      {(r.roles ?? []).join(', ') || '—'}
+                      {r.account && (
+                        <span className="flex items-center gap-1 text-xs" data-testid="staff-last-login">
+                          {lastLogin(r)}
+                          {r.account.totpEnabled && <ShieldCheck className="size-3.5 shrink-0 text-success" aria-label={tu('twoFactorOn')} />}
+                        </span>
+                      )}
+                    </td>
                     {cols.leave && <td className="px-4 py-2.5 text-end tabular-nums">{dayCount(r.leaveBalance)}</td>}
                     {cols.pending && (
                       <td className="px-4 py-2.5 text-end tabular-nums">{r.pendingRequests ? <Badge tone="warning">{r.pendingRequests}</Badge> : <span className="text-muted">—</span>}</td>
@@ -202,7 +243,7 @@ export default function StaffListPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{fullName(r)}</span>
                     <span className="block truncate text-[0.8125rem] text-muted">
-                      {r.profile?.jobTitle || (r.profile ? '' : t('noProfile'))}
+                      {r.profile?.jobTitle || (r.profile ? (r.roles ?? []).join(', ') : t('noProfile'))}
                     </span>
                   </span>
                   <span className="flex flex-wrap justify-end gap-1">

@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 import { router, Stack, usePathname, useSegments } from 'expo-router';
@@ -18,6 +19,7 @@ import { kv, KV } from '../src/lib/kv';
 // mobil-04: arka plan görevi modül yüklenirken tanımlanmalıdır (uygulama arka planda başlatıldığında da).
 import '../src/offline/background-task';
 import { appRouteForUrl } from '../src/push/channels';
+import { FONT, headerTitleStyle, setFontsReady } from '../src/ui/font';
 import { Button, H1, Loading } from '../src/ui/kit';
 import { T, useColors } from '../src/ui/theme';
 import { applySavedScheme } from '../src/ui/use-scheme';
@@ -149,7 +151,7 @@ function Shell() {
         screenOptions={{
           headerStyle: { backgroundColor: c.night },
           headerTintColor: '#ffffff',
-          headerTitleStyle: { fontWeight: '700' },
+          headerTitleStyle: headerTitleStyle(),
           contentStyle: { backgroundColor: c.canvas },
         }}
       >
@@ -171,6 +173,13 @@ function Shell() {
 }
 
 export default function RootLayout() {
+  // marka-10: yazı tipi uygulamanın içindedir (indirme yok); yüklenemezse telefonun yazı tipiyle açılır.
+  const [fontsLoaded, fontsError] = useFonts({
+    [FONT.regular]: require('../assets/fonts/IBMPlexSans-Regular.ttf'),
+    [FONT.semibold]: require('../assets/fonts/IBMPlexSans-SemiBold.ttf'),
+  });
+  if (!fontsLoaded && !fontsError) return null;
+  setFontsReady(fontsLoaded);
   return (
     <SafeAreaProvider>
       <I18nProvider>

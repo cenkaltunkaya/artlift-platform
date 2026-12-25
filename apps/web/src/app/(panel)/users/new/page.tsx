@@ -24,7 +24,7 @@ export default function NewUserPage() {
 
   return (
     <div>
-      <BackLink href="/users">{t('title')}</BackLink>
+      <BackLink href={can('staff.read') ? '/staff' : '/users'}>{t('title')}</BackLink>
       <PageHeader icon={<UserPlus />} title={t('new')} description={t('newDescription')} />
       <Card>
         <UserForm

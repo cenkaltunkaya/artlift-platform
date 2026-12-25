@@ -24,7 +24,7 @@ export class SqliteDb implements LocalDb {
 
   static async open(name = 'artlift.db'): Promise<SqliteDb> {
     const db = await SQLite.openDatabaseAsync(name);
-    await db.execAsync('PRAGMA journal_mode = WAL;');
+    await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON;');
     const v = (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
     for (let i = v; i < MIGRATIONS.length; i++) {
       await db.withTransactionAsync(async () => {
@@ -33,6 +33,11 @@ export class SqliteDb implements LocalDb {
       });
     }
     return new SqliteDb(db);
+  }
+
+  /** guvenlik-27: üzerine yazılan şifresiz kopyanın boş sayfalarda ve günlük dosyasında (WAL) kalan izini temizler. */
+  async scrub() {
+    await this.db.execAsync('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
   }
 
   async getMeta(key: string) {

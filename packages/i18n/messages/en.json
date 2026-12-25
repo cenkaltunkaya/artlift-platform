@@ -236,7 +236,7 @@
     "monthEnd": "Month end",
     "advancesExpenses": "Advances & expenses",
     "uncoveredElevators": "Elevators without contract",
-    "usersTab": "Login & role",
+    "usersTab": "All login accounts",
     "alias": {
       "faults": "Fault list",
       "maintenance": "Maintenance list",
@@ -507,6 +507,8 @@
     }
   },
   "users": {
+    "allTitle": "All login accounts",
+    "allDescription": "Everyone who can sign in: staff, building managers and people awaiting approval.",
     "staffCard": "Staff card",
     "fillStaffCard": "Fill in the staff card",
     "reset2fa": {
@@ -9622,7 +9624,9 @@
       "handoverUnowned": "{faults} faults returned to the pool; {workOrders} work orders, {elevators} elevators and {onCallWeeks} on-call weeks are unassigned. The office was notified."
     },
     "staff": {
-      "title": "Staff cards",
+      "account": "Login and role",
+      "allAccounts": "All accounts",
+      "title": "Staff",
       "description": "Leave, timesheet, account, assets and documents of employees",
       "count": "People",
       "onLeaveToday": "On leave today",
@@ -11605,7 +11609,13 @@
         "manager": "Building manager",
         "delivered": "Handed over · {name}",
         "webMore": "Other sections (web)",
-        "webMoreHint": "Customer tasks, installation checklist, materials, extra work and history are on the web page for now.",
+        "webMoreHint": "Notified body result, extra quote and cost details are on the web page.",
+        "inspectionSave": "{count, plural, one {Save 1 answer} other {Save # answers}}",
+        "inspectionUnsaved": "The final inspection has unsaved answers. Save them first.",
+        "inspectionStartOffline": "Starting the form needs signal. A started form can be filled in offline.",
+        "inspectionValue": "Measurement ({unit})",
+        "waiting": "Waiting on phone",
+        "historyOffline": "History appears when you have signal.",
         "deliverQueued": "The handover is saved on the phone and will be sent when you are back online."
       },
       "inspection": {
@@ -11899,7 +11909,7 @@
         "RESOLVED": "Closed",
         "CANCELLED": "Cancelled"
       },
-      "pendingApprovals": "{count} records are waiting for your approval (open in web).",
+      "pendingApprovals": "{count} records are waiting for your approval. Tap to review.",
       "webHint": "Work orders, inspections, account and payments open in the browser for now.",
       "account": {
         "title": "My account",
@@ -11922,7 +11932,7 @@
         "discount": "Discount",
         "vat": "VAT",
         "total": "Total",
-        "openPdf": "PDF and details (web)",
+        "openPdf": "Open PDF",
         "approvedAlert": "Quote approved. Thank you!",
         "rejectedAlert": "Your answer was sent to the company."
       }

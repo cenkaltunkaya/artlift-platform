@@ -1,4 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { DESIGN_TOKENS } from '@artlift/shared';
+
+const C = DESIGN_TOKENS.light;
 
 /** HTML kaçışı: kullanıcı metni (bina adı, not) HTML olarak yorumlanmaz. */
 export const escapeHtml = (s: string) =>
@@ -15,9 +18,9 @@ export function emailHtml(opts: { body: string; company: string; color: string; 
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 14px">${p.split('\n').map(linkify).join('<br>')}</p>`)
     .join('');
-  const note = opts.note ? `<p style="margin:0 0 14px;color:#666">${escapeHtml(opts.note)}</p>` : '';
-  const unsub = opts.unsubscribe ? `<br><a href="${escapeHtml(opts.unsubscribe.url)}" style="color:#888">${escapeHtml(opts.unsubscribe.text)}</a>` : '';
-  return `<!doctype html><html><body style="margin:0;padding:0;background:#f5f6f8"><div style="max-width:560px;margin:0 auto;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#231F20;background:#ffffff"><div style="font-weight:bold;font-size:17px;color:${opts.color};margin-bottom:16px">${escapeHtml(opts.company)}</div>${paragraphs}${note}<hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0"><div style="font-size:12px;color:#888">${escapeHtml(opts.footer)}${unsub}</div></div></body></html>`;
+  const note = opts.note ? `<p style="margin:0 0 14px;color:${C.muted}">${escapeHtml(opts.note)}</p>` : '';
+  const unsub = opts.unsubscribe ? `<br><a href="${escapeHtml(opts.unsubscribe.url)}" style="color:${C.muted}">${escapeHtml(opts.unsubscribe.text)}</a>` : '';
+  return `<!doctype html><html><body style="margin:0;padding:0;background:${C.canvas}"><div style="max-width:560px;margin:0 auto;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:${C.ink};background:${C.surface}"><div style="font-weight:bold;font-size:17px;color:${opts.color};margin-bottom:16px">${escapeHtml(opts.company)}</div>${paragraphs}${note}<hr style="border:none;border-top:1px solid ${C.line};margin:20px 0"><div style="font-size:12px;color:${C.muted}">${escapeHtml(opts.footer)}${unsub}</div></div></body></html>`;
 }
 
 export function emailText(opts: { body: string; footer: string; unsubscribe?: { text: string; url: string } | null; note?: string | null }) {

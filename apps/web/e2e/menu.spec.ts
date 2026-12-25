@@ -105,8 +105,9 @@ test('eski adresler açılır ve doğru madde ile sekme seçili gelir', async ({
   const cases: { path: string; item: string; tab?: [string, string] }[] = [
     { path: '/account/pending', item: 'Ay sonu', tab: ['Ay sonu', 'Borç yazılacaklar'] },
     { path: '/account/invoicing', item: 'Ay sonu', tab: ['Ay sonu', 'Faturalanacaklar / BAYT'] },
-    { path: '/staff', item: 'Personel', tab: ['Personel', 'Personel kartları'] },
-    { path: '/users', item: 'Personel', tab: ['Personel', 'Giriş ve rol'] },
+    // urun-30: tek personel listesi; /users sekme değil, Personel sayfasından açılan bütün hesaplar sayfası.
+    { path: '/staff', item: 'Personel' },
+    { path: '/users', item: 'Personel' },
     { path: '/staff/advances', item: 'Avans ve harcamalar', tab: ['Avans ve harcamalar', 'Avanslar'] },
     { path: '/staff/expenses', item: 'Avans ve harcamalar', tab: ['Avans ve harcamalar', 'Harcamalar'] },
     { path: '/reports/dashboard', item: 'Raporlar', tab: ['Raporlar', 'Yönetim paneli'] },

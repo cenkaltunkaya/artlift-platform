@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { MESSAGE_MAX_ATTEMPTS, MESSAGE_RETRY_MINUTES, type MessageSkipReason } from '@artlift/shared';
+import { DESIGN_TOKENS, MESSAGE_MAX_ATTEMPTS, MESSAGE_RETRY_MINUTES, type MessageSkipReason } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { ENV, type Env } from '../config/env.js';
 import { SMS_PROVIDER, SmsSendError, type SmsProvider } from '../auth/sms/sms.provider.js';
@@ -265,7 +265,7 @@ export class MessageWorker implements OnModuleInit, OnModuleDestroy {
       to: m.to,
       subject: m.subject ?? t.companyName,
       text: emailText({ body: m.body, footer, unsubscribe, note }),
-      html: emailHtml({ body: m.body, company: t.companyName, color: '#3E6CBD', footer, unsubscribe, note }),
+      html: emailHtml({ body: m.body, company: t.companyName, color: DESIGN_TOKENS.light.brand, footer, unsubscribe, note }),
       attachments,
       headers,
     });

@@ -1,4 +1,4 @@
-import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany } from '../common/pdf-paper.js';
+import { createPdf, drawFooter, drawHeader, footerLabel, PDF_INK, PDF_LINE, PDF_MUTED, type PdfCompany, PDF_DANGER, PDF_FILL } from '../common/pdf-paper.js';
 import { pdfUpper } from '../maintenance/maintenance.pdf.js';
 import { tr } from '../messaging/texts.js';
 
@@ -35,7 +35,7 @@ export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer>
   let { y } = drawHeader(doc, frame, d.company, title, [{ text: `${t('number')}: ${d.number}` }, { text: `${t('date')}: ${fmt(d.createdAt, d.locale)}` }], { locale: d.locale });
 
   if (d.closed) {
-    doc.font('bold').fontSize(10).fillColor('#C4320A').text(t('closed'), 40, y, { width: W });
+    doc.font('bold').fontSize(10).fillColor(PDF_DANGER).text(t('closed'), 40, y, { width: W });
     y = doc.y + 8;
   }
 
@@ -53,7 +53,7 @@ export function renderPurchaseOrderPdf(d: PurchaseOrderPdfData): Promise<Buffer>
   y += 8;
   const cols = { no: 40, code: 66, name: 150, qty: 40 + W - 120 };
   const head = () => {
-    doc.rect(40, y, W, 20).fill('#F5F6F8');
+    doc.rect(40, y, W, 20).fill(PDF_FILL);
     doc.font('bold').fontSize(8.5).fillColor(muted);
     doc.text('#', cols.no + 4, y + 6, { width: 20 });
     doc.text(t('code'), cols.code, y + 6, { width: 80 });

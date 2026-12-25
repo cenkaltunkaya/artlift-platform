@@ -1,6 +1,7 @@
 import type { AnnouncementLevel } from '@artlift/shared';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../i18n';
 import { dateTime } from '../lib/time';

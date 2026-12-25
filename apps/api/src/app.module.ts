@@ -31,6 +31,7 @@ import { StorageService } from './storage/storage.service.js';
 import { StorageSweepService } from './storage/storage-sweep.service.js';
 import { MeController } from './me/me.controller.js';
 import { ApprovalCountsController } from './me/approval-counts.controller.js';
+import { HomeSummaryController } from './me/home-summary.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
 import { SavedViewController } from './me/saved-view.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -82,7 +83,7 @@ import { MaterialsService } from './stock/materials.service.js';
 import { DepotsService } from './stock/depots.service.js';
 import { StockService } from './stock/stock.service.js';
 import { MaterialImportService } from './stock/material-import.service.js';
-import { PortalQuoteController, QuoteController } from './quotes/quote.controller.js';
+import { PortalQuoteController, PublicQuotePdfController, QuoteController } from './quotes/quote.controller.js';
 import { QuoteService } from './quotes/quote.service.js';
 import { QuotePdfService } from './quotes/quote-pdf.service.js';
 import { ContractController } from './contracts/contract.controller.js';
@@ -187,6 +188,7 @@ import { ChainService } from './chain/chain.service.js';
     ViewAsController,
     MeController,
     ApprovalCountsController,
+    HomeSummaryController,
     QuickMenuController,
     SavedViewController,
     UsersController,
@@ -230,6 +232,7 @@ import { ChainService } from './chain/chain.service.js';
     PartnersController,
     QuoteController,
     PortalQuoteController,
+    PublicQuotePdfController,
     ContractController,
     WorkOrderController,
     PortalWorkOrderController,

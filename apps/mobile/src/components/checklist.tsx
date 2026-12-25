@@ -1,6 +1,7 @@
 import type { Checklist, CheckResult } from '@artlift/shared';
 import { useEffect, useRef, useState } from 'react';
-import { I18nManager, Pressable, Text, View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
+import { Text } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import { applyAnswers, groupOf, groupProgress, initialClosed, RESULT_ORDER } from '../field/maintenance-form';
 import { T, useColors } from '../ui/theme';

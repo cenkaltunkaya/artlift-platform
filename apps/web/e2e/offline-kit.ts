@@ -57,9 +57,36 @@ export const cachedUrls = (p: Page, part: string) =>
     return out;
   }, part);
 
+const CUT = 'e2e.offline';
+/** Sayfanın kendi kodundan önce çalışır: işaret duruyorsa yazma isteği ağa çıkmadan "bağlantı yok" ile düşer. */
+const cutWrites = (key: string) => {
+  const w = window as unknown as { __cut?: boolean };
+  if (w.__cut) return;
+  w.__cut = true;
+  const real = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    return method !== 'GET' && localStorage.getItem(key) ? Promise.reject(new TypeError('Failed to fetch')) : real(input, init);
+  };
+};
+const prepared = new WeakSet<BrowserContext>();
+
+/**
+ * İnternet kesilir. `setOffline` önbellekten yeni açılan belgede bir an geç devreye giriyor; o arada bekleyen kayıt
+ * sunucuya gidiyor ve test ara sıra düşüyordu. Bu yüzden yazmalar sayfanın içinde de kesilir.
+ */
 export async function goOffline(ctx: BrowserContext) {
+  if (!prepared.has(ctx)) {
+    prepared.add(ctx);
+    await ctx.addInitScript(cutWrites, CUT);
+  }
+  for (const p of ctx.pages()) {
+    await p.evaluate(cutWrites, CUT);
+    await p.evaluate((k) => localStorage.setItem(k, '1'), CUT);
+  }
   await ctx.setOffline(true);
 }
 export async function goOnline(ctx: BrowserContext) {
+  for (const p of ctx.pages()) await p.evaluate((k) => localStorage.removeItem(k), CUT);
   await ctx.setOffline(false);
 }

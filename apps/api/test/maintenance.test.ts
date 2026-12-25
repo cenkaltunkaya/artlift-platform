@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CHECKLIST, periodOf } from '@artlift/shared';
+import { DEFAULT_CHECKLIST, istanbulDate, periodOf } from '@artlift/shared';
 import { createStaff, loginAs, OTHER_OWNER, OWNER, resetData, startApp, paperOf, type Client } from './helpers.js';
 import type { AppError } from '../src/common/errors.js';
 import { splitUploads } from '../src/field/uploads.js';
+import { PrismaService } from '../src/db/prisma.service.js';
 import { MaintenanceService } from '../src/maintenance/maintenance.service.js';
 
 // 1×1 PNG
@@ -236,7 +238,9 @@ describe('mimari-08: bakım listesi sayfalama', () => {
       while (cursor) {
         const next = (await owner.get(`/maintenance?limit=2&cursor=${cursor}`)).body;
         for (const m of next.items as { id: string }[]) ids.add(m.id);
-        expect(next.counts.PLANNED).toBe(5);
+        // Sayılar yalnız ilk sayfada hesaplanır.
+        expect(next.counts).toBeUndefined();
+        expect(next.when).toBeUndefined();
         cursor = next.nextCursor;
       }
       expect(ids.size).toBe(5);
@@ -244,5 +248,41 @@ describe('mimari-08: bakım listesi sayfalama', () => {
     } finally {
       svc.ensurePeriod = original;
     }
+  });
+
+  it('tek sorgudaki sayılar, aynı süzgeçle açılan listelerin satır sayısına eşittir (önceki aydan kalan, gününü geçen, günsüz, tamamlanan)', async () => {
+    const c = (await owner.post('/customers', { name: 'Sayım Yönetimi' })).body;
+    const b = (await owner.post('/buildings', { customerId: c.id, name: 'Sayım Apt.', region: 'Nilüfer' })).body;
+    const other = (await owner.post('/buildings', { customerId: c.id, name: 'Öbür Apt.', region: 'Osmangazi' })).body;
+    const ids: string[] = [];
+    for (let i = 0; i < 9; i++) ids.push((await owner.post('/elevators', { buildingId: i < 7 ? b.id : other.id, name: `S${i}` })).body.id);
+    await owner.get('/maintenance?limit=1');
+    const day = (n: number) => new Date(Date.parse(`${istanbulDate()}T00:00:00Z`) + n * 86_400_000);
+    const month = new Date(`${periodOf(new Date())}-01T00:00:00Z`);
+    const lastMonth = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() - 1, 1));
+    const tenantId = (await app.get(PrismaService).client.tenant.findUniqueOrThrow({ where: { slug: 'artlift' } })).id;
+    await app.get(PrismaService).tx(tenantId, async (tx) => {
+      const set = (i: number, data: object) => tx.maintenance.updateMany({ where: { elevatorId: ids[i]!, period: month }, data });
+      await set(0, { plannedDate: day(-1) });
+      await set(1, { plannedDate: day(0) });
+      await set(2, { plannedDate: day(6) });
+      await set(3, { plannedDate: day(7) });
+      await set(4, { plannedDate: day(-1), status: 'COMPLETED', completedAt: new Date() });
+      await set(5, { status: 'COMPLETED', completedAt: new Date() });
+      await set(7, { plannedDate: day(0), status: 'IN_PROGRESS' });
+      const old = (i: number, data: object) => tx.maintenance.create({ data: { id: randomUUID(), tenantId, elevatorId: ids[i]!, period: lastMonth, ...data } });
+      await old(0, {});
+      await old(1, { plannedDate: day(-20) });
+      await old(2, { status: 'COMPLETED', completedAt: new Date() });
+    });
+    for (const base of ['', `&region=${encodeURIComponent('Nilüfer')}`, `&period=${lastMonth.toISOString().slice(0, 7)}`]) {
+      const all = (await owner.get(`/maintenance?limit=100${base}`)).body;
+      const rows = async (extra: string) => (await owner.get(`/maintenance?limit=100${base}${extra}`)).body.items.length as number;
+      for (const w of ['OVERDUE', 'TODAY', 'WEEK', 'UNPLANNED'] as const) expect([base, w, all.when[w]]).toEqual([base, w, await rows(`&when=${w}`)]);
+      for (const st of ['PLANNED', 'IN_PROGRESS', 'COMPLETED'] as const) expect([base, st, all.counts[st]]).toEqual([base, st, await rows(`&status=${st}`)]);
+      expect(Object.values(all.counts as Record<string, number>).reduce((x, y) => x + y, 0)).toBe(all.items.length);
+    }
+    const cur = (await owner.get('/maintenance?limit=100')).body;
+    expect(cur.when).toEqual({ OVERDUE: 3, TODAY: 2, WEEK: 3, UNPLANNED: 2 });
   });
 });

@@ -18,3 +18,17 @@ SELECT conrelid::regclass AS tablo, conname AS kisit FROM pg_constraint WHERE co
 -- ALTER TABLE payment VALIDATE CONSTRAINT payment_reversal_entry_id_fkey;
 -- ALTER TABLE cash_movement VALIDATE CONSTRAINT cash_movement_payment_id_fkey;
 -- ALTER TABLE staff_ledger VALIDATE CONSTRAINT staff_ledger_cash_movement_id_fkey;
+
+-- mimari-13 kalanı (para dışındaki 152 bağ): doğrulanmamış HER kısıt için kopuk satır sayısı. Yalnız okur; 0'dan büyük satır
+-- yoksa sonuç boş döner ve aşağıdaki sorgunun ürettiği VALIDATE komutları bir kez çalıştırılabilir (yazmayı durdurmaz).
+SELECT * FROM (
+  SELECT k.conrelid::regclass AS tablo, a.attname AS sutun, k.confrelid::regclass AS hedef,
+         (xpath('/row/n/text()', query_to_xml(format(
+           'SELECT count(*) AS n FROM %s t WHERE t.%I IS NOT NULL AND NOT EXISTS (SELECT 1 FROM %s h WHERE h.id = t.%I)',
+           k.conrelid::regclass, a.attname, k.confrelid::regclass, a.attname), false, true, '')))[1]::text::bigint AS kopuk
+    FROM pg_constraint k JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1]
+   WHERE k.contype = 'f' AND NOT k.convalidated AND k.connamespace = 'public'::regnamespace
+) x WHERE kopuk > 0 ORDER BY 1, 2;
+
+SELECT format('ALTER TABLE %s VALIDATE CONSTRAINT %I;', conrelid::regclass, conname) AS dogrulama_komutu
+  FROM pg_constraint WHERE contype = 'f' AND NOT convalidated AND connamespace = 'public'::regnamespace ORDER BY 1;

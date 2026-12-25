@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../ui/text';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../i18n';
 import { displayDate, maskDate, monthGrid, parseDisplayDate, parseIso, shiftMonth, toIso } from '../lib/date-input';

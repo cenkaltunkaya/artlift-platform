@@ -56,7 +56,7 @@ test.describe('telefon (390 px) liste üstü', () => {
 
     // Birincil işlem görünür ve başlıkla aynı satırda; Excel ve "En çok arıza" menüde gizli.
     const add = header.getByRole('link', { name: 'Yeni arıza' });
-    const more = header.getByRole('button', { name: 'Diğer işlemler' });
+    const more = page.getByRole('button', { name: 'Diğer işlemler', exact: true });
     await expect(add).toBeVisible();
     await expect(more).toHaveAttribute('aria-expanded', 'false');
     const [h1b, addb] = [await header.getByRole('heading', { level: 1 }).boundingBox(), await add.boundingBox()];
@@ -79,13 +79,29 @@ test.describe('telefon (390 px) liste üstü', () => {
     await expect(urgent).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/urgent=true/);
 
-    // "Diğer işlemler" açılınca ikincil düğmeler görünür, taşma yok; tekrar basınca kapanır.
+    // "Diğer işlemler" küçük menü açar, bant ve liste yerinden oynamaz (Cenk 26.12.2026); Esc kapatır.
+    const before = (await header.boundingBox())!.height;
     await more.click();
-    await expect(more).toHaveAttribute('aria-expanded', 'true');
-    await expect(header.getByRole('link', { name: 'En çok arıza' })).toBeVisible();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: /Excel/ })).toBeVisible();
+    const box = (await menu.boundingBox())!;
+    expect(box.width).toBeLessThan(300);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect((await page.locator('main section').first().boundingBox())!.height).toBe(before);
     await noHorizontalOverflow(page);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
+    // Menü satırı, gizli duran düğmeyle aynı işi yapar: bağlantı sayfayı, Excel kendi penceresini açar.
     await more.click();
-    await expect(header.getByRole('link', { name: 'En çok arıza' })).toBeHidden();
+    await menu.getByRole('menuitem', { name: /Excel/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await more.click();
+    await menu.getByRole('menuitem', { name: 'En çok arıza' }).click();
+    await expect(page).toHaveURL(/\/faults\/stats/);
   });
 
   test('bakım listesi: kısa ay seçici başlık satırında, Excel menüde, liste ilk ekranda', async ({ page }) => {
@@ -105,9 +121,9 @@ test.describe('telefon (390 px) liste üstü', () => {
     const excel = header.getByRole('button', { name: /Excel/ });
     await expect(excel).toBeHidden();
     await header.getByRole('button', { name: 'Diğer işlemler' }).click();
-    await expect(excel).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /Excel/ })).toBeVisible();
     await noHorizontalOverflow(page);
-    await header.getByRole('button', { name: 'Diğer işlemler' }).click();
+    await page.keyboard.press('Escape');
 
     const top = await firstContentTop(page);
     expect(top).not.toBeNull();

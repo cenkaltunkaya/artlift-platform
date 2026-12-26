@@ -37,8 +37,9 @@ test('gün sonu özeti: telefonda taşmaz, geçmiş gün başlıkları, görüş
   // Telefonda gün seçimi başlıkta kalır; Kopyala / Yazdır "Diğer işlemler" altındadır.
   await expect(page.getByRole('button', { name: 'Kopyala' })).toBeHidden();
   await page.getByRole('button', { name: 'Diğer işlemler' }).click();
-  await expect(page.getByRole('button', { name: 'Kopyala' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Yazdır' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Kopyala' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Yazdır' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByLabel('Gün').fill(istanbulDay(-30));
   await expect(page.getByText('O gün açılan arızalar')).toBeVisible();
   await expect(page.getByText('O güne planlı, yapılmadı')).toBeVisible();

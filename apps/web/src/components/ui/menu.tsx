@@ -21,17 +21,19 @@ export function MenuContent({ children, align = 'end', className }: { children: 
   );
 }
 
-export function MenuItem({ children, onSelect, danger, icon }: { children: ReactNode; onSelect?: () => void; danger?: boolean; icon?: ReactNode }) {
+export function MenuItem({ children, onSelect, danger, icon, disabled, checked }: { children: ReactNode; onSelect?: () => void; danger?: boolean; icon?: ReactNode; disabled?: boolean; /** Verilirse aç/kapa satırı: açıkken sonda onay işareti. */ checked?: boolean }) {
   return (
     <M.Item
       onSelect={onSelect}
+      disabled={disabled}
       className={cn(
-        'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none data-[highlighted]:bg-canvas',
+        'flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none select-none max-sm:min-h-11 data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-canvas',
         danger && 'text-danger',
       )}
     >
-      {icon && <span className="text-muted [&>svg]:size-4">{icon}</span>}
+      {icon && <span className="shrink-0 text-muted [&_svg]:size-4">{icon}</span>}
       {children}
+      {checked && <Check className="ms-auto size-4 shrink-0 text-brand" aria-hidden />}
     </M.Item>
   );
 }

@@ -10,6 +10,7 @@ import {
   istanbulDate,
   LIST_CAP,
   maskPhone,
+  redLabelStage,
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
@@ -39,10 +40,11 @@ import { ManagerNotifyService } from '../field/manager-notify.service.js';
 import { MessageService } from '../messaging/message.service.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { ContractService } from '../contracts/contract.service.js';
-import { dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
+import { dayOrNull, dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
 import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, trackingElevatorIds, trackingSelect, trackingView, type QuoteRow } from './quote-views.js';
+import { redElevators, redLabelSummary } from '../inspections/red-label.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
 import { notifyTasksOfCancelledRef } from '../tasks/tasks.service.js';
@@ -54,6 +56,9 @@ import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat
 
 /** Garanti uyarısı verilen teklif türleri (bakım ve montaj teklifi ücretlidir; uyarı gerekmez). */
 const WARRANTY_WARN_QUOTE_TYPES: string[] = ['REPAIR', 'PARTS', 'REVISION'];
+
+/** Kırmızı etiket takibinde en çok satır (en acil olanlar önce gelir). */
+const RED_LABEL_LIMIT = 500;
 
 type CreateInput = z.output<typeof createQuoteSchema>;
 type UpdateInput = z.output<typeof updateQuoteSchema>;
@@ -256,10 +261,65 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const ids = [...new Set(page.items.flatMap(trackingElevatorIds))];
       const elevators = ids.length ? await tx.elevator.findMany({ where: { id: { in: ids } }, select: { id: true, stopCount: true, capacityKg: true } }) : [];
       const byId = new Map(elevators.map((e) => [e.id, e]));
+      const red = await redElevators(tx, page.items.filter((r) => r.type === 'REVISION').flatMap(trackingElevatorIds));
       const grouped = await tx.quote.groupBy({ by: ['status'], where: { ...base, status: { in: QUOTE_TRACKING_TABS.flatMap((t) => QUOTE_TRACKING_TAB_STATUSES[t]) } }, _count: { _all: true } });
       const n = new Map(grouped.map((g) => [g.status as string, g._count._all]));
       const counts = Object.fromEntries(QUOTE_TRACKING_TABS.map((t) => [t, QUOTE_TRACKING_TAB_STATUSES[t].reduce((a, st) => a + (n.get(st) ?? 0), 0)])) as Record<(typeof QUOTE_TRACKING_TABS)[number], number>;
-      return { items: page.items.map((r) => trackingView(r, byId, day)), nextCursor: page.nextCursor, counts };
+      return { items: page.items.map((r) => trackingView(r, byId, day, r.type === 'REVISION' ? redLabelSummary(trackingElevatorIds(r), red, day) : null)), nextCursor: page.nextCursor, counts };
+    });
+  }
+
+  /**
+   * Kırmızı etiket takibi (26.12.2026, docs/01 "Kırmızı etiket 60 gün takibi"): kırmızı etiketli asansörler, son tarihi
+   * en yakın olan üstte; her birinin revizyon teklifi ve iş emri. Açık kayıt her zaman, sonuçlanmış kayıt yalnız
+   * etiketten sonra açıldıysa sayılır. Tutar/maliyet yoktur; iş emri yalnız görme izni olana gider.
+   */
+  redLabels(auth: AuthContext) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const day = today();
+      const rows = await tx.elevator.findMany({
+        where: { labelColor: 'RED', archivedAt: null, lifecycle: 'ACTIVE', building: { archivedAt: null, customer: { status: 'ACTIVE' } } },
+        select: { id: true, code: true, name: true, labelDate: true, labelFixDeadline: true, building: { select: { id: true, name: true, customer: { select: { id: true, name: true } } } } },
+        orderBy: [{ labelFixDeadline: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        take: RED_LABEL_LIMIT,
+      });
+      const ids = rows.map((r) => r.id);
+      const red = new Map(rows.map((r) => [r.id, r]));
+      const quotes = ids.length
+        ? await tx.quote.findMany({
+            where: { type: 'REVISION', deletedAt: null, status: { not: 'SUPERSEDED' }, OR: [{ elevatorIds: { hasSome: ids } }, { lines: { some: { elevatorId: { in: ids } } } }] },
+            select: { id: true, number: true, revision: true, status: true, createdAt: true, elevatorIds: true, lines: { select: { elevatorId: true } } },
+            orderBy: { createdAt: 'desc' },
+          })
+        : [];
+      const seesWork = auth.permissions.has('workorder.read') || auth.permissions.has('workorder.manage');
+      const works =
+        ids.length && seesWork
+          ? await tx.workOrder.findMany({
+              where: { type: 'REVISION', deletedAt: null, status: { not: 'CANCELLED' }, elevatorIds: { hasSome: ids } },
+              select: { id: true, number: true, status: true, plannedStart: true, plannedEnd: true, createdAt: true, elevatorIds: true },
+              orderBy: { createdAt: 'desc' },
+            })
+          : [];
+      const items = rows.map((e) => {
+        const since = dayOrNull(e.labelDate);
+        const fresh = (r: { createdAt: Date }) => since === null || istanbulDate(r.createdAt) >= since;
+        const own = quotes.filter((q) => trackingElevatorIds(q).includes(e.id) && (['DRAFT', 'SENT', 'EXPIRED', 'APPROVED'].includes(q.status) || fresh(q)));
+        // Yeni bir teklif açıkken eskisinin reddi/iptali gösterilmez.
+        const quote = own.find((q) => q.status !== 'REJECTED' && q.status !== 'CANCELLED') ?? own[0] ?? null;
+        const work = works.find((w) => w.elevatorIds.includes(e.id) && (!['COMPLETED', 'DELIVERED'].includes(w.status) || fresh(w))) ?? null;
+        return {
+          elevator: { id: e.id, code: e.code, name: e.name },
+          building: { id: e.building.id, name: e.building.name },
+          customer: e.building.customer,
+          labelDate: since,
+          redLabel: redLabelSummary([e.id], red, day)!,
+          stage: redLabelStage(quote?.status ?? null, work?.status ?? null),
+          quote: quote ? { id: quote.id, displayNumber: quoteDisplayNumber(quote.number, quote.revision), status: quote.status } : null,
+          workOrder: work ? { id: work.id, number: work.number, status: work.status, plannedStart: dayOrNull(work.plannedStart), plannedEnd: dayOrNull(work.plannedEnd) } : null,
+        };
+      });
+      return { items };
     });
   }
 
@@ -336,7 +396,10 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
     // Ar-Ge tur 11: garantideki asansör (tamir/parça/revizyon teklifinde "Garanti kapsamında — ücret yazma" uyarısı; engellemez).
     const elevators = rows.map(({ warrantyStatus, warrantyUntil, ...e }) => ({ ...e, warranty: elevatorWarranty({ warrantyStatus, warrantyUntil }) }));
     const warrantyWarning = WARRANTY_WARN_QUOTE_TYPES.includes(q.type) && elevators.some((e) => e.warranty.active);
-    return { ...officeView(q, canViewCost(auth), today()), elevators, warrantyWarning, revisions, ...(await deletedInfo(tx, q)) };
+    const lineIds = q.type === 'REVISION' ? (await tx.quoteLine.findMany({ where: { quoteId: q.id, elevatorId: { not: null } }, select: { elevatorId: true } })).map((l) => l.elevatorId!) : [];
+    const redIds = q.type === 'REVISION' ? [...q.elevatorIds, ...lineIds] : [];
+    const redLabel = redLabelSummary(redIds, await redElevators(tx, redIds), today());
+    return { ...officeView(q, canViewCost(auth), today()), elevators, redLabel, warrantyWarning, revisions, ...(await deletedInfo(tx, q)) };
   }
 
   /** PDF ve portal için maliyetsiz görünüm (kapsam denetimi çağırandadır). */

@@ -1,6 +1,6 @@
 'use client';
 import { QUOTE_TRACKING_SORTS, QUOTE_TRACKING_TABS, QUOTE_TYPES, elevatorSummaryParts, type QuoteStatus, type QuoteTrackingSort, type QuoteTrackingTab, type QuoteType } from '@artlift/shared';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search, Table2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { DecisionDialog, SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { ProspectBadge } from '@/components/quotes/badges';
+import { RedLabelBadge } from '@/components/inspections/badges';
+import { RedLabelList, useRedLabels } from '@/components/quotes/red-label-list';
 import { TrackingStatusPicker, type TrackingAction } from '@/components/quotes/tracking-status';
 import { ExportButton } from '@/components/reports/parts';
 import { Button } from '@/components/ui/button';
@@ -22,6 +24,7 @@ import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
+import type { RedLabel } from '@/lib/inspections';
 import { useQuoteFormat, type CustomerStatus, type Money } from '@/lib/quotes';
 import { pickParam, useFiltersInUrl, useSearchInUrl } from '@/lib/url-filters';
 
@@ -45,6 +48,7 @@ type TrackingRow = {
   rejectReason: string | null;
   cancelReason: string | null;
   elevators: { count: number; stops: number[]; capacities: number[] };
+  redLabel: RedLabel | null;
   version: number;
 };
 type TrackingPage = { items: TrackingRow[]; nextCursor: string | null; counts: Record<QuoteTrackingTab, number> };
@@ -52,6 +56,10 @@ type TrackingPage = { items: TrackingRow[]; nextCursor: string | null; counts: R
 /** SortTh anahtarı ("date" / "-date") ↔ sunucu sıralaması. */
 const toSortKey = (s: QuoteTrackingSort) => (s.endsWith('_desc') ? '-' : '') + s.split('_')[0];
 const fromSortKey = (k: string): QuoteTrackingSort => `${k.replace(/^-/, '')}_${k.startsWith('-') ? 'desc' : 'asc'}` as QuoteTrackingSort;
+
+/** "Kırmızı etiket" (26.12.2026) teklif durumu değil, asansör listesidir; kendi ucundan gelir. */
+const TABS = [...QUOTE_TRACKING_TABS, 'red'] as const;
+type Tab = (typeof TABS)[number];
 
 function Tracking() {
   const t = useTranslations('quotes.tracking');
@@ -66,11 +74,13 @@ function Tracking() {
   const errorText = useErrorText();
   const { confirm, dialog } = useConfirm();
   const params = useSearchParams();
-  const [tab, setTab] = useState<QuoteTrackingTab>(() => pickParam(params, 'tab', QUOTE_TRACKING_TABS) || 'pending');
+  const [tab, setTab] = useState<Tab>(() => pickParam(params, 'tab', TABS) || 'pending');
   const [type, setType] = useState<QuoteType | ''>(() => pickParam(params, 'type', QUOTE_TYPES));
   const [sort, setSort] = useState<QuoteTrackingSort>(() => pickParam(params, 'sort', QUOTE_TRACKING_SORTS) || 'date_desc');
   const [q, setQ] = useSearchInUrl();
   const query = useDeferredValue(q.trim());
+  const isRed = tab === 'red';
+  const red = useRedLabels();
   // Pencereler: satırdaki seçimden sonra onay / karar / iptal.
   const [decide, setDecide] = useState<{ row: TrackingRow; decision: 'APPROVED' | 'REJECTED' } | null>(null);
   const [cancelRow, setCancelRow] = useState<TrackingRow | null>(null);
@@ -99,9 +109,12 @@ function Tracking() {
     },
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: !isRed,
   });
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
-  const counts = list.data?.pages[0]?.counts;
+  // Kırmızı etiket sekmesindeyken de diğer sekmelerin sayısı görünsün.
+  const firstCounts = useQuery({ queryKey: ['quotes', 'tracking', 'counts'], queryFn: () => api<TrackingPage>('/quotes/tracking?limit=1'), enabled: isRed });
+  const counts = isRed ? firstCounts.data?.counts : list.data?.pages[0]?.counts;
   const refresh = () => qc.invalidateQueries({ queryKey: ['quotes'] });
 
   const pick = (row: TrackingRow, a: TrackingAction) => {
@@ -138,8 +151,9 @@ function Tracking() {
   const reasonOf = (r: TrackingRow) => (r.status === 'REJECTED' ? r.rejectReason : r.status === 'CANCELLED' ? r.cancelReason : null);
   const dateMeta = (r: TrackingRow) => (r.sentAt && r.daysWaiting !== null ? t('sentWaiting', { date: d.date(r.sentAt), days: r.daysWaiting }) : null);
 
-  const tabs = QUOTE_TRACKING_TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: counts ? counts[k] : null }));
-  const searching = !!query;
+  const tabs = TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: k === 'red' ? (red.data?.items.length ?? null) : counts ? counts[k] : null }));
+  // Kırmızı etiket sekmesinde arama yalnız o listede süzer.
+  const searching = !!query && !isRed;
 
   return (
     <div>
@@ -175,7 +189,7 @@ function Tracking() {
           }}
         />
       )}
-      <PageHeader icon={<Table2 />} title={t('title')} description={t('description')} actions={<ExportButton reportKey="quote-tracking" query={exportQuery} />} />
+      <PageHeader icon={<Table2 />} title={t('title')} description={t('description')} actions={!isRed && <ExportButton reportKey="quote-tracking" query={exportQuery} />} />
       <Card>
         <FilterBar
           desktop={
@@ -195,14 +209,16 @@ function Tracking() {
                 ))}
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <Select aria-label={tl('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
-                  <option value="">{tl('allTypes')}</option>
-                  {QUOTE_TYPES.map((k) => (
-                    <option key={k} value={k}>
-                      {tt(k)}
-                    </option>
-                  ))}
-                </Select>
+                {!isRed && (
+                  <Select aria-label={tl('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
+                    <option value="">{tl('allTypes')}</option>
+                    {QUOTE_TYPES.map((k) => (
+                      <option key={k} value={k}>
+                        {tt(k)}
+                      </option>
+                    ))}
+                  </Select>
+                )}
                 <div className="relative sm:ms-auto sm:w-80">
                   <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                   <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
@@ -213,7 +229,7 @@ function Tracking() {
           }
           leading={<MobileTabSelect label={t('tabs')} value={tab} onChange={setTab} tabs={tabs} />}
           search={{ value: q, onChange: setQ, placeholder: t('search') }}
-          chips={[
+          chips={isRed ? [] : [
             ...(type ? [{ key: 'type', label: `${tl('type')}: ${tt(type)}`, onRemove: () => setType('') }] : []),
             ...(sort !== 'date_desc' ? [{ key: 'sort', label: `${t('sort')}: ${t(`sortBy.${sort}`)}`, onRemove: () => setSort('date_desc') }] : []),
           ] satisfies FilterChip[]}
@@ -223,6 +239,8 @@ function Tracking() {
           }}
           below={<p className="text-note text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>}
         >
+          {!isRed && (
+            <>
           <Field label={tl('type')}>
             {(id) => (
               <Select id={id} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="h-11">
@@ -246,9 +264,13 @@ function Tracking() {
               </Select>
             )}
           </Field>
+            </>
+          )}
         </FilterBar>
-        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
-        {list.isLoading ? (
+        {!isRed && list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
+        {isRed ? (
+          <RedLabelList list={red} query={query} />
+        ) : list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
@@ -290,6 +312,11 @@ function Tracking() {
                             {r.customer.name}
                           </Link>
                           <ProspectBadge status={r.customer.status} className="ms-2" />
+                          {r.redLabel && (
+                            <span className="mt-1 block">
+                              <RedLabelBadge redLabel={r.redLabel} />
+                            </span>
+                          )}
                           <span className="block text-note text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
                           {reason && <span className="block text-note text-danger">{t('reason', { reason })}</span>}
                         </td>
@@ -327,6 +354,11 @@ function Tracking() {
                           <span className="font-mono">{r.displayNumber}</span> · {tt(r.type)} · {d.date(r.createdAt)}
                         </span>
                         <span className="block text-note text-muted">{elevatorText(r)}</span>
+                        {r.redLabel && (
+                          <span className="mt-1 block">
+                            <RedLabelBadge redLabel={r.redLabel} />
+                          </span>
+                        )}
                         {dateMeta(r) && <span className="block text-note text-muted">{dateMeta(r)}</span>}
                         {reason && <span className="block text-note text-danger">{t('reason', { reason })}</span>}
                       </span>

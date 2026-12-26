@@ -1,4 +1,5 @@
 'use client';
+import { RedLabelBadge } from '@/components/inspections/badges';
 import { SavedViews } from '@/components/saved-views';
 import { HOLD_REASONS, WORK_ORDER_TYPES, type HoldReason, type WorkOrderSection, type WorkOrderType } from '@artlift/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -127,6 +128,7 @@ function Row({ r, menu, showDaysLeft = false }: { r: WorkOrderListItem; menu: Me
             <WorkOrderPriorityBadge priority={r.priority} />
             <WorkOrderStatusBadge status={r.status} holdReason={r.holdReason} />
             {showDaysLeft ? <DaysLeftBadge days={r.daysLeft} /> : r.overdue && <Badge tone="danger">{t('overdueDays', { days: r.daysOverdue })}</Badge>}
+            <RedLabelBadge redLabel={r.redLabel} />
             {r.materialMissing && <Badge tone="danger">{t('materialMissing')}</Badge>}
             {r.pendingCustomerTasks > 0 && (
               <Badge tone="warning">{t('customerTasksPending', { count: r.pendingCustomerTasks })}</Badge>

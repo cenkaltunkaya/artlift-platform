@@ -114,6 +114,11 @@ export function PlanDialog({
             )}
           </Field>
         </div>
+        {w.redLabel?.fixDeadline && (
+          <Alert tone={(end || start) > w.redLabel.fixDeadline ? 'warning' : 'brand'}>
+            <span data-testid="plan-red-label">{t((end || start) > w.redLabel.fixDeadline ? 'redLabelLate' : 'redLabelInfo', { date: day(w.redLabel.fixDeadline) })}</span>
+          </Alert>
+        )}
         <div className="flex flex-col gap-1.5">
           <span id={`wo-priority-${w.id}`} className="text-sm font-medium">
             {t('priority')}

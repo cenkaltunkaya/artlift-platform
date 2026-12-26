@@ -529,6 +529,43 @@ export const quoteTrackingSchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
+/**
+ * Kırmızı etiket takibi (26.12.2026, docs/01 "Kırmızı etiket 60 gün takibi"): asansörün revizyon teklifi ve iş emrinden
+ * işin aşaması. İş emri varsa teklif durumunun önüne geçer.
+ */
+export const RED_LABEL_STAGES = ['NO_QUOTE', 'QUOTE_DRAFT', 'QUOTE_SENT', 'QUOTE_REJECTED', 'QUOTE_CANCELLED', 'QUOTE_APPROVED', 'WORK_TO_PLAN', 'WORK_PLANNED', 'WORK_IN_PROGRESS', 'WORK_ON_HOLD', 'WORK_DONE'] as const;
+export type RedLabelStage = (typeof RED_LABEL_STAGES)[number];
+export function redLabelStage(quoteStatus: string | null, workOrderStatus: string | null): RedLabelStage {
+  switch (workOrderStatus) {
+    case 'TO_PLAN':
+      return 'WORK_TO_PLAN';
+    case 'PLANNED':
+      return 'WORK_PLANNED';
+    case 'IN_PROGRESS':
+      return 'WORK_IN_PROGRESS';
+    case 'ON_HOLD':
+      return 'WORK_ON_HOLD';
+    case 'COMPLETED':
+    case 'DELIVERED':
+      return 'WORK_DONE';
+  }
+  switch (quoteStatus) {
+    case 'DRAFT':
+      return 'QUOTE_DRAFT';
+    case 'SENT':
+    case 'EXPIRED':
+      return 'QUOTE_SENT';
+    case 'REJECTED':
+      return 'QUOTE_REJECTED';
+    case 'CANCELLED':
+      return 'QUOTE_CANCELLED';
+    case 'APPROVED':
+    case 'CONVERTED':
+      return 'QUOTE_APPROVED';
+  }
+  return 'NO_QUOTE';
+}
+
 /** "Elle gönderildi olarak işaretle": müşteriye SMS / e-posta / portal bildirimi gitmez; geçerlilik bugünden başlar. */
 export const markQuoteSentSchema = z.object({ validityDays: z.coerce.number().int().min(1).max(365).optional() });
 

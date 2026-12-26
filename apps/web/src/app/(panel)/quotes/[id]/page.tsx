@@ -1,4 +1,5 @@
 'use client';
+import { RedLabelBadge } from '@/components/inspections/badges';
 import dynamic from 'next/dynamic';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, CalendarPlus, ClipboardCheck, Copy, PackageCheck, Truck, UserRoundCheck, FileSignature, FileText, Gavel, GitBranch, History, Paperclip, Share2, TriangleAlert } from 'lucide-react';
@@ -263,6 +264,14 @@ function QuoteDetailView({ id }: { id: string }) {
           <Link href={`/quotes/${x.revisions[x.revisions.length - 1]!.id}`} className="font-medium underline">
             {t('goLatest')}
           </Link>
+        </Alert>
+      )}
+      {x.redLabel && x.status !== 'CANCELLED' && x.status !== 'SUPERSEDED' && (
+        <Alert tone="warning">
+          <span className="flex flex-wrap items-center gap-2">
+            <RedLabelBadge redLabel={x.redLabel} />
+            {x.redLabel.fixDeadline && <span>{t('redLabelDeadline', { date: day(x.redLabel.fixDeadline) })}</span>}
+          </span>
         </Alert>
       )}
       {x.warrantyWarning && x.status !== 'CANCELLED' && (

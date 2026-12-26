@@ -63,6 +63,13 @@ export class QuoteController {
     return this.quotes.tracking(auth, q);
   }
 
+  /** Kırmızı etiket takibi (26.12.2026): kırmızı etiketli asansörler ve revizyon işinin aşaması; tutarsız. */
+  @Get('red-labels')
+  @RequirePermission('quote.read')
+  redLabels(@CurrentAuth() auth: AuthContext) {
+    return this.quotes.redLabels(auth);
+  }
+
   /** İşe dönüşmemiş onaylı teklifler: sayı + en eski 5 (ana sayfa ve Onaylar). */
   @Get('not-started')
   @RequirePermission('quote.read')

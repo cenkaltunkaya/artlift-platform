@@ -1,3 +1,4 @@
+import type { RedLabel } from '../inspections/red-label.js';
 import { calculateQuoteTotals, daysBetween, quoteDisplayNumber, type QuoteLineTotals, type QuoteTotals } from '@artlift/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { dayOrNull, moneyText, userRef } from '../contracts/common.js';
@@ -390,7 +391,7 @@ export const trackingElevatorIds = (q: Pick<TrackingRow, 'elevatorIds' | 'lines'
 
 const uniqSorted = (xs: (number | null)[]) => [...new Set(xs.filter((x): x is number => x !== null))].sort((a, b) => a - b);
 
-export function trackingView(q: TrackingRow, elevators: Map<string, { stopCount: number | null; capacityKg: number | null }>, day: string) {
+export function trackingView(q: TrackingRow, elevators: Map<string, { stopCount: number | null; capacityKg: number | null }>, day: string, redLabel: RedLabel | null = null) {
   const ids = trackingElevatorIds(q);
   const known = ids.flatMap((id) => (elevators.has(id) ? [elevators.get(id)!] : []));
   const sentDay = q.sentAt ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(q.sentAt) : null;
@@ -420,6 +421,8 @@ export function trackingView(q: TrackingRow, elevators: Map<string, { stopCount:
     cancelledAt: q.cancelledAt,
     cancelReason: q.status === 'CANCELLED' ? q.cancelReason : null,
     elevators: { count: ids.length, stops: uniqSorted(known.map((e) => e.stopCount)), capacities: uniqSorted(known.map((e) => e.capacityKg)) },
+    /** Kırmızı etiketli asansörü olan revizyonda son tarih (26.12.2026). */
+    redLabel,
     version: q.version,
   };
 }

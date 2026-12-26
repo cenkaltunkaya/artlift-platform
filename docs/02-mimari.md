@@ -1410,3 +1410,9 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - **urun-19:** yeni tablo yok; `partsUnderWarranty` (registry/part-warranty.ts) stok kullanım hareketlerinden hesaplar. `GET /elevators/:id/part-warranties` (`elevator.read` + kapsam); parça talebi ayrıntısına `partWarranties` ve `PART_IN_WARRANTY` uyarısı.
 - **urun-27:** `tenant.settings.showLiftdeskTools` (genel ayar, varsayılan false); yalnız web'de düğmeyi gizler.
 - **urun-33:** tablo `saved_view` (kişi, `path`, `query`). `GET /me/saved-views?path=`, `POST`, `POST /:id/delete` (yalnız kendi kaydı; müşteri tarafı erişemez). `path` yalnız `SAVED_VIEW_PATHS` (shared) listesinden; sorguda `/ \ # ?` ve denetim karakteri yok (açık yönlendirme koruması).
+
+## Kırmızı etiket 60 gün takibi (26.12.2026) — gereksinimler "Kırmızı etiket 60 gün takibi"
+
+- Şema değişmedi: `elevator.label_color` + `label_fix_deadline` (son onaylı denetimden türer) tek kaynaktır. Ortak hesap `apps/api/src/inspections/red-label.ts` (`redLabelSummary`: en yakın son tarih, kalan gün, kırmızı asansör sayısı).
+- `GET /quotes/red-labels` (`quote.read`, en acil 500 satır): asansör başına satır + ilgili revizyon teklifi ve iş emri; aşamayı `redLabelStage` (shared) hesaplar. İş emri yalnız `workorder.read` / `workorder.manage` ile yanıta girer.
+- `GET /quotes/tracking`, teklif ayrıntısı (ofis), `GET /work-orders` ve iş emri ayrıntısı `redLabel` alanı taşır (yalnız `REVISION`; portal yanıtlarında yok).

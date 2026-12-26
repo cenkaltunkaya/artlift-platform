@@ -104,7 +104,7 @@ export function ViewAsDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             {role.users.length > 6 && (
               <div className="relative">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                <Input className="ps-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
+                <Input type="search" className="ps-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
               </div>
             )}
             <ul className="flex flex-col overflow-hidden rounded-xl border border-line">

@@ -7,6 +7,8 @@ export type ScanContext = {
   elevator: { id: string; code: string; name: string; building: { id: string; name: string; hasLocation: boolean } };
   faults: { id: string; number: string; status: string; trapped: boolean; assignedToMe: boolean }[];
   maintenance: { id: string; status: string; mine: boolean; inProgressByMe: boolean } | null;
+  /** Bakım neden başlatılamıyor (kırmızı etiket); engel yoksa null. */
+  maintenanceBlocked?: 'RED_LABEL' | null;
   suggestion: { action: 'FAULT_ARRIVE' | 'MAINTENANCE_RESUME' | 'MAINTENANCE_START' | 'NONE'; faultId?: string; maintenanceId?: string };
 };
 
@@ -36,7 +38,7 @@ export function remoteOptions(ctx: ScanContext, can: (permission: string) => boo
   const m = ctx.maintenance;
   if (m && can('maintenance.perform')) {
     if (m.inProgressByMe) out.push({ kind: 'MAINTENANCE_RESUME', maintenanceId: m.id });
-    else if (m.status === 'PLANNED' && (ctx.suggestion.action === 'MAINTENANCE_START' || ctx.suggestion.action === 'FAULT_ARRIVE'))
+    else if (m.status === 'PLANNED' && !ctx.maintenanceBlocked && (ctx.suggestion.action === 'MAINTENANCE_START' || ctx.suggestion.action === 'FAULT_ARRIVE'))
       out.push({ kind: 'MAINTENANCE_START', maintenanceId: m.id, confirmOpenFault: mine.length > 0 });
   }
   return out;

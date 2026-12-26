@@ -15,6 +15,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Alert, Badge } from '@/components/ui/misc';
 import { api, ApiError, post } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { arriveFaultOffline } from '@/lib/faults';
 import { isNetworkError } from '@/lib/field-actions';
@@ -31,6 +32,8 @@ type ScanContext = {
   elevator: { id: string; code: string; name: string; building: { id: string; name: string; hasLocation: boolean } };
   faults: ScanFault[];
   maintenance: { id: string; status: string; mine: boolean; inProgressByMe: boolean } | null;
+  /** Bakımın neden başlatılamadığı; engel yoksa null. */
+  maintenanceBlocked?: 'RED_LABEL' | null;
   suggestion:
     | { action: 'FAULT_ARRIVE'; faultId: string }
     | { action: 'MAINTENANCE_RESUME'; maintenanceId: string }
@@ -147,6 +150,11 @@ function Scanner() {
     const u = me.user;
     const r = await startMaintenanceOffline({ code: s.code, method: s.method, qrSkipReason: s.reason, location, confirmOpenFault }, { id: u.id, firstName: u.firstName, lastName: u.lastName }).catch(() => null);
     if (!r) return false;
+    if (r === 'red') {
+      setBusy(null);
+      setError(t('redLabelText'));
+      return true;
+    }
     if (!r.resumed) offlineToast(to('startedOffline'));
     router.replace(`/field/${r.id}`);
     return true;
@@ -292,7 +300,7 @@ function Scanner() {
   }, [fromLink, run]);
 
   const suggested = ctx && ctx.suggestion.action === 'FAULT_ARRIVE' ? ctx.faults.find((f) => f.id === (ctx.suggestion as { faultId: string }).faultId) : null;
-  const maintenanceStartable = !!ctx?.maintenance && ctx.maintenance.status !== 'COMPLETED' && can('maintenance.perform');
+  const maintenanceStartable = !!ctx?.maintenance && ctx.maintenance.status !== 'COMPLETED' && !ctx.maintenanceBlocked && can('maintenance.perform');
 
   // QR zorunluysa kodla başlatma yetki + gerekçe ister; ayar kapalıysa herkes kodla başlatabilir.
   const reasonNeeded = cfg?.qrRequired !== false;
@@ -340,7 +348,7 @@ function Scanner() {
           <p className="text-sm text-ink">
             {ctx.elevator.code} · {ctx.elevator.name} · {ctx.elevator.building.name}
           </p>
-          <p className="text-sm text-muted">{t('choiceText')}</p>
+          <p className="text-sm text-muted">{t(ctx.maintenanceBlocked ? 'redLabelText' : 'choiceText')}</p>
           <Button size="lg" variant="danger" disabled={!!busy} onClick={() => void arriveFault(last.current!, suggested.id)}>
             {t('arriveFault', { number: suggested.number })}
           </Button>
@@ -352,12 +360,12 @@ function Scanner() {
         </div>
       )}
       {ctx && none && last.current && (
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4" role="status">
-          <p className="font-semibold">{t('noneTitle')}</p>
+        <div className={cn('flex flex-col gap-3 rounded-xl border p-4', ctx.maintenanceBlocked ? 'border-danger/30 bg-danger-soft' : 'border-line bg-surface')} role={ctx.maintenanceBlocked ? 'alert' : 'status'} data-testid={ctx.maintenanceBlocked ? 'red-label-block' : undefined}>
+          <p className={cn('font-semibold', ctx.maintenanceBlocked && 'text-danger')}>{t(ctx.maintenanceBlocked ? 'redLabelTitle' : 'noneTitle')}</p>
           <p className="text-sm text-ink">
             {ctx.elevator.code} · {ctx.elevator.name} · {ctx.elevator.building.name}
           </p>
-          <p className="text-sm text-muted">{t('noneText')}</p>
+          <p className="text-sm text-muted">{t(ctx.maintenanceBlocked ? 'redLabelText' : 'noneText')}</p>
           {ctx.faults.map((f) => (
             <Button key={f.id} variant="secondary" size="lg" disabled={!!busy} onClick={() => void arriveFault(last.current!, f.id)}>
               {t('arriveFault', { number: f.number })}

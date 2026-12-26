@@ -43,6 +43,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
   const [radius, setRadius] = useState(String(initial.radiusM));
   const [locationRequired, setLocationRequired] = useState(initial.locationRequired);
   const [qrRequired, setQrRequired] = useState(initial.qrRequired);
+  const [redLabelBlocked, setRedLabelBlocked] = useState(initial.redLabelBlocked);
   const [groups, setGroups] = useState<GroupText[]>(toText(initial.checklist));
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +59,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
   };
 
   const save = async () => {
-    const body = { radiusM: Number(radius), locationRequired, qrRequired, checklist: fromText(groups) };
+    const body = { radiusM: Number(radius), locationRequired, qrRequired, redLabelBlocked, checklist: fromText(groups) };
     const parsed = maintenanceSettingsSchema.safeParse(body);
     if (!parsed.success) {
       setError(t('invalid'));
@@ -72,6 +73,7 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
       setGroups(toText(saved.checklist));
       setLocationRequired(saved.locationRequired);
       setQrRequired(saved.qrRequired);
+      setRedLabelBlocked(saved.redLabelBlocked);
       setDirty(false);
       toast.success(t('saved'));
     } catch (e) {
@@ -106,6 +108,17 @@ function Editor({ initial }: { initial: MaintenanceSettings }) {
               }}
             />
             <p className="ms-7 mt-0.5 text-note text-muted">{t('qrRequired.hint')}</p>
+          </div>
+          <div>
+            <Checkbox
+              label={t('redLabelBlocked.label')}
+              checked={redLabelBlocked}
+              onChange={(e) => {
+                setRedLabelBlocked(e.target.checked);
+                setDirty(true);
+              }}
+            />
+            <p className="ms-7 mt-0.5 text-note text-muted">{t('redLabelBlocked.hint')}</p>
           </div>
         </div>
         <Field label={t('radius')} hint={t('radiusHint')} className="max-w-xs">
@@ -198,7 +211,7 @@ export function MaintenanceSettingsCard() {
   return (
     <Card id="maintenance">
       <CardHeader icon={<ClipboardCheck />} title={t('title')} description={t('description')} />
-      {q.data ? <Editor key={`${q.data.locationRequired}${q.data.qrRequired}`} initial={q.data} /> : <Skeleton className="m-5 h-64" />}
+      {q.data ? <Editor key={`${q.data.locationRequired}${q.data.qrRequired}${q.data.redLabelBlocked}`} initial={q.data} /> : <Skeleton className="m-5 h-64" />}
     </Card>
   );
 }

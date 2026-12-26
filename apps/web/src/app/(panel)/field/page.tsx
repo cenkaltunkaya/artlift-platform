@@ -12,12 +12,12 @@ import { MaintenanceStatusBadge, PlannedChip } from '@/components/maintenance/st
 import { directionsUrl } from '@/components/registry/location-picker';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
-import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
+import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
 import { api, post } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useErrorText } from '@/lib/errors';
 import { useDate } from '@/lib/format';
-import { type MaintenanceRow, elevatorLabel } from '@/lib/maintenance';
+import { type MaintenanceRow, elevatorLabel, maintenanceBlocked } from '@/lib/maintenance';
 import { WaitingToSend } from '@/components/offline-hint';
 import { usePendingActions } from '@/lib/field-actions';
 import { usePendingOps } from '@/lib/pending-ops';
@@ -172,6 +172,7 @@ export default function FieldPage() {
           <ul className="divide-y divide-line">
             {shown.map((m) => {
               const b = m.elevator.building;
+              const blocked = maintenanceBlocked(m, cfg);
               return (
                 <li key={m.id} className="flex items-center gap-3 px-4 py-3">
                   <Link href={m.status === 'PLANNED' ? `/elevators/${m.elevator.id}` : `/field/${m.id}`} className="min-w-0 flex-1">
@@ -179,14 +180,15 @@ export default function FieldPage() {
                       {elevatorLabel(m.elevator)}
                     </span>
                     <span className="block truncate text-note text-muted">{[b.region, b.address].filter(Boolean).join(' · ') || b.customer.name}</span>
-                    <span className="mt-1 flex items-center gap-2">
+                    <span className="mt-1 flex flex-wrap items-center gap-2">
+                      {blocked && <Badge tone="danger">{t('redLabelBadge')}</Badge>}
                       <MaintenanceStatusBadge status={m.status} />
                       <PlannedChip m={m} />
                       {m.completedAt && <span className="text-xs text-muted">{d.dateTime(m.completedAt)}</span>}
                       {waiting.has(m.id) && <WaitingToSend />}
                     </span>
                   </Link>
-                  {m.status === 'PLANNED' && cfg?.qrRequired === false && (
+                  {m.status === 'PLANNED' && !blocked && cfg?.qrRequired === false && (
                     <LinkButton href={`/field/scan?code=${encodeURIComponent(m.elevator.code)}&manual=1`} size="sm">{t('start')}</LinkButton>
                   )}
                   {b.latitude !== null && b.longitude !== null && m.status !== 'COMPLETED' && (

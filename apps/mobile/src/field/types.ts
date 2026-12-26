@@ -145,7 +145,7 @@ export type FieldPackage = {
     workOrderSteps: Record<string, unknown>;
     inspectionItems: Record<string, unknown>;
     inspectionBodies: string[];
-    maintenanceRules: { locationRequired: boolean; qrRequired: boolean; radiusM: number };
+    maintenanceRules: { locationRequired: boolean; qrRequired: boolean; radiusM: number; redLabelBlocked?: boolean };
   };
   generatedAt: string;
   balanceAsOf: string | null;

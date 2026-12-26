@@ -1102,6 +1102,11 @@ describe('Hata 6 — kırmızı etiketli asansörde bakım borcu sessizce yazıl
     if (r.status !== 201) throw new Error(JSON.stringify(r.body));
     return r.body as { id: string; number: string; fixDeadline: string | null };
   }
+  // Kırmızı etikette bakım varsayılan olarak başlatılamaz (Cenk 26.12.2026); borç kuralı, ofis engeli kapattığında işler.
+  beforeEach(async () => {
+    const r = await owner.put('/settings/maintenance', { redLabelBlocked: false });
+    if (r.status !== 200) throw new Error(JSON.stringify(r.body));
+  });
   const entries = async (customerId: string) => (await owner.get(`/account/entries?customerId=${customerId}`)).body.items as { refId?: string; kind: string }[];
 
   it('kırmızıda borç "onay bekleyen" olur, ofise bir kez bildirim; tarama yazmaz; "yine de yaz" tek borç yazar, karar bir kez verilir', async () => {

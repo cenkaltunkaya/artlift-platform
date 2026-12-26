@@ -69,10 +69,12 @@ export const maintenanceSettingsSchema = z.object({
   locationRequired: z.boolean().default(true),
   /** QR zorunlu: açıkken kodla başlatma yalnızca `maintenance.skip_qr` yetkisi ve gerekçeyle; kapalıyken herkes kodla başlatabilir. */
   qrRequired: z.boolean().default(true),
+  /** Kırmızı etiketli asansörde bakım başlatılmaz (Cenk 26.12.2026); özel durumda ofis kapatır. */
+  redLabelBlocked: z.boolean().default(true),
   checklist: checklistSchema.default(DEFAULT_CHECKLIST),
 });
 export type MaintenanceSettings = z.output<typeof maintenanceSettingsSchema>;
-export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = { radiusM: 150, locationRequired: true, qrRequired: true, checklist: DEFAULT_CHECKLIST };
+export const DEFAULT_MAINTENANCE_SETTINGS: MaintenanceSettings = { radiusM: 150, locationRequired: true, qrRequired: true, redLabelBlocked: true, checklist: DEFAULT_CHECKLIST };
 
 /** Aşama 14: konum nesnesi `capturedAt` ve `source` (LIVE/PREVIOUS) alanlarıyla genişledi (bkz. location.ts). */
 const coordinate = fieldLocationSchema;

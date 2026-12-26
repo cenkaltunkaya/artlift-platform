@@ -118,6 +118,7 @@
     "noAccessCustomerStaffText": "Bu sayfa firma personeli içindir. Bilgi için firmamızla görüşebilirsiniz.",
     "noAccessCustomerText": "Bu bölüm bina yöneticisine açıktır. Bilgi için bina yöneticinizle ya da firmamızla görüşebilirsiniz.",
     "clearSearch": "Aramayı ve süzgeçleri temizle",
+    "clearInput": "Yazılanı sil",
     "listCapped": "Yalnız {count} kayıt gösteriliyor; burada görünmeyen başka kayıtlar olabilir.",
     "recordInfo": "Bilgiler",
     "recordInfoEdit": "Bilgileri düzenle"
@@ -2132,6 +2133,7 @@
     "quote_duplicate_elevator": "Aynı asansör için birden fazla aylık ücret kalemi var.",
     "quote_expired": "Teklifin geçerlilik süresi doldu. Firma ile iletişime geçin.",
     "elevator_installing": "Bu asansör montajda; bakım ve sözleşme işlemleri teslimden sonra yapılabilir.",
+    "elevator_red_label": "Bu asansör kırmızı etiketli olduğu için bakım yapılamaz. Etiket yenilenince bakım yeniden açılır; özel durumda ofisi arayın.",
     "quote_type_no_work_items": "EN 81-20 maddeleri ve müşteriye ait işler yalnızca revizyon ve montaj tekliflerine eklenebilir.",
     "quote_line_not_found": "Bağlanmak istenen teklif kalemi bulunamadı.",
     "customer_task_not_found": "Müşteriye ait iş bulunamadı.",
@@ -3703,6 +3705,8 @@
       "startMaintenanceAnyway": "Yine de bakımı başlat",
       "noneTitle": "Bu asansörde şu an başlatılacak bakım yok",
       "noneText": "Bu ayın bakımı tamamlanmış ya da asansör bakımda değil. Arıza için geldiyseniz arıza kaydını aşağıdan açın.",
+      "redLabelTitle": "Kırmızı etiket: bakım yapılamaz",
+      "redLabelText": "Bu asansör kırmızı etiketli olduğu için bakım yapılamaz. Etiket yenilenince bakım yeniden açılır; özel durumda ofisi arayın.",
       "openFault": "Arıza kaydı aç / arızaya var",
       "confirmTitle": "Açık arıza var",
       "trapped": "Mahsur",
@@ -3796,6 +3800,7 @@
     },
     "scanButton": "QR ile bakım başlat",
     "start": "Başlat",
+    "redLabelBadge": "Kırmızı etiket: bakım yok",
     "collectPayment": "Tahsilat al",
     "next": {
       "title": "Sıradaki bakım ({count} kaldı)",
@@ -3836,6 +3841,10 @@
       "off": "QR zorunlu: kapatıldı. İş bitince tekrar açmayı unutmayın.",
       "confirmOffTitle": "\"QR zorunlu\" kapatılsın mı?",
       "confirmOnTitle": "\"QR zorunlu\" açılsın mı?"
+    },
+    "redLabelBlocked": {
+      "label": "Kırmızı etiketli asansörde bakım yapılmasın",
+      "hint": "Açıkken teknisyen QR okutsa da kodu elle yazsa da kırmızı etiketli asansörde bakım başlatamaz; uyarı görür. Etiketi yenilenen asansörde bakım kendiliğinden açılır. Özel durumda kapatın, iş bitince tekrar açın. Arıza ve revizyon işleri etkilenmez."
     },
     "companyWideHint": "Bu ayar tüm firmada geçerli: bütün teknisyenlerin bütün bakımları için hemen değişir. Değişiklik işlem geçmişine yazılır.",
     "confirmOff": "Evet, tüm firmada kapat",
@@ -11963,6 +11972,7 @@
         "ELEVATOR_CODE_NOT_FOUND": "Asansör kodu bulunamadı. Etiketi yeniden okutun.",
         "ELEVATOR_ARCHIVED": "Bu asansör arşivlenmiş. Ofisi arayın.",
         "ELEVATOR_INSTALLING": "Asansör montajda; bakım başlatılmaz.",
+        "ELEVATOR_RED_LABEL": "Bu asansör kırmızı etiketli; bakım yapılmaz. Gerekirse ofisi arayın.",
         "CUSTOMER_IS_PROSPECT": "Bu müşteri henüz aday; bakım başlatılmaz.",
         "TIMESHEET_LOCKED": "Bu ayın puantajı kilitli. Düzeltme için ofise yazın.",
         "LOCATION_INACCURATE": "Konum yeterince net değil. Açık alanda birkaç saniye bekleyip konumu yeniden kaydedin."

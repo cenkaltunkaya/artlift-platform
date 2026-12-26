@@ -36,6 +36,7 @@ export type MaintenanceRow = {
     name: string;
     type: string;
     driveType?: string | null;
+    labelColor?: 'GREEN' | 'BLUE' | 'YELLOW' | 'RED' | 'NONE';
     identityNo: string | null;
     archivedAt: string | null;
     maintenanceTechnician: { id: string; firstName: string; lastName: string } | null;
@@ -294,6 +295,10 @@ export function currentPosition(timeout = 20_000): Promise<Position | null> {
   });
 }
 
+/** Kırmızı etiketli asansörde bakım başlatılamaz (Ayarlar > Bakım ayarları'ndaki anahtar açıkken; sunucuyla aynı kural). */
+export const maintenanceBlocked = (m: Pick<MaintenanceRow, 'status' | 'elevator'>, cfg: { redLabelBlocked?: boolean } | undefined) =>
+  m.status === 'PLANNED' && m.elevator.labelColor === 'RED' && cfg?.redLabelBlocked === true;
+
 /** "Bina – Asansör"; asansör adı bina adıyla aynıysa tek kez yazılır. */
 export function elevatorLabel(e: { name: string; building: { name: string } }): string {
   return e.name === e.building.name || e.name.startsWith(`${e.building.name} `) ? e.name : `${e.building.name} – ${e.name}`;
@@ -305,19 +310,21 @@ export function elevatorLabel(e: { name: string; building: { name: string } }): 
 /**
  * Çekim yokken bakım başlatma: asansör kişinin bu ayki listesinde (telefondaki son kopya) varsa bakım yerelde
  * "başladı" sayılır, başlatma isteği yapıldığı an (`at`) ile kuyruğa girer ve form telefondaki kontrol listesiyle açılır.
- * null: asansör telefonda yok ya da bakımı zaten bitmiş (çekim gerekir).
+ * null: asansör telefonda yok ya da bakımı zaten bitmiş (çekim gerekir). 'red': kırmızı etiket, bakım başlatılamaz.
  */
 export async function startMaintenanceOffline(
   input: { code: string; method: 'QR' | 'MANUAL'; qrSkipReason: string; location: unknown; confirmOpenFault?: boolean },
   me: { id: string; firstName: string; lastName: string },
-): Promise<{ id: string; resumed: boolean } | null> {
+): Promise<{ id: string; resumed: boolean } | 'red' | null> {
   const mine = await api<{ items: MaintenanceRow[] }>('/maintenance/mine?');
   const code = input.code.trim().toUpperCase();
   // Sunucuyla aynı sıra: önce önceki aydan kalan, sonra bu ayın bakımı.
   const row = mine.items.filter((m) => m.elevator.code.toUpperCase() === code && m.status !== 'COMPLETED').sort((a, b) => a.period.localeCompare(b.period))[0];
   if (!row) return null;
   if (row.status === 'IN_PROGRESS' || pendingStart(row.id)) return { id: row.id, resumed: true };
-  const cfg = await api<{ checklist: Checklist }>('/settings/maintenance');
+  const cfg = await api<{ checklist: Checklist; redLabelBlocked?: boolean }>('/settings/maintenance');
+  // Sunucudaki kural çekimsizken de geçerli: form boşuna doldurulmasın.
+  if (maintenanceBlocked(row, cfg)) return 'red';
   const at = new Date().toISOString();
   const local: MaintenanceDetail = {
     ...row,

@@ -201,6 +201,7 @@ export class FieldSyncService {
             locationRequired: mcfg.locationRequired,
             qrRequired: mcfg.qrRequired,
             radiusM: mcfg.radiusM,
+            redLabelBlocked: mcfg.redLabelBlocked,
           },
         },
       };

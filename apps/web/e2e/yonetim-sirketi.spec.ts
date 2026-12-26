@@ -44,6 +44,14 @@ test('yönetim şirketi açılır, altına bina eklenir, bina kendi asansörleri
   await expect(page.getByTestId('managed-total')).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}ys-2-sirket-sayfasi.png` });
 
+  // Masaüstü cari listesinde şirket rozetiyle, bağlı bina şirket adıyla görünür (canlı denemede eksik çıkmıştı).
+  await page.goto(`/customers?q=${tag}`);
+  const table = page.locator('table');
+  await expect(table.locator('tr', { has: page.getByRole('link', { name: co, exact: true }) }).getByText('Yönetim şirketi', { exact: true })).toBeVisible();
+  await expect(table.locator('tr', { has: page.getByRole('link', { name: apt, exact: true }) })).toContainText(co);
+  await table.getByRole('link', { name: co, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: co })).toBeVisible();
+
   // Bağ, binanın düzenleme formundan kaldırılabilir; bina şirket listesinden düşer, hesabı kendisinde kalır.
   await managed.getByRole('link', { name: new RegExp(apt) }).click();
   await expect(page.getByRole('heading', { level: 1, name: apt })).toBeVisible();

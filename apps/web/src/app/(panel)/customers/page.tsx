@@ -216,10 +216,17 @@ function CustomersList() {
                             <Link href={`/customers/${c.id}`} title={c.name} className="max-w-[26rem] truncate font-medium after:absolute after:inset-0 min-[1700px]:max-w-[44rem]">
                               {c.name}
                             </Link>
+                            {c.isManagementCompany && <Badge tone="brand" className="ms-2 shrink-0">{t('kind.MANAGEMENT.label')}</Badge>}
                             <ProspectBadge status={c.status} className="ms-2 shrink-0" />
                             {c.archivedAt && <Badge className="ms-2 shrink-0">{tc('archived')}</Badge>}
                           </span>
-                          {c.code && <span className="block font-mono text-xs text-muted">{c.code}</span>}
+                          {(c.code || c.parent) && (
+                            <span className="block max-w-[26rem] truncate text-xs text-muted">
+                              {c.code && <span className="font-mono">{c.code}</span>}
+                              {c.code && c.parent && ' · '}
+                              {c.parent?.name}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -227,8 +234,8 @@ function CustomersList() {
                     <td className="px-4 py-3 whitespace-nowrap text-muted">
                       <span className="ltr-nums">{c.phone ? formatPhone(c.phone) : '—'}</span>
                     </td>
-                    <td className="px-4 py-3 text-end tabular-nums">{c.buildingCount}</td>
-                    <td className="px-4 py-3 text-end tabular-nums">{c.elevatorCount}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{c.isManagementCompany ? <span className="text-muted">—</span> : c.buildingCount}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{c.isManagementCompany ? <span className="text-muted">—</span> : c.elevatorCount}</td>
                     {showBalance && <td className="px-4 py-3 text-end whitespace-nowrap">{c.balance !== undefined && c.status !== 'PROSPECT' ? <BalanceText value={c.balance} /> : <span className="text-muted">—</span>}</td>}
                     <td className="pe-2 text-muted">{menu.button(c)}</td>
                   </tr>
@@ -245,9 +252,8 @@ function CustomersList() {
                       <span className="block truncate text-sm text-muted">
                         {[c.code, c.contactName].filter(Boolean).join(' · ') || '—'}
                       </span>
-                      <span className="block truncate text-sm text-muted">{c.isManagementCompany ? null : [t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount }), c.parent?.name].filter(Boolean).join(' · ')}</span>
+                      <span className="block truncate text-sm text-muted">{c.isManagementCompany ? t('kind.MANAGEMENT.label') : [t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount }), c.parent?.name].filter(Boolean).join(' · ')}</span>
                     </span>
-                    {c.isManagementCompany && <Badge tone="brand">{t('kind.MANAGEMENT.label')}</Badge>}
                     <ProspectBadge status={c.status} />
                     {c.archivedAt && <Badge>{tc('archived')}</Badge>}
                   </Link>

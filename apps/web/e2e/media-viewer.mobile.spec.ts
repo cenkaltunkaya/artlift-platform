@@ -74,7 +74,7 @@ test('denetim eki: görsel Kapat düğmeli görüntüleyicide açılır; Kapat, 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
-test('liste menüsündeki PDF telefonda Kapat düğmeli görüntüleyicide açılır (yeni sekme yok)', async ({ page }) => {
+test('teklif menüsündeki Görüntüle telefonda Kapat düğmeli görüntüleyicide açılır (yeni sekme yok)', async ({ page }) => {
   test.setTimeout(120_000);
   await loginOwner(page);
   const tag = `g${randomUUID().slice(0, 8)}`;
@@ -85,8 +85,8 @@ test('liste menüsündeki PDF telefonda Kapat düğmeli görüntüleyicide açı
   await more.click();
   const pages: unknown[] = [];
   page.context().on('page', (p) => pages.push(p));
-  await page.getByRole('menuitem', { name: /PDF/ }).first().click();
-  const viewer = page.getByTestId('media-viewer');
+  await page.getByRole('menuitem', { name: 'Görüntüle', exact: true }).click();
+  const viewer = page.getByTestId('pdf-viewer');
   await expect(viewer).toBeVisible();
   await expect(viewer.getByTestId('pdf-page').first().or(viewer.getByRole('button', { name: /İndir|Paylaş/ }).first())).toBeVisible({ timeout: 20_000 });
   expect(pages).toHaveLength(0);

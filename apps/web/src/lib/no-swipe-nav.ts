@@ -48,8 +48,8 @@ export function useEdgeSwipeBack(targetSelector = '#main') {
       mode = null;
       start = null;
       if (!t || e.touches.length > 1) return;
-      // Fotoğraf görüntüleyici açıkken çekme hareketi görüntüleyicinindir (kapatır / sonraki görsel), sayfadan çıkılmaz.
-      if (document.querySelector('[data-media-viewer]')) return;
+      // Fotoğraf ya da PDF görüntüleyici açıkken çekme hareketi görüntüleyicinindir (kapatır / sonraki görsel), sayfadan çıkılmaz.
+      if (document.querySelector('[data-media-viewer], [data-pdf-viewer]')) return;
       // Tablette kenar şeridine (menü) dokunmak sayfayı geri çekmez.
       if ((e.target as Element | null)?.closest?.('[data-no-edge-swipe]')) return;
       // Menü sayfasında üst sayfa yok: soldan çekme yalnız tarayıcı hareketini engeller.

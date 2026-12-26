@@ -20,14 +20,15 @@ import { PdfPages } from '@/components/pdf-pages';
 /**
  * PDF düğmesi (Cenk 19.12, iPhone: "PDF'e tıklayınca açılıyor ama hiçbir düğme yok; ne yazdır ne paylaş ne gönder").
  * Dokununca küçük menü açılır (bilgisayarda açılır liste, telefonda alttan açılan sayfa):
- * - Görüntüle: bilgisayarda yeni sekme; telefonda üstünde Kapat / Paylaş / İndir olan tam ekran önizleme
- *   (Android'de tarayıcı PDF'i sayfa içinde gösteremediği için yeni sekme). Önizlemede sayfalar ekran
- *   genişliğine sığdırılarak çizilir (PdfPages, Cenk 22.12: "form sağdan kesik").
+ * - Görüntüle: bilgisayarda yeni sekme; telefonda, tablette ve ana ekran uygulamasında üstünde Kapat / Paylaş / İndir
+ *   olan tam ekran önizleme. Önizlemede sayfalar ekran genişliğine sığdırılarak çizilir, iki parmakla büyütülür (PdfPages).
  * - Paylaş: telefonun paylaş menüsü (WhatsApp, e-posta, AirDrop, Yazdır, Dosyalar'a kaydet). Desteklemeyen
  *   tarayıcıda (çoğu bilgisayar) gösterilmez.
  * - İndir: dosya adı sunucudan (Content-Disposition), yoksa `filename`.
  * - Yazdır: paylaş menüsü olmayan yerde (paylaş menüsünde zaten Yazdır var).
  * Görünürlük kuralları çağıran sayfadadır; dosyayı veren uç nokta yetkiyi ayrıca denetler.
+ * Liste satırlarının "⋯" menüsünde aynı dört işlem `usePdfMenu` ile tek tek görünür (Cenk 26.12: "PDF yazmasın,
+ * görüntüle yazsın").
  */
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'link';
@@ -129,10 +130,103 @@ function useCanShareFiles() {
   return ok;
 }
 
-const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
 const coarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+/** Bilgisayar tarayıcısı PDF'i kendi görüntüleyicisinde açar; dokunmatikte ve kurulu uygulamada önizleme kullanılır. */
+const opensInTab = () => !coarse() && !isStandalone() && window.matchMedia('(min-width: 64rem)').matches;
 
 type Busy = 'share' | 'download' | 'print' | null;
+
+type PdfSource = { url: string; filename: string; title: string };
+
+/**
+ * Liste satırı menüsü (`useRecordMenu`) için PDF işlemleri: Görüntüle, Paylaş, İndir, Yazdır.
+ *
+ * ```tsx
+ * const pdf = usePdfMenu();
+ * actions: [...pdf.actions({ url, filename, title })]
+ * {pdf.element}
+ * ```
+ */
+export function usePdfMenu() {
+  const t = useTranslations('common.pdf');
+  const errText = useErrorText();
+  const canShare = useCanShareFiles();
+  const [viewing, setViewing] = useState<PdfSource | null>(null);
+  const [busy, setBusy] = useState<Busy>(null);
+  const cache = useRef<{ url: string; promise: Promise<File> } | null>(null);
+
+  const load = (s: PdfSource) => {
+    if (cache.current?.url !== s.url) {
+      const entry = { url: s.url, promise: loadPdf(s.url, s.filename) };
+      entry.promise.catch(() => {
+        if (cache.current === entry) cache.current = null;
+      });
+      cache.current = entry;
+    }
+    return cache.current.promise;
+  };
+  const fail = (e: unknown) => toast.error(e instanceof ApiError && e.status !== 500 ? errText(e) : t('failed'));
+  const run = async (kind: Exclude<Busy, null>, s: PdfSource, fn: (f: File) => Promise<void> | void) => {
+    setBusy(kind);
+    const wait = toast.loading(t('preparing'));
+    try {
+      const file = await load(s);
+      toast.dismiss(wait);
+      await fn(file);
+    } catch (e) {
+      toast.dismiss(wait);
+      if (!isAbort(e)) fail(e);
+    } finally {
+      setBusy(null);
+      // Menü bir sonraki açılışta güncel belgeyi alsın.
+      if (!viewing) cache.current = null;
+    }
+  };
+  const send = (f: File) => navigator.share({ files: [f], title: f.name });
+  const share = (s: PdfSource) =>
+    run('share', s, async (f) => {
+      try {
+        await send(f);
+      } catch (e) {
+        if (!isNotAllowed(e)) throw e;
+        // Dosya beklenirken dokunuş süresi doldu (iOS): hazır dosya bildirimdeki düğmeyle tek dokunuşta gider.
+        toast(t('ready'), {
+          duration: 15_000,
+          action: { label: t('shareShort'), onClick: () => void send(f).catch((err: unknown) => !isAbort(err) && fail(err)) },
+        });
+      }
+    });
+  const download = (s: PdfSource) => run('download', s, saveFile);
+  const view = (s: PdfSource) => {
+    if (opensInTab()) window.open(s.url, '_blank', 'noopener');
+    else setViewing(s);
+  };
+
+  const actions = (s: PdfSource) => [
+    { key: 'pdf-view', label: t('view'), icon: <Eye />, onSelect: () => view(s) },
+    canShare && { key: 'pdf-share', label: t('shareFile'), icon: <Share2 />, onSelect: () => void share(s) },
+    { key: 'pdf-download', label: t('download'), icon: <Download />, onSelect: () => void download(s) },
+    // Paylaş menüsü olan telefonda önizleme açılır; üstteki yazıcıyla basılır (PdfButton ile aynı).
+    { key: 'pdf-print', label: t('print'), icon: <Printer />, onSelect: () => (canShare && !opensInTab() ? setViewing(s) : void run('print', s, printFile)) },
+  ];
+  const element = viewing && (
+    <PdfViewer
+      url={viewing.url}
+      label={viewing.title}
+      load={() => load(viewing)}
+      onClose={() => {
+        setViewing(null);
+        cache.current = null;
+      }}
+      canShare={canShare}
+      share={() => share(viewing)}
+      download={() => download(viewing)}
+      busy={busy}
+      fail={fail}
+    />
+  );
+  return { actions, element };
+}
 
 export function PdfButton({ url, filename, label, variant = 'secondary', size = 'md', className, iconOnly, disabled, icon, children, downloadedMessage, direct, title }: Props) {
   const t = useTranslations('common.pdf');
@@ -205,7 +299,7 @@ export function PdfButton({ url, filename, label, variant = 'secondary', size = 
     });
   const print = () => run('print', printFile);
   const view = () => {
-    if (isAndroid() || (wide && !coarse())) {
+    if (opensInTab()) {
       window.open(url, '_blank', 'noopener');
       setSheet(false);
       return;
@@ -416,7 +510,7 @@ function PdfViewer({
   return (
     <D.Root open onOpenChange={(o) => !o && onClose()}>
       <D.Portal>
-        <D.Content data-testid="pdf-viewer" onInteractOutside={keepOpenOnToast} className="fixed inset-0 z-[60] flex flex-col bg-canvas">
+        <D.Content data-testid="pdf-viewer" data-pdf-viewer onInteractOutside={keepOpenOnToast} className="fixed inset-0 z-[60] flex flex-col bg-canvas">
           <div className="flex shrink-0 items-center gap-1 border-b border-line bg-surface px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
             <D.Close className={bar}>
               <X className="size-5" aria-hidden />
@@ -447,10 +541,7 @@ function PdfViewer({
             {src ? (
               <iframe title={t('viewerTitle', { label })} src={src} className="absolute inset-0 size-full border-0 bg-white" />
             ) : file ? (
-              // Sayfalar ekran genişliğinde; yalnız dikey kaydırılır (yana taşma yok).
-              <div data-pdf-print className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain p-2 sm:p-4">
-                <PdfPages file={file} label={label} onFail={fallback} />
-              </div>
+              <PdfPages file={file} label={label} onFail={fallback} />
             ) : (
               <p className="flex h-full items-center justify-center gap-2 text-sm text-muted" role="status">
                 <LoaderCircle className="size-5 animate-spin" aria-hidden />

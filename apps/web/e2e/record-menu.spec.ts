@@ -144,7 +144,9 @@ test('teklif, iş emri, malzeme ve tahsilat satırlarında menü kayda uygun iş
 
   // Gönderilmiş teklif: Paylaş ve Müşteri kararı teklif sayfasında ilgili pencereyi açar.
   let menu = await open(`/quotes?q=${tag}`, `E2E Menü Satış ${tag}`);
-  for (const name of ['Paylaş', 'Müşteri kararını işle', 'PDF', 'Kopyala']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of ['Paylaş', 'Müşteri kararını işle', 'Görüntüle', 'İndir', 'Yazdır', 'Kopyala']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  // Cenk 26.12: menüde "PDF" yazmaz, yapılacak iş yazar.
+  await expect(menu.getByRole('menuitem', { name: 'PDF', exact: true })).toHaveCount(0);
   await menu.getByRole('menuitem', { name: 'Müşteri kararını işle' }).click();
   await page.waitForURL(new RegExp(`/quotes/${q.id}$`));
   await expect(page.getByRole('dialog')).toBeVisible();

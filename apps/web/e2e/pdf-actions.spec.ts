@@ -48,7 +48,7 @@ test.describe('bilgisayar', { tag: '@masaustu' }, () => {
     const q = await quote(page);
     expect(q.name).toMatch(/^TKL-.+\.pdf$/);
     await page.goto(`/quotes/${q.id}`);
-    const btn = page.getByRole('button', { name: 'PDF', exact: true });
+    const btn = page.getByRole('button', { name: "Teklif PDF'i", exact: true });
     await expect(btn).toHaveAttribute('aria-haspopup', 'menu');
     await btn.click();
     const menu = page.getByRole('menu');
@@ -94,10 +94,10 @@ test.describe('telefon (390 px)', () => {
     await loginOwner(page);
     const q = await quote(page);
     await page.goto(`/quotes/${q.id}`);
-    const btn = page.getByRole('button', { name: 'PDF', exact: true });
+    const btn = page.getByRole('button', { name: "Teklif PDF'i", exact: true });
     await expect(btn).toHaveAttribute('aria-haspopup', 'dialog');
     await btn.click();
-    const sheet = page.getByRole('dialog', { name: 'PDF' });
+    const sheet = page.getByRole('dialog', { name: "Teklif PDF'i" });
     await expect(sheet.getByRole('button', { name: 'Görüntüle' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'İndir' })).toBeVisible();
     // Cenk 23.12: Yazdır her zaman görünür (paylaş menüsü olan telefonda önizlemeyi açar, üstteki yazıcıyla basılır).
@@ -115,7 +115,7 @@ test.describe('telefon (390 px)', () => {
 
     // Görüntüle: tam ekran önizleme, üst çubukta Kapat / Paylaş / İndir.
     await btn.click();
-    await page.getByRole('dialog', { name: 'PDF' }).getByRole('button', { name: 'Görüntüle' }).click();
+    await page.getByRole('dialog', { name: "Teklif PDF'i" }).getByRole('button', { name: 'Görüntüle' }).click();
     const viewer = page.getByTestId('pdf-viewer');
     await expect(viewer).toBeVisible();
     // Sayfalar ekran genişliğinde çizilir (Cenk 22.12: iPhone'da form sağdan kesikti): yana kaydırma yok.
@@ -151,6 +151,90 @@ test.describe('telefon (390 px)', () => {
     await expect(page).toHaveURL(new RegExp(`/quotes/${q.id}$`));
   });
 
+  test('önizleme iki parmakla ve çift dokunuşla büyür, tek parmakla gezilir (Cenk 26.12)', async ({ page }) => {
+    await loginOwner(page);
+    const q = await quote(page);
+    await page.goto(`/quotes/${q.id}`);
+    await page.getByRole('button', { name: "Teklif PDF'i", exact: true }).click();
+    await page.getByRole('dialog', { name: "Teklif PDF'i" }).getByRole('button', { name: 'Görüntüle' }).click();
+    const canvas = page.getByTestId('pdf-viewer').getByTestId('pdf-page').first();
+    await expect(canvas).toBeVisible();
+    const size = () =>
+      canvas.evaluate((c: HTMLCanvasElement) => {
+        const r = c.getBoundingClientRect();
+        const s = c.closest('[data-pdf-print]')!;
+        return { left: r.left, top: r.top, width: r.width, pixels: c.width, scrollX: s.scrollWidth - s.clientWidth, x: s.scrollLeft };
+      });
+    await expect.poll(async () => (await size()).pixels).toBeGreaterThan(370);
+    const first = await size();
+
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    // Parmaklar açılır: ortadaki nokta (195, 300) yerinde kalır, sayfa yaklaşık iki kat olur.
+    const at = { x: (195 - first.left) / first.width, y: (300 - first.top) / first.width };
+    await touch('touchStart', [{ x: 155, y: 300 }, { x: 235, y: 300 }]);
+    for (const d of [50, 60, 70, 80]) await touch('touchMove', [{ x: 195 - d, y: 300 }, { x: 195 + d, y: 300 }]);
+    await touch('touchEnd', []);
+    const big = await size();
+    expect(big.width / first.width).toBeGreaterThan(1.6);
+    expect(big.scrollX).toBeGreaterThan(100);
+    expect(Math.abs(big.left + at.x * big.width - 195)).toBeLessThan(4);
+    expect(Math.abs(big.top + at.y * big.width - 300)).toBeLessThan(4);
+    // Parmak kalkınca yeni boyutta net çizilir.
+    await expect.poll(async () => (await size()).pixels).toBeGreaterThan(first.pixels * 1.5);
+
+    // Tek parmakla yana gezilir (ekranın kenarından başlasa da sayfadan çıkılmaz).
+    await touch('touchStart', [{ x: 300, y: 300 }]);
+    for (const x of [280, 240, 200, 160]) await touch('touchMove', [{ x, y: 300 }]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await size()).x).toBeGreaterThan(big.x + 50);
+    // Programın kendisi büyümez.
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
+
+    // Çift dokunuş ilk boyuta döndürür, bir daha çift dokunuş büyütür.
+    const twice = async () => {
+      await page.touchscreen.tap(195, 300);
+      await page.touchscreen.tap(195, 300);
+    };
+    await page.waitForTimeout(400);
+    await twice();
+    await expect.poll(async () => Math.round((await size()).width)).toBe(Math.round(first.width));
+    expect((await size()).scrollX).toBe(0);
+    await page.waitForTimeout(400);
+    await twice();
+    await expect.poll(async () => (await size()).width / first.width).toBeGreaterThan(2.4);
+    await page.getByTestId('pdf-viewer').getByRole('button', { name: 'Kapat' }).click();
+    await expect(page.getByTestId('pdf-viewer')).toHaveCount(0);
+  });
+
+  test('teklif listesindeki menü: Görüntüle, paylaş, İndir, Yazdır', async ({ page }) => {
+    await stubShare(page);
+    await loginOwner(page);
+    const q = await quote(page);
+    await page.goto(`/quotes?q=${encodeURIComponent(q.name.replace('.pdf', ''))}`);
+    const open = async () => {
+      await page.locator('[data-testid=record-menu-button]:visible').first().click();
+      return page.getByRole('menu');
+    };
+    let menu = await open();
+    for (const name of ['Görüntüle', 'İndir', 'Yazdır']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'PDF', exact: true })).toHaveCount(0);
+    await menu.getByRole('menuitem', { name: 'PDF’i paylaş (WhatsApp, e-posta…)' }).click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: { name: string }[] }).__shared.map((s) => s.name))).toEqual([q.name]);
+    menu = await open();
+    const download = page.waitForEvent('download');
+    await menu.getByRole('menuitem', { name: 'İndir', exact: true }).click();
+    expect((await download).suggestedFilename()).toBe(q.name);
+    menu = await open();
+    await menu.getByRole('menuitem', { name: 'Görüntüle', exact: true }).click();
+    const viewer = page.getByTestId('pdf-viewer');
+    await expect(viewer.getByTestId('pdf-page').first()).toBeVisible();
+    await expect(viewer.getByRole('button', { name: 'Yazdır' })).toBeVisible();
+    await page.goBack();
+    await expect(viewer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/quotes\?/);
+  });
+
   test('paylaşım iptal edilince hata gösterilmez', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
@@ -159,9 +243,9 @@ test.describe('telefon (390 px)', () => {
     await loginOwner(page);
     const q = await quote(page);
     await page.goto(`/quotes/${q.id}`);
-    await page.getByRole('button', { name: 'PDF', exact: true }).click();
-    await page.getByRole('dialog', { name: 'PDF' }).getByRole('button', { name: /Paylaş/ }).click();
-    await expect(page.getByRole('dialog', { name: 'PDF' })).toBeVisible();
+    await page.getByRole('button', { name: "Teklif PDF'i", exact: true }).click();
+    await page.getByRole('dialog', { name: "Teklif PDF'i" }).getByRole('button', { name: /Paylaş/ }).click();
+    await expect(page.getByRole('dialog', { name: "Teklif PDF'i" })).toBeVisible();
     await expect(page.getByText('PDF hazırlanamadı')).toHaveCount(0);
     await expect(page.getByText('Beklenmeyen')).toHaveCount(0);
   });

@@ -175,7 +175,7 @@ test('web-kod-13: ana ekran uygulamasında satır menüsündeki PDF yeni sekme y
   await page.goto(`/quotes?q=${tag}`);
   const row = page.locator('[data-record-menu]').filter({ visible: true }).filter({ hasText: `E2E PDF Menü ${tag}` });
   await row.first().getByTestId('record-menu-button').click();
-  const item = page.getByRole('menu').getByRole('menuitem', { name: /PDF/ });
+  const item = page.getByRole('menu').getByRole('menuitem', { name: 'Görüntüle', exact: true });
   await expect(item).not.toHaveAttribute('target', '_blank');
   const pages = context.pages().length;
   await item.click();

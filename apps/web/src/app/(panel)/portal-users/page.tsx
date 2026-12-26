@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { CustomerUserList } from '@/components/portal/user-list';
+import { ListBar } from '@/components/ui/list-bar';
 import { Input } from '@/components/ui/field';
 import { ClearSearch } from '@/components/ui/clear-search';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -29,7 +30,7 @@ export default function PortalUsersPage() {
     <div className="flex flex-col gap-6">
       <PageHeader icon={<UsersRound />} title={t('title')} description={t('description')} />
       <Card>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+        <ListBar className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">
             {TABS.map((k) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn('h-8 rounded-md px-3 text-sm font-medium', tab === k ? 'bg-surface shadow-sm' : 'text-muted')}>
@@ -41,7 +42,7 @@ export default function PortalUsersPage() {
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-9 ps-9" />
           </div>
-        </div>
+        </ListBar>
         {list.data ? (
           <CustomerUserList
             users={list.data}

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { PurchasingTabs } from '@/components/section-tabs';
 import { SupplierDialog } from '@/components/stock/supplier-dialog';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -68,7 +69,7 @@ export default function SuppliersPage() {
       />
       <div className="flex flex-col gap-6">
         <Card>
-          <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
+          <ListBar className="flex flex-wrap items-center gap-3 border-b border-line p-3">
             <div role="tablist" aria-label={t('viewLabel')} className="inline-flex rounded-lg border border-line p-0.5">
               {(['false', 'true'] as const).map((v) => (
                 <button
@@ -104,7 +105,7 @@ export default function SuppliersPage() {
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
               <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className="ps-9" />
             </label>
-          </div>
+          </ListBar>
           {list.isLoading ? (
             <div className="flex flex-col gap-2 p-4">
               <Skeleton className="h-12" />

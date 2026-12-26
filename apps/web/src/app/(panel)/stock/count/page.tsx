@@ -11,6 +11,7 @@ import { useConfirm } from '@/components/confirm';
 import { Qty } from '@/components/stock/badges';
 import { MaterialSearch, type PickedMaterial } from '@/components/stock/material-search';
 import { ScanButton } from '@/components/stock/scan-dialog';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Alert, Card, CardHeader, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -212,7 +213,7 @@ function CountForm() {
               </div>
             )}
             {rows.length > 0 && (
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <ListBar className="py-2 max-sm:-my-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 gap-2">
                   <div className="relative min-w-0 flex-1">
                     <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -236,7 +237,7 @@ function CountForm() {
                     );
                   })}
                 </div>
-              </div>
+              </ListBar>
             )}
             {rows.length === 0 ? (
               <EmptyState title={t('emptyDepot')} description={t('emptyDepotHint')} />

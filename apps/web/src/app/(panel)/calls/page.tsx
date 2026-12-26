@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { CallNoteDialog } from '@/components/calls/call-note-dialog';
 import { CallNoteRow } from '@/components/calls/call-note-row';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -85,7 +86,7 @@ export default function CallsPage() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3">
+        <ListBar className="flex flex-col gap-3 border-b border-line p-3">
           <div className="flex flex-wrap items-center gap-3">
             <div role="tablist" aria-label={t('viewLabel')} className="inline-flex rounded-lg border border-line p-0.5">
               {(['all', 'open'] as const).map((v) => (
@@ -128,7 +129,7 @@ export default function CallsPage() {
               </button>
             )}
           </div>
-        </div>
+        </ListBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-2 p-4">
             <Skeleton className="h-16" />

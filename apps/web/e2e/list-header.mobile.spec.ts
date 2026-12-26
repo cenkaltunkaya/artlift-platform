@@ -10,7 +10,8 @@ import { loginOwner } from './helpers';
 /** Süzgeç çubuğundan sonraki ilk görünür içerik (liste satırı ya da boş liste yazısı) ekranın içinde başlamalı. */
 async function firstContentTop(page: Page) {
   return page.evaluate(() => {
-    const bar = [...document.querySelectorAll<HTMLElement>('[data-testid="mobile-filter-bar"]')].find((e) => e.offsetParent);
+    // Bakım listesinde süzgeç satırı, planlama süzgeçleriyle birlikte sabit alanın (data-list-bar) içindedir.
+    const bar = [...document.querySelectorAll<HTMLElement>('[data-testid="mobile-filter-bar"]')].find((e) => e.offsetParent)?.closest<HTMLElement>('[data-list-bar]');
     if (!bar) return null;
     const after = bar.getBoundingClientRect().bottom;
     const card = bar.parentElement!;

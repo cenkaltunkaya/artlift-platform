@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { MessagesSquare, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDeferredValue, useEffect, useState } from 'react';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -68,7 +69,7 @@ export default function CustomerMessagesPage() {
         }))}
       />
       <Card>
-        <div className="flex flex-wrap items-center gap-3 border-b border-line p-3">
+        <ListBar className="flex flex-wrap items-center gap-3 border-b border-line p-3">
           <label className="relative min-w-48 flex-1">
             <span className="sr-only">{t('search')}</span>
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -79,7 +80,7 @@ export default function CustomerMessagesPage() {
               {t('customerFilterClear', { name: customer.name ?? '' })}
             </button>
           )}
-        </div>
+        </ListBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-2 p-4">
             <Skeleton className="h-16" />

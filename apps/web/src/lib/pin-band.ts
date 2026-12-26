@@ -9,6 +9,12 @@ const SLIDE_MS = 200;
 /** Üst çubukla bant arasındaki boşluk (globals.css `[data-pin]`). */
 const GAP = 8;
 
+/** Sıradaki kaydırma kullanıcının değil programındır (ör. süzgeç değişince listenin başına dönmek): bandı indirmez. */
+let held = false;
+export const holdBand = () => {
+  held = true;
+};
+
 /**
  * Üst bant telefonda listeyle birlikte yukarı kayar; kullanıcı listeyi geri çekmeye başlayınca nerede olursa olsun üst
  * çubuğun altına iner, yeniden yukarı kaydırınca gizlenir (Cenk 26.12.2026). Bant yalnız kendi yeri ekrandan çıkmışken
@@ -34,6 +40,7 @@ export function usePinBand(ref: RefObject<HTMLElement | null>, enabled: boolean)
       clearTimeout(timer);
       state = 'off';
       delete el.dataset.pin;
+      doc.style.removeProperty('--band-h');
     };
     const show = () => {
       clearTimeout(timer);
@@ -44,9 +51,12 @@ export function usePinBand(ref: RefObject<HTMLElement | null>, enabled: boolean)
       }
       state = 'shown';
       el.dataset.pin = 'shown';
+      // Listenin sabit arama alanı bandın altına geçer (components/ui/list-bar.tsx).
+      doc.style.setProperty('--band-h', `${height + 2 * GAP}px`);
     };
     const hide = () => {
       state = 'hiding';
+      doc.style.removeProperty('--band-h');
       el.dataset.pin = 'away';
       timer = setTimeout(off, SLIDE_MS + 40);
     };
@@ -66,6 +76,10 @@ export function usePinBand(ref: RefObject<HTMLElement | null>, enabled: boolean)
       // Liste kısalınca/uzayınca tarayıcının yaptığı kayma kullanıcının hareketi değildir.
       if (doc.scrollHeight !== page) {
         page = doc.scrollHeight;
+        last = turn = y;
+      }
+      if (held) {
+        held = false;
         last = turn = y;
       }
       if (y !== last) {

@@ -10,6 +10,7 @@ import { useConfirm } from '@/components/confirm';
 import { useMaintenanceSettings } from '@/components/maintenance/quick-toggles';
 import { MaintenanceStatusBadge, PlannedChip } from '@/components/maintenance/status';
 import { directionsUrl } from '@/components/registry/location-picker';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { Badge, Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -129,7 +130,7 @@ export default function FieldPage() {
       </div>
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3">
+        <ListBar className="flex flex-col gap-3 border-b border-line p-3">
           <div className="flex gap-1 rounded-lg bg-canvas p-1" role="tablist">
             {(['todo', 'done', 'all'] as const).map((k) => (
               <button
@@ -159,7 +160,7 @@ export default function FieldPage() {
               </Select>
             )}
           </div>
-        </div>
+        </ListBar>
         {mine.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (

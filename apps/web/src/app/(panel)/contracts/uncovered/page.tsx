@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useDeferredValue, useMemo } from 'react';
 import { ContractStatusBadge } from '@/components/quotes/badges';
 import { BackLink } from '@/components/registry/back-link';
+import { ListBar } from '@/components/ui/list-bar';
 import { LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -43,12 +44,12 @@ export default function UncoveredElevatorsPage() {
       <ContractsTabs />
       <PageHeader icon={<Unlink />} title={t('title')} description={t('description')} />
       <Card>
-        <div className="border-b border-line p-3">
+        <ListBar className="border-b border-line p-3">
           <div className="relative sm:w-80">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
           </div>
-        </div>
+        </ListBar>
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">

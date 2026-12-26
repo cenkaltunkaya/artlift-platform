@@ -7,6 +7,7 @@ import { Suspense, useDeferredValue, useEffect, useState, type ReactNode } from 
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { BalanceText, useMoney } from '@/components/account/parts';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox, Input, Select } from '@/components/ui/field';
@@ -152,7 +153,7 @@ function AccountBalances() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:items-center">
+        <ListBar className="flex flex-col gap-2 border-b border-line p-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('balances.search')} placeholder={t('balances.search')} className="ps-9" />
@@ -164,7 +165,7 @@ function AccountBalances() {
               </option>
             ))}
           </Select>
-        </div>
+        </ListBar>
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">

@@ -446,6 +446,11 @@ li:nth-child(even) > .fav-wiggle { animation-delay: -80ms; }
     margin-bottom: 0.75rem;
     padding: 0.5rem 1rem;
   }
+  @media (max-width: 79.9375rem) {
+    [data-page-header] [data-testid^='page-header-stats'] {
+      margin: 0.5rem -1rem -0.5rem;
+    }
+  }
   [data-page-header] h1 {
     font-size: 1.0625rem;
   }

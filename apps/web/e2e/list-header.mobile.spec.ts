@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
 
 /**
  * Cenk 22.12: telefonda liste sayfalarının üst bloğu (başlık, düğmeler, sayaçlar) taşıyor ve ekranı kaplıyordu.
- * Ortak çözüm (PageHeader): başlık + birincil işlem + "Diğer işlemler" tek satır, sayaçlar tek satır kayan çipler.
+ * Ortak çözüm (PageHeader): başlık + birincil işlem + "Diğer işlemler" tek satır, sayılar kaydırmasız tek parça şerit (26.12.2026).
  * Bu test: 390 px'te yatay taşma yok, üst bant ince, ilk liste satırı (ya da boş liste yazısı) ilk ekranda.
  */
 
@@ -27,6 +27,23 @@ async function noHorizontalOverflow(page: Page) {
   expect(over).toBeLessThanOrEqual(0);
 }
 
+/** Şerit hiçbir yöne kaymaz; bütün sayılar şeridin içinde tam görünür, yazılar kesilmez. */
+async function noScroll(strip: Locator) {
+  const r = await strip.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const css = getComputedStyle(el);
+    const cells = [...el.children] as HTMLElement[];
+    return {
+      count: cells.length,
+      scrolls: /auto|scroll/.test(css.overflowX + css.overflowY),
+      outside: cells.filter((c) => { const b = c.getBoundingClientRect(); return b.left < box.left - 1 || b.right > box.right + 1 || b.bottom > box.bottom + 1; }).length,
+      cut: cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.innerText),
+    };
+  });
+  expect(r.count).toBeGreaterThan(0);
+  expect(r).toMatchObject({ scrolls: false, outside: 0, cut: [] });
+}
+
 test.describe('telefon (390 px) liste üstü', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -46,15 +63,10 @@ test.describe('telefon (390 px) liste üstü', () => {
     expect(Math.abs(h1b!.y + h1b!.height / 2 - (addb!.y + addb!.height / 2))).toBeLessThan(12);
     await expect(header.getByRole('link', { name: 'En çok arıza' })).toBeHidden();
 
-    // Üst bant en fazla iki ince satır (başlık + sayaçlar).
-    expect((await header.boundingBox())!.height).toBeLessThan(125);
-
-    // Sayaçlar tek satırda; sığmayan çipler bandın içinde kayar, sayfa taşmaz.
+    // Sayılar bandın altında tek parça şeritte, en çok iki satır (Cenk 26.12.2026: "kaydırmalı yapmayalım").
+    expect((await header.boundingBox())!.height).toBeLessThan(190);
     const stats = header.getByTestId('page-header-stats');
-    const chips = stats.getByRole('button');
-    const first = await chips.first().boundingBox();
-    const last = await chips.last().boundingBox();
-    expect(Math.abs(first!.y - last!.y)).toBeLessThan(2);
+    await noScroll(stats);
 
     // İlk satır ilk ekranda.
     const top = await firstContentTop(page);
@@ -88,7 +100,7 @@ test.describe('telefon (390 px) liste üstü', () => {
     // Ay seçici bandın içinde kalır (sağa taşmaz).
     const hb = (await header.boundingBox())!;
     expect(pb!.x + pb!.width).toBeLessThanOrEqual(hb.x + hb.width);
-    expect(hb.height).toBeLessThan(125);
+    expect(hb.height).toBeLessThan(190);
 
     const excel = header.getByRole('button', { name: /Excel/ });
     await expect(excel).toBeHidden();
@@ -100,5 +112,27 @@ test.describe('telefon (390 px) liste üstü', () => {
     const top = await firstContentTop(page);
     expect(top).not.toBeNull();
     expect(top!).toBeLessThan(844 - 120);
+  });
+
+  test('üst banttaki sayılar hiçbir sayfada kaydırılmaz, hepsi tek ekranda ve kesilmeden görünür (Cenk 26.12.2026)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await loginOwner(page);
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const url of ['/quotes', '/faults', '/maintenance', '/contracts', '/account/payments', '/customer-messages', '/calendar', '/dispatch', '/tasks', '/calls']) {
+        await page.goto(url);
+        const strip = page.getByTestId('page-header-stats');
+        await expect(strip, url).toBeVisible();
+        await noScroll(strip);
+        await noHorizontalOverflow(page);
+      }
+    }
+    for (const url of ['/staff', '/inspections']) {
+      await page.goto(url);
+      const tiles = page.getByTestId('stat-tile-row').first();
+      await expect(tiles, url).toBeVisible();
+      await noScroll(tiles);
+      await noHorizontalOverflow(page);
+    }
   });
 });

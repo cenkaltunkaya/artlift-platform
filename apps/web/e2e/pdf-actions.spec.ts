@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
+import { fingers } from './touch';
 
 /**
  * PDF menüsü (Cenk 19.12, iPhone: "PDF açılıyor ama ne yazdır ne paylaş ne gönder düğmesi var").
@@ -168,13 +169,12 @@ test.describe('telefon (390 px)', () => {
     await expect.poll(async () => (await size()).pixels).toBeGreaterThan(370);
     const first = await size();
 
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const touch = await fingers(page);
     // Parmaklar açılır: ortadaki nokta (195, 300) yerinde kalır, sayfa yaklaşık iki kat olur.
     const at = { x: (195 - first.left) / first.width, y: (300 - first.top) / first.width };
-    await touch('touchStart', [{ x: 155, y: 300 }, { x: 235, y: 300 }]);
-    for (const d of [50, 60, 70, 80]) await touch('touchMove', [{ x: 195 - d, y: 300 }, { x: 195 + d, y: 300 }]);
-    await touch('touchEnd', []);
+    await touch.down([{ x: 155, y: 300 }, { x: 235, y: 300 }]);
+    for (const d of [50, 60, 70, 80]) await touch.move([{ x: 195 - d, y: 300 }, { x: 195 + d, y: 300 }]);
+    await touch.up();
     const big = await size();
     expect(big.width / first.width).toBeGreaterThan(1.6);
     expect(big.scrollX).toBeGreaterThan(100);
@@ -184,10 +184,13 @@ test.describe('telefon (390 px)', () => {
     await expect.poll(async () => (await size()).pixels).toBeGreaterThan(first.pixels * 1.5);
 
     // Tek parmakla yana gezilir (ekranın kenarından başlasa da sayfadan çıkılmaz).
-    await touch('touchStart', [{ x: 300, y: 300 }]);
-    for (const x of [280, 240, 200, 160]) await touch('touchMove', [{ x, y: 300 }]);
-    await touch('touchEnd', []);
-    await expect.poll(async () => (await size()).x).toBeGreaterThan(big.x + 50);
+    // Kaydırmayı tarayıcının kendisi yapar; Safari taklidinde gerçek parmak olmadığı için yalnız Chromium'da denenir.
+    if (touch.native) {
+      await touch.down([{ x: 300, y: 300 }]);
+      for (const x of [280, 240, 200, 160]) await touch.move([{ x, y: 300 }]);
+      await touch.up();
+      await expect.poll(async () => (await size()).x).toBeGreaterThan(big.x + 50);
+    }
     // Programın kendisi büyümez.
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
 

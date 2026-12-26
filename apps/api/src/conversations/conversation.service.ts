@@ -152,7 +152,7 @@ export class ConversationService implements OnModuleInit, OnModuleDestroy {
 
   // ---------- Kapsam ----------
 
-  private async staffScope(tx: Tx, auth: AuthContext): Promise<Prisma.ConversationWhereInput> {
+  async staffScope(tx: Tx, auth: AuthContext): Promise<Prisma.ConversationWhereInput> {
     if (auth.permissions.has('conversation.read')) return {};
     const own = await tx.elevator.findMany({ where: { archivedAt: null, OR: [{ maintenanceTechnicianId: auth.userId }, { faultTechnicianId: auth.userId }] }, select: { buildingId: true } });
     return { OR: [{ technicianId: auth.userId }, { assigneeId: auth.userId }, { recipient: 'TECHNICIAN', buildingId: { in: [...new Set(own.map((e) => e.buildingId))] } }] };

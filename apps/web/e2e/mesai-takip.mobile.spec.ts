@@ -37,6 +37,19 @@ test('mesai takip: nokta, saat, başlatmayan en üstteki uyarıda; herkes başla
   await late.click();
   await expect(rows.nth(0)).toBeInViewport();
 
+  // Başlığa dokununca kapanır, seçim hatırlanır; uyarıya dokununca kart kendiliğinden açılır (Cenk 26.12).
+  const head = card.getByRole('button', { name: /Mesai takip/ });
+  await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await expect(rows.nth(0)).toBeHidden();
+  await expect(card).toContainText('1 / 4 mesaide');
+  await page.reload();
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await expect(rows.nth(0)).toBeHidden();
+  await late.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  await expect(rows.nth(0)).toBeInViewport();
+
   items = items.map((i) => ({ ...i, state: 'WORKING', startedAt: '2026-12-25T06:20:00Z', endedAt: null, late: false }));
   await page.reload();
   await expect(card).toContainText('4 / 4 mesaide');

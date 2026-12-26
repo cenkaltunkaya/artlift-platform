@@ -43,7 +43,7 @@ test('ana sayfa: sıra, ince düğmeler, yıldızlanan teklif en üstte; tür d�
   await quotes.getByRole('button', { name: 'Revizyon' }).click();
   await res;
   await expect(page).toHaveURL(/\/$/);
-  for (const t of await quotes.getByRole('listitem').allInnerTexts()) expect(t).toContain('Revizyon');
+  await expect(quotes.getByRole('listitem').filter({ hasNotText: 'Revizyon' })).toHaveCount(0);
   await expect(quotes.getByRole('link', { name: 'Tümü' })).toHaveAttribute('href', /type=REVISION/);
 
   // Etiket takibi: "Bu ay" listesi, Tümü aynı süzgeçle açılır.

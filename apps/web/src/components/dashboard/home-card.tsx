@@ -1,7 +1,7 @@
 'use client';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Card } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
 
@@ -23,23 +23,47 @@ const band: Record<HomeTone, string> = {
 };
 
 /** Ana sayfa bölümü: renkli ince başlık (ikon, ad, "Tümü") + içerik. */
-export function HomeCard({ tone, icon, title, note, href, linkLabel, children, testId }: { tone: HomeTone; icon: ReactNode; title: string; note?: ReactNode; href?: string; linkLabel?: string; children: ReactNode; testId: string }) {
+export function HomeCard({ tone, icon, title, note, href, linkLabel, children, testId, fold }: { tone: HomeTone; icon: ReactNode; title: string; note?: ReactNode; href?: string; linkLabel?: string; children: ReactNode; testId: string; /** Verilirse başlığa dokununca içerik kapanır/açılır. */ fold?: { open: boolean; toggle: () => void } }) {
+  const body = useId();
+  const head = (
+    <>
+      <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4.5', tile[tone])}>
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{title}</span>
+      {note && <span className="shrink-0 text-sm font-normal text-muted">{note}</span>}
+    </>
+  );
   return (
     <Card className="min-w-0 overflow-hidden" data-testid={testId}>
-      <div className={cn('flex min-h-13 items-center gap-2.5 border-b border-line px-3.5 py-2', band[tone])}>
-        <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4.5', tile[tone])}>
-          {icon}
-        </span>
-        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h2>
-        {note && <span className="shrink-0 text-sm text-muted">{note}</span>}
-        {href && (
+      <div className={cn('flex min-h-13 items-center gap-2.5 px-3.5', (!fold || fold.open) && 'border-b border-line', band[tone])}>
+        <h2 className="min-w-0 flex-1 text-base font-semibold">
+          {fold ? (
+            <button type="button" aria-expanded={fold.open} aria-controls={body} onClick={fold.toggle} className="flex min-h-13 w-full items-center gap-2.5 py-2 text-start">
+              {head}
+              <ChevronDown className={cn('size-5 shrink-0 text-muted transition-transform', fold.open && 'rotate-180')} aria-hidden />
+            </button>
+          ) : (
+            <span className="flex items-center gap-2.5 py-2">{head}</span>
+          )}
+        </h2>
+        {href && !fold && (
           <Link href={href} className="inline-flex shrink-0 items-center gap-0.5 tap-44 text-sm font-medium text-brand hover:underline">
             {linkLabel}
             <ChevronRight className="size-4" aria-hidden />
           </Link>
         )}
       </div>
-      {children}
+      <div id={body} hidden={fold && !fold.open}>
+        {children}
+        {/* Açılır kapanır kartta başlık satırı dokunma alanıdır; bağlantı içeriğin altında durur (dar telefonda ad kısalmasın). */}
+        {href && fold && (
+          <Link href={href} className="flex min-h-11 items-center justify-center gap-0.5 border-t border-line text-sm font-medium text-brand hover:bg-canvas">
+            {linkLabel}
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        )}
+      </div>
     </Card>
   );
 }

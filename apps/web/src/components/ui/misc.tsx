@@ -9,6 +9,7 @@ import { buttonClass } from './button';
 import { LoadError } from './load-error';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from './menu';
 import { useFailedQueries } from '@/lib/failed-queries';
+import { usePinBand } from '@/lib/pin-band';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('min-w-0 rounded-xl border border-line bg-surface', className)} {...rest} />;
@@ -186,6 +187,7 @@ function BandStats({ stats }: { stats: BandStat[] }) {
   return (
     <div
       data-testid="page-header-stats"
+      data-band-filters
       className="relative -mx-4 mt-2.5 -mb-3 grid grid-cols-12 border-t border-white/12 bg-white/[0.04] sm:-mx-6 sm:mt-3 sm:-mb-4 sm:flex md:max-xl:-mx-5 xl:mx-0 xl:mb-0 xl:flex-wrap xl:gap-2 xl:border-0 xl:bg-transparent"
     >
       {stats.map((s, i) => (
@@ -205,7 +207,7 @@ export type BandTabs = { label: string; testId?: string; items: { key: string; l
  */
 function BandTabsRow({ tabs }: { tabs: BandTabs }) {
   return (
-    <div role="group" aria-label={tabs.label} data-testid={tabs.testId} className="relative -mx-4 mt-3 -mb-3 flex border-t border-white/12 bg-white/[0.04] sm:-mx-6 sm:mt-4 sm:-mb-4 md:max-xl:-mx-5 xl:hidden">
+    <div role="group" aria-label={tabs.label} data-testid={tabs.testId} data-band-filters className="relative -mx-4 mt-3 -mb-3 flex border-t border-white/12 bg-white/[0.04] sm:-mx-6 sm:mt-4 sm:-mb-4 md:max-xl:-mx-5 xl:hidden">
       {tabs.items.map((it, i) => (
         <button
           key={it.key}
@@ -316,6 +318,7 @@ function headerMenuItems(root: HTMLElement | null): HeaderMenuItem[] {
  * Masaüstü (24.12.2026 denetim, ekran-masaustu-saha-03: "bant ekranın üçte birini alıyor"): bant inceldi; sayaç varken
  * açıklama cümlesi gösterilmez (başlığın üzerine gelince ipucu olarak okunur), sayaç çipleri küçüldü. Liste ekranın üst
  * kısmında başlar.
+ * Telefonda aşağı inince bant listeyle birlikte gizlenir, geri çekmeye başlayınca üst çubuğun altına iner (usePinBand).
  * Tablette (768-1279, denetim 24.12.2026 ekran-tablet-03) bant alçalır: açıklama sayaç varsa gizlenir, sayılar tek
  * satırlık şerittedir; böylece yatay tablette listenin ilk kayıtları ilk ekranda görünür. Masaüstü (1280+) görünümü değişmez.
  */
@@ -346,13 +349,15 @@ export function PageHeader({
   const [hasMore, setHasMore] = useState(false);
   const [items, setItems] = useState<HeaderMenuItem[]>([]);
   const actionsRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLElement>(null);
+  usePinBand(bandRef, hasStats || !!actions);
   // Hangi düğmelerin "Diğer işlemler"e düştüğü yetkiye/sekmeye göre değişir: her çizimde DOM'dan sayılır.
   useLayoutEffect(() => {
     const more = headerMenuItems(actionsRef.current).length > 0;
     if (more !== hasMore) setHasMore(more);
   });
   return (
-    <section data-page-header className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:mb-4 sm:px-6 sm:py-4 md:max-xl:px-5 dark:ring-1 [.gap-6>&]:mb-0">
+    <section ref={bandRef} data-page-header className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:mb-4 sm:px-6 sm:py-4 md:max-xl:px-5 dark:ring-1 [.gap-6>&]:mb-0">
       <div aria-hidden className="pointer-events-none absolute -end-24 -top-32 size-80 rounded-full bg-brand/30 blur-3xl" />
       <div data-testid="page-header-row" className="relative flex flex-wrap items-center justify-between gap-x-1.5 max-sm:justify-start gap-y-2.5 sm:gap-x-4 sm:gap-y-3">
         <div className="flex min-w-0 items-center gap-2.5 max-sm:min-w-min max-sm:flex-1 max-sm:basis-0 sm:gap-4">

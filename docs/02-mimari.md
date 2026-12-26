@@ -1421,6 +1421,7 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - `GET /quotes`, teklif ayrıntısı (ofis), `GET /work-orders` ve iş emri ayrıntısı `redLabel` alanı taşır (yalnız `REVISION`; portal yanıtlarında yok).
 
 ### Üst bandın sayıları (26.12.2026)
+- `usePinBand` (lib/pin-band.ts, 26.12.2026): 768 px altında bandı geri çekince indirir. Aşağı inerken bant sayfayla doğal kayar; yalnız kendi yeri ekrandan çıkmışken `data-pin` ile `position: sticky` olur, yerine dönünce öznitelik kalkar (yerleşim hiç değişmez, React çizimi yok). Liste boyu değişince oluşan kayma yön sayılmaz.
 - `PageHeader tabs` (26.12.2026): sayı şeridine yapışık ikinci seçim satırı (`BandTabsRow`), 1280 px altında; ilk kullanan Teklifler (tür).
 - `components/quotes/filter-grid.tsx` (26.12.2026): 768 px ve üstünde teklif süzgeçleri; `FilterCell` eşit boy düğme, `QuoteFilterGrid` Teklif takip'in iki sırası, `RedLabelButton` Kırmızı etiket (telefonda kısa adıyla). Telefonda `FilterBar` kalır.
 - `PageHeader actions` telefonda (26.12.2026): `btn-primary` ve `data-header-keep` dışındaki düğmeler gizli durur, "⋯" küçük menüsü (`headerMenuItems`) açılınca DOM'dan okunur ve satır gizli düğmeye basar. Sayfalar ikinci bir liste tutmaz; düğmenin penceresi, izni, kapalı hâli aynen geçerlidir. Düğme/bağlantı olmayan bir araç (ay seçici, tarih) menüye giremez: `data-header-keep` verilmelidir.

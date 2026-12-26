@@ -86,7 +86,7 @@ test('hepsi silinince artı kalır; bölüm satırında yalnız adı yazar, doku
   }
 });
 
-test('alt çubuk ve menü açık temada açık renktir; iPhone alt çizgi payı kadar yukarıda durur', async ({ page }) => {
+test('alt çubuk ve menü açık temada açık renktir; iPhone alt çizgi üstünde durur, seçili sekme bütün olarak renklenir', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride' as never, { insets: { top: 0, bottom: 34, left: 0, right: 0 } } as never);
@@ -96,9 +96,14 @@ test('alt çubuk ve menü açık temada açık renktir; iPhone alt çizgi payı 
   const bar = page.locator('[data-tabbar]');
   const white = 'rgb(255, 255, 255)';
   await expect(bar).toHaveCSS('background-color', white);
-  await expect(bar).toHaveCSS('padding-bottom', '34px');
+  await expect(bar).toHaveCSS('padding-bottom', '16px');
   const label = (await bar.getByText('Ana sayfa').boundingBox())!;
-  expect(page.viewportSize()!.height - (label.y + label.height)).toBeGreaterThanOrEqual(34);
+  expect(page.viewportSize()!.height - (label.y + label.height)).toBeGreaterThanOrEqual(20);
+  // Seçili sekmede simge ve yazı aynı renktedir (yalnız simgenin arkası boyanmaz).
+  const home = bar.getByRole('link', { name: 'Ana sayfa' });
+  const color = await home.evaluate((e) => getComputedStyle(e).color);
+  await expect(home.locator('svg')).toHaveCSS('stroke', color);
+  expect(color).not.toBe(await bar.getByRole('link', { name: 'Teklifler' }).evaluate((e) => getComputedStyle(e).color));
   await openMenu(page);
   await expect(menu(page)).toHaveCSS('background-color', white);
   const m = (await menu(page).boundingBox())!;

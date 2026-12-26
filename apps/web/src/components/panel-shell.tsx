@@ -262,10 +262,11 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
       aria-label={t('label')}
       data-tabbar
       // Hızlı oluştur ya da menü açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa çubuğun arkasından çıkar.
-      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-line bg-surface dark:border-white/10 dark:bg-night ps-[max(0.75rem,env(safe-area-inset-left))] pe-[max(0.75rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-ink md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
+      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-line bg-surface dark:border-white/10 dark:bg-night ps-[max(0.75rem,env(safe-area-inset-left))] pe-[max(0.75rem,env(safe-area-inset-right))] pb-(--tabbar-safe) text-ink md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
     >
       {tabs.map((x, i) => {
         const here = x.href === current;
+        // Seçili sekme (Cenk 26.12.2026): simge ve yazı birlikte marka rengine döner; arkasında leke gibi duran zemin ve üst çizgi yok.
         const active = here && !menuOpen;
         return (
           <Fragment key={x.href}>
@@ -278,41 +279,35 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
             aria-current={here ? 'page' : undefined}
             aria-label={x.short ? x.label : undefined}
             className={cn(
-              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-canvas',
-              active ? 'font-semibold text-ink' : 'font-medium text-muted',
+              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors',
+              active ? 'font-semibold text-brand' : 'font-medium text-muted',
             )}
           >
-            {active && !createOpen && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
-            <span
-              className={cn(
-                'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90',
-                active ? 'bg-brand text-on-brand shadow-sm shadow-brand/40' : 'group-active:bg-canvas',
-              )}
-            >
-              <x.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+            <span className="relative flex h-7 w-14 items-center justify-center transition-transform duration-150 group-active:scale-90">
+              <x.icon className={cn('size-6', active && 'fill-brand/20')} strokeWidth={active ? 2.25 : 1.75} aria-hidden />
               {!!x.badge && (
-                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
+                <span className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
                   <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                 </span>
               )}
             </span>
-            <span className="max-w-full truncate">{x.short ?? x.label}</span>
+            <span className="relative max-w-full truncate">{x.short ?? x.label}</span>
           </Link>
           </Fragment>
         );
       })}
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
-      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-canvas', menuOpen ? 'font-semibold text-ink' : 'font-medium text-muted')}>
-        <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90', menuOpen ? 'bg-ink/10' : 'group-active:bg-canvas')}>
-          {menuOpen ? <X className="size-6" aria-hidden /> : <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />}
+      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs leading-tight transition-colors', menuOpen ? 'font-semibold text-brand' : 'font-medium text-muted')}>
+        <span className="relative flex h-7 w-14 items-center justify-center transition-transform duration-150 group-active:scale-90">
+          {menuOpen ? <X className="size-6" strokeWidth={2.25} aria-hidden /> : <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />}
           {!menuOpen && menuBadge + menuPending > 0 && (
-            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
+            <span aria-hidden data-testid="menu-badge" className="absolute -top-0.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
             </span>
           )}
         </span>
-        {t('menu')}
+        <span className="relative">{t('menu')}</span>
         {menuBadge > 0 && <span className="sr-only">, {t('menuBadge', { count: menuBadge })}</span>}
         {/* 24.12.2026: telefonda kalan (gönderilmeyi bekleyen) işlemler de Menü rozetinde sayılır. */}
         {menuPending > 0 && <span className="sr-only">, {t('menuPending', { count: menuPending })}</span>}
@@ -548,7 +543,7 @@ function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className={cn('min-h-dvh md:ps-(--side-w) md:[--side-w:calc(4.5rem+env(safe-area-inset-left))] xl:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--safe-b:0px] max-md:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
+    <div className={cn('min-h-dvh md:ps-(--side-w) md:[--side-w:calc(4.5rem+env(safe-area-inset-left))] xl:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--safe-b:0px] max-md:[--tabbar-h:calc(4rem+var(--tabbar-safe))]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>

@@ -269,7 +269,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           items={[
             showBalance && can('payment.collect') && can('payment.read') && { key: 'payment', label: ta('payments.new'), icon: <ReceiptText aria-hidden />, href: `/account/payments/new?customer=${id}`, primary: true },
             showBalance && { key: 'statement', label: ta('summary.statement'), icon: <ScrollText aria-hidden />, href: `/account/customers/${id}` },
-            !prospect && !inactive && can('fault.open') && { key: 'fault', label: t('quick.fault'), icon: <Siren aria-hidden />, href: `/faults/new?q=${encodeURIComponent(c.name)}` },
+            !prospect && !inactive && !c.isManagementCompany && can('fault.open') && { key: 'fault', label: t('quick.fault'), icon: <Siren aria-hidden />, href: `/faults/new?q=${encodeURIComponent(c.name)}` },
             !inactive && can('quote.create') && { key: 'quote', label: t('quick.quote'), icon: <FileSignature aria-hidden />, href: `/quotes/new?customer=${id}` },
           ]}
         />

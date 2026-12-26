@@ -2444,7 +2444,7 @@
     "addBuilding": "Add building",
     "info": "Customer details",
     "archiveTitle": "Archive this customer?",
-    "archiveText": "The customer will be removed from lists together with {buildings, plural, =0 {} =1 {} other {# buildings and }}{elevators, plural, one {# elevator} other {# elevators}}. Nothing is deleted; you can restore it from the archive.",
+    "archiveText": "{elevators, plural, =0 {The customer will be removed from lists.} other {The customer will be removed from lists together with {buildings, plural, =0 {} =1 {} other {# buildings and }}{elevators, plural, one {# elevator} other {# elevators}}.}} Nothing is deleted; you can restore it from the archive.",
     "archived": "Customer archived",
     "restored": "Customer restored",
     "status": {

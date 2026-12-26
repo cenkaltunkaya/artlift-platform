@@ -2444,7 +2444,7 @@
     "addBuilding": "Bina ekle",
     "info": "Cari bilgileri",
     "archiveTitle": "Cari arşivlensin mi?",
-    "archiveText": "Cari, bağlı {buildings, plural, =0 {} =1 {} other {# bina ve }}{elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
+    "archiveText": "Cari{elevators, plural, =0 {} other {, bağlı {buildings, plural, =0 {} =1 {} other {# bina ve }}# asansörle birlikte}} listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
     "archived": "Cari arşivlendi",
     "restored": "Cari arşivden çıkarıldı",
     "status": {

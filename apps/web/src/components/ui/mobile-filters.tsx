@@ -150,7 +150,6 @@ export type FilterChip = { key: string; label: string; onRemove: () => void };
  */
 export function FilterBar({
   desktop,
-  above,
   leading,
   trailing,
   search,
@@ -161,8 +160,6 @@ export function FilterBar({
   className = 'border-b border-line p-3',
 }: {
   desktop: ReactNode;
-  /** Arama satırının üstünde (ör. tek dokunuşla süzen tür düğmeleri). */
-  above?: ReactNode;
   /** Arama kutusunun önünde (ör. `MobileTabSelect`). */
   leading?: ReactNode;
   /** Arama kutusunun ardında (ör. simge düğmeli `MobileTabSelect`). */
@@ -185,7 +182,6 @@ export function FilterBar({
   return (
     <InFilterBar.Provider value>
     <div className={cn('flex flex-col gap-2 xl:hidden', className)} data-testid="mobile-filter-bar">
-      {above}
       <div className="flex items-center gap-2">
         {leading}
         {search && (

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
 
 /**
- * Cenk 26.12.2026: Teklifler'de "tık tık dokunacağım, alta listelenecek". Durum üst bantta, tür hemen altında tek dokunuş;
+ * Cenk 26.12.2026: Teklifler'de "tık tık dokunacağım, alta listelenecek". Durum üst bantta, tür aynı bandın ikinci satırında tek dokunuş;
  * pencere açılmaz, hiçbir satır kaymaz, banttaki sayı açılan listeyle aynıdır.
  */
 const H = { 'x-requested-with': 'artlift' };

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, X } from 'lucide-react';
 import { useAccordionItem, useAccordionSection, useFormSteps, useStepSection } from './accordion';
 import { buttonClass } from './button';
 import { LoadError } from './load-error';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from './menu';
 import { useFailedQueries } from '@/lib/failed-queries';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
@@ -194,6 +195,38 @@ function BandStats({ stats }: { stats: BandStat[] }) {
   );
 }
 
+/** Bandın sayılarının altındaki ikinci seçim satırı (ör. Teklifler'de tür). */
+export type BandTabs = { label: string; testId?: string; items: { key: string; label: string; /** Kısa yazının tam adı (ekran okuyucu). */ name?: string; active: boolean; onClick: () => void }[] };
+
+/**
+ * Sayı şeridine yapışık tek satır (Cenk 26.12.2026, üç seçenekten "Tek parça bant"): durum ve tür aynı bantta alt alta,
+ * ikisi de seçilince beyaz; seçiliye yeniden dokununca kalkar. Yalnız telefon ve tablette; bilgisayarda sayfanın süzgeç
+ * çubuğu gösterir. Üst boşluk, üstteki şeridin eksi alt boşluğunu kapatır.
+ */
+function BandTabsRow({ tabs }: { tabs: BandTabs }) {
+  return (
+    <div role="group" aria-label={tabs.label} data-testid={tabs.testId} className="relative -mx-4 mt-3 -mb-3 flex border-t border-white/12 bg-white/[0.04] sm:-mx-6 sm:mt-4 sm:-mb-4 md:max-xl:-mx-5 xl:hidden">
+      {tabs.items.map((it, i) => (
+        <button
+          key={it.key}
+          type="button"
+          aria-pressed={it.active}
+          aria-label={it.name}
+          onClick={it.onClick}
+          className={cn(
+            'relative h-11 min-w-0 flex-auto border-white/12 px-0.5 text-sm font-medium tracking-tight whitespace-nowrap outline-offset-[-2px] transition-colors sm:flex-1',
+            i > 0 && 'border-s',
+            it.active ? 'bg-white text-night' : 'text-white/85 hover:bg-white/12 active:bg-white/12',
+          )}
+        >
+          {it.label}
+          {it.active && <X className="absolute end-1 top-1 size-3 text-night/60" aria-hidden />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top: boolean; start: boolean }) {
   const hot = s.tone === 'danger' && s.alert;
   const cls = cn(
@@ -248,9 +281,37 @@ function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top:
 /** Telefonda başlık satırında kalan işlemler: birincil düğme (`btn-primary`) ve `data-header-keep` verilenler. */
 const KEEP = '.btn-primary, [data-header-keep]';
 
+interface HeaderMenuItem {
+  el: HTMLElement;
+  label: string;
+  icon?: string;
+  disabled: boolean;
+  /** Aç/kapa düğmesi (ör. "Konum zorunlu"): açıksa menüde onay işareti. */
+  checked?: boolean;
+}
+
+/**
+ * Telefonda gizlenen düğmeleri küçük menünün satırlarına çevirir (Cenk 26.12.2026: "aşağı doğru açılıyor, görüntüyü
+ * bozuyor; küçük minik bir menü aç"). Düğmeler yerinde durur, satır gizli düğmeye basar: her sayfanın düğmesi, açtığı
+ * pencere ve yetki kuralı olduğu gibi çalışır, sayfalarda ikinci bir liste tutulmaz.
+ */
+function headerMenuItems(root: HTMLElement | null): HeaderMenuItem[] {
+  if (!root) return [];
+  return [...root.children]
+    .filter((c) => !c.matches(KEEP))
+    .flatMap((c) => (c.matches('button, a[href]') ? [c] : [...c.querySelectorAll('button, a[href]')]) as HTMLElement[])
+    .map((el) => ({
+      el,
+      label: el.textContent?.trim() || el.getAttribute('aria-label') || '',
+      icon: el.querySelector('svg')?.outerHTML,
+      disabled: el.matches(':disabled'),
+      checked: el.getAttribute('role') === 'switch' ? el.getAttribute('aria-checked') === 'true' : undefined,
+    }));
+}
+
 /**
  * Sayfa başlığı (koyu bant). Telefonda (Cenk 22.12 "liste üstü çok yer kaplıyor") en fazla iki ince satır:
- * 1) ikon + başlık + birincil işlem + "⋯" (diğer işlemler dokununca başlığın altında açılır),
+ * 1) ikon + başlık + birincil işlem + "⋯" (diğer işlemler küçük açılır menüde; bant yerinden oynamaz),
  * 2) sayılar bandın altında tek parça şeritte, kaydırmasız (BandStats). Açıklama telefonda işlem/sayaç varsa gizlenir.
  * Masaüstü (24.12.2026 denetim, ekran-masaustu-saha-03: "bant ekranın üçte birini alıyor"): bant inceldi; sayaç varken
  * açıklama cümlesi gösterilmez (başlığın üzerine gelince ipucu olarak okunur), sayaç çipleri küçüldü. Liste ekranın üst
@@ -265,6 +326,7 @@ export function PageHeader({
   icon,
   stats,
   statsPending,
+  tabs,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -275,19 +337,19 @@ export function PageHeader({
   stats?: BandStat[];
   /** Sayılar veri gelince belirecekse true: yerleri baştan ayrılır, veri gelince sayfa aşağı kaymaz (hiz-erisilebilirlik-07). */
   statsPending?: boolean;
+  /** Sayıların altında ikinci seçim satırı (telefon ve tablet); `stats` ile birlikte verilir. */
+  tabs?: BandTabs;
 }) {
   const tc = useTranslations('common');
   const reserve = !stats?.length && !!statsPending;
   const hasStats = !!stats?.length || reserve;
-  const [open, setOpen] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [items, setItems] = useState<HeaderMenuItem[]>([]);
   const actionsRef = useRef<HTMLDivElement>(null);
-  const moreId = useId();
   // Hangi düğmelerin "Diğer işlemler"e düştüğü yetkiye/sekmeye göre değişir: her çizimde DOM'dan sayılır.
   useLayoutEffect(() => {
-    const el = actionsRef.current;
-    const n = el ? [...el.children].filter((c) => !c.matches(KEEP)).length : 0;
-    if (n > 0 !== hasMore) setHasMore(n > 0);
+    const more = headerMenuItems(actionsRef.current).length > 0;
+    if (more !== hasMore) setHasMore(more);
   });
   return (
     <section data-page-header className="relative mb-6 overflow-hidden rounded-2xl bg-night px-4 py-3 text-white ring-white/10 max-sm:mb-3 sm:mb-4 sm:px-6 sm:py-4 md:max-xl:px-5 dark:ring-1 [.gap-6>&]:mb-0">
@@ -309,30 +371,37 @@ export function PageHeader({
           </div>
         </div>
         {actions && hasMore && (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={moreId}
-            aria-label={tc('moreActions')}
-            title={tc('moreActions')}
-            onClick={() => setOpen((v) => !v)}
-            className={cn(
-              'order-2 flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset transition-colors sm:hidden',
-              open ? 'bg-white text-night ring-white' : 'bg-white/10 text-white ring-white/15 hover:bg-white/15',
-            )}
-          >
-            <Ellipsis className="size-5" aria-hidden />
-          </button>
+          <Menu onOpenChange={(v) => v && setItems(headerMenuItems(actionsRef.current))}>
+            <MenuTrigger
+              aria-label={tc('moreActions')}
+              title={tc('moreActions')}
+              className="order-2 flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/15 data-[state=open]:bg-white/25 sm:hidden"
+            >
+              <Ellipsis className="size-5" aria-hidden />
+            </MenuTrigger>
+            <MenuContent className="max-w-[calc(100vw-2rem)] sm:hidden">
+              {items.map((it, i) => (
+                <MenuItem
+                  key={i}
+                  disabled={it.disabled}
+                  checked={it.checked}
+                  // Simge, gizli duran düğmenin kendi simgesidir (bizim çizdiğimiz SVG; kullanıcı verisi değil).
+                  icon={it.icon && <span aria-hidden dangerouslySetInnerHTML={{ __html: it.icon }} />}
+                  onSelect={() => it.el.click()}
+                >
+                  {it.label}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
         )}
-        {actions && open && hasMore && <span aria-hidden className="order-3 h-0 basis-full sm:hidden" />}
         {actions && (
           <div
             ref={actionsRef}
-            id={moreId}
             className={cn(
               'items-center gap-2 max-sm:contents sm:flex sm:flex-wrap [&>*]:shrink-0',
-              'max-sm:[&>*]:order-4 max-sm:[&>*]:max-w-full max-sm:[&>.btn-primary]:order-1 max-sm:[&>[data-header-keep]]:order-1 max-sm:[&>.btn-primary]:h-9 max-sm:[&>.btn-primary]:gap-1.5 max-sm:[&>.btn-primary]:px-3 max-sm:[&>.btn-primary]:text-sm',
-              !open && 'max-sm:[&>:not(.btn-primary):not([data-header-keep])]:hidden',
+              'max-sm:[&>*]:max-w-full max-sm:[&>.btn-primary]:order-1 max-sm:[&>[data-header-keep]]:order-1 max-sm:[&>.btn-primary]:h-9 max-sm:[&>.btn-primary]:gap-1.5 max-sm:[&>.btn-primary]:px-3 max-sm:[&>.btn-primary]:text-sm',
+              'max-sm:[&>:not(.btn-primary):not([data-header-keep])]:hidden',
               '[&_.btn-ghost]:text-white [&_.btn-ghost:hover]:bg-white/10 [&_.btn-secondary]:border-white/15 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary:hover]:bg-white/15 [&_.bg-surface]:border-white/15 [&_.bg-surface]:bg-white/10 [&_.bg-surface]:text-white',
             )}
           >
@@ -342,6 +411,7 @@ export function PageHeader({
       </div>
       {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 -mb-3 h-[3.375rem] sm:mt-3 sm:-mb-4 xl:mb-0 xl:h-9" />}
       {hasStats && !reserve && <BandStats stats={stats!} />}
+      {hasStats && !reserve && tabs && <BandTabsRow tabs={tabs} />}
     </section>
   );
 }

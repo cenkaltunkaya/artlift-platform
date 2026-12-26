@@ -12,10 +12,12 @@ import { DecisionDialog, SimpleDialog } from '@/components/quotes/quote-dialogs'
 import { ProspectBadge } from '@/components/quotes/badges';
 import { RedLabelBadge } from '@/components/inspections/badges';
 import { RedLabelList, useRedLabels } from '@/components/quotes/red-label-list';
+import { FilterCell } from '@/components/quotes/filter-grid';
 import { TrackingStatusPicker, type TrackingAction } from '@/components/quotes/tracking-status';
 import { ExportButton } from '@/components/reports/parts';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
+import { useTabletScreen } from '@/components/ui/accordion';
 import { LoadError } from '@/components/ui/load-error';
 import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
 import { Card, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
@@ -151,6 +153,7 @@ function Tracking() {
   const reasonOf = (r: TrackingRow) => (r.status === 'REJECTED' ? r.rejectReason : r.status === 'CANCELLED' ? r.cancelReason : null);
   const dateMeta = (r: TrackingRow) => (r.sentAt && r.daysWaiting !== null ? t('sentWaiting', { date: d.date(r.sentAt), days: r.daysWaiting }) : null);
 
+  const tablet = useTabletScreen();
   const tabs = TABS.map((k) => ({ key: k, label: t(`tab.${k}`), count: k === 'red' ? (red.data?.items.length ?? null) : counts ? counts[k] : null }));
   // Kırmızı etiket sekmesinde arama yalnız o listede süzer.
   const searching = !!query && !isRed;
@@ -191,82 +194,73 @@ function Tracking() {
       )}
       <PageHeader icon={<Table2 />} title={t('title')} description={t('description')} actions={!isRed && <ExportButton reportKey="quote-tracking" query={exportQuery} />} />
       <Card>
-        <FilterBar
-          desktop={
-            <div className="flex flex-col gap-3 border-b border-line p-3">
-              <div role="tablist" aria-label={t('tabs')} className={cn('-mx-1 flex gap-1 overflow-x-auto px-1', searching && 'opacity-50')}>
-                {tabs.map((x) => (
-                  <button
-                    key={x.key}
-                    role="tab"
-                    aria-selected={!searching && tab === x.key}
-                    onClick={() => setTab(x.key)}
-                    className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap', !searching && tab === x.key ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink')}
-                  >
-                    {x.label}
-                    {x.count != null && <span className="rounded-full bg-canvas px-1.5 text-xs tabular-nums">{x.count}</span>}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                {!isRed && (
-                  <Select aria-label={tl('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
-                    <option value="">{tl('allTypes')}</option>
-                    {QUOTE_TYPES.map((k) => (
-                      <option key={k} value={k}>
-                        {tt(k)}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-                <div className="relative sm:ms-auto sm:w-80">
-                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
-                </div>
-              </div>
-              <p className="text-note text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>
+        {tablet ? (
+          <div data-testid="tracking-filter-grid" className="flex flex-col gap-2 border-b border-line p-3">
+            {/* Cenk 26.12.2026: durumlar çerçeveli düğme, altında tipler; ikisi de aynı boyda ve soldan sağa yaslı. */}
+            <div role="tablist" aria-label={t('tabs')} className={cn('grid grid-cols-5 gap-2', searching && 'opacity-50')}>
+              {tabs.map((x) => (
+                <FilterCell key={x.key} tab label={x.label} count={x.count} on={!searching && tab === x.key} onClick={() => setTab(x.key)} />
+              ))}
             </div>
-          }
-          leading={<MobileTabSelect className={isRed ? 'max-w-[60%]!' : undefined} label={t('tabs')} value={tab} onChange={setTab} tabs={tabs} />}
-          search={{ value: q, onChange: setQ, placeholder: t('search') }}
-          chips={isRed ? [] : [
-            ...(type ? [{ key: 'type', label: `${tl('type')}: ${tt(type)}`, onRemove: () => setType('') }] : []),
-            ...(sort !== 'date_desc' ? [{ key: 'sort', label: `${t('sort')}: ${t(`sortBy.${sort}`)}`, onRemove: () => setSort('date_desc') }] : []),
-          ] satisfies FilterChip[]}
-          onClear={() => {
-            setType('');
-            setSort('date_desc');
-          }}
-          below={<p className="text-note text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>}
-        >
-          {!isRed && (
-            <>
-          <Field label={tl('type')}>
-            {(id) => (
-              <Select id={id} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="h-11">
-                <option value="">{tl('allTypes')}</option>
+            {!isRed && (
+              <div role="group" aria-label={tl('type')} className="grid grid-cols-5 gap-2">
                 {QUOTE_TYPES.map((k) => (
-                  <option key={k} value={k}>
-                    {tt(k)}
-                  </option>
+                  <FilterCell key={k} label={tt(k)} on={type === k} onClick={() => setType(type === k ? '' : k)} clearable />
                 ))}
-              </Select>
+              </div>
             )}
-          </Field>
-          <Field label={t('sort')}>
-            {(id) => (
-              <Select id={id} value={sort} onChange={(e) => setSort(e.target.value as QuoteTrackingSort)} className="h-11">
-                {QUOTE_TRACKING_SORTS.map((k) => (
-                  <option key={k} value={k}>
-                    {t(`sortBy.${k}`)}
-                  </option>
-                ))}
-              </Select>
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-note text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>
+              <div className="relative w-72 shrink-0">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-11 ps-9" type="search" />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <FilterBar
+            desktop={null}
+            leading={<MobileTabSelect className={isRed ? 'max-w-[60%]!' : undefined} label={t('tabs')} value={tab} onChange={setTab} tabs={tabs} />}
+            search={{ value: q, onChange: setQ, placeholder: t('search') }}
+            chips={isRed ? [] : [
+              ...(type ? [{ key: 'type', label: `${tl('type')}: ${tt(type)}`, onRemove: () => setType('') }] : []),
+              ...(sort !== 'date_desc' ? [{ key: 'sort', label: `${t('sort')}: ${t(`sortBy.${sort}`)}`, onRemove: () => setSort('date_desc') }] : []),
+            ] satisfies FilterChip[]}
+            onClear={() => {
+              setType('');
+              setSort('date_desc');
+            }}
+            below={<p className="text-note text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>}
+          >
+            {!isRed && (
+              <>
+            <Field label={tl('type')}>
+              {(id) => (
+                <Select id={id} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="h-11">
+                  <option value="">{tl('allTypes')}</option>
+                  {QUOTE_TYPES.map((k) => (
+                    <option key={k} value={k}>
+                      {tt(k)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label={t('sort')}>
+              {(id) => (
+                <Select id={id} value={sort} onChange={(e) => setSort(e.target.value as QuoteTrackingSort)} className="h-11">
+                  {QUOTE_TRACKING_SORTS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`sortBy.${k}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+              </>
             )}
-          </Field>
-            </>
-          )}
-        </FilterBar>
+          </FilterBar>
+        )}
         {!isRed && list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {isRed ? (
           <RedLabelList list={red} query={query} />

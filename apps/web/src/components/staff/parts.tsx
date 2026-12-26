@@ -95,7 +95,7 @@ export function MonthPicker({
   const t = useTranslations('hr');
   const label = useMonthLabel();
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
+    <div data-header-keep className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1 max-sm:gap-0.5 max-sm:p-0.5">
       <Button
         size="sm"
         variant="ghost"
@@ -104,7 +104,7 @@ export function MonthPicker({
       >
         <ChevronLeft className="size-4" aria-hidden />
       </Button>
-      <span className="min-w-32 text-center text-sm font-medium capitalize" aria-live="polite">
+      <span className="text-center text-sm font-medium capitalize sm:min-w-32" aria-live="polite">
         {label(month)}
       </span>
       <Button

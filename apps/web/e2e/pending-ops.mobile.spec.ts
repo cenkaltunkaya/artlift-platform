@@ -24,6 +24,7 @@ test('telefonda Menü rozeti bekleyen işlemi sayar; çekmeceden liste açılır
   await expect(menu).toContainText('2 bekleyen işlem');
   await expect(page.getByTestId('pending-notice')).toContainText('2 işlem gönderilmeyi bekliyor');
   await menu.click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Genel/ }).click();
   const item = page.getByRole('dialog').getByRole('link', { name: /Bekleyen işlemler/ });
   await expect(item).toContainText('2');
   await item.click();

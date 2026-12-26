@@ -268,7 +268,18 @@
     "userMenu": "Hesap menüsü: {name}",
     "quickMenu": "Hızlı menü",
     "partners": "Çözüm ortakları",
-    "pendingOps": "Bekleyen işlemler"
+    "pendingOps": "Bekleyen işlemler",
+    "favorites": {
+      "title": "Sık kullandıklarım",
+      "edit": "Düzenle",
+      "done": "Bitti",
+      "add": "Ekle",
+      "addNamed": "Ekle: {name}",
+      "remove": "Sil: {name}",
+      "move": "Taşı: {name}",
+      "pickerTitle": "Eklenecek sayfayı seç",
+      "full": "En çok {max} sayfa durabilir. Yenisi için önce birini sil."
+    }
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",
@@ -2352,7 +2363,8 @@
     "maintenance_period_not_plannable": "Bu ay için bakım planlanamaz. Devir yalnız içinde bulunulan ay ve gelecek ay için yapılır.",
     "field_charge_decided": "Bu kayıt için karar daha önce verilmiş.",
     "field_charge_price_count": "Her kalem için bir fiyat girin.",
-    "contract_no_price_review": "Bu sözleşme zam beklemiyor."
+    "contract_no_price_review": "Bu sözleşme zam beklemiyor.",
+    "menu_favorites_too_many": "En çok 12 sayfa eklenebilir"
   },
   "customers": {
     "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",

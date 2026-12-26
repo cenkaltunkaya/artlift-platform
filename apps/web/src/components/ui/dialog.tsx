@@ -143,7 +143,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
           </div>
           )}
           {!confirm && subheader && <div className="shrink-0 border-b border-line px-5 pb-3 sm:px-6">{subheader}</div>}
-          {children && <div data-dialog-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${confirm ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : flush ? '' : 'px-5 py-5 sm:px-6'}`}>{children}</div>}
+          {children && <div data-dialog-body className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${confirm ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : flush ? '' : `px-5 pt-5 sm:px-6 ${footer ? 'pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'}`}`}>{children}</div>}
           {footer && (
             <div data-dialog-footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-canvas/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:rounded-b-2xl sm:px-6 sm:pb-4">
               {footer}

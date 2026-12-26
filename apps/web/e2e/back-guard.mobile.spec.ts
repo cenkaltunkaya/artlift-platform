@@ -88,6 +88,7 @@ test('ekran-telefon-02: menüden sayfa açınca geri tuşu bir önceki sayfaya d
   await page.goto('/quotes');
   await page.locator('nav.fixed.bottom-0').getByRole('button', { name: /Menü/ }).click();
   const drawer = page.getByRole('dialog', { name: 'Ana menü' });
+  await drawer.getByRole('button', { name: 'Genel' }).click();
   await drawer.getByRole('link', { name: 'Görevler' }).click();
   await expect(page).toHaveURL(/\/tasks/);
   await expect(drawer).toBeHidden();

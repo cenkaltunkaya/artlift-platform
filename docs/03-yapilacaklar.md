@@ -249,3 +249,5 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [ ] 💻 Dağıtım panosu üçüncü adım: zaman çizelgesi (teknisyen başına saat şeridi) ve harita işaretini listeye sürükleme (Cenk isterse)
 - [x] 💻 Cenk 23.12.2026: Hızlı menüye programdaki herhangi bir sayfayı ya da "yeni kayıt" işlemini ekleme (Sayfa ekle; arama, grup başlıkları, izne göre süzme, eklenen madde silinebilir)
 - [x] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (23.12.2026: üst çubukta "+"; uygulamada ekranı olmayan madde web'de açılır, bilinmeyen madde atlanır)
+- [x] 💻 Cenk 26.12.2026: telefon menüsü yeniden tasarlandı (kendin düzenlediğin Sık kullandıklarım, yazısız bölüm satırları, temaya uyan renk) ve alt çubuk iPhone köşesinde kesilmiyor
+- [ ] 📱 **Dene (Sık kullandıklarım, 26.12.2026):** alttaki Menü'yü aç, bir simgeye basılı tut, birini sil, artıyla yenisini ekle, sürükleyip sırala, Bitti'ye bas; alttaki "Ana sayfa" ve "Menü" yazıları tam okunuyor mu bak

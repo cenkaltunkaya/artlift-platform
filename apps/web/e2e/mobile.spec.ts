@@ -79,7 +79,7 @@ test('telefon ekranında menü açılır ve sayfalar yatay taşmaz', async ({ pa
   await expect(page).toHaveURL(/\/roles$/);
 
   // Yetkilinin alt çubuğu (Cenk 19.12): Ana sayfa · Benim işlerim (22.12) · (+) · Teklifler · Menü. Arızalar ve Onaylar yok.
-  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'Benim işlerim', 'Teklifler']);
+  await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', /^(Benim işlerim|İşlerim)$/, 'Teklifler']);
   await expect(tabs.getByRole('link', { name: 'Arızalar' })).toHaveCount(0);
   await expect(tabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
   await expect(tabs.locator(':scope > *').nth(2)).toHaveAccessibleName(/Hızlı oluştur/);

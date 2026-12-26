@@ -130,6 +130,8 @@ html[data-theme='dark'] {
     --tabbar-h: 0px;
     /* Kenar menüsünün genişliği: telefonda 0, tablette dar şerit, bilgisayarda tam menü (bkz. panel-shell). */
     --side-w: 0px;
+    /* Telefonun alt çizgi payı: sabit alt çubuk ekranın dibindeyse eklenir; altında sekme çubuğu varsa payı o taşır (0). */
+    --safe-b: env(safe-area-inset-bottom, 0px);
   }
   html {
     -webkit-text-size-adjust: 100%;
@@ -342,8 +344,12 @@ html {
 @keyframes quick-sheet-out { to { transform: translateY(calc(100% + 1rem)); } }
 .quick-sheet[data-state='open'] { animation: quick-sheet-in 280ms cubic-bezier(0.32, 0.72, 0, 1); }
 .quick-sheet[data-state='closed'] { animation: quick-sheet-out 200ms ease-in; }
+/* Sık kullandıklarım düzenlenirken simgeler iPhone'daki gibi hafifçe titrer (menu-favorites.tsx). */
+@keyframes fav-wiggle { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+.fav-wiggle { animation: fav-wiggle 160ms ease-in-out infinite alternate; }
+li:nth-child(even) > .fav-wiggle { animation-delay: -80ms; }
 @media (prefers-reduced-motion: reduce) {
-  .quick-sheet { animation: none !important; }
+  .quick-sheet, .fav-wiggle { animation: none !important; }
 }
 
 /* Basılı tutma menüsü olan satırlar (components/ui/record-menu.tsx): iPhone'un bağlantı önizleme / "Okuma Listesine
@@ -415,6 +421,12 @@ html {
   }
 }
 
+/* Ekranın dibine sabit Kaydet çubukları telefonun alt çizgisinin ve yuvarlak köşelerinin üstünde kalır (26.12.2026). */
+[class*='fixed inset-x-0 bottom-(--tabbar-h) z-20'],
+[class*='fixed inset-x-0 bottom-0 z-20'] {
+  padding-bottom: calc(0.75rem + var(--safe-b));
+}
+
 /*
  * Alçak ekran (yatay tablette ekran klavyesi açıkken; denetim 24.12.2026, ekran-tablet-14): üst bant sayfayla birlikte
  * kayar (yerinde durup yer tutmaz), koyu başlık tek satıra iner, alttaki Kaydet şeridi incelir. Odaklanan alan
@@ -445,7 +457,7 @@ html {
     margin-bottom: 0.5rem;
   }
   [class*='bottom-(--tabbar-h)'] {
-    padding-block: 0.375rem;
+    padding-block: 0.375rem calc(0.375rem + var(--safe-b));
   }
 }
 

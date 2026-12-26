@@ -32,6 +32,7 @@ import { StorageSweepService } from './storage/storage-sweep.service.js';
 import { MeController } from './me/me.controller.js';
 import { ApprovalCountsController } from './me/approval-counts.controller.js';
 import { HomeSummaryController } from './me/home-summary.controller.js';
+import { MenuFavoritesController } from './me/menu-favorites.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
 import { SavedViewController } from './me/saved-view.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -190,6 +191,7 @@ import { ChainService } from './chain/chain.service.js';
     ApprovalCountsController,
     HomeSummaryController,
     QuickMenuController,
+    MenuFavoritesController,
     SavedViewController,
     UsersController,
     UserPhotoController,

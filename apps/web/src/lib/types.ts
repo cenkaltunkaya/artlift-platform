@@ -1,4 +1,4 @@
-import type { CustomerContactRole, Locale, Permission, QuickMenuConfig, RoleSide, ScopeType } from '@artlift/shared';
+import type { CustomerContactRole, Locale, Permission, QuickMenuConfig, QuickPageKey, RoleSide, ScopeType } from '@artlift/shared';
 
 export type RoleRef = { id: string; name: string; side: RoleSide; systemKey?: string | null };
 
@@ -14,6 +14,8 @@ export type Me = {
     photoFileId?: string | null;
     /** 23.12.2026: Hızlı oluştur menüsünün kişisel düzeni (null = varsayılan). */
     quickMenu?: QuickMenuConfig | null;
+    /** Telefon menüsündeki "Sık kullandıklarım"; null = başlangıç listesi. */
+    menuFavorites?: QuickPageKey[] | null;
     totpEnabled: boolean;
     mustChangePassword: boolean;
     version: number;

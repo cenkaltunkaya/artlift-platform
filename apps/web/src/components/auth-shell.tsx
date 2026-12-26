@@ -30,7 +30,7 @@ export function AuthShell({ title, subtitle, children }: { title: ReactNode; sub
     <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1">
       {/* Tablet ve telefonda koyu marka bandı (denetim 24.12.2026, gorsel-05): bilgisayardaki tanıtım alanı burada kısa
           bir şerit olur; ekran "bomboş beyaz sayfa" kalmaz. Telefonda 120 px (logo + tek satır), tablette 240 px. */}
-      <header data-testid="auth-band" className="relative flex h-[120px] flex-col justify-between overflow-hidden bg-night px-5 py-5 text-white sm:h-60 sm:px-10 sm:py-8 lg:hidden dark:border-b dark:border-white/10">
+      <header data-testid="auth-band" className="relative flex h-[calc(120px+env(safe-area-inset-top))] flex-col justify-between overflow-hidden bg-night px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-5 text-white sm:h-60 sm:px-10 sm:py-8 lg:hidden dark:border-b dark:border-white/10">
         <ShaftMotif className="absolute inset-y-0 end-4 h-full w-24 text-white sm:end-10 sm:w-40" />
         <BrandLogo logoUrl={b?.logoUrl} name={b?.name} surface="dark" size="md" className="relative self-start sm:h-14 sm:max-w-64" />
         <div className="relative max-w-[62%] sm:max-w-md">

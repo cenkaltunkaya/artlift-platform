@@ -3,6 +3,7 @@ import { Dialog as D } from 'radix-ui';
 import { Check, Loader2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { useBackClose } from '@/lib/back-nav';
 
 type Props = {
   open: boolean;
@@ -71,10 +72,14 @@ function submitOnEnter(e: KeyboardEvent<HTMLElement>) {
 
 /**
  * Ortada açılan pencere (telefonda alttan açılan sayfa). Başlık ve düğmeler sabit kalır, yalnızca içerik kayar;
- * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz).
+ * açılış/kapanış yumuşak geçişlidir (hareket azaltma tercihinde geçiş yapılmaz). Telefonun geri tuşu ve kenardan
+ * çekme ✕ ile aynıdır: yalnız pencere kapanır, sayfa yerinde kalır (canlı deneme 26.12.2026, cari Düzenle).
  */
 export function Dialog({ open, onOpenChange, title, description, icon, tone = 'brand', children, footer, size = 'sm', dismissible = true, outsideClose = true, flush, onOpenAutoFocus, onCloseAutoFocus, confirm, subheader }: Props) {
   const t = useTranslations('common');
+  useBackClose(open, () => {
+    if (dismissible) onOpenChange(false);
+  });
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>

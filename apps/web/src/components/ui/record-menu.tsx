@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { isStandalone } from '@/lib/standalone';
-import { useBackClose } from '@/lib/back-nav';
 import { MediaViewer, type MediaItem } from '@/components/ui/media-viewer';
 import { Dialog } from './dialog';
 
@@ -281,30 +280,10 @@ function RecordMenuView({ open, onClose, onView }: { open: Open; onClose: () => 
   return <RecordSheet open={open} onClose={onClose} onRun={run} restore={restore} />;
 }
 
-/** Telefonda alttan açılan sayfa: büyük dokunma alanları, oklarla gezilir, Esc kapatır. */
+/** Telefonda alttan açılan sayfa: büyük dokunma alanları, oklarla gezilir, Esc ve geri tuşu kapatır (ortak Dialog). */
 function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: () => void; onRun: (a: RecordAction) => void; restore: (e: Event) => void }) {
   const t = useTranslations('recordMenu');
   const list = useRef<HTMLDivElement>(null);
-  // Telefonun geri tuşu basılı tutma menüsünü kapatır, sayfadan çıkarmaz (ekran-telefon-02).
-  const dismiss = useBackClose(true, onClose);
-  /**
-   * Sayfada kalan işlem (pencere açan, onay soran): önce geri tuşu bekçisi geçmişten alınır, sonra işlem başlar. Yoksa
-   * bekçi geçmişte kalır ve sonraki "‹ Geri" boşa gider (Cenk 26.12.2026 cari sayfası ⋯ menüsü).
-   */
-  const pick = (a: RecordAction) => {
-    if (!a.onSelect) return onRun(a);
-    const select = a.onSelect;
-    let started = false;
-    const start = () => {
-      if (started) return;
-      started = true;
-      window.removeEventListener('popstate', start);
-      setTimeout(select, 0);
-    };
-    window.addEventListener('popstate', start);
-    setTimeout(start, 300);
-    dismiss();
-  };
   // Uzun basmadan kalkan parmağın "tıklaması" alttan açılan sayfadaki işleme düşmesin: yalnız sayfada başlayan dokunuş
   // (ya da klavye) işlem seçer.
   const armed = useRef(false);
@@ -344,7 +323,7 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
   return (
     <Dialog
       open
-      onOpenChange={(o) => !o && dismiss()}
+      onOpenChange={(o) => !o && onClose()}
       title={spec.title}
       description={spec.subtitle}
       icon={spec.icon}
@@ -375,7 +354,7 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
               {a.label}
             </Link>
           ) : (
-            <button key={a.key} type="button" role="menuitem" onClick={(e) => guard(e) && pick(a)} className={cls(a)}>
+            <button key={a.key} type="button" role="menuitem" onClick={(e) => guard(e) && onRun(a)} className={cls(a)}>
               {icon(a)}
               {a.label}
             </button>

@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog as D } from 'radix-ui';
 import { useEffect, useState, type Ref } from 'react';
+import { useBackClose } from '@/lib/back-nav';
 import { cn } from '@/lib/cn';
 import { useIsPhone, useVisibleArea } from '@/lib/viewport';
 import { BottomSearchBar, SearchInput, SearchResults, useSearchBox } from './search/search-box';
@@ -26,6 +27,9 @@ export function GlobalSearch() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Telefonun geri tuşu aramayı kapatır, sayfadan çıkarmaz.
+  useBackClose(open, () => setOpen(false));
 
   return (
     <>

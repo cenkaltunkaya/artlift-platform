@@ -1,9 +1,9 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { ALL_PAGES } from '@/components/nav';
-import { backEntry, installNavStack, navVersion, onGuard, pathOf, pushGuard, recentLinkClick, subscribeNav } from './nav-stack';
+import { backEntry, installNavStack, navVersion, dropGuard, onGuard, pathOf, pushGuard, recentLinkClick, retireGuard, subscribeNav } from './nav-stack';
 import { hubParent } from './sub-pages';
 
 /**
@@ -82,33 +82,43 @@ export function useBackTarget(fallback: BackTarget | null) {
  * Açık menü / alt pencere telefonun geri tuşuyla kapanır, sayfa yerinde kalır (denetim 24.12.2026, ekran-telefon-02).
  * Açılınca geçmişe bir bekçi adımı eklenir; geri tuşu onu tüketir ve `close` çağrılır.
  * Dönen `dismiss`: kullanıcı pencereyi kendisi kapattığında (×, dışına dokunma, Esc) çağrılır; bekçi adımını da geri alır.
- * Pencere bir bağlantı/işlem yüzünden kapanıyorsa doğrudan kapatılır (`clean` yoksa ya da bağlantıya tıklandıysa): bekçi adımı geçmişte kalır ama geri dönüşte
- * üstünden atlanır (lib/nav-stack.ts), böylece sayfa geçişiyle yarışan bir "geri" olmaz.
+ * Pencere bir bağlantı/işlem yüzünden kapanıyorsa doğrudan kapatılır (`clean` yoksa ya da bağlantıya tıklandıysa): bekçi adımı geçmişte sahipsiz kalır,
+ * sonraki geri tuşu üstünden atlar (lib/nav-stack.ts), böylece sayfa geçişiyle yarışan bir "geri" olmaz.
+ * `close` pencereyi kapatmazsa (yazılanlar için "çıkılsın mı?" sorusuna hayır, kaydetme sürüyor, zorunlu pencere) bekçi yeniden konur.
  */
 export function useBackClose(open: boolean, close: () => void, { enabled = true, clean = false }: { enabled?: boolean; /** Pencere başka yolla (aç/kapa düğmesi) kapanınca da bekçi adımı geri alınsın; yalnız kapanışı sayfa geçişi başlatmayan pencerelerde. */ clean?: boolean } = {}) {
   const pathname = usePathname();
+  const closeRef = useRef(close);
+  closeRef.current = close;
   const id = useId();
+  const [refused, setRefused] = useState(0);
+  useEffect(() => {
+    if (refused && open && enabled && !onGuard(id)) pushGuard(id);
+    // Yalnız geri tuşundan sonra bakılır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refused]);
   useEffect(() => {
     if (!open || !enabled) return;
     if (!onGuard(id)) pushGuard(id);
     const path = location.pathname;
     const onPop = () => {
       // Bekçi tüketildi (geri): kapat. İleri ile bekçiye dönüldüyse ya da sayfa değiştiyse dokunma.
-      if (location.pathname === path && !onGuard(id)) close();
+      if (location.pathname !== path || onGuard(id)) return;
+      closeRef.current();
+      setRefused((n) => n + 1);
     };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
+      retireGuard(id);
       // Kısa bir an beklenir: kapanış bir bağlantıya dokunmayla geldiyse (dokunma kapatır, tıklama sonra gelir) sayfa
       // geçişiyle yarışan bir "geri" atılmaz; bekçi adımı geçmişte kalır ve üstünden atlanır.
       if (clean)
         window.setTimeout(() => {
-          if (location.pathname === path && onGuard(id) && !recentLinkClick()) window.history.back();
+          if (location.pathname === path && !recentLinkClick()) dropGuard(id);
         }, 250);
     };
-    // close her çizimde yeni olabilir; yalnız açılış/kapanış izlenir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, enabled, pathname]);
+  }, [open, enabled, pathname, clean, id]);
   return useCallback(() => {
     // `clean` pencerelerde kapanış her yoldan aynıdır: kapat, bekçi adımını yukarıdaki temizlik geri alır.
     if (enabled && !clean && onGuard(id)) window.history.back();

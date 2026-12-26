@@ -5729,7 +5729,9 @@
         "PARTS": "Parts"
       },
       "more": "More filters",
-      "emptyFilter": "No quotes match your selection"
+      "emptyFilter": "No quotes match your selection",
+      "allTypes": "All types",
+      "emptySearch": "No quotes match your search"
     },
     "share": {
       "title": "Share quote",

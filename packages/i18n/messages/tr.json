@@ -5729,7 +5729,9 @@
         "PARTS": "Parça"
       },
       "more": "Diğer süzgeçler",
-      "emptyFilter": "Seçime uyan teklif yok"
+      "emptyFilter": "Seçime uyan teklif yok",
+      "allTypes": "Tüm tipler",
+      "emptySearch": "Aramaya uyan teklif bulunamadı"
     },
     "share": {
       "title": "Teklifi paylaş",

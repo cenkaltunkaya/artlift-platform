@@ -805,6 +805,10 @@ describe('Tarama: hatırlatma ve uyarılar', () => {
     const list = (await owner.get('/work-orders?overdue=true')).body;
     expect(list.items).toMatchObject([{ id: w.id, overdue: true, daysOverdue: 1 }]);
     expect(list.counts.OVERDUE).toBe(1);
+    // Sekme sayıları seçili iş türüne uyar (26.12.2026): başka türde bu iş emri sayılmaz.
+    const other = w.type === 'REVISION' ? 'INSTALLATION' : 'REVISION';
+    expect((await owner.get(`/work-orders?type=${w.type}`)).body.counts).toMatchObject({ OVERDUE: 1, [list.items[0].status]: 1 });
+    expect((await owner.get(`/work-orders?type=${other}`)).body.counts).toEqual({ OVERDUE: 0 });
 
     // 24.12.2026: müşteri teklifi onayla iş emrine döner; hatırlatma yalnız açılamayan (ör. aday cari) teklif içindir.
     const p = (await owner.post('/customers', { name: 'Aday Site', status: 'PROSPECT', phone: '0532 555 00 12' })).body;

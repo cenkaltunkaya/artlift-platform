@@ -37,6 +37,7 @@ export function MobileTabSelect<K extends string>({
   value,
   onChange,
   className,
+  iconOnly = false,
 }: {
   /** Seçim listesinin başlığı ve düğmenin erişilebilir adının ilk kısmı (ör. "Görünüm"). */
   label: string;
@@ -44,6 +45,8 @@ export function MobileTabSelect<K extends string>({
   value: K;
   onChange: (key: K) => void;
   className?: string;
+  /** Yalnız süzgeç simgesi (seyrek kullanılan seçimler için); ilk seçenek "hiçbiri" sayılır, başkası seçiliyse düğme yanar. */
+  iconOnly?: boolean;
 }) {
   const t = useTranslations('common.mobileFilters');
   const inBar = useContext(InFilterBar);
@@ -65,23 +68,31 @@ export function MobileTabSelect<K extends string>({
         data-testid="mobile-tab-select"
         onClick={() => setOpen(true)}
         className={cn(
-          'inline-flex h-11 max-w-[50%] shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface ps-3 pe-2 text-base font-medium text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          'inline-flex h-11 shrink-0 items-center rounded-lg border text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          iconOnly ? 'w-11 justify-center' : 'max-w-[50%] gap-1.5 ps-3 pe-2',
+          iconOnly && cur !== tabs[0] ? 'border-brand bg-brand-soft text-brand-strong' : 'border-line bg-surface text-ink hover:bg-canvas',
           inBar ? 'xl:hidden' : 'lg:hidden',
           className,
         )}
       >
-        <span className="min-w-0 flex-1 truncate text-start">{cur.label}</span>
-        {cur.count != null && (
-          <span
-            className={cn(
-              'rounded-full px-1.5 text-xs tabular-nums',
-              hot(cur) ? 'bg-danger text-white' : 'bg-canvas text-muted',
+        {iconOnly ? (
+          <SlidersHorizontal className="size-5" aria-hidden />
+        ) : (
+          <>
+            <span className="min-w-0 flex-1 truncate text-start">{cur.label}</span>
+            {cur.count != null && (
+              <span
+                className={cn(
+                  'rounded-full px-1.5 text-xs tabular-nums',
+                  hot(cur) ? 'bg-danger text-white' : 'bg-canvas text-muted',
+                )}
+              >
+                {cur.count}
+              </span>
             )}
-          >
-            {cur.count}
-          </span>
+            <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
+          </>
         )}
-        <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
       </button>
       <Dialog open={open} onOpenChange={setOpen} title={label}>
         <ul className="-mx-2 -my-2 flex flex-col">
@@ -139,7 +150,9 @@ export type FilterChip = { key: string; label: string; onRemove: () => void };
  */
 export function FilterBar({
   desktop,
+  above,
   leading,
+  trailing,
   search,
   chips = [],
   onClear,
@@ -148,8 +161,12 @@ export function FilterBar({
   className = 'border-b border-line p-3',
 }: {
   desktop: ReactNode;
+  /** Arama satırının üstünde (ör. tek dokunuşla süzen tür düğmeleri). */
+  above?: ReactNode;
   /** Arama kutusunun önünde (ör. `MobileTabSelect`). */
   leading?: ReactNode;
+  /** Arama kutusunun ardında (ör. simge düğmeli `MobileTabSelect`). */
+  trailing?: ReactNode;
   search?: { value: string; onChange: (v: string) => void; placeholder: string };
   chips?: FilterChip[];
   /** Tüm süzgeçleri kaldırır (arama ve sekme hariç). */
@@ -168,6 +185,7 @@ export function FilterBar({
   return (
     <InFilterBar.Provider value>
     <div className={cn('flex flex-col gap-2 xl:hidden', className)} data-testid="mobile-filter-bar">
+      {above}
       <div className="flex items-center gap-2">
         {leading}
         {search && (
@@ -186,6 +204,7 @@ export function FilterBar({
             />
           </div>
         )}
+        {trailing}
         {children && (
           <button
             type="button"
@@ -219,17 +238,15 @@ export function FilterBar({
         <ul className="flex flex-wrap gap-1.5" aria-label={t('title')}>
           {chips.map((c) => (
             <li key={c.key}>
-              <span className="inline-flex h-8 max-w-full items-center gap-1 rounded-full bg-brand-soft ps-3 pe-0.5 text-sm text-brand-strong">
+              <button
+                type="button"
+                onClick={c.onRemove}
+                aria-label={t('remove', { label: c.label })}
+                className="inline-flex h-10 max-w-full items-center gap-1.5 rounded-full bg-brand-soft ps-3.5 pe-3 text-sm text-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
+              >
                 <span className="truncate">{c.label}</span>
-                <button
-                  type="button"
-                  onClick={c.onRemove}
-                  aria-label={t('remove', { label: c.label })}
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand"
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              </span>
+                <X className="size-3.5 shrink-0" aria-hidden />
+              </button>
             </li>
           ))}
         </ul>

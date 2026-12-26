@@ -49,6 +49,8 @@ export type QuoteStats = {
   byType: Partial<Record<QuoteType, number>>;
   approved: number;
   decided: number;
+  /** Arşivdekiler: iptal, red, 30 günü geçmiş süresi dolmuş (listedeki `view=archive` ile aynı). */
+  archived: number;
   acceptanceRate: number | null;
 };
 

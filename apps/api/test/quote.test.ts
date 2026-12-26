@@ -279,7 +279,15 @@ describe('Teklif: kalemler, toplamlar, numara ve revizyon', () => {
     expect((await owner.post(`/quotes/${q2.id}/cancel`, { reason: 'Tekrar' })).body.code).toBe('QUOTE_CLOSED');
 
     const stats = await owner.get('/quotes/stats');
-    expect(stats.body).toMatchObject({ approved: 1, decided: 1, acceptanceRate: 100 });
+    expect(stats.body).toMatchObject({ approved: 1, decided: 1, acceptanceRate: 100, archived: 1 });
+    // Banttaki sayılar tek dokunuşla açılan listeyle aynıdır (26.12.2026); işe dönüşen de onaylanandır, tür süzgeci ikisine de uyar.
+    await sql(`UPDATE quote SET status = 'CONVERTED' WHERE id = $1`, [q.id]);
+    const ids = async (query: string) => (await owner.get(`/quotes?${query}`)).body.items.map((i: { id: string }) => i.id);
+    expect(await ids('view=approved')).toEqual([q.id]);
+    expect(await ids('view=archive')).toEqual([q2.id]);
+    expect(await ids('view=approved&type=MAINTENANCE')).toEqual([]);
+    expect((await owner.get('/quotes/stats')).body).toMatchObject({ approved: 1, archived: 1 });
+    expect((await owner.get('/quotes/stats?type=MAINTENANCE')).body).toMatchObject({ approved: 0, archived: 0 });
   });
 
   it('arızadan parça teklifi: asansör, cari ve arızadaki parçalar dolu taslak', async () => {

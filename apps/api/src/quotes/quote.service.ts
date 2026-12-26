@@ -139,6 +139,15 @@ export type QuoteApprovalHook = (tx: Tx, ctx: { tenantId: string; userId: string
 /** "İşi teknisyene ver" kilidinin ömrü: sunucu arada kapanırsa teklif bu süre sonunda yeniden denenebilir. */
 const SCHEDULE_LOCK_MS = 2 * 60_000;
 
+/**
+ * 19.12.2026 Cenk: iptal ve reddedilenler ile geçerliliği 30 günden uzun süre önce dolmuş teklifler "Arşiv"de toplanır;
+ * liste varsayılanında gizlidir. Süresi yeni dolanlar görünür kalır (geç gelen onay işlenebilir).
+ */
+const archivedQuotes = (day: string): Prisma.QuoteWhereInput[] => [
+  { status: { in: ['CANCELLED', 'REJECTED'] } },
+  { status: 'EXPIRED', validUntil: { lt: toDay(addDays(day, -QUOTE_ARCHIVE_EXPIRED_DAYS)) } },
+];
+
 @Injectable()
 export class QuoteService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Teklif');
@@ -194,12 +203,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const where: Prisma.QuoteWhereInput = { deletedAt: null };
       if (q.status) where.status = q.status;
       else if (!q.superseded) where.status = { not: 'SUPERSEDED' };
-      // 19.12.2026 Cenk: iptal ve reddedilenler ile geçerliliği 30 günden uzun süre önce dolmuş teklifler "Arşiv"de
-      // toplanır; liste varsayılanında gizlidir. Süresi yeni dolanlar görünür kalır (geç gelen onay işlenebilir).
-      const archived: Prisma.QuoteWhereInput[] = [
-        { status: { in: ['CANCELLED', 'REJECTED'] } },
-        { status: 'EXPIRED', validUntil: { lt: toDay(addDays(day, -QUOTE_ARCHIVE_EXPIRED_DAYS)) } },
-      ];
+      const archived = archivedQuotes(day);
       if (q.view === 'archive') where.OR = archived;
       else if (q.hideArchived && !q.status) where.NOT = archived;
       if (q.type) where.type = q.type;
@@ -207,6 +211,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (q.buildingId) where.buildingId = q.buildingId;
       if (q.elevatorId) where.elevatorIds = { has: q.elevatorId };
       if (q.view === 'awaiting') where.status = 'SENT';
+      if (q.view === 'approved') where.status = { in: ['APPROVED', 'CONVERTED'] };
       if (q.view === 'expiring') Object.assign(where, { status: 'SENT', validUntil: { gte: toDay(day), lte: toDay(addDays(day, q.days)) } });
       // İş emri bekleyen: onaylı revizyon/montaj teklifi (iş emrine bağlı ek teklifler hariç; onlar onayda kendiliğinden eklenir).
       if (q.view === 'work_order_pending') Object.assign(where, { status: 'APPROVED', type: { in: ['REVISION', 'INSTALLATION'] }, workOrderId: null });
@@ -351,7 +356,10 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           ? { sentAt: { ...(q.from ? { gte: new Date(`${q.from}T00:00:00+03:00`) } : {}), ...(q.to ? { lt: new Date(new Date(`${q.to}T00:00:00+03:00`).getTime() + 86_400_000) } : {}) } }
           : {}),
       };
-      const g = await tx.quote.groupBy({ by: ['status', 'type'], where, _count: { _all: true } });
+      const [g, archived] = await Promise.all([
+        tx.quote.groupBy({ by: ['status', 'type'], where, _count: { _all: true } }),
+        tx.quote.count({ where: { AND: [where, { OR: archivedQuotes(today()) }] } }),
+      ]);
       const byStatus: Record<string, number> = {};
       const byType: Record<string, number> = {};
       for (const r of g) {
@@ -360,7 +368,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       }
       const approved = (byStatus.APPROVED ?? 0) + (byStatus.CONVERTED ?? 0);
       const decided = approved + (byStatus.REJECTED ?? 0);
-      return { byStatus, byType, approved, decided, acceptanceRate: decided ? Math.round((approved / decided) * 1000) / 10 : null };
+      return { byStatus, byType, approved, decided, archived, acceptanceRate: decided ? Math.round((approved / decided) * 1000) / 10 : null };
     });
   }
 

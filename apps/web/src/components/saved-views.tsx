@@ -90,7 +90,14 @@ export function QuickSavedViews({ hrefs, onPick }: { /** Kişinin menüsünde a�
   );
 }
 
-export function SavedViews({ path }: { path: SavedViewPath }) {
+export function SavedViews({
+  path,
+  offerSave = true,
+}: {
+  path: SavedViewPath;
+  /** false: "Bu görünümü kaydet" önerilmez (ör. süzgeç zaten tek dokunuşsa; öneri satırı listeyi aşağı itmesin). */
+  offerSave?: boolean;
+}) {
   const t = useTranslations('savedViews');
   const tc = useTranslations('common');
   const isCustomer = useIsCustomer();
@@ -108,7 +115,7 @@ export function SavedViews({ path }: { path: SavedViewPath }) {
   const current = clean(search);
   const views = q.data ?? [];
   const same = (v: View) => new URLSearchParams(v.query).toString() === current;
-  const canSave = current !== '' && !views.some(same);
+  const canSave = offerSave && current !== '' && !views.some(same);
   if (views.length === 0 && !canSave) return null;
 
   const save = async () => {

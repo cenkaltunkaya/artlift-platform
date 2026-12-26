@@ -435,7 +435,8 @@
         "stockCritical": "Kritik seviyenin altındaki malzeme",
         "quotesNotStarted": "Onaylanıp işe dönüşmeyen teklif",
         "approvals": "Onay bekleyen iş",
-        "unprocessed": "İşlenemeyen saha kaydı"
+        "unprocessed": "İşlenemeyen saha kaydı",
+        "late": "Mesaisini başlatmadı: {names}"
       },
       "month": {
         "title": "Bakımlar",
@@ -475,7 +476,21 @@
         "today": "Bugün",
         "passed": "{days} gün geçti"
       },
-      "all": "Tümü"
+      "all": "Tümü",
+      "attendance": {
+        "title": "Mesai takip",
+        "all": "Puantaj",
+        "working": "{count} / {total} mesaide",
+        "empty": "Mesaisi tutulan personel yok.",
+        "call": "{name} ara",
+        "state": {
+          "WORKING": "Mesaide",
+          "NOT_STARTED": "Başlatmadı",
+          "DONE": "Günü bitirdi",
+          "LEAVE": "İzinli",
+          "OFF": "Bugün kapalı"
+        }
+      }
     },
     "me": {
       "title": "Benim işlerim",

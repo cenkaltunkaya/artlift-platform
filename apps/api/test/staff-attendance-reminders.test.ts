@@ -223,3 +223,54 @@ describe('Mesai hatırlatmaları', () => {
     expect((await t2.client.get('/attendance/today')).body.prompt).toMatchObject({ onLeave: true, shift: { start: '09:00', end: '19:00' } });
   });
 });
+
+describe('Mesai takip (ana sayfa, 26.12.2026)', () => {
+  type Board = Awaited<ReturnType<AttendanceService['board']>>;
+
+  it('kim mesaide, kim başlatmadı; uyarı kişinin kendi saatine göre başlangıç + 5 dk ile mesai bitişi arasında', async () => {
+    const t1 = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    const t2 = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
+    const t3 = await createStaff(app, owner, 'Teknisyen', '0533 333 33 33');
+    const t4 = await createStaff(app, owner, 'Teknisyen', '0533 444 44 44');
+    const t5 = await createStaff(app, owner, 'Teknisyen', '0533 555 55 55');
+    await sql(`UPDATE app_user SET work_start = '10:00', work_end = '20:00' WHERE id = $1`, [t5.id]);
+    expect((await event(t2.client, 'CHECK_IN', MON, '08:50')).status).toBe(201);
+    expect((await event(t4.client, 'CHECK_IN', MON, '08:40')).status).toBe(201);
+    expect((await event(t4.client, 'CHECK_OUT', MON, '08:58')).status).toBe(201);
+    await approvedLeave(t3.id, MON, MON);
+
+    const auth = { tenantId, userId: t1.id, permissions: new Set(['attendance.read']) } as unknown as Parameters<AttendanceService['board']>[0];
+    const at = async (date: string, hhmm: string, a = auth) => {
+      const b: Board = await svc.board(a, local(date, hhmm));
+      return new Map(b.items.map((i) => [i.user.id, i]));
+    };
+    const early = await at(MON, '09:04');
+    expect(early.size).toBe(5); // firma sahibi listede yok: yetkililerin mesaisi tutulmaz
+    expect(early.get(t1.id)).toMatchObject({ state: 'NOT_STARTED', late: false, startedAt: null });
+
+    const b = await at(MON, '09:05');
+    expect([...b.keys()][0]).toBe(t1.id); // uyarı isteyen en üstte
+    expect(b.get(t1.id)).toMatchObject({ state: 'NOT_STARTED', late: true, phone: null });
+    expect(b.get(t2.id)).toMatchObject({ state: 'WORKING', late: false, startedAt: local(MON, '08:50') });
+    expect(b.get(t3.id)).toMatchObject({ state: 'LEAVE', late: false });
+    expect(b.get(t4.id)).toMatchObject({ state: 'DONE', late: false, endedAt: local(MON, '08:58') });
+    expect(b.get(t5.id)).toMatchObject({ state: 'NOT_STARTED', late: false }); // kendi mesaisi 10:00'da
+    expect((await at(MON, '10:05')).get(t5.id)!.late).toBe(true);
+    // Mesai bitince uyarı düşer, satır kırmızı kalır.
+    expect((await at(MON, '19:00')).get(t1.id)).toMatchObject({ state: 'NOT_STARTED', late: false });
+    // Hafta sonu kimse uyarıya girmez.
+    expect((await at(SAT, '11:00')).get(t1.id)).toMatchObject({ state: 'OFF', late: false });
+    // Telefon yalnız personel kartını görebilene.
+    const withPhone = await at(MON, '09:05', { ...auth, permissions: new Set(['attendance.read', 'staff.read']) });
+    expect(withPhone.get(t1.id)!.phone).toBe('+905331111111');
+  });
+
+  it('yetki: puantajı görme izni olmayan teknisyen göremez; konum yanıtta yok', async () => {
+    const t1 = await createStaff(app, owner, 'Teknisyen', '0533 111 11 11');
+    expect((await t1.client.get('/attendance/board')).status).toBe(403);
+    const r = await owner.get('/attendance/board');
+    expect(r.status).toBe(200);
+    expect(r.body.items.map((i: { user: { id: string } }) => i.user.id)).toContain(t1.id);
+    expect(JSON.stringify(r.body)).not.toMatch(/latitude|longitude/);
+  });
+});

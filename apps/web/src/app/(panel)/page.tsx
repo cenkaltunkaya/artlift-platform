@@ -72,7 +72,8 @@ export default function DashboardPage() {
   const today = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'Europe/Istanbul' }).format(new Date());
   // Saha personeli: arıza üstlenen veya bakım yapan, ama tüm arızaları yöneten ofis değil.
   const fieldUser = !isCustomer && (can('fault.claim') || can('maintenance.perform')) && !can('fault.read');
-  const greet = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+  // Gece yarısından sonra "Günaydın" denmez (nöbetçi, geç çalışan).
+  const greet = hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 
   return (
     <div>

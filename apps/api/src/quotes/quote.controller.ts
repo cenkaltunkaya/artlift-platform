@@ -13,7 +13,6 @@ import {
   portalQuoteRejectSchema,
   quoteDecisionSchema,
   quoteListSchema,
-  quoteTrackingSchema,
   markQuoteSentSchema,
   quoteScheduleFaultSchema,
   quoteDeliverSchema,
@@ -54,13 +53,6 @@ export class QuoteController {
   @RequirePermission('quote.read')
   stats(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteStatsSchema)) q: z.output<typeof quoteStatsSchema>) {
     return this.quotes.stats(auth, q);
-  }
-
-  /** Teklif takip (24.12.2026): bütün türler tek tabloda, durum sekmeleriyle; maliyetsiz satırlar. */
-  @Get('tracking')
-  @RequirePermission('quote.read')
-  tracking(@CurrentAuth() auth: AuthContext, @Query(new ZodPipe(quoteTrackingSchema)) q: z.output<typeof quoteTrackingSchema>) {
-    return this.quotes.tracking(auth, q);
   }
 
   /** Kırmızı etiket takibi (26.12.2026): kırmızı etiketli asansörler ve revizyon işinin aşaması; tutarsız. */

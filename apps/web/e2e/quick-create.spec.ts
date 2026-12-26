@@ -64,7 +64,7 @@ test('hızlı oluştur: telefonda sayfa alt çubuğa bitişik açılır, çubuk 
   // Alt menüdeki başka sekme açıkken de çalışır: sayfa kapanır, sekmeye gidilir.
   await plus.click();
   await expect(sheet).toBeVisible();
-  await nav.locator('a', { hasText: 'Teklifler' }).click();
+  await nav.locator('a', { hasText: 'Teklif takip' }).click();
   await expect(page).toHaveURL(/\/quotes/);
   await expect(sheet).toHaveCount(0);
 });

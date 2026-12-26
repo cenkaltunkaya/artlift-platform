@@ -44,7 +44,7 @@ test('geri, gelinen yere döner: cari pasife alınınca Cariler (süzgeçli), te
 
   // Videodaki akış: Teklifler → (menü) Cariler → süzgeç → cari → Pasife al → ‹ Cariler.
   await page.goto('/quotes');
-  await expect(h1(page)).toHaveText(/Teklifler/);
+  await expect(h1(page)).toHaveText(/Teklif takip/);
   await appPush(page, '/customers');
   await expect(h1(page)).toHaveText(/Cariler/);
   await expect(headerBack(page)).toHaveCount(0);
@@ -76,9 +76,9 @@ test('geri, gelinen yere döner: cari pasife alınınca Cariler (süzgeçli), te
 
   // Teklifler → teklif → cari bağlantısı → geri = teklif (üst çubukta teklifin adı); soldan çekme de aynı yere.
   await appPush(page, '/quotes');
-  await expect(h1(page)).toHaveText(/Teklifler/);
+  await expect(h1(page)).toHaveText(/Teklif takip/);
   await appPush(page, `/quotes/${quote.id}`);
-  await expect(headerBack(page)).toHaveText(/Teklifler/);
+  await expect(headerBack(page)).toHaveText(/Teklif takip/);
   const quoteTitle = (await h1(page).innerText()).split('\n')[0]!.trim();
   await page.locator(`main a[href="/customers/${c.id}"]:visible`).first().click();
   await expect(h1(page)).toContainText(`E2E Geri Cari ${tag}`);

@@ -1,4 +1,3 @@
-import type { RedLabel } from '../inspections/red-label.js';
 import { calculateQuoteTotals, daysBetween, quoteDisplayNumber, type QuoteLineTotals, type QuoteTotals } from '@artlift/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { dayOrNull, moneyText, userRef } from '../contracts/common.js';
@@ -273,6 +272,13 @@ export const listSelect = {
   workOrderId: true,
   sourceOf: { select: { id: true, number: true } },
   createdBy: userRef,
+  addVat: true,
+  withholdingTenths: true,
+  validityDays: true,
+  decisionNote: true,
+  cancelReason: true,
+  elevatorIds: true,
+  lines: { select: { elevatorId: true } },
 } satisfies Prisma.QuoteSelect;
 type ListRow = Prisma.QuoteGetPayload<{ select: typeof listSelect }>;
 
@@ -308,6 +314,13 @@ export function listView(q: ListRow, withCost: boolean, day: string) {
     sourceOfWorkOrder: q.sourceOf,
     createdBy: q.createdBy,
     createdAt: q.createdAt,
+    validityDays: q.validityDays,
+    /** Satırdan karar kaydı penceresi için (tutar özeti) */
+    addVat: q.addVat,
+    totals: { grandTotal: q.grandTotal.toFixed(2), totalWithVat: q.netTotal.plus(q.vatTotal).toFixed(2), withholdingTenths: q.withholdingTenths },
+    /** Reddedilende gerekçe (ofis notu ya da portalda yazılan), iptalde iptal gerekçesi */
+    rejectReason: q.status === 'REJECTED' ? q.decisionNote : null,
+    cancelReason: q.status === 'CANCELLED' ? q.cancelReason : null,
     version: q.version,
   };
   if (!withCost) return base;
@@ -352,77 +365,13 @@ export function portalView(q: QuoteRow, day: string) {
   };
 }
 
-/**
- * Teklif takip satırı (24.12.2026, docs/01 "Teklif takip"). Ayrı DTO: iç maliyet ve kâr alanı HİÇ yoktur
- * (maliyet görme izni olan istekte de). Asansör özeti teklifin asansörlerinden (başlık + kalemler).
- */
-export const trackingSelect = {
-  id: true,
-  number: true,
-  revision: true,
-  type: true,
-  status: true,
-  title: true,
-  currency: true,
-  addVat: true,
-  withholdingTenths: true,
-  netTotal: true,
-  vatTotal: true,
-  grandTotal: true,
-  validityDays: true,
-  validUntil: true,
-  sentAt: true,
-  decidedAt: true,
-  decisionSource: true,
-  decisionNote: true,
-  cancelledAt: true,
-  cancelReason: true,
-  createdAt: true,
-  version: true,
-  elevatorIds: true,
-  lines: { select: { elevatorId: true } },
-  customer: { select: { id: true, name: true, status: true } },
-  building: { select: { id: true, name: true } },
-} satisfies Prisma.QuoteSelect;
-export type TrackingRow = Prisma.QuoteGetPayload<{ select: typeof trackingSelect }>;
-
 /** Teklifin asansör kimlikleri (başlık + kalemler, tekil). */
-export const trackingElevatorIds = (q: Pick<TrackingRow, 'elevatorIds' | 'lines'>) => [...new Set([...q.elevatorIds, ...q.lines.flatMap((l) => (l.elevatorId ? [l.elevatorId] : []))])];
+export const quoteElevatorIds = (q: { elevatorIds: string[]; lines: { elevatorId: string | null }[] }) => [...new Set([...q.elevatorIds, ...q.lines.flatMap((l) => (l.elevatorId ? [l.elevatorId] : []))])];
 
 const uniqSorted = (xs: (number | null)[]) => [...new Set(xs.filter((x): x is number => x !== null))].sort((a, b) => a - b);
 
-export function trackingView(q: TrackingRow, elevators: Map<string, { stopCount: number | null; capacityKg: number | null }>, day: string, redLabel: RedLabel | null = null) {
-  const ids = trackingElevatorIds(q);
+/** Teklif takip satırındaki asansör özeti: adet, farklı durak sayıları ve kapasiteler (küçükten büyüğe). */
+export function elevatorSummary(ids: string[], elevators: Map<string, { stopCount: number | null; capacityKg: number | null }>) {
   const known = ids.flatMap((id) => (elevators.has(id) ? [elevators.get(id)!] : []));
-  const sentDay = q.sentAt ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(q.sentAt) : null;
-  const waiting = q.status === 'SENT' || q.status === 'EXPIRED';
-  return {
-    id: q.id,
-    number: q.number,
-    revision: q.revision,
-    displayNumber: quoteDisplayNumber(q.number, q.revision),
-    type: q.type,
-    status: q.status,
-    title: q.title,
-    customer: q.customer,
-    building: q.building,
-    currency: q.currency,
-    addVat: q.addVat,
-    totals: { grandTotal: q.grandTotal.toFixed(2), totalWithVat: q.netTotal.plus(q.vatTotal).toFixed(2), withholdingTenths: q.withholdingTenths },
-    validityDays: q.validityDays,
-    validUntil: dayOrNull(q.validUntil),
-    createdAt: q.createdAt,
-    sentAt: q.sentAt,
-    daysWaiting: waiting && sentDay ? daysBetween(sentDay, day) : null,
-    decidedAt: q.decidedAt,
-    decisionSource: q.decisionSource,
-    /** Reddedilende gerekçe (ofis notu ya da portalda yazılan) */
-    rejectReason: q.status === 'REJECTED' ? q.decisionNote : null,
-    cancelledAt: q.cancelledAt,
-    cancelReason: q.status === 'CANCELLED' ? q.cancelReason : null,
-    elevators: { count: ids.length, stops: uniqSorted(known.map((e) => e.stopCount)), capacities: uniqSorted(known.map((e) => e.capacityKg)) },
-    /** Kırmızı etiketli asansörü olan revizyonda son tarih (26.12.2026). */
-    redLabel,
-    version: q.version,
-  };
+  return { count: ids.length, stops: uniqSorted(known.map((e) => e.stopCount)), capacities: uniqSorted(known.map((e) => e.capacityKg)) };
 }

@@ -60,7 +60,7 @@ test('yetkilinin menüsü: 8 grup, yeni adlar, saha kopyaları yok; saha listele
   await expect(nav.getByRole('link', { name: 'Görevler', exact: true })).toHaveAttribute('href', '/tasks');
 
   const items: Record<string, string[]> = {
-    'İdari işler': ['Onaylar', 'Parça talepleri', 'Teklif takip', 'Teklifler', 'Sözleşmeler', 'Nöbet takvimi', 'Raporlar'],
+    'İdari işler': ['Onaylar', 'Parça talepleri', 'Teklif takip', 'Sözleşmeler', 'Nöbet takvimi', 'Raporlar'],
     'Saha işleri': ['Arızalar', 'Dağıtım panosu', 'Bakım planı', 'Takvim', 'Denetim ve etiketler'],
     Müşteriler: ['Cariler', 'Rehber', 'Görüşmeler', 'Müşteri mesajları', 'Asansörler', 'Portal kullanıcıları', 'Duyurular'],
     Finans: ['Cari bakiyeleri', 'Tahsilatlar', 'Kasa ve bankalar', 'Çekler', 'Ay sonu'],
@@ -80,7 +80,7 @@ test('yetkilinin menüsü: 8 grup, yeni adlar, saha kopyaları yok; saha listele
     if (group === 'İdari işler') {
       // Raporlar'ın ilk sekmesi Yönetim paneli olduğu için madde oraya gider; Teklif takip yeni sayfa.
       await expect(list.getByRole('link', { name: 'Raporlar', exact: true })).toHaveAttribute('href', '/reports/dashboard');
-      await expect(list.getByRole('link', { name: 'Teklif takip' })).toHaveAttribute('href', '/quotes/tracking');
+      await expect(list.getByRole('link', { name: 'Teklif takip' })).toHaveAttribute('href', '/quotes');
     }
   }
   // Kaldırılan ve taşınan maddeler menüde yok.
@@ -121,9 +121,8 @@ test('eski adresler açılır ve doğru madde ile sekme seçili gelir', async ({
     { path: '/system/data-cleanup', item: 'Ayarlar' },
     { path: '/field-unprocessed', item: 'Onaylar' },
     { path: '/account-deletion-requests', item: 'Onaylar' },
-    // 24.12.2026: Teklif takip kendi maddesiyle seçili (Teklifler değil); iş emirleri Genel'de Aktif şantiyeler.
-    { path: '/quotes/tracking', item: 'Teklif takip' },
-    { path: '/quotes', item: 'Teklifler' },
+    // 26.12.2026: Teklifler ile Teklif takip tek sayfa; iş emirleri Genel'de Aktif şantiyeler.
+    { path: '/quotes', item: 'Teklif takip' },
     { path: '/work-orders', item: 'Aktif şantiyeler' },
   ];
   for (const c of cases) {
@@ -174,7 +173,7 @@ test('Ctrl+K eski adlarla ve menüde olmayan sayfaları da bulur', async ({ page
   // 24.12.2026: Teklif takip ve eski adıyla Aktif şantiyeler.
   await search('Teklif takip');
   await page.getByRole('option', { name: /^Teklif takip/ }).click();
-  await expect(page).toHaveURL(/\/quotes\/tracking$/);
+  await expect(page).toHaveURL(/\/quotes$/);
   await search('İş emirleri');
   await page.getByRole('option', { name: /^Aktif şantiyeler/ }).click();
   await expect(page).toHaveURL(/\/work-orders$/);
@@ -188,7 +187,7 @@ test('ofis telefonda: menüde 8 bölüm, Harcamalar; Profilim, Bildirim tercihle
     await o.goto('/');
     const tabs = o.getByRole('navigation', { name: 'Hızlı geçiş' });
     // Ar-Ge tur 8 (22.12): "İşlerim" sekmesinin adı "Benim işlerim" (sayfa başlığıyla aynı).
-    await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklifler']);
+    await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklif takip']);
     await expect(tabs.getByRole('link', { name: 'Benim işlerim' })).toBeVisible(); // tam ad ekran okuyucuda kalır
     await tabs.getByRole('button', { name: 'Menü' }).click();
     const drawer = o.getByRole('dialog');

@@ -119,12 +119,9 @@ export function QuotesSection() {
     staleTime: 60_000,
   });
   const rows = q.data?.items ?? [];
-  // Teklif takip "Beklemede" (hazırlanan) ve "Gönderildi" diye ikiye ayrılır; listenin başındakinin sekmesi açılır.
-  const all = new URLSearchParams(rows[0] && rows[0].status !== 'DRAFT' ? { tab: 'sent' } : {});
-  if (type) all.set('type', type);
   const left = (r: QuoteListItem) => (r.status === 'DRAFT' || r.daysLeft === null ? '' : r.daysLeft < 0 ? t('quotes.passed') : t('quotes.daysLeft', { days: r.daysLeft }));
   return (
-    <HomeCard testId="home-quotes" tone="quote" icon={<FileText />} title={t('quotes.title')} href={`/quotes/tracking${all.size ? `?${all}` : ''}`} linkLabel={t('all')}>
+    <HomeCard testId="home-quotes" tone="quote" icon={<FileText />} title={t('quotes.title')} href={`/quotes${type ? `?type=${type}` : ''}`} linkLabel={t('all')}>
       <div className="p-2.5">
         <TypeButtons value={type} onChange={setType} />
       </div>

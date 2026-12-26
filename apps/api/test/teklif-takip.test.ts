@@ -4,7 +4,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createStaff, loginAs, OWNER, resetData, startApp, type Client } from './helpers.js';
 
-/** Teklif takip (24.12.2026, docs/01 "Teklif takip"): sekmeler, asansör özeti, maliyetsiz satır, elle gönderildi, yetki. */
+/** Teklif takip (24.12.2026, docs/01 "Teklif takip"): süzgeçler, asansör özeti, elle gönderildi, yetki. */
 let app: INestApplication;
 let owner: Client;
 beforeAll(async () => {
@@ -44,7 +44,7 @@ async function setup() {
 }
 
 describe('Teklif takip', () => {
-  it('sekmeler durumlara göre ayrılır; asansör özeti; maliyet/kâr satırda yok; aramada onaylanan da bulunur', async () => {
+  it('tek liste: durum ve tür süzgeci, asansör özeti, sıralama; aramada arşivdeki de bulunur; Excel aynı sütunlarla', async () => {
     const { e1, e2, mk } = await setup();
     const rev = await mk('REVISION', [line({ elevatorId: e1.id }), line({ elevatorId: e2.id })], [e1.id]);
     const repair = await mk('REPAIR', [line()]);
@@ -56,35 +56,31 @@ describe('Teklif takip', () => {
     const cancelled = await mk('MAINTENANCE', [line({ elevatorId: e1.id })]);
     expect((await owner.post(`/quotes/${cancelled.id}/cancel`, { reason: 'Müşteri vazgeçti' })).status).toBe(201);
 
-    const pending = (await owner.get('/quotes/tracking')).body;
-    expect(pending.items.map((r: { id: string }) => r.id).sort()).toEqual([rev.id, repair.id].sort());
-    expect(pending.counts).toEqual({ pending: 2, sent: 1, rejected: 0, cancelled: 1 });
-    const r = pending.items.find((x: { id: string }) => x.id === rev.id);
-    expect(r.elevators).toEqual({ count: 2, stops: [8, 10], capacities: [630, 1000] });
-    expect(r.totals).toEqual({ grandTotal: '2400.00', totalWithVat: '2400.00', withholdingTenths: 0 });
-    // İç maliyet hiçbir alanda yok (yetkilide de).
-    expect(JSON.stringify(pending)).not.toMatch(/cost|profit/i);
-    expect(pending.items.find((x: { id: string }) => x.id === repair.id).elevators).toEqual({ count: 0, stops: [], capacities: [] });
+    const ids = (r: { body: { items: { id: string }[] } }) => r.body.items.map((x) => x.id);
+    const all = (await owner.get('/quotes?hideArchived=true')).body;
+    expect(ids({ body: all }).sort()).toEqual([rev.id, repair.id, sent.id, approved.id].sort());
+    const r = all.items.find((x: { id: string }) => x.id === rev.id);
+    expect(r).toMatchObject({ elevators: { count: 2, stops: [8, 10], capacities: [630, 1000] }, totals: { grandTotal: '2400.00', totalWithVat: '2400.00', withholdingTenths: 0 }, redLabel: null });
+    expect(all.items.find((x: { id: string }) => x.id === repair.id).elevators).toEqual({ count: 0, stops: [], capacities: [] });
 
-    expect((await owner.get('/quotes/tracking?tab=sent')).body.items.map((x: { id: string }) => x.id)).toEqual([sent.id]);
-    const arch = (await owner.get('/quotes/tracking?tab=cancelled')).body.items;
-    expect(arch).toMatchObject([{ id: cancelled.id, status: 'CANCELLED', cancelReason: 'Müşteri vazgeçti' }]);
-    // Tür süzgeci ve sayılar
-    const onlyRepair = (await owner.get('/quotes/tracking?type=REPAIR')).body;
-    expect(onlyRepair.items.map((x: { id: string }) => x.id)).toEqual([repair.id]);
-    expect(onlyRepair.counts.pending).toBe(1);
-    // Onaylananların sekmesi yok, aramada bulunur.
-    const found = (await owner.get(`/quotes/tracking?q=${encodeURIComponent(approved.displayNumber)}`)).body.items;
-    expect(found).toMatchObject([{ id: approved.id, status: 'APPROVED' }]);
-    // Tutara göre sıralama
+    expect(ids(await owner.get('/quotes?status=DRAFT')).sort()).toEqual([rev.id, repair.id].sort());
+    expect(ids(await owner.get('/quotes?view=awaiting'))).toEqual([sent.id]);
+    expect((await owner.get('/quotes?status=CANCELLED')).body.items).toMatchObject([{ id: cancelled.id, cancelReason: 'Müşteri vazgeçti' }]);
+    // Sayılar seçili türe uyar.
+    expect(ids(await owner.get('/quotes?status=DRAFT&type=REPAIR'))).toEqual([repair.id]);
+    expect((await owner.get('/quotes/stats?type=REPAIR')).body.byStatus.DRAFT).toBe(1);
+    // Aramada iptal edilen de bulunur.
+    expect(ids(await owner.get(`/quotes?q=${encodeURIComponent(cancelled.displayNumber)}`))).toEqual([cancelled.id]);
+    // Tutara ve tarihe göre sıralama
     await owner.patch(`/quotes/${repair.id}`, { version: repair.version, lines: [line({ unitPrice: '50' })] });
-    const asc = (await owner.get('/quotes/tracking?sort=total_asc')).body.items.map((x: { id: string }) => x.id);
-    expect(asc).toEqual([repair.id, rev.id]);
-    expect((await owner.get('/quotes/tracking?tab=x')).status).toBe(422);
+    expect(ids(await owner.get('/quotes?status=DRAFT&sort=total_asc'))).toEqual([repair.id, rev.id]);
+    expect(ids(await owner.get('/quotes?status=DRAFT&sort=total_desc'))).toEqual([rev.id, repair.id]);
+    expect(ids(await owner.get('/quotes?status=DRAFT&sort=date_asc'))).toEqual([rev.id, repair.id]);
+    expect((await owner.get('/quotes?sort=x')).status).toBe(422);
 
-    // Excel: ekrandaki satırlar, maliyet sütunu yok.
+    // Excel: ekrandaki satırlar ve sütunlar.
     const x = await owner.agent
-      .get('/api/v1/reports/exports/quote-tracking?tab=pending')
+      .get('/api/v1/reports/exports/quotes?status=DRAFT&sort=total_asc')
       .set({ 'x-tenant': owner.tenant, 'x-requested-with': 'artlift' })
       .buffer(true)
       .parse((res, cb) => {
@@ -97,11 +93,10 @@ describe('Teklif takip', () => {
     const sheet = strFromU8(files['xl/worksheets/sheet1.xml']!);
     expect(sheet).toContain('Takip Sitesi');
     expect(sheet).toContain('630/1000');
-    expect(sheet).not.toMatch(/Maliyet|Kâr/);
     // Bilgi sayfasında süzgeç değeri Türkçe.
     const info = strFromU8(files['xl/worksheets/sheet2.xml']!);
-    expect(info).toContain('Sekme: Beklemede');
-    expect(info).not.toContain('pending');
+    expect(info).toContain('Tutar (küçükten büyüğe)');
+    expect(info).not.toContain('total_asc');
   });
 
   it('elle gönderildi: SENT olur, müşteriye mesaj yazılmaz, işlem geçmişine düşer; reddedilen arşive geçer', async () => {
@@ -118,21 +113,24 @@ describe('Teklif takip', () => {
     expect((await owner.post(`/quotes/${q.id}/mark-sent`, {})).status).toBe(409);
 
     expect((await owner.post(`/quotes/${q.id}/decision`, { decision: 'REJECTED', channel: 'EMAIL', note: 'Fiyat yüksek' })).status).toBe(201);
-    const rejected = (await owner.get('/quotes/tracking?tab=rejected')).body.items;
+    const rejected = (await owner.get('/quotes?status=REJECTED')).body.items;
     expect(rejected).toMatchObject([{ id: q.id, status: 'REJECTED', rejectReason: 'Fiyat yüksek' }]);
-    expect((await owner.get('/quotes/tracking?tab=sent')).body.items).toHaveLength(0);
+    expect((await owner.get('/quotes?view=awaiting')).body.items).toHaveLength(0);
   });
 
   it('yetki: teknisyen takip listesini göremez, elle gönderildi işaretleyemez; gönderme izni olmayan işaretleyemez', async () => {
     const { mk } = await setup();
     const q = await mk('REPAIR', [line()]);
     const tech = await createStaff(app, owner, 'Teknisyen', '0533 222 22 22');
-    expect((await tech.client.get('/quotes/tracking')).status).toBe(403);
+    expect((await tech.client.get('/quotes')).status).toBe(403);
     expect((await tech.client.post(`/quotes/${q.id}/mark-sent`, {})).status).toBe(403);
     // Teklif görme izni var, gönderme izni yok: liste açılır, işaret 403.
     expect((await owner.post('/roles', { name: 'Teklif okur', side: 'COMPANY', permissions: ['quote.read'] })).status).toBe(201);
     const reader = (await createStaff(app, owner, 'Teklif okur', '0533 777 77 77')).client;
-    expect((await reader.get('/quotes/tracking')).status).toBe(200);
+    const seen = await reader.get('/quotes');
+    expect(seen.status).toBe(200);
+    // Maliyet görme izni yok: satırda maliyet ve kâr alanı hiç yoktur.
+    expect(JSON.stringify(seen.body)).not.toMatch(/cost|profit/i);
     expect((await reader.post(`/quotes/${q.id}/mark-sent`, {})).status).toBe(403);
     expect((await owner.get(`/quotes/${q.id}`)).body.status).toBe('DRAFT');
   });

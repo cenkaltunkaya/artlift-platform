@@ -22,7 +22,6 @@ import {
   profitQuerySchema,
   quoteConversionSchema,
   quoteListSchema,
-  quoteTrackingSchema,
   repeatFaultsSchema,
   workOrderListSchema,
   auditListSchema,
@@ -269,6 +268,7 @@ const quotes = def<Item<QuoteService['list']>, z.output<typeof quoteListSchema>>
   permissions: ['quote.read'],
   schema: quoteListSchema,
   personal: true,
+  filterValues: { sort: 'quotes.tracking.sortBy' },
   rows: (c, q, max) => allPages(max, (cursor) => c.svc.quotes.list(c.auth, { ...q, limit: PAGE, cursor })),
   columns: [
     { key: 'number', value: (r) => s(r.displayNumber) },
@@ -277,6 +277,10 @@ const quotes = def<Item<QuoteService['list']>, z.output<typeof quoteListSchema>>
     { key: 'customer', value: (r) => s(r.customer.name), width: 24 },
     { key: 'building', value: (r) => s(r.building?.name), width: 24 },
     { key: 'title', value: (r) => s(r.title), width: 30 },
+    { key: 'quoteDate', value: (r) => dt(r.createdAt), width: 17 },
+    { key: 'elevatorCount', value: (r) => n(r.elevators.count || null) },
+    { key: 'stops', value: (r) => s(r.elevators.stops.join('/') || null) },
+    { key: 'capacityKg', value: (r) => s(r.elevators.capacities.join('/') || null) },
     { key: 'net', value: (r) => m(r.netTotal) },
     { key: 'vat', value: (r) => m(r.vatTotal) },
     { key: 'grandTotal', value: (r) => m(r.grandTotal) },
@@ -284,34 +288,11 @@ const quotes = def<Item<QuoteService['list']>, z.output<typeof quoteListSchema>>
     { key: 'sentAt', value: (r) => dt(r.sentAt), width: 17 },
     { key: 'daysWaiting', value: (r) => n(r.daysWaiting) },
     { key: 'decidedAt', value: (r) => dt(r.decidedAt), width: 17 },
+    { key: 'redLabelDeadline', value: (r) => d(r.redLabel?.fixDeadline ?? null) },
+    { key: 'reason', value: (r) => s(r.rejectReason || r.cancelReason || null), width: 30 },
     { key: 'createdBy', value: (r) => s(fullName(r.createdBy)) },
     { key: 'costTotal', value: (r) => m('costTotal' in r ? r.costTotal : null), cost: 'quote.view_cost' },
     { key: 'profit', value: (r) => m('profit' in r ? r.profit : null), cost: 'quote.view_cost' },
-  ],
-});
-
-/** Teklif takip (24.12.2026): ekrandaki satırlar ve sütunlar; maliyet/kâr sütunu tanımlı değil (ayrı DTO). */
-const quoteTracking = def<Item<QuoteService['tracking']>, z.output<typeof quoteTrackingSchema>>({
-  key: 'quote-tracking',
-  permissions: ['quote.read'],
-  schema: quoteTrackingSchema,
-  personal: false,
-  filterValues: { tab: 'quotes.tracking.tab', sort: 'quotes.tracking.sortBy', type: 'quotes.type' },
-  rows: (c, q, max) => allPages(max, (cursor) => c.svc.quotes.tracking(c.auth, { ...q, limit: PAGE, cursor })),
-  columns: [
-    { key: 'customer', value: (r) => s(r.customer.name), width: 26 },
-    { key: 'building', value: (r) => s(r.building?.name), width: 22 },
-    { key: 'quoteDate', value: (r) => dt(r.createdAt), width: 17 },
-    { key: 'type', value: (r, c) => lbl('quotes.type')(c, r.type) },
-    { key: 'elevatorCount', value: (r) => n(r.elevators.count || null) },
-    { key: 'stops', value: (r) => s(r.elevators.stops.join('/') || null) },
-    { key: 'capacityKg', value: (r) => s(r.elevators.capacities.join('/') || null) },
-    { key: 'number', value: (r) => s(r.displayNumber) },
-    { key: 'grandTotal', value: (r) => m(r.totals.grandTotal) },
-    { key: 'status', value: (r, c) => lbl('quotes.status')(c, r.status) },
-    { key: 'sentAt', value: (r) => dt(r.sentAt), width: 17 },
-    { key: 'redLabelDeadline', value: (r) => d(r.redLabel?.fixDeadline ?? null) },
-    { key: 'reason', value: (r) => s(r.rejectReason || r.cancelReason || null), width: 30 },
   ],
 });
 
@@ -930,7 +911,6 @@ export const EXPORT_DEFS: Record<ReportExportKey, ExportDef> = {
   'repeat-faults': repeatFaultsDef,
   'maintenance-revenue': maintenanceRevenue,
   'quote-conversion': quoteConversion,
-  'quote-tracking': quoteTracking,
   profit,
   audit,
 } as unknown as Record<ReportExportKey, ExportDef>;

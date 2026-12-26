@@ -179,8 +179,7 @@
     "depots": "Depolar",
     "movements": "Stok hareketleri",
     "stockCount": "Stok sayımı",
-    "quotes": "Teklifler",
-    "quoteTracking": "Teklif takip",
+    "quotes": "Teklif takip",
     "contracts": "Sözleşmeler",
     "portalQuotes": "Teklifler",
     "fieldWorkOrders": "İş emirlerim",
@@ -246,7 +245,8 @@
       "fieldWorkOrders": "İşlerim",
       "announcements": "Müşterilere duyuru",
       "customerMessages": "Müşteri yazışmaları gelen kutusu",
-      "workOrders": "İş emirleri"
+      "workOrders": "İş emirleri",
+      "quotes": "Teklifler"
     },
     "tabsLabel": "Bu bölümün sekmeleri",
     "notifications": "Tüm bildirimler",
@@ -5596,7 +5596,7 @@
       "prospectSmsHint": "Müşteriye dönüştükten sonra bakım, arıza ve teklif SMS'leri bu ayara göre gider."
     },
     "editor": {
-      "back": "Teklifler",
+      "back": "Teklif takip",
       "newTitle": "Yeni teklif",
       "draftFound": "Yarım kalmış bir teklifiniz var ({when}). Yazdıklarınız bu cihazda saklandı.",
       "draftRestore": "Kaldığım yerden devam et",
@@ -5704,8 +5704,8 @@
       "showCostsShort": "Maliyet"
     },
     "list": {
-      "title": "Teklifler",
-      "description": "Bakım, revizyon, tamirat, montaj ve yedek parça teklifleri tek yerde.",
+      "title": "Teklif takip",
+      "description": "Bütün teklifler tek listede. Durumu satırdan değiştirin.",
       "new": "Yeni teklif",
       "stat": {
         "draft": "Bekleyen",
@@ -5743,10 +5743,7 @@
         "customer": "Cari",
         "type": "Tip",
         "status": "Durum",
-        "waiting": "Bekleme",
-        "date": "Tarih",
-        "total": "Genel toplam",
-        "profit": "Kâr"
+        "total": "Tutar (KDV dahil)"
       },
       "typeShort": {
         "MAINTENANCE": "Bakım",
@@ -5757,10 +5754,9 @@
       },
       "more": "Diğer süzgeçler",
       "emptyFilter": "Seçime uyan teklif yok",
-      "allTypes": "Tüm tipler",
       "emptySearch": "Aramaya uyan teklif bulunamadı",
-      "searchShort": "Teklif ara…",
-      "moreStatuses": "İptal ve yenilenen teklifler"
+      "moreStatuses": "İptal ve yenilenen teklifler",
+      "profitShort": "Kâr {amount}"
     },
     "share": {
       "title": "Teklifi paylaş",
@@ -5804,7 +5800,7 @@
     },
     "detail": {
       "notFound": "Teklif bulunamadı",
-      "back": "Teklifler",
+      "back": "Teklif takip",
       "revised": "{number} açıldı",
       "fromFault": "Arıza {number}",
       "share": "Paylaş",
@@ -6001,66 +5997,29 @@
       "orderedUndone": "Sipariş işareti kaldırıldı."
     },
     "tracking": {
-      "title": "Teklif takip",
-      "description": "Bütün türlerin teklifleri tek tabloda. Durumu satırdan değiştirin; onaylananlar iş tarafına geçer.",
-      "tabs": "Durum",
-      "search": "Cari, bina veya teklif no ara",
       "searchAll": "Arama bütün durumlarda yapılıyor (onaylananlar dahil).",
-      "sort": "Sıralama",
       "sortBy": {
         "date_desc": "Tarih (yeni → eski)",
         "date_asc": "Tarih (eski → yeni)",
         "total_desc": "Tutar (büyükten küçüğe)",
         "total_asc": "Tutar (küçükten büyüğe)"
       },
-      "tab": {
-        "pending": "Beklemede",
-        "sent": "Gönderildi",
-        "rejected": "Reddedilenler",
-        "cancelled": "İptal edilenler",
-        "red": "Kırmızı etiket"
-      },
       "hint": {
-        "pending": "Hazırlanmış, henüz müşteriye gönderilmemiş teklifler.",
-        "sent": "Müşteriye gönderilmiş, cevap bekleyen teklifler (süresi dolanlar dahil).",
-        "rejected": "Arşiv: müşterinin reddettiği teklifler.",
-        "cancelled": "Arşiv: iptal edilen teklifler.",
+        "all": "İptal, red ve süresi çoktan dolan teklifler gizlidir; durumuna dokununca ya da arayınca görünür.",
         "red": "Kırmızı etiketli asansörler; süresi en yakın olan üstte."
       },
-      "empty": {
-        "pending": "Bekleyen teklif yok.",
-        "sent": "Cevap bekleyen teklif yok.",
-        "rejected": "Reddedilen teklif yok.",
-        "cancelled": "İptal edilen teklif yok."
-      },
       "col": {
-        "customer": "Cari",
         "date": "Teklif tarihi",
-        "type": "Tür",
         "elevators": "Asansör",
         "stops": "Durak",
-        "capacity": "Kapasite",
-        "number": "Teklif no",
-        "total": "Tutar (KDV dahil)",
-        "status": "Durum"
+        "capacity": "Kapasite"
       },
       "kg": "{kg} kg",
       "elevatorCount": "{count, plural, one {# asansör} other {# asansör}}",
       "stopsShort": "{stops} durak",
       "capacityShort": "{kg} kg",
-      "sentWaiting": "Gönderim {date} · {days, plural, =0 {bugün} other {# gündür bekliyor}}",
       "reason": "Gerekçe: {reason}",
       "picker": "{number} durumu: {status}. Değiştir",
-      "state": {
-        "DRAFT": "Beklemede",
-        "SENT": "Gönderildi",
-        "EXPIRED": "Süresi doldu",
-        "APPROVED": "Onaylandı",
-        "REJECTED": "Reddedildi",
-        "CANCELLED": "İptal edildi",
-        "CONVERTED": "İşe dönüştü",
-        "SUPERSEDED": "Eski revizyon"
-      },
       "action": {
         "markSent": "Gönderildi olarak işaretle",
         "send": "Müşteriye gönder (SMS / portal)",
@@ -6073,12 +6032,15 @@
         "send": "Teklif sayfasındaki olağan gönderim"
       },
       "markSentTitle": "Gönderildi olarak işaretlensin mi?",
-      "markSentText": "{number} ({customer}) \"Gönderildi\" sekmesine geçer.",
+      "markSentText": "{number} ({customer}) \"Gönderildi\" durumuna geçer.",
       "markSentNoMessage": "Müşteriye SMS, e-posta veya portal bildirimi gitmez.",
       "markSentValidity": "Geçerlilik bugünden itibaren {days} gün.",
       "markSentConfirm": "Gönderildi olarak işaretle",
       "markedSent": "{number} gönderildi olarak işaretlendi",
-      "cancelTitle": "{number} iptal edilsin mi?"
+      "cancelTitle": "{number} iptal edilsin mi?",
+      "decided": "Karar {date}",
+      "red": "Kırmızı etiket",
+      "redShort": "Etiket"
     },
     "redLabel": {
       "title": "Kırmızı etiketli asansörler",
@@ -10609,7 +10571,7 @@
       "faults": "Arızalar",
       "fault-stats": "En çok arıza",
       "maintenance": "Bakımlar",
-      "quotes": "Teklifler",
+      "quotes": "Teklif takip",
       "contracts": "Sözleşmeler",
       "work-orders": "İş emirleri",
       "inspections": "Denetimler",
@@ -12063,7 +12025,7 @@
         "approvals": "Onay bekleyenler",
         "unprocessed": "İşlenemeyen saha kayıtları",
         "maintenance": "Bakım listesi ve konum zorunluluğu",
-        "quotes": "Teklifler",
+        "quotes": "Teklif takip",
         "stock": "Stok",
         "reports": "Raporlar",
         "settings": "Ayarlar"

@@ -45,7 +45,7 @@ test('tablo satırına basınca o satırın kaydı açılır, listedeki son kay�
     await mk(page, '/api/v1/stock/purchase-orders', { supplier: `E2E Satır ${n}${tag}`, depotId: depots.find((d) => d.isDefault)!.id, lines: [{ materialId: m.id, quantity: 1 }] });
   }
 
-  for (const url of ['/staff', '/users', '/customers', '/contacts', '/elevators', '/faults', '/quotes', '/quotes/tracking', '/maintenance', '/stock/materials', '/stock/purchase-orders']) {
+  for (const url of ['/staff', '/users', '/customers', '/contacts', '/elevators', '/faults', '/quotes', '/maintenance', '/stock/materials', '/stock/purchase-orders']) {
     await page.goto(url);
     await expect.poll(async () => (await wrongRows(page)).count, { message: `${url}: satırlar gelmedi` }).toBeGreaterThan(1);
     expect((await wrongRows(page)).wrong, url).toEqual([]);

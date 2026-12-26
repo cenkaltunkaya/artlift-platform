@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { loginOwner } from './helpers';
 
 /**
- * Cenk 26.12.2026 (iPad): Teklifler ve Teklif takip'te listenin üstünde iki sıra, aynı boyda, tek satır yazılı düğme;
+ * Cenk 26.12.2026 (iPad): Teklif takip'te listenin üstünde iki sıra, aynı boyda, tek satır yazılı düğme;
  * bir üstten bir alttan dokununca liste süzülür.
  */
 const SIZES = [
@@ -14,7 +14,7 @@ const SIZES = [
 /** Düğmeler taşmaz, yazı kesilmez, aynı sıradakiler aynı boydadır. */
 async function evenRows(page: Page, id: string) {
   const r = await page.getByTestId(id).evaluate((g) => {
-    const bs = [...g.querySelectorAll<HTMLElement>('button')].filter((b) => b.innerText.trim());
+    const bs = [...g.querySelectorAll<HTMLElement>('button')].filter((b) => b.innerText.trim() && !/^Kırmızı etiket/.test(b.innerText));
     const rows = new Map<number, number[]>();
     for (const b of bs) {
       const q = b.getBoundingClientRect();
@@ -31,7 +31,7 @@ async function evenRows(page: Page, id: string) {
   return r.rows;
 }
 
-test('Teklifler tablette: üstte tür, altta durum düğmesi; iki dokunuşta süzülür', async ({ page }) => {
+test('Teklif takip tablette: üstte tür ve Kırmızı etiket, altta durum düğmesi; iki dokunuşta süzülür', async ({ page }) => {
   await page.setViewportSize(SIZES[1]!);
   await loginOwner(page);
   await page.goto('/quotes');
@@ -61,27 +61,11 @@ test('Teklifler tablette: üstte tür, altta durum düğmesi; iki dokunuşta sü
   await page.getByRole('menuitem', { name: 'İptal' }).click();
   await expect(page).toHaveURL(/status=CANCELLED/);
   await expect(btn(/^Hazırlanıyor/)).toHaveAttribute('aria-pressed', 'false');
-});
 
-test('Teklif takip tablette: sayılı durum düğmeleri, altında türler', async ({ page }) => {
-  await page.setViewportSize(SIZES[1]!);
-  await loginOwner(page);
-  await page.goto('/quotes/tracking');
-  const grid = page.getByTestId('tracking-filter-grid');
-  await expect(grid.getByRole('tab', { name: /^Beklemede \d+/ })).toBeVisible();
-  for (const s of SIZES) {
-    await page.setViewportSize(s);
-    expect(await evenRows(page, 'tracking-filter-grid')).toEqual([
-      { n: 5, even: true },
-      { n: 5, even: true },
-    ]);
-  }
-  await grid.getByRole('tab', { name: /^Gönderildi/ }).click();
-  await grid.getByRole('button', { name: 'Bakım' }).click();
-  await expect(page).toHaveURL(/tab=sent/);
-  await expect(page).toHaveURL(/type=MAINTENANCE/);
-  const n = (await (await page.request.get('/api/v1/quotes/tracking?tab=sent&type=MAINTENANCE&limit=1')).json()).counts.sent;
-  await expect(grid.getByRole('tab', { name: /^Gönderildi/ })).toContainText(String(n));
-  await grid.getByRole('tab', { name: /^Kırmızı etiket/ }).click();
-  await expect(grid.getByRole('button', { name: 'Bakım' })).toHaveCount(0);
+  // Kırmızı etiket: asansör listesi; tür düğmesi teklif listesine döndürür.
+  await btn(/^Kırmızı etiket/).click();
+  await expect(page).toHaveURL(/view=red/);
+  await expect(btn(/^Kırmızı etiket/)).toHaveAttribute('aria-pressed', 'true');
+  await btn(/^Bakım/).click();
+  await expect(page).toHaveURL(/\?type=MAINTENANCE$/);
 });

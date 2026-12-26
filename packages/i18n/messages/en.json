@@ -179,8 +179,7 @@
     "depots": "Depots",
     "movements": "Stock movements",
     "stockCount": "Stock count",
-    "quotes": "Quotes",
-    "quoteTracking": "Quote tracking",
+    "quotes": "Quote tracking",
     "contracts": "Contracts",
     "portalQuotes": "Quotes",
     "fieldWorkOrders": "My work orders",
@@ -246,7 +245,8 @@
       "fieldWorkOrders": "My jobs",
       "announcements": "Customer announcement",
       "customerMessages": "Customer conversations inbox",
-      "workOrders": "Work orders"
+      "workOrders": "Work orders",
+      "quotes": "Quotes"
     },
     "tabsLabel": "Tabs of this section",
     "notifications": "All notifications",
@@ -5596,7 +5596,7 @@
       "prospectSmsHint": "Once converted to a customer, maintenance, fault and quote SMS messages follow this setting."
     },
     "editor": {
-      "back": "Quotes",
+      "back": "Quote tracking",
       "newTitle": "New quote",
       "draftFound": "You have an unfinished quote ({when}). What you typed was kept on this device.",
       "draftRestore": "Continue where I left off",
@@ -5704,8 +5704,8 @@
       "showCostsShort": "Costs"
     },
     "list": {
-      "title": "Quotes",
-      "description": "Maintenance, modernisation, repair, installation and spare part quotes in one place.",
+      "title": "Quote tracking",
+      "description": "All quotes in one list. Change the status right on the row.",
       "new": "New quote",
       "stat": {
         "draft": "Pending",
@@ -5743,10 +5743,7 @@
         "customer": "Customer",
         "type": "Type",
         "status": "Status",
-        "waiting": "Waiting",
-        "date": "Date",
-        "total": "Grand total",
-        "profit": "Profit"
+        "total": "Total (incl. VAT)"
       },
       "typeShort": {
         "MAINTENANCE": "Service",
@@ -5757,10 +5754,9 @@
       },
       "more": "More filters",
       "emptyFilter": "No quotes match your selection",
-      "allTypes": "All types",
       "emptySearch": "No quotes match your search",
-      "searchShort": "Search quotes…",
-      "moreStatuses": "Cancelled and replaced quotes"
+      "moreStatuses": "Cancelled and replaced quotes",
+      "profitShort": "Profit {amount}"
     },
     "share": {
       "title": "Share quote",
@@ -5804,7 +5800,7 @@
     },
     "detail": {
       "notFound": "Quote not found",
-      "back": "Quotes",
+      "back": "Quote tracking",
       "revised": "{number} opened",
       "fromFault": "Fault {number}",
       "share": "Share",
@@ -6001,66 +5997,29 @@
       "orderedUndone": "Order mark removed."
     },
     "tracking": {
-      "title": "Quote tracking",
-      "description": "Quotes of every type in one table. Change the status from the row; approved quotes move to the work side.",
-      "tabs": "Status",
-      "search": "Search customer, building or quote no",
       "searchAll": "Search covers every status (approved included).",
-      "sort": "Sort",
       "sortBy": {
         "date_desc": "Date (newest first)",
         "date_asc": "Date (oldest first)",
         "total_desc": "Amount (highest first)",
         "total_asc": "Amount (lowest first)"
       },
-      "tab": {
-        "pending": "Pending",
-        "sent": "Sent",
-        "rejected": "Rejected",
-        "cancelled": "Cancelled",
-        "red": "Red label"
-      },
       "hint": {
-        "pending": "Prepared quotes not yet sent to the customer.",
-        "sent": "Quotes sent to the customer and awaiting an answer (expired ones included).",
-        "rejected": "Archive: quotes the customer rejected.",
-        "cancelled": "Archive: cancelled quotes.",
+        "all": "Cancelled, rejected and long-expired quotes are hidden; tap their status or search to see them.",
         "red": "Elevators with a red label; nearest deadline first."
       },
-      "empty": {
-        "pending": "No pending quotes.",
-        "sent": "No quotes awaiting an answer.",
-        "rejected": "No rejected quotes.",
-        "cancelled": "No cancelled quotes."
-      },
       "col": {
-        "customer": "Customer",
         "date": "Quote date",
-        "type": "Type",
         "elevators": "Elevators",
         "stops": "Stops",
-        "capacity": "Capacity",
-        "number": "Quote no",
-        "total": "Amount (incl. VAT)",
-        "status": "Status"
+        "capacity": "Capacity"
       },
       "kg": "{kg} kg",
       "elevatorCount": "{count, plural, one {# elevator} other {# elevators}}",
       "stopsShort": "{stops} stops",
       "capacityShort": "{kg} kg",
-      "sentWaiting": "Sent {date} · {days, plural, =0 {sent today} one {waiting # day} other {waiting # days}}",
       "reason": "Reason: {reason}",
       "picker": "{number} status: {status}. Change",
-      "state": {
-        "DRAFT": "Pending",
-        "SENT": "Sent",
-        "EXPIRED": "Expired",
-        "APPROVED": "Approved",
-        "REJECTED": "Rejected",
-        "CANCELLED": "Cancelled",
-        "CONVERTED": "Converted to work",
-        "SUPERSEDED": "Old revision"
-      },
       "action": {
         "markSent": "Mark as sent",
         "send": "Send to customer (SMS / portal)",
@@ -6073,12 +6032,15 @@
         "send": "The usual send on the quote page"
       },
       "markSentTitle": "Mark as sent?",
-      "markSentText": "{number} ({customer}) moves to the \"Sent\" tab.",
+      "markSentText": "{number} ({customer}) moves to \"Sent\".",
       "markSentNoMessage": "No SMS, e-mail or portal notification is sent to the customer.",
       "markSentValidity": "Valid for {days} days from today.",
       "markSentConfirm": "Mark as sent",
       "markedSent": "{number} marked as sent",
-      "cancelTitle": "Cancel {number}?"
+      "cancelTitle": "Cancel {number}?",
+      "decided": "Decided {date}",
+      "red": "Red label",
+      "redShort": "Label"
     },
     "redLabel": {
       "title": "Elevators with a red label",
@@ -10609,7 +10571,7 @@
       "faults": "Faults",
       "fault-stats": "Top faults",
       "maintenance": "Maintenance",
-      "quotes": "Quotes",
+      "quotes": "Quote tracking",
       "contracts": "Contracts",
       "work-orders": "Work orders",
       "inspections": "Inspections",
@@ -12063,7 +12025,7 @@
         "approvals": "Pending approvals",
         "unprocessed": "Unprocessed field records",
         "maintenance": "Maintenance list and location requirement",
-        "quotes": "Quotes",
+        "quotes": "Quote tracking",
         "stock": "Stock",
         "reports": "Reports",
         "settings": "Settings"

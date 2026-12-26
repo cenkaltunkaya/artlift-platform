@@ -1,6 +1,6 @@
 import { isFieldPerson as sharedIsFieldPerson, type Permission } from '@artlift/shared';
 import { REPORT_MENU_PERMS } from '@/lib/reports';
-import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, Building, CalendarClock, Home, QrCode, UserCheck, UsersRound, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, CloudUpload, UserX, Users, Bell, BellRing, FolderDown, Tags, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, Table2, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Gauge, MapPinned, PieChart, PackageSearch, CalendarDays, Clock, Inbox, MessagesSquare, Banknote, CalendarRange, HandCoins, Landmark, ReceiptText, Wallet, HardHat, Hammer, FileSignature, FileText, ArrowLeftRight, ClipboardList, Package, Truck, Warehouse, Building, CalendarClock, Home, QrCode, UserCheck, UsersRound, History, LayoutDashboard, Settings, BadgeCheck, BarChart3, ClipboardPen, CloudOff, CloudUpload, UserX, Users, Bell, BellRing, FolderDown, Tags, MessageSquareText, ShoppingCart, BookUser, PhoneCall, Trash2, Megaphone, MessageCircle, ListTodo, Handshake, Zap, FolderOpen, type LucideIcon } from 'lucide-react';
 import { ElevatorIcon, FaultIcon, MaintenanceIcon, ProfileIcon, MyWorkIcon } from '@/components/icons';
 
 type Can = (p: Permission) => boolean;
@@ -119,12 +119,11 @@ export const NAV: NavGroup[] = [
       // Menüde yok: Onaylar kutusundan açılır.
       { href: '/field-unprocessed', key: 'fieldUnprocessed', icon: CloudOff, permission: 'field.unprocessed', menu: false, under: 'staffApprovals' },
       { href: '/account-deletion-requests', key: 'accountDeletionRequests', icon: UserX, permission: 'user.archive', menu: false, under: 'staffApprovals' },
-      // 24.12.2026 01:50 Cenk sırası: Onaylar, Parça talepleri, Teklif takip, Teklifler, Sözleşmeler, Nöbet takvimi, Raporlar.
+      // 24.12.2026 01:50 Cenk sırası: Onaylar, Parça talepleri, Teklif takip, Sözleşmeler, Nöbet takvimi, Raporlar.
       // Ek istekler 1: sahadan acil parça talepleri (fiyatlama ve gönderim ofiste)
       { href: '/part-requests', key: 'partRequests', icon: PackageSearch, permission: 'quote.create', alias: ['partRequests'] },
-      // 24.12.2026 Cenk: bütün türlerin teklifleri tek tabloda, satırdan durum değiştirme (docs/01 "Teklif takip").
-      { href: '/quotes/tracking', key: 'quoteTracking', icon: Table2, permission: 'quote.read' },
-      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read' },
+      // 26.12.2026 Cenk: Teklifler ile Teklif takip tek sayfa (docs/01 "Teklif takip").
+      { href: '/quotes', key: 'quotes', icon: FileText, permission: 'quote.read', alias: ['quotes'] },
       // Sözleşmesiz asansörler Sözleşmeler'in ikinci sekmesi.
       { href: '/contracts', key: 'contracts', icon: FileSignature, pages: [{ href: '/contracts', key: 'contracts', permission: 'contract.read' }, { href: '/contracts/uncovered', key: 'uncoveredElevators', permission: 'contract.read' }] },
       { href: '/on-call', key: 'onCall', icon: CalendarClock, permission: 'oncall.read' },

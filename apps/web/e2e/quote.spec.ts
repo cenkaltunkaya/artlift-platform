@@ -259,7 +259,7 @@ test('teknisyen teklif menüsünü görmez ve erişemez; maliyet yetkisi olmayan
   await expect(page.getByText('İç bilgi – müşteriye görünmez').first()).toBeVisible();
 
   const tech = await staffPage(page, browser, 'Teknisyen', `Tek${tag}`);
-  await expect(tech.page.getByRole('link', { name: 'Teklifler' })).toHaveCount(0);
+  await expect(tech.page.getByRole('link', { name: 'Teklif takip' })).toHaveCount(0);
   await expect(tech.page.getByRole('link', { name: 'Sözleşmeler' })).toHaveCount(0);
   expect((await tech.page.request.get('/api/v1/quotes', { headers: H })).status()).toBe(403);
   expect((await tech.page.request.get(`/api/v1/quotes/${q.id}`, { headers: H })).status()).toBe(403);
@@ -269,8 +269,8 @@ test('teknisyen teklif menüsünü görmez ve erişemez; maliyet yetkisi olmayan
   const office = await staffPage(page, browser, 'Ofis Personeli', `Ofis${tag}`);
   // Menü grupları kapalı gelir; kullanıcı önce grubu açar.
   await office.page.getByRole('button', { name: /^İdari işler/ }).click();
-  await office.page.getByRole('link', { name: 'Teklifler' }).click();
-  await expect(office.page.getByRole('heading', { level: 1, name: 'Teklifler' })).toBeVisible();
+  await office.page.getByRole('link', { name: 'Teklif takip' }).click();
+  await expect(office.page.getByRole('heading', { level: 1, name: 'Teklif takip' })).toBeVisible();
   await office.page.goto(`/quotes/${q.id}`);
   await expect(office.page.getByTestId('grand-total')).toHaveText(/960,00/);
   await expect(office.page.getByText('İç bilgi – müşteriye görünmez')).toHaveCount(0);

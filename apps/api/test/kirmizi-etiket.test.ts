@@ -67,7 +67,7 @@ describe('Kırmızı etiket 60 gün takibi', () => {
     expect((await stage()).stage).toBe('NO_QUOTE');
     const q = await s.quote('REVISION', s.e1.id, true); // asansör yalnız kalemde
     expect(await stage()).toMatchObject({ stage: 'QUOTE_DRAFT', quote: { id: q.id } });
-    const tracked = (await owner.get('/quotes/tracking')).body.items;
+    const tracked = (await owner.get('/quotes')).body.items;
     expect(tracked.find((r: { id: string }) => r.id === q.id).redLabel).toEqual({ count: 1, fixDeadline: addDays(TODAY, 50), daysLeft: 50 });
     expect(tracked.find((r: { type: string }) => r.type === 'REPAIR').redLabel).toBeNull();
     expect((await owner.get(`/quotes/${q.id}`)).body.redLabel).toMatchObject({ daysLeft: 50 });

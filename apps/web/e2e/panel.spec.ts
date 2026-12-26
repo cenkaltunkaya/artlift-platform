@@ -63,7 +63,7 @@ test('yetkili personel ekler, teknisyen yalnızca kendi ekranlarını görür', 
   const techTabs = tech.getByRole('navigation', { name: 'Hızlı geçiş' });
   await expect(techTabs.getByRole('link', { name: 'Bakımlar' })).toBeVisible();
   await expect(techTabs.getByRole('link', { name: 'Arızalar' })).toHaveAttribute('href', '/field/faults');
-  await expect(techTabs.getByRole('link', { name: 'Teklifler' })).toHaveCount(0);
+  await expect(techTabs.getByRole('link', { name: 'Teklif takip' })).toHaveCount(0);
   await expect(techTabs.getByRole('link', { name: 'Onaylar' })).toHaveCount(0);
   // Hızlı oluştur teknisyende yalnız saha işlerini gösterir; teklif ve cari çıkmaz.
   await techTabs.getByRole('button', { name: /Hızlı oluştur/ }).click();
@@ -160,13 +160,13 @@ test('menüde bir grup açılınca diğeri kapanır', async ({ page }) => {
   const sales = nav.getByRole('button', { name: /^İdari işler/ });
   await expect(records).toHaveAttribute('aria-expanded', 'true');
   await expect(sales).toHaveAttribute('aria-expanded', 'false');
-  await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Teklif takip' })).toBeHidden();
   await sales.click();
-  await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Teklif takip' })).toBeVisible();
   await expect(records).toHaveAttribute('aria-expanded', 'false');
   await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(1);
   await sales.click();
-  await expect(nav.getByRole('link', { name: 'Teklifler' })).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Teklif takip' })).toBeHidden();
   // Sayfa yenilenince yalnız bulunulan sayfanın grubu açık gelir.
   await page.reload();
   await expect(records).toHaveAttribute('aria-expanded', 'true');
@@ -260,7 +260,7 @@ test('genel arama cariyi bulur ve Enter ile açar', async ({ page }) => {
   // Menü sayfaları da bulunur.
   await page.getByRole('button', { name: /iş emri ara/ }).click();
   await page.getByRole('combobox', { name: 'Genel arama' }).fill('teklif');
-  await expect(page.getByRole('group', { name: 'Sayfalar' }).getByRole('option', { name: /Teklifler/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Sayfalar' }).getByRole('option', { name: /Teklif takip/ })).toBeVisible();
 });
 
 test('koyu tema cihaz ayarına uyar, menüden değiştirilir ve hatırlanır', async ({ browser }) => {

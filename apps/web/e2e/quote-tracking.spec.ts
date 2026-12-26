@@ -5,7 +5,7 @@ const H = { 'x-requested-with': 'artlift' };
 
 /**
  * Teklif takip (24.12.2026, docs/01 "Teklif takip"): menüden açılır; bütün türler tek tabloda; satırdaki durum seçiciyle
- * Beklemede → Gönderildi (elle), Gönderildi → Onaylandı / Reddedildi; reddedilen arşivde görünür; telefonda kart satırı;
+ * Hazırlanıyor → Gönderildi (elle), Gönderildi → Onaylandı / Reddedildi; reddedilen arşivde görünür; telefonda kart satırı;
  * teknisyen sayfayı açamaz.
  */
 
@@ -60,32 +60,40 @@ test('masaüstü: menüden açılır; satırdan elle gönderildi, onaylandı, re
   const nav = page.getByRole('navigation', { name: 'Ana menü' });
   await nav.getByRole('button', { name: /^İdari işler/ }).click();
   await nav.getByRole('link', { name: 'Teklif takip' }).click();
-  await expect(page).toHaveURL(/\/quotes\/tracking$/);
+  await expect(page).toHaveURL(/\/quotes$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Teklif takip' })).toBeVisible();
   await expect(nav.locator('a[aria-current=page]')).toHaveText('Teklif takip');
 
   const table = page.getByRole('table', { name: 'Teklif takip' });
   const row = (n: string) => table.getByRole('row').filter({ hasText: n });
-  const tab = (name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
+  const tab = (name: string) => page.getByTestId('quote-filter-grid').getByRole('button', { name: new RegExp(`^${name}`) });
 
-  // Beklemede: taslak; asansör özeti sütunlarda.
-  await expect(tab('Beklemede')).toHaveAttribute('aria-selected', 'true');
+  // Hazırlanıyor: taslak; asansör özeti sütunlarda.
+  await tab('Hazırlanıyor').click();
+  await expect(tab('Hazırlanıyor')).toHaveAttribute('aria-pressed', 'true');
   await expect(row(s.draft.displayNumber)).toContainText(s.name);
   await expect(row(s.draft.displayNumber)).toContainText('Montaj');
-  // Arama bütün durumlarda: üç teklif birden.
-  await page.getByRole('searchbox', { name: /Cari, bina veya teklif no ara/ }).fill(s.name);
+  // Durum seçili değilken arama bütün durumlarda: üç teklif birden.
+  await tab('Hazırlanıyor').click();
+  await page.getByRole('searchbox', { name: /Teklif no, cari, bina, konu/ }).fill(s.name);
   await expect(page.getByText('Arama bütün durumlarda yapılıyor')).toBeVisible();
   await expect(table.getByTestId('tracking-row')).toHaveCount(3);
   await expect(page).toHaveURL(/q=/);
   const revRow = row(s.rev.displayNumber);
+  // Tablo hiçbir genişlikte karttan taşmaz.
+  for (const width of [1024, 1280, 1376, 1440, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await table.evaluate((el) => el.getBoundingClientRect().width - el.parentElement!.clientWidth), `${width}`).toBeLessThanOrEqual(0);
+  }
   await expect(revRow.getByRole('cell').nth(3)).toHaveText('2');
   await expect(revRow.getByRole('cell').nth(4)).toHaveText('8/10');
   await expect(revRow.getByRole('cell').nth(5)).toHaveText('630/1000 kg');
   await expect(revRow).toContainText('₺');
-  await page.getByRole('searchbox', { name: /Cari, bina veya teklif no ara/ }).fill('');
+  await page.getByRole('searchbox', { name: /Teklif no, cari, bina, konu/ }).fill('');
+  await tab('Hazırlanıyor').click();
 
-  // Beklemede → Gönderildi (elle): pencere mesaj gitmeyeceğini söyler.
-  await row(s.draft.displayNumber).getByRole('button', { name: new RegExp(`${s.draft.displayNumber} durumu: Beklemede`) }).click();
+  // Hazırlanıyor → Gönderildi (elle): pencere mesaj gitmeyeceğini söyler.
+  await row(s.draft.displayNumber).getByRole('button', { name: new RegExp(`${s.draft.displayNumber} durumu: Hazırlanıyor`) }).click();
   await expect(page.getByRole('menuitem', { name: /Müşteriye gönder/ })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /^Onaylandı/ })).toHaveCount(0);
   await page.getByRole('menuitem', { name: /Gönderildi olarak işaretle/ }).click();
@@ -117,11 +125,15 @@ test('masaüstü: menüden açılır; satırdan elle gönderildi, onaylandı, re
   await reject.getByLabel('Red gerekçesi').fill('Fiyat yüksek bulundu');
   await save.click();
   await expect(row(s.repair.displayNumber)).toHaveCount(0);
-  await tab('Reddedilenler').click();
+  await tab('Reddedildi').click();
   await expect(row(s.repair.displayNumber)).toContainText('Gerekçe: Fiyat yüksek bulundu');
   // Arşivde seçici yok, yalnız rozet.
   await expect(row(s.repair.displayNumber).getByRole('button', { name: /durumu/ })).toHaveCount(0);
-  await expect(page).toHaveURL(/tab=rejected/);
+  await expect(page).toHaveURL(/status=REJECTED/);
+
+  // Eski adres aynı süzgeçle yeni sayfaya gider.
+  await page.goto('/quotes/tracking?tab=rejected&type=REPAIR');
+  await expect(page).toHaveURL((u) => u.pathname === '/quotes' && u.searchParams.get('status') === 'REJECTED' && u.searchParams.get('type') === 'REPAIR');
 
   // Satırdan ayrıntıya gidilir.
   await row(s.repair.displayNumber).getByRole('link', { name: s.name }).click();
@@ -147,9 +159,9 @@ test('telefonda kart satırı ve büyük durum seçici; teknisyen sayfayı açam
 
   const tech = await staffPage(page, browser, 'Teknisyen');
   try {
-    await tech.page.goto('/quotes/tracking');
+    await tech.page.goto('/quotes');
     await expect(tech.page.getByText('Bu sayfayı görme yetkiniz yok')).toBeVisible();
-    expect((await tech.page.request.get('/api/v1/quotes/tracking', { headers: H })).status()).toBe(403);
+    expect((await tech.page.request.get('/api/v1/quotes', { headers: H })).status()).toBe(403);
     expect((await tech.page.request.post(`/api/v1/quotes/${s.draft.id}/mark-sent`, { headers: H, data: {} })).status()).toBe(403);
   } finally {
     await tech.ctx.close();

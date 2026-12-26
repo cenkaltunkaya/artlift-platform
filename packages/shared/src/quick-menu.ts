@@ -35,8 +35,8 @@ export const QUICK_ITEM_KEYS = QUICK_ITEMS.map((i) => i.key);
 export const QUICK_PAGE_KEYS = [
   // Genel (24.12.2026: Aktif şantiyeler = workOrders)
   'dashboard', 'workOrders', 'me', 'tasks', 'partners', 'pendingOps', 'notifications', 'profile', 'notificationPrefs',
-  // İdari işler (24.12.2026: Onaylar, Satış ve Raporlar buraya taşındı; Teklif takip yeni)
-  'staffApprovals', 'fieldUnprocessed', 'accountDeletionRequests', 'quotes', 'quoteTracking', 'contracts', 'uncoveredElevators', 'reports', 'reportsDashboard', 'myExports', 'onCall', 'partRequests',
+  // İdari işler (24.12.2026: Onaylar, Satış ve Raporlar buraya taşındı)
+  'staffApprovals', 'fieldUnprocessed', 'accountDeletionRequests', 'quotes', 'contracts', 'uncoveredElevators', 'reports', 'reportsDashboard', 'myExports', 'onCall', 'partRequests',
   // Saha işleri
   'fieldScan', 'fieldFaults', 'field', 'fieldWorkOrders', 'fieldInspections', 'faults', 'dispatch', 'maintenance', 'calendar', 'inspections',
   // Müşteriler
@@ -59,6 +59,10 @@ export const QUICK_MAX_PAGES = 40;
 const PAGE_KEY_SET = new Set<string>(QUICK_PAGE_KEYS);
 /** `p:cheques` gibi sayfa maddesi mi (yalnız bilinen anahtar). */
 export const isQuickPageItem = (key: string) => key.startsWith(QUICK_PAGE_PREFIX) && PAGE_KEY_SET.has(key.slice(QUICK_PAGE_PREFIX.length));
+/** 26.12.2026 Cenk: Teklifler ile Teklif takip tek sayfa oldu; hesaplarda kayıtlı eski anahtar yeni sayfayı açar. */
+const RENAMED_PAGES: Record<string, QuickPageKey> = { quoteTracking: 'quotes' };
+const currentPage = (key: string) => RENAMED_PAGES[key] ?? key;
+const currentItem = (key: string) => (key.startsWith(QUICK_PAGE_PREFIX) ? QUICK_PAGE_PREFIX + currentPage(key.slice(QUICK_PAGE_PREFIX.length)) : key);
 export const quickPageItemKey = (page: QuickPageKey) => `${QUICK_PAGE_PREFIX}${page}`;
 const isKnownItem = (key: string) => QUICK_ITEM_KEYS.includes(key) || isQuickPageItem(key);
 
@@ -100,6 +104,14 @@ export const quickMenuSchema = z
     }
   });
 export type QuickMenuConfig = z.output<typeof quickMenuSchema>;
+/** Hesapta kayıtlı düzeni okur: adı değişen sayfanın eski anahtarı yenisine çevrilir (ikisi de varsa ilki kalır). */
+export function readQuickMenu(v: unknown): QuickMenuConfig | null {
+  const r = looseSchema.safeParse(v);
+  if (!r.success) return null;
+  const seen = new Set<string>();
+  const sections = r.data.sections.map((s) => ({ ...s, items: s.items.filter((i) => isKnownItem(i.key) && !seen.has(i.key) && !!seen.add(i.key)) }));
+  return quickMenuSchema.safeParse({ sections }).data ?? null;
+}
 /** PUT /me/quick-menu: null = varsayılana dön. */
 export const quickMenuUpdateSchema = z.object({ menu: quickMenuSchema.nullable() });
 
@@ -117,10 +129,10 @@ export const menuFavoritesSchema = z
 export const menuFavoritesUpdateSchema = z.object({ favorites: menuFavoritesSchema.nullable() });
 /** Okurken hoşgörülü: artık olmayan sayfa anahtarı yalnız kendisi düşer. */
 export const readMenuFavorites = (v: unknown): QuickPageKey[] | null =>
-  Array.isArray(v) ? [...new Set(v.filter((k): k is QuickPageKey => typeof k === 'string' && PAGE_KEY_SET.has(k)))].slice(0, MENU_FAVORITES_MAX) : null;
+  Array.isArray(v) ? [...new Set(v.map((k) => (typeof k === 'string' ? currentPage(k) : k)).filter((k): k is QuickPageKey => typeof k === 'string' && PAGE_KEY_SET.has(k)))].slice(0, MENU_FAVORITES_MAX) : null;
 
 /** Okurken hoşgörülü şekil: kayıtta tek bozuk madde tüm düzeni sıfırlamasın. */
-const looseItem = z.object({ key: z.string(), off: z.boolean().optional() });
+const looseItem = z.object({ key: z.string().transform(currentItem), off: z.boolean().optional() });
 const looseSection = z.object({
   id: z.string().regex(/^(main|quotes|personal|c-[a-z0-9]{1,16})$/),
   title: z.string().nullish(),

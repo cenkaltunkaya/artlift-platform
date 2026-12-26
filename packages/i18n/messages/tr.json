@@ -279,7 +279,8 @@
       "move": "Taşı: {name}",
       "pickerTitle": "Eklenecek sayfayı seç",
       "full": "En çok {max} sayfa durabilir. Yenisi için önce birini sil."
-    }
+    },
+    "logoutAsk": "Çıkış yapılsın mı?"
   },
   "auth": {
     "tagline": "Bakım, arıza ve montaj işleriniz tek yerde.",

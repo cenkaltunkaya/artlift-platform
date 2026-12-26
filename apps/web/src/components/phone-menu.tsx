@@ -1,5 +1,5 @@
 'use client';
-import { Briefcase, Building2, ChevronRight, House, Package, Settings, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { Briefcase, Building2, ChevronRight, House, LogOut, Package, Settings, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Dialog as D } from 'radix-ui';
@@ -22,11 +22,11 @@ const TAB_BOTTOM = 'bottom-[calc(4rem+var(--tabbar-safe))]';
 /**
  * Telefonun tam ekran menüsü (Cenk 26.12.2026): üst çubuk ile alt sekme çubuğu arasını kenardan kenara doldurur; ikisi de
  * görünür kalır, alttaki "Menü" düğmesi kapatır. Üstte kişinin kendi seçtiği "Sık kullandıklarım" simgeleri, altında yalnız
- * adı yazan bölümler vardır; bölüme dokununca sayfaları simge olarak açılır. Profil ve Çıkış üst çubuktaki kişi menüsündedir.
+ * adı yazan bölümler vardır; bölüme dokununca sayfaları simge olarak açılır. Listenin en sonunda soluk "Çıkış yap" durur.
  * En altta, parmağın altında genel arama: dokununca ekran karartılır, sonuçlar üstte kategorilere ayrılır. Aynı kutu
  * yerinde kalır (iPhone'da klavye kapanıp açılmaz); pencere klavyenin üstündeki görünür alana oturur.
  */
-export function PhoneMenu({ ref, tabBar, onNavigate }: { /** Radix kapanış animasyonunu bu düğümden izler. */ ref?: Ref<HTMLDivElement>; tabBar: boolean; onNavigate: () => void }) {
+export function PhoneMenu({ ref, tabBar, onNavigate, onLogout }: { /** Radix kapanış animasyonunu bu düğümden izler. */ ref?: Ref<HTMLDivElement>; tabBar: boolean; onNavigate: () => void; onLogout: () => void }) {
   const t = useTranslations('nav');
   const tc = useTranslations('common');
   const isCustomer = useIsCustomer();
@@ -68,7 +68,7 @@ export function PhoneMenu({ ref, tabBar, onNavigate }: { /** Radix kapanış ani
     >
       <D.Title className="sr-only">{t('main')}</D.Title>
       <D.Close className="sr-only">{tc('close')}</D.Close>
-      {searching ? <SearchResults box={box} phone /> : <MenuBody onNavigate={onNavigate} view={view} setView={setView} />}
+      {searching ? <SearchResults box={box} phone /> : <MenuBody onNavigate={onNavigate} onLogout={onLogout} view={view} setView={setView} />}
       {!isCustomer && view === 'menu' && <BottomSearchBar box={box} on={searching} onStart={() => setSearching(true)} onCancel={stop} />}
     </D.Content>
   );
@@ -77,7 +77,37 @@ export function PhoneMenu({ ref, tabBar, onNavigate }: { /** Radix kapanış ani
 /** Bölüm simgeleri (yalnız telefonda; bilgisayardaki yan menüde bölüm başlığı yazıdır). */
 const GROUP_ICON: Record<string, LucideIcon> = { general: House, admin: Briefcase, field: Wrench, customers: Building2, finance: Wallet, stock: Package, staff: Users, settings: Settings };
 
-function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view: MenuView; setView: (v: MenuView) => void }) {
+/**
+ * Çıkış yılda bir kullanılır (Cenk 26.12.2026): menünün en sonunda, küçük ve soluk durur. Yanlış dokunuş oturumu
+ * kapatmasın diye önce yerinde sorar.
+ */
+function LogoutRow({ onLogout }: { onLogout: () => void }) {
+  const t = useTranslations();
+  const [asking, setAsking] = useState(false);
+  const btn = 'flex h-11 items-center gap-2 rounded-lg px-3 text-sm active:bg-canvas';
+  return (
+    <div className="mt-4 flex min-h-11 flex-wrap items-center justify-center gap-x-1 text-sm text-muted">
+      {asking ? (
+        <>
+          <span role="status" className="px-2">{t('nav.logoutAsk')}</span>
+          <button type="button" autoFocus onClick={() => setAsking(false)} className={cn(btn, 'text-ink')}>
+            {t('common.cancel')}
+          </button>
+          <button type="button" onClick={onLogout} className={cn(btn, 'font-medium text-danger')}>
+            {t('auth.logout')}
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={() => setAsking(true)} className={btn}>
+          <LogOut className="size-4" aria-hidden />
+          {t('auth.logout')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MenuBody({ onNavigate, onLogout, view, setView }: { onNavigate: () => void; onLogout: () => void; view: MenuView; setView: (v: MenuView) => void }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const { menu, isActive, activeGroup, countOf } = useSideNav();
@@ -103,6 +133,7 @@ function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view:
     return (
       <nav className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5" aria-label={t('main')}>
         {grid(menu.groups.flatMap((g) => g.items), 'grid-cols-3 gap-y-5')}
+        <LogoutRow onLogout={onLogout} />
       </nav>
     );
   if (view === 'pick') return <FavoritePicker fav={fav} onClose={() => setView('edit')} />;
@@ -157,6 +188,7 @@ function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view:
           );
         })}
       </ul>
+      {!editing && <LogoutRow onLogout={onLogout} />}
     </nav>
   );
 }

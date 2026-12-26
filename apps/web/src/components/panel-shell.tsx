@@ -560,6 +560,10 @@ function Shell({ children }: { children: ReactNode }) {
             <PhoneMenu
               tabBar={showTabs}
               onNavigate={() => setOpen(false)}
+              onLogout={() => {
+                setOpen(false);
+                void logout();
+              }}
             />
           ) : (
             <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night ps-[env(safe-area-inset-left)] shadow-lg xl:hidden">

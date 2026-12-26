@@ -279,7 +279,8 @@
       "move": "Move: {name}",
       "pickerTitle": "Choose a page to add",
       "full": "You can keep up to {max} pages. Remove one to add another."
-    }
+    },
+    "logoutAsk": "Sign out?"
   },
   "auth": {
     "tagline": "Maintenance, breakdowns and installations in one place.",

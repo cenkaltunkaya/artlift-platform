@@ -212,7 +212,17 @@ test('ofis telefonda: menüde 8 bölüm, Harcamalar; Profilim, Bildirim tercihle
     await o.getByTestId('user-menu').click();
     await expect(o.getByRole('menuitem', { name: 'Profilim' })).toBeVisible();
     await expect(o.getByRole('menuitem', { name: 'Bildirim tercihlerim' })).toBeVisible();
-    await o.getByRole('menuitem', { name: 'Çıkış' }).click();
+    await expect(o.getByRole('menuitem', { name: 'Çıkış' })).toBeVisible();
+    await o.keyboard.press('Escape');
+    // Çıkış menünün en sonunda da durur; önce yerinde sorar.
+    await o.locator('[data-tabbar] button', { hasText: 'Menü' }).click();
+    const phoneMenu = o.getByTestId('phone-menu');
+    await phoneMenu.getByRole('button', { name: 'Çıkış yap' }).click();
+    await expect(phoneMenu.getByText('Çıkış yapılsın mı?')).toBeVisible();
+    await phoneMenu.getByRole('button', { name: 'Vazgeç' }).click();
+    await expect(phoneMenu.getByText('Çıkış yapılsın mı?')).toBeHidden();
+    await phoneMenu.getByRole('button', { name: 'Çıkış yap' }).click();
+    await phoneMenu.getByRole('button', { name: 'Çıkış yap' }).click();
     await o.waitForURL(/\/login/);
   } finally {
     await office.ctx.close();

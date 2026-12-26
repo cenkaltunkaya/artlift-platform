@@ -187,11 +187,11 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
   );
 }
 
-/** short: dar telefonda (390 px altı) görünen kısa ad; tam ad (label) yine erişilebilir addır. */
+/** short: dar telefonda (440 px altı) görünen kısa ad; tam ad (label) yine erişilebilir addır. */
 type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number; badgeLabel?: string };
 
-// Ar-Ge tur 8 (22.12): "Benim işlerim" 390 px'ten dar ekranda sekmeye sığmaz; orada kısa ad ("İşlerim") gösterilir.
-const ROOMY_TABS = '(min-width: 390px)';
+// Ar-Ge tur 8 (22.12): "Benim işlerim" 440 px'ten dar ekranda sekmeye sığmaz; orada kısa ad ("İşlerim") gösterilir.
+const ROOMY_TABS = '(min-width: 440px)';
 const subscribeRoomy = (cb: () => void) => {
   const m = window.matchMedia(ROOMY_TABS);
   m.addEventListener('change', cb);
@@ -271,7 +271,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
       aria-label={t('label')}
       data-tabbar
       // Hızlı oluştur ya da menü açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa çubuğun arkasından çıkar.
-      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
+      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-line bg-surface dark:border-white/10 dark:bg-night ps-[max(0.75rem,env(safe-area-inset-left))] pe-[max(0.75rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-ink md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
     >
       {tabs.map((x, i) => {
         const here = x.href === current;
@@ -288,20 +288,20 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
             aria-current={here ? 'page' : undefined}
             aria-label={short ? x.label : undefined}
             className={cn(
-              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-white/5',
-              active ? 'font-semibold text-white' : 'font-medium text-white/60',
+              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-canvas',
+              active ? 'font-semibold text-ink' : 'font-medium text-muted',
             )}
           >
             {active && !createOpen && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
             <span
               className={cn(
                 'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90',
-                active ? 'bg-brand shadow-sm shadow-brand/40' : 'group-active:bg-white/10',
+                active ? 'bg-brand text-on-brand shadow-sm shadow-brand/40' : 'group-active:bg-canvas',
               )}
             >
               <x.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
               {!!x.badge && (
-                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
                   <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                 </span>
@@ -313,11 +313,11 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
         );
       })}
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
-      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-white/5', menuOpen ? 'font-semibold text-white' : 'font-medium text-white/60')}>
-        <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90', menuOpen ? 'bg-white/15' : 'group-active:bg-white/10')}>
+      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-canvas', menuOpen ? 'font-semibold text-ink' : 'font-medium text-muted')}>
+        <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90', menuOpen ? 'bg-ink/10' : 'group-active:bg-canvas')}>
           {menuOpen ? <X className="size-6" aria-hidden /> : <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />}
           {!menuOpen && menuBadge + menuPending > 0 && (
-            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
             </span>
           )}
@@ -346,7 +346,7 @@ function TabletRail({ tabs, onMenu, menuBadge = 0, menuPending = 0, logoUrl, nam
   const cell = 'group relative flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-center text-xs leading-tight transition-colors';
   const badge = menuBadge + menuPending;
   return (
-    <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-18 flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex xl:hidden print:hidden">
+    <aside data-testid="tablet-rail" data-no-edge-swipe className="fixed inset-y-0 start-0 z-30 hidden w-[calc(4.5rem+env(safe-area-inset-left))] flex-col items-stretch bg-night ps-[env(safe-area-inset-left)] text-white md:flex xl:hidden print:hidden">
       <div className="flex h-16 shrink-0 items-center justify-center">
         {/* Dar şeritte logo küçük ama tam (marka-02): "LI" simgesi yerine firmanın logosu. */}
         <BrandLogo logoUrl={logoUrl} name={name} surface="dark" size="rail" />
@@ -558,7 +558,7 @@ function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className={cn('min-h-dvh md:ps-18 md:[--side-w:4.5rem] xl:ps-64 xl:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
+    <div className={cn('min-h-dvh md:ps-(--side-w) md:[--side-w:calc(4.5rem+env(safe-area-inset-left))] xl:[--side-w:16rem] print:ps-0', showTabs && 'max-md:[--safe-b:0px] max-md:[--tabbar-h:calc(4rem+env(safe-area-inset-bottom))]')}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         {t('common.skipToContent')}
       </a>
@@ -575,13 +575,9 @@ function Shell({ children }: { children: ReactNode }) {
             <PhoneMenu
               tabBar={showTabs}
               onNavigate={() => setOpen(false)}
-              onLogout={() => {
-                setOpen(false);
-                void logout();
-              }}
             />
           ) : (
-            <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-lg xl:hidden">
+            <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night ps-[env(safe-area-inset-left)] shadow-lg xl:hidden">
               <D.Title className="sr-only">{t('nav.main')}</D.Title>
               <D.Description className="sr-only">{t('nav.main')}</D.Description>
               <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>
@@ -599,7 +595,7 @@ function Shell({ children }: { children: ReactNode }) {
         </D.Portal>
       </D.Root>
 
-      <header data-shell-header className="sticky top-0 z-20 flex h-16 print:hidden items-center gap-2 border-b border-line bg-surface/90 px-3 backdrop-blur sm:px-6">
+      <header data-shell-header className="sticky top-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top))] print:hidden items-center gap-2 border-b border-line bg-surface/90 ps-3 pe-[max(0.75rem,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] backdrop-blur sm:ps-6 sm:pe-[max(1.5rem,env(safe-area-inset-right))]">
         {back && <HeaderBack back={back} />}
         {/* Telefonda menüyü alt çubuktaki "Menü" açar (Cenk 26.12.2026: sol üstteki üç çizgi aynı işi yapıyordu, parmak da yetişmiyordu).
             Alt çubuğun çizilmediği yerde (sekmesi olmayan kişi, alta sabit Kaydet çubuklu geri düğmesiz sayfa) burada kalır. */}
@@ -677,7 +673,7 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <ViewAsBanner me={me} />
       {me.canViewAs && <ViewAsDialog open={viewAsOpen} onOpenChange={setViewAsOpen} />}
-      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: split ? '100rem' : pageWidth(pathname) }} className="w-full px-4 pt-6 outline-none pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-6 sm:pb-[calc(2rem+var(--tabbar-h,0px))] lg:px-8 print:p-0">
+      <main id="main" tabIndex={-1} style={{ ['--page-w' as string]: split ? '100rem' : pageWidth(pathname) }} className="w-full ps-4 pe-[max(1rem,env(safe-area-inset-right))] pt-6 outline-none pb-[calc(1.5rem+var(--safe-b)+var(--tabbar-h,0px))] sm:ps-6 sm:pe-[max(1.5rem,env(safe-area-inset-right))] sm:pt-6 sm:pb-[calc(2rem+var(--safe-b)+var(--tabbar-h,0px))] lg:ps-8 lg:pe-[max(2rem,env(safe-area-inset-right))] print:p-0">
         <div className="mx-auto w-full max-w-(--page-w)">
         {/* 24.12.2026: çekim yokken telefonda kalan kayıtlar tek yerden gönderilir; bekleyen varken her sayfada ince uyarı. */}
         {!isCustomerUser && <OfflineWarm />}

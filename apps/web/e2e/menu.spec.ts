@@ -180,7 +180,7 @@ test('Ctrl+K eski adlarla ve menüde olmayan sayfaları da bulur', async ({ page
   await expect(page).toHaveURL(/\/work-orders$/);
 });
 
-test('ofis telefonda: çekmecede 8 grup, Harcamalar, Profilim, Bildirim tercihlerim ve Çıkış', async ({ page, browser }) => {
+test('ofis telefonda: menüde 8 bölüm, Harcamalar; Profilim, Bildirim tercihlerim ve Çıkış kişi menüsünde', async ({ page, browser }) => {
   await loginOwner(page);
   const office = await staffPage(page, browser, 'Ofis Personeli', `Menu${Date.now().toString(36).slice(-4)}`);
   const o = office.page;
@@ -188,12 +188,14 @@ test('ofis telefonda: çekmecede 8 grup, Harcamalar, Profilim, Bildirim tercihle
     await o.goto('/');
     const tabs = o.getByRole('navigation', { name: 'Hızlı geçiş' });
     // Ar-Ge tur 8 (22.12): "İşlerim" sekmesinin adı "Benim işlerim" (sayfa başlığıyla aynı).
-    await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'Benim işlerim', 'Teklifler']);
+    await expect(tabs.getByRole('link')).toHaveText(['Ana sayfa', 'İşlerim', 'Teklifler']);
+    await expect(tabs.getByRole('link', { name: 'Benim işlerim' })).toBeVisible(); // tam ad ekran okuyucuda kalır
     await tabs.getByRole('button', { name: 'Menü' }).click();
     const drawer = o.getByRole('dialog');
     const nav = drawer.getByRole('navigation', { name: 'Ana menü' });
-    await expect(groupTitles(nav)).toHaveText(ALL_GROUPS);
-    await expect(nav.locator('button[aria-expanded] > span:first-child')).toHaveText(GROUPS);
+    // 26.12.2026 Cenk: bölümler simgeli tek satır, Genel dahil hepsi kapalı gelir; satırda yalnız bölümün adı yazar.
+    await expect(nav.locator('button[aria-expanded]')).toHaveText(ALL_GROUPS.map((g) => new RegExp(`^${g}`)));
+    await expect(nav.locator('button[aria-expanded=true]')).toHaveCount(0);
     // Ar-Ge tur 10: ofis (arıza atama izni) dağıtım panosunu görür.
     await nav.getByRole('button', { name: 'Saha işleri', exact: true }).click();
     await expect(nav.getByRole('link', { name: 'Dağıtım panosu' })).toHaveAttribute('href', '/dispatch');
@@ -203,14 +205,14 @@ test('ofis telefonda: çekmecede 8 grup, Harcamalar, Profilim, Bildirim tercihle
     await nav.getByRole('button', { name: 'Ayarlar', exact: true }).click();
     await expect(nav.getByRole('link', { name: 'Mesaj geçmişi' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'İşlem geçmişi' })).toHaveCount(0);
-    await expect(nav.getByRole('link', { name: 'Profilim' })).toHaveAttribute('href', '/profile');
-    await expect(nav.getByRole('link', { name: 'Bildirim tercihlerim' })).toHaveAttribute('href', '/profile/notifications');
     // Ayarlar içinden Roller ve yetkiler ve Açılış Fişi (ofiste veri aktarımı izni yok).
     await nav.getByRole('link', { name: 'Ayarlar', exact: true }).click();
     const hub = o.getByRole('region', { name: 'Yönetim ve veri' });
     await expect(hub.getByRole('link')).toHaveText([/Roller ve yetkiler/, /Açılış Fişi yükle/]);
-    await tabs.getByRole('button', { name: 'Menü' }).click();
-    await o.getByRole('dialog').getByRole('button', { name: 'Çıkış' }).click();
+    await o.getByTestId('user-menu').click();
+    await expect(o.getByRole('menuitem', { name: 'Profilim' })).toBeVisible();
+    await expect(o.getByRole('menuitem', { name: 'Bildirim tercihlerim' })).toBeVisible();
+    await o.getByRole('menuitem', { name: 'Çıkış' }).click();
     await o.waitForURL(/\/login/);
   } finally {
     await office.ctx.close();
@@ -245,10 +247,7 @@ test('teknisyen telefonda: başlıksız düz liste, QR okut ve İş emirlerim; C
       'Görevler',
       // 24.12.2026 Cenk: çekim yokken telefonda kalan kayıtlar
       'Bekleyen işlemler',
-      'Profilim',
-      'Bildirim tercihlerim',
     ]);
-    await expect(nav.getByRole('button', { name: 'Çıkış' })).toBeVisible();
     await nav.getByRole('link', { name: 'QR okut' }).click();
     await expect(t).toHaveURL(/\/field\/scan$/);
     await expect(t.getByText('Bu sayfayı görme yetkiniz yok')).toHaveCount(0);

@@ -91,6 +91,8 @@ model User {
   photoFileId        String?    @map("photo_file_id") @db.Uuid
   /// Hızlı oluştur menüsü kişisel düzeni (23.12.2026); null = varsayılan. Biçim: @artlift/shared quickMenuSchema.
   quickMenu          Json?      @map("quick_menu")
+  /// Telefon menüsündeki "Sık kullandıklarım" (26.12.2026): sayfa anahtarları; null = başlangıç listesi.
+  menuFavorites      Json?      @map("menu_favorites")
   /// Kişiye özel mesai saati "HH:MM" (24.12.2026); ikisi boş = firmanın mesai saatleri. Açık günler/tatiller firmadan.
   workStart          String?    @map("work_start")
   workEnd            String?    @map("work_end")

@@ -103,6 +103,22 @@ export type QuickMenuConfig = z.output<typeof quickMenuSchema>;
 /** PUT /me/quick-menu: null = varsayılana dön. */
 export const quickMenuUpdateSchema = z.object({ menu: quickMenuSchema.nullable() });
 
+/**
+ * Telefon menüsündeki "Sık kullandıklarım" (Cenk 26.12.2026): kişi hangi sayfaların hangi sırayla duracağını kendi
+ * belirler. Hesaba kaydedilir (app_user.menu_favorites); null = role göre başlangıç listesi, [] = hepsini sildi.
+ * Hızlı menüdeki gibi yalnız bilinen sayfa anahtarı saklanır, adres saklanmaz; eklemek yetki vermez.
+ */
+export const MENU_FAVORITES_MAX = 12;
+export const menuFavoritesSchema = z
+  .array(z.enum(QUICK_PAGE_KEYS))
+  .max(MENU_FAVORITES_MAX, 'errors.menu_favorites_too_many')
+  .refine((a) => new Set(a).size === a.length, 'errors.quick_menu_duplicate');
+/** PUT /me/menu-favorites: null = başlangıç listesine dön. */
+export const menuFavoritesUpdateSchema = z.object({ favorites: menuFavoritesSchema.nullable() });
+/** Okurken hoşgörülü: artık olmayan sayfa anahtarı yalnız kendisi düşer. */
+export const readMenuFavorites = (v: unknown): QuickPageKey[] | null =>
+  Array.isArray(v) ? [...new Set(v.filter((k): k is QuickPageKey => typeof k === 'string' && PAGE_KEY_SET.has(k)))].slice(0, MENU_FAVORITES_MAX) : null;
+
 /** Okurken hoşgörülü şekil: kayıtta tek bozuk madde tüm düzeni sıfırlamasın. */
 const looseItem = z.object({ key: z.string(), off: z.boolean().optional() });
 const looseSection = z.object({

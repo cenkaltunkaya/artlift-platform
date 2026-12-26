@@ -93,8 +93,8 @@ test('çıkış yapınca çevrimdışı veri silinir; ortak telefonda sonraki ki
   expect((await cacheNames(t)).filter((n) => n.includes('data'))).toEqual([expect.stringContaining(a.id)]);
 
   // Çıkış: kişiye bağlı bütün çevrimdışı veri silinir.
-  await t.getByRole('button', { name: 'Menü', exact: true }).click();
-  await t.getByRole('dialog').getByRole('button', { name: 'Çıkış' }).click();
+  await t.getByTestId('user-menu').click();
+  await t.getByRole('menuitem', { name: 'Çıkış' }).click();
   await t.waitForURL(/\/login/);
   expect((await cacheNames(t)).filter((n) => n.includes('data'))).toEqual([]);
   // İnternet yokken ana sayfa açılsa da kimsenin verisi görünmez (oturum bilgisi telefonda yok).

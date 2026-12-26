@@ -97,7 +97,7 @@ export default function FormLinkPage({ params }: { params: Promise<{ token: stri
     <Paper>
       {/* Üst çubuk: firma + yazdır/PDF. Kâğıda basılmaz. */}
       <header className="sticky top-0 z-10 border-b border-line bg-surface/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4 pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-[calc(3.5rem+env(safe-area-inset-top))] max-w-3xl items-center gap-3 px-4 pt-[env(safe-area-inset-top)]">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logo} alt={companyName} className="h-8 w-auto max-w-36 object-contain" />

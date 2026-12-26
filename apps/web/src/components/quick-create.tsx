@@ -272,9 +272,9 @@ export function QuickCreateTab({ open, onToggle }: { open: boolean; onToggle: ()
       onClick={onToggle}
       aria-label={open ? t('close') : t('open')}
       aria-expanded={open}
-      className="group flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/80"
+      className="group flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted"
     >
-      <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-on-brand shadow-lg ring-4 shadow-brand/40 ring-night transition-transform duration-150 group-active:scale-90">
+      <span className="flex size-11 -translate-y-1 items-center justify-center rounded-full bg-brand text-on-brand shadow-lg ring-4 shadow-brand/40 ring-surface dark:ring-night transition-transform duration-150 group-active:scale-90">
         <Plus className={cn('size-6 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-45')} strokeWidth={2.5} aria-hidden />
       </span>
     </button>

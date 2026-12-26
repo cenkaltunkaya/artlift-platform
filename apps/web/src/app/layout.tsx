@@ -26,7 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Cenk 19.12: uygulama gibi davransın, sayfa büyütülmesin (iki parmakla da, kutuya dokununca da).
-export const viewport: Viewport = { themeColor: '#231F20', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false };
+// viewportFit cover (Cenk 26.12.2026): ana ekrandan açılınca telefon alt çizgi ve yuvarlak köşe payını (env(safe-area-inset-*))
+// yalnız bununla bildirir; yoksa pay 0 gelir ve alt çubuğun yazıları köşede kesilir.
+export const viewport: Viewport = { themeColor: '#231F20', width: 'device-width', initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: 'cover' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = toLocale(await getLocale());

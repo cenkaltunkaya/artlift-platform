@@ -5,18 +5,18 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 
 /** Cenk'in saydığı sıra: bakım, montaj, revizyon, (tamirat), parça. */
-const TYPE_ORDER = ['MAINTENANCE', 'INSTALLATION', 'REVISION', 'REPAIR', 'PARTS'] as const satisfies readonly QuoteType[];
+export const QUOTE_TYPE_ORDER = ['MAINTENANCE', 'INSTALLATION', 'REVISION', 'REPAIR', 'PARTS'] as const satisfies readonly QuoteType[];
 
 /**
  * Teklif türü (Cenk 26.12.2026: "tık tık dokunacağım, alta listelenecek"): beş tür tek satırda, kaydırmasız. Dokununca
- * süzer, seçiliye yeniden dokununca kalkar.
+ * süzer, seçiliye yeniden dokununca kalkar. Teklifler'de telefonda aynı seçim üst bandın ikinci satırındadır (PageHeader `tabs`).
  */
 export function TypeButtons({ value, onChange, fill = false }: { value: QuoteType | ''; onChange: (v: QuoteType | '') => void; /** Bilgisayarda da kabın genişliğine yayılır (ana sayfa kartı). */ fill?: boolean }) {
   const t = useTranslations('quotes.list');
   const tt = useTranslations('quotes.type');
   return (
     <div role="group" aria-label={t('type')} data-testid="quote-types" className={cn('flex gap-1.5', !fill && 'xl:gap-2')}>
-      {TYPE_ORDER.map((k) => (
+      {QUOTE_TYPE_ORDER.map((k) => (
         <button
           key={k}
           type="button"

@@ -1420,6 +1420,7 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - `GET /quotes/tracking`, teklif ayrıntısı (ofis), `GET /work-orders` ve iş emri ayrıntısı `redLabel` alanı taşır (yalnız `REVISION`; portal yanıtlarında yok).
 
 ### Üst bandın sayıları (26.12.2026)
+- `PageHeader tabs` (26.12.2026): sayı şeridine yapışık ikinci seçim satırı (`BandTabsRow`), 1280 px altında; ilk kullanan Teklifler (tür).
 - `PageHeader actions` telefonda (26.12.2026): `btn-primary` ve `data-header-keep` dışındaki düğmeler gizli durur, "⋯" küçük menüsü (`headerMenuItems`) açılınca DOM'dan okunur ve satır gizli düğmeye basar. Sayfalar ikinci bir liste tutmaz; düğmenin penceresi, izni, kapalı hâli aynen geçerlidir. Düğme/bağlantı olmayan bir araç (ay seçici, tarih) menüye giremez: `data-header-keep` verilmelidir.
 - `PageHeader stats` → `BandStats` (ui/misc.tsx): 1280 px altında ızgara şerit (`stripRows` satırlara böler), üstünde çip. Yatay kaydırma (`ScrollStrip`) kaldırıldı: iOS'ta şerit dikeyde de oynuyordu (içerik 40, şerit 36 px). `StatTileRow` telefonda `--tiles` sütunlu ızgaradır. `e2e/list-header.mobile.spec.ts` bandı kullanan sayfaları 390 ve 360 px'te tarar; yeni sayfa eklenince listeye yazılır.
 

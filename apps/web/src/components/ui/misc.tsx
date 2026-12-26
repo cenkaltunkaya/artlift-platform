@@ -195,6 +195,38 @@ function BandStats({ stats }: { stats: BandStat[] }) {
   );
 }
 
+/** Bandın sayılarının altındaki ikinci seçim satırı (ör. Teklifler'de tür). */
+export type BandTabs = { label: string; testId?: string; items: { key: string; label: string; /** Kısa yazının tam adı (ekran okuyucu). */ name?: string; active: boolean; onClick: () => void }[] };
+
+/**
+ * Sayı şeridine yapışık tek satır (Cenk 26.12.2026, üç seçenekten "Tek parça bant"): durum ve tür aynı bantta alt alta,
+ * ikisi de seçilince beyaz; seçiliye yeniden dokununca kalkar. Yalnız telefon ve tablette; bilgisayarda sayfanın süzgeç
+ * çubuğu gösterir. Üst boşluk, üstteki şeridin eksi alt boşluğunu kapatır.
+ */
+function BandTabsRow({ tabs }: { tabs: BandTabs }) {
+  return (
+    <div role="group" aria-label={tabs.label} data-testid={tabs.testId} className="relative -mx-4 mt-3 -mb-3 flex border-t border-white/12 bg-white/[0.04] sm:-mx-6 sm:mt-4 sm:-mb-4 md:max-xl:-mx-5 xl:hidden">
+      {tabs.items.map((it, i) => (
+        <button
+          key={it.key}
+          type="button"
+          aria-pressed={it.active}
+          aria-label={it.name}
+          onClick={it.onClick}
+          className={cn(
+            'relative h-11 min-w-0 flex-auto border-white/12 px-0.5 text-sm font-medium tracking-tight whitespace-nowrap outline-offset-[-2px] transition-colors sm:flex-1',
+            i > 0 && 'border-s',
+            it.active ? 'bg-white text-night' : 'text-white/85 hover:bg-white/12 active:bg-white/12',
+          )}
+        >
+          {it.label}
+          {it.active && <X className="absolute end-1 top-1 size-3 text-night/60" aria-hidden />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top: boolean; start: boolean }) {
   const hot = s.tone === 'danger' && s.alert;
   const cls = cn(
@@ -294,6 +326,7 @@ export function PageHeader({
   icon,
   stats,
   statsPending,
+  tabs,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -304,6 +337,8 @@ export function PageHeader({
   stats?: BandStat[];
   /** Sayılar veri gelince belirecekse true: yerleri baştan ayrılır, veri gelince sayfa aşağı kaymaz (hiz-erisilebilirlik-07). */
   statsPending?: boolean;
+  /** Sayıların altında ikinci seçim satırı (telefon ve tablet); `stats` ile birlikte verilir. */
+  tabs?: BandTabs;
 }) {
   const tc = useTranslations('common');
   const reserve = !stats?.length && !!statsPending;
@@ -376,6 +411,7 @@ export function PageHeader({
       </div>
       {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 -mb-3 h-[3.375rem] sm:mt-3 sm:-mb-4 xl:mb-0 xl:h-9" />}
       {hasStats && !reserve && <BandStats stats={stats!} />}
+      {hasStats && !reserve && tabs && <BandTabsRow tabs={tabs} />}
     </section>
   );
 }

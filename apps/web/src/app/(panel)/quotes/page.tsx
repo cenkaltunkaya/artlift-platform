@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
-import { TypeButtons } from '@/components/quotes/type-buttons';
+import { QUOTE_TYPE_ORDER, TypeButtons } from '@/components/quotes/type-buttons';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
@@ -158,7 +158,6 @@ function QuotesList() {
     if (kind === 'view') show(value as View);
     else show('all', (value ?? '') as QuoteStatus | '');
   };
-  const typeButtons = <TypeButtons value={type} onChange={setType} />;
 
   const meta = (r: QuoteListItem) => {
     if (view === 'awaiting' && r.daysWaiting !== null) return t('daysWaiting', { days: r.daysWaiting });
@@ -184,6 +183,11 @@ function QuotesList() {
           active: view === x.view && status === (x.status ?? ''),
           onClick: () => (view === x.view && status === (x.status ?? '') ? show('all') : show(x.view, x.status)),
         }))}
+        tabs={{
+          label: t('type'),
+          testId: 'quote-types',
+          items: QUOTE_TYPE_ORDER.map((k) => ({ key: k, label: t(`typeShort.${k}`), name: tt(k), active: type === k, onClick: () => setType(type === k ? '' : k) })),
+        }}
         actions={
           <>
             <ExportButton reportKey="quotes" query={exportQuery} />
@@ -202,7 +206,7 @@ function QuotesList() {
         <FilterBar
           desktop={
             <div className="flex items-center gap-3 border-b border-line p-3">
-              {typeButtons}
+              <TypeButtons value={type} onChange={setType} />
               <div className="ms-auto w-44 shrink-0">
                 <Select aria-label={t('more')} value={more} onChange={(e) => setMore(e.target.value)}>
                   {moreOptions.map((o) => (
@@ -218,7 +222,6 @@ function QuotesList() {
               </div>
             </div>
           }
-          above={typeButtons}
           search={{ value: q, onChange: setQ, placeholder: t('search') }}
           trailing={<MobileTabSelect iconOnly label={t('more')} value={more} onChange={setMore} tabs={moreOptions} />}
           chips={more ? [{ key: 'more', label: moreOptions.find((o) => o.key === more)?.label ?? '', onRemove: () => show('all') }] : []}

@@ -6,7 +6,7 @@ import type { Permission } from '@artlift/shared';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useBrandColor } from '@/lib/brand';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
@@ -187,16 +187,8 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
   );
 }
 
-/** short: dar telefonda (440 px altı) görünen kısa ad; tam ad (label) yine erişilebilir addır. */
+/** short: alt sekmede ve tablet şeridinde yazan kısa ad (Cenk 26.12.2026: "Benim işlerim" sığmıyor, "İşlerim"); tam ad (label) erişilebilir addır. */
 type Tab = { href: string; label: string; short?: string; icon: typeof Wrench; also?: string[]; badge?: number; badgeLabel?: string };
-
-// Ar-Ge tur 8 (22.12): "Benim işlerim" 440 px'ten dar ekranda sekmeye sığmaz; orada kısa ad ("İşlerim") gösterilir.
-const ROOMY_TABS = '(min-width: 440px)';
-const subscribeRoomy = (cb: () => void) => {
-  const m = window.matchMedia(ROOMY_TABS);
-  m.addEventListener('change', cb);
-  return () => m.removeEventListener('change', cb);
-};
 
 /**
  * Telefonda alt sekme çubuğu, giren kişinin işine göre değişir (Cenk 17.12):
@@ -265,7 +257,6 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
   const direct = tabHref(pathname, tabs.map((x) => x.href));
   const home = tabs[0]?.href;
   const current = currentTab(pathname, tabs, direct, home);
-  const roomy = useSyncExternalStore(subscribeRoomy, () => window.matchMedia(ROOMY_TABS).matches, () => true);
   return (
     <nav
       aria-label={t('label')}
@@ -276,7 +267,6 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
       {tabs.map((x, i) => {
         const here = x.href === current;
         const active = here && !menuOpen;
-        const short = !roomy && x.short;
         return (
           <Fragment key={x.href}>
           {/* Hızlı oluştur ortada (Cenk 18.12): sekmelerin yarısından sonra. */}
@@ -286,7 +276,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
             prefetch={false}
             onClick={onNavigate}
             aria-current={here ? 'page' : undefined}
-            aria-label={short ? x.label : undefined}
+            aria-label={x.short ? x.label : undefined}
             className={cn(
               'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-canvas',
               active ? 'font-semibold text-ink' : 'font-medium text-muted',
@@ -307,7 +297,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
                 </span>
               )}
             </span>
-            <span className="max-w-full truncate">{short || x.label}</span>
+            <span className="max-w-full truncate">{x.short ?? x.label}</span>
           </Link>
           </Fragment>
         );

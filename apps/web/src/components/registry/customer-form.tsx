@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BellRing, Building2, Check, Phone, Receipt, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useDeferredValue, useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,10 @@ export function CustomerForm({
   excludeId,
   cancelHref,
   linkedContact,
+  identityExtra,
 }: {
+  /** Kimlik bölümünün sonuna eklenen alan (yeni caride "Kaç asansör var?"). */
+  identityExtra?: ReactNode;
   /** Kişi rehberi: carinin rehberdeki yetkilisi (düzenlemede) */
   linkedContact?: ContactRef | null;
   /** Yeni kayıt: ön dolu alanlar değiştirilmeden de kaydedilebilir. */
@@ -178,6 +181,7 @@ export function CustomerForm({
               title={t('common.duplicateWarning')}
               items={(dups.data ?? []).map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))}
             />
+            {identityExtra}
           </div>
         </FormSection>
 

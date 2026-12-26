@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { QuotesCard } from '@/components/quotes/related-cards';
 import { CustomerHistoryCard } from '@/components/registry/customer-history-card';
+import { CustomerElevatorsCard } from '@/components/registry/customer-elevators-card';
 import { ArchiveButton, useArchive } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
@@ -128,6 +129,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const prospect = c.status === 'PROSPECT';
   const showBalance = !prospect && !archived && can('account.read');
   const inactive = !!c.deactivatedAt;
+  // Arşivli caride binalar da arşivlidir: o durumda arşivlenenler sayılır ki sayfa eski haliyle okunabilsin.
+  const activeBuildings = (buildings.data?.items ?? []).filter((b) => archived || !b.archivedAt);
+  // Aday cari (teklif aşaması) bina listesini görmeye devam eder: teklif binaya bağlanır, asansör henüz yoktur.
+  const cardMode = !buildings.data ? null : !prospect && activeBuildings.length <= 1 ? 'elevators' : 'buildings';
   // Dönüştürmede SMS ayarı görünür ve değiştirilebilir (aday hızlı eklenirken kapalı kalmış olabilir).
   const convert = () => {
     setConvertSms(c.smsEnabled);
@@ -294,6 +299,14 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {prospect && !archived && <Alert tone="warning">{t('prospectBanner')}</Alert>}
       <DuplicateHint title={t('convertDuplicates')} items={dups.map((d) => ({ id: d.id, href: `/customers/${d.id}`, label: d.code ? `${d.name} (${d.code})` : d.name }))} />
 
+      {/* 26.12.2026 (Cenk): tek binalı ya da binasız caride bina katmanı gösterilmez; asansörler doğrudan burada.
+          İkinci bina (blok) eklenince "Binalar" kartı görünür. Aday caride asansör olmaz, kart çizilmez. */}
+      {cardMode === 'elevators' && (
+        <AccordionItem id="elevators">
+          <CustomerElevatorsCard customerId={id} building={activeBuildings[0] ?? null} archived={archived} onChanged={refresh} />
+        </AccordionItem>
+      )}
+      {cardMode === 'buildings' && (
       <AccordionItem id="buildings">
       <Card>
         <CardHeader
@@ -335,6 +348,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         )}
       </Card>
       </AccordionItem>
+      )}
 
       {/* 24.12.2026 (Cenk): onaylanan teklif carinin içine "aktif şantiye" olarak düşer; aynı kartta carinin tüm iş
           geçmişi (tamamlanan şantiyeler, tamirat, giderilmiş arızalar, parça değişimleri, yedek parça satışları) açılır-kapanır gruplarla.

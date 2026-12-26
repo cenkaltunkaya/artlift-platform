@@ -1421,3 +1421,9 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - `AccordionGroup mobileOnly` içindeki `CardHeader` iki satır çizer (`ItemCtx.separate`): dokununca açılan başlık ve kart açıkken görünen işlem satırı (`data-testid="card-actions"`). `FoldItem` ve ayar listesi (`compact`) eski düzendedir.
 - `QuickTiles` (ui/quick-tiles.tsx): en çok dört hızlı kutu. `RecordHeader menu`: telefonda sağ üstteki "⋯" (`useRecordMenu`). `useArchive`: düğme ve menünün ortak arşivleme işlemi.
 - `RecordMenu` telefonda sayfada kalan bir işlem seçilince önce geri tuşu bekçisini geçmişten alır, sonra işlemi başlatır (sonraki "‹ Geri" boşa gitmesin).
+
+## Cariye doğrudan asansör; yönetim şirketi (26.12.2026) — gereksinimler "Tek apartmanda bina katmanı gizlenir; yönetim şirketi", ADR-0013
+
+- **`POST /customers/:id/elevators`** (`quickElevatorsSchema`: `count` 1-20, `buildingId?`, `baseName?`; `ElevatorsService.quickAdd`): tek işlemde, carinin etkin binası yoksa bina açar (`building.create` izni aranır, işlem geçmişinde `auto: true`), sonra asansörleri sırayla açar (numara `reserveSequence`, `elevator.create` audit, `runBaseline`). Cari kapsamı `customerScopeWhere` ile denetlenir (kapsam dışı 404). Şema değişikliği yoktur.
+- **Gizleme türetilmiş kuraldır:** web'de cari sayfası etkin bina sayısı ≤ 1 ise `CustomerElevatorsCard`, değilse "Binalar" kartını çizer; bina adı = cari adıysa asansör sayfalarının geri bağlantısı cariye gider. `customers.update` ad değişiminde aynı adlı tek binayı birlikte yeniden adlandırır.
+- **Sırada (yönetim şirketi):** `customer.is_management_company`, `customer.parent_customer_id` (tek seviye, `CHECK parent <> id`, aynı firma içinde doğrulama); portal kapsamı için tek yardımcı (cari + bağlı cariler) `portal.service`, `account-portal.service`, `portal-documents.service`, `quote.service`, `conversation.service`, `reminder.service`, `app-push`, `announcements/recipients` içinde kullanılacak.

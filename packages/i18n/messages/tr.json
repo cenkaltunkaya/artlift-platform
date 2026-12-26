@@ -2018,6 +2018,7 @@
     "customer_code_taken": "Bu cari kodu başka bir caride kullanılıyor",
     "customer_not_found": "Cari bulunamadı",
     "building_not_found": "Bina bulunamadı",
+    "building_required": "Bu carinin birden çok bloğu var. Asansörün hangi bloğa ekleneceğini seçin.",
     "technician_not_found": "Seçilen personel bulunamadı veya pasif",
     "parent_archived": "Bağlı olduğu kayıt arşivde. Önce onu arşivden çıkarın.",
     "import_file_type": "Yalnızca .xlsx veya .csv dosyası yüklenebilir",
@@ -2387,7 +2388,7 @@
       "elevators": "Asansör",
       "balance": "Bakiye"
     },
-    "counts": "{buildings} bina · {elevators} asansör",
+    "counts": "{buildings, plural, =0 {} =1 {} other {# bina · }}{elevators} asansör",
     "type": {
       "CORPORATE": "Kurumsal",
       "INDIVIDUAL": "Şahıs"
@@ -2431,7 +2432,7 @@
     "addBuilding": "Bina ekle",
     "info": "Cari bilgileri",
     "archiveTitle": "Cari arşivlensin mi?",
-    "archiveText": "Cari, bağlı {buildings} bina ve {elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
+    "archiveText": "Cari, bağlı {buildings, plural, =0 {} =1 {} other {# bina ve }}{elevators} asansörle birlikte listelerden kalkar. Kayıtlar silinmez; arşivden geri alınabilir.",
     "archived": "Cari arşivlendi",
     "restored": "Cari arşivden çıkarıldı",
     "status": {
@@ -2448,7 +2449,7 @@
     "converted": "Cari artık müşteri",
     "prospectBanner": "Bu cari aday. Teklif hazırlanabilir; bakım, portal ve QR etiketi müşteriye dönüştürülünce açılır.",
     "convertDuplicates": "Benzer cari kayıtları var, mükerrer olmasın:",
-    "newDescription": "Cariyi kaydettikten sonra binalarını ve asansörlerini ekleyebilirsiniz.",
+    "newDescription": "Apartmansa asansör sayısını da girin; asansörler kendiliğinden açılır, ayrıca bina eklemeniz gerekmez.",
     "history": {
       "title": "İş geçmişi",
       "description": "Aktif şantiyeler ve bu cariye yapılan bütün işler",
@@ -2478,6 +2479,30 @@
       "fromFault": "Arıza {number}",
       "fromMaintenance": "Bakım {number}",
       "resolvedBy": "Gideren: {name}"
+    },
+    "elevatorCount": {
+      "label": "Kaç asansör var?",
+      "hint": "Asansörler \"Asansör 1, 2…\" adıyla açılır; bilgilerini sonra tamamlarsınız. Asansörü olmayan caride 0 bırakın.",
+      "decrease": "Azalt",
+      "increase": "Artır",
+      "failed": "Cari kaydedildi ama asansörler eklenemedi. Cari sayfasından \"Asansör ekle\" ile ekleyebilirsiniz."
+    },
+    "elevatorsCard": {
+      "title": "Asansörler",
+      "summary": "{count, plural, =0 {Asansör yok} other {# asansör}}",
+      "add": "Asansör ekle",
+      "addTitle": "Asansör ekle",
+      "addText": "Asansörler numaralı adla açılır; kimlik numarası, marka gibi bilgileri sonra asansörün kartından tamamlarsınız.",
+      "howMany": "Kaç asansör eklensin?",
+      "addSubmit": "{count, plural, one {# asansör ekle} other {# asansör ekle}}",
+      "added": "{count, plural, one {# asansör eklendi} other {# asansör eklendi}}",
+      "decrease": "Azalt",
+      "increase": "Artır",
+      "empty": "Bu caride henüz asansör yok",
+      "emptyHint": "\"Asansör ekle\" ile adedini girmeniz yeterli; ayrıca bina açmanız gerekmez.",
+      "incomplete": "Bilgisi eksik",
+      "location": "Konum ve yönetici",
+      "addBlock": "Blok ekle"
     },
     "quick": {
       "label": "Hızlı işlemler",
@@ -2750,6 +2775,7 @@
     "clear": "Konumu temizle"
   },
   "elevators": {
+    "defaultName": "Asansör",
     "partWarranty": {
       "title": "Garantisi süren parçalar",
       "description": "Bu asansöre arıza ya da bakımda takılan ve malzeme kartındaki garanti süresi dolmamış parçalar.",
@@ -3905,7 +3931,7 @@
         "search": "Bu aramaya uyan asansör bulunamadı.",
         "none": "Henüz kayıtlı asansör yok.",
         "hint": "Arıza bir asansöre bağlı açılır. Cari kayıtlıysa önce carinin sayfasından bina, binadan da asansör ekleyin; sonra burada seçebilirsiniz.",
-        "counts": "{buildings} bina · {elevators} asansör",
+        "counts": "{buildings, plural, =0 {} =1 {} other {# bina · }}{elevators} asansör",
         "open": "Cariye git",
         "add": "Yeni asansör ekle"
       },
@@ -5496,7 +5522,7 @@
       "newProspect": "Aday müşteri",
       "loading": "Yükleniyor…",
       "noResults": "Cari bulunamadı",
-      "counts": "{buildings} bina · {elevators} asansör",
+      "counts": "{buildings, plural, =0 {} =1 {} other {# bina · }}{elevators} asansör",
       "prospectTitle": "Aday müşteri ekle",
       "prospectText": "Ad ve telefon yeterli; vergi bilgileri teklif onaylanınca tamamlanır.",
       "cancel": "Vazgeç",

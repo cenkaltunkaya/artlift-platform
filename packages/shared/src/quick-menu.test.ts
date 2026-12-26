@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { QUICK_ITEM_KEYS, QUICK_MAX_PAGES, QUICK_PAGE_KEYS, quickMenuSchema, resolveQuickMenu } from './quick-menu.js';
+import { QUICK_ITEM_KEYS, QUICK_MAX_PAGES, QUICK_PAGE_KEYS, quickMenuSchema, readMenuFavorites, readQuickMenu, resolveQuickMenu } from './quick-menu.js';
 
 describe('Hızlı menü düzeni', () => {
   it('ayar yoksa varsayılan başlıklar ve izinli maddeler varsayılan sırada', () => {
@@ -55,6 +55,13 @@ describe('Hızlı menü düzeni', () => {
     expect(r.flatMap((s) => s.items).some((i) => i.key === 'p:timesheets')).toBe(false);
     // İzin kalktı: madde gizlenir.
     expect(resolveQuickMenu(cfg as never, ['fault'])[0]!.items.map((i) => i.key)).toEqual(['fault']);
+  });
+  it('adı değişen sayfa (Teklif takip → Teklifler ile birleşti) kayıtlı düzende kaybolmaz, iki kez de görünmez', () => {
+    expect(readMenuFavorites(['faults', 'quoteTracking', 'customers', 'quotes'])).toEqual(['faults', 'quotes', 'customers']);
+    const main = (keys: string[]) => ({ sections: [{ id: 'main', items: keys.map((key) => ({ key })) }] });
+    expect(readQuickMenu(main(['fault', 'p:quoteTracking']))!.sections[0]!.items.map((i) => i.key)).toEqual(['fault', 'p:quotes']);
+    expect(readQuickMenu(main(['p:quoteTracking', 'p:quotes']))!.sections[0]!.items.map((i) => i.key)).toEqual(['p:quotes']);
+    expect(readQuickMenu(null)).toBeNull();
   });
   it('web menüsündeki (nav.ts) her şirket tarafı sayfa eklenebilir listede', () => {
     const nav = readFileSync(fileURLToPath(new URL('../../../apps/web/src/components/nav.ts', import.meta.url)), 'utf8');

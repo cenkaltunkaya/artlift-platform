@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPi
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { limit } from '../common/throttle.js';
-import { changePasswordSchema, isWorkingTime, quickMenuSchema, readMenuFavorites, toLocale, totpDisableSchema, reauthSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
+import { changePasswordSchema, isWorkingTime, readMenuFavorites, readQuickMenu, toLocale, totpDisableSchema, reauthSchema, totpEnableSchema, updateProfileSchema } from '@artlift/shared';
 import { PrismaService } from '../db/prisma.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import { verifyPassword } from '../auth/password.js';
@@ -60,7 +60,7 @@ export class MeController {
     return {
       // Gözüyle bakarken kişinin "şifreni değiştir" zorunluluğu kurucuyu o sayfaya kilitlemesin (salt okunur zaten).
       // Bozuk/eski biçimli kayıt varsayılan düzene düşer.
-      user: { ...rest, locale: toLocale(rest.locale), quickMenu: quickMenuSchema.safeParse(rest.quickMenu).data ?? null, menuFavorites: readMenuFavorites(rest.menuFavorites), ...(a.viewAs ? { mustChangePassword: false } : {}) },
+      user: { ...rest, locale: toLocale(rest.locale), quickMenu: readQuickMenu(rest.quickMenu), menuFavorites: readMenuFavorites(rest.menuFavorites), ...(a.viewAs ? { mustChangePassword: false } : {}) },
       roles: roleAssignments.map((r) => r.role),
       permissions: [...a.permissions].sort(),
       isOwner: a.isOwner,

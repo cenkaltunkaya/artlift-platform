@@ -44,7 +44,7 @@ test('avatar → Profilim → üstteki Geri ile gelinen sayfaya dönülür; men�
   await expect(page).toHaveURL(/\/profile$/);
   // Geri gelinen sayfanın adını taşır (lib/nav-stack).
   const back = page.getByTestId('header-back');
-  await expect(back).toHaveText('Teklifler');
+  await expect(back).toHaveText('Teklif takip');
   await back.click();
   await expect(page).toHaveURL(/\/quotes$/);
 

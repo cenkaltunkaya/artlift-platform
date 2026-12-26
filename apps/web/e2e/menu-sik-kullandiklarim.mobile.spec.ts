@@ -24,7 +24,7 @@ test('basılı tutunca düzenleme açılır; eksi siler, artı ekler, sürükley
   try {
     await page.goto('/');
     await openMenu(page);
-    await expect(favs(page).getByRole('link')).toHaveText(['Arızalar', 'Teklifler', 'Cariler']);
+    await expect(favs(page).getByRole('link')).toHaveText(['Arızalar', 'Teklif takip', 'Cariler']);
 
     // Basılı tut: sayfa açılmaz, düzenleme açılır.
     const cdp = await page.context().newCDPSession(page);
@@ -37,7 +37,7 @@ test('basılı tutunca düzenleme açılır; eksi siler, artı ekler, sürükley
     await page.waitForTimeout(1000);
 
     // Eksi: siler.
-    await favs(page).getByRole('button', { name: 'Sil: Teklifler' }).tap();
+    await favs(page).getByRole('button', { name: 'Sil: Teklif takip' }).tap();
     await expect(favs(page).locator('[data-fav]')).toHaveCount(2);
     await expect.poll(() => saved(page)).toEqual(['faults', 'customers']);
 
@@ -103,7 +103,7 @@ test('alt çubuk ve menü açık temada açık renktir; iPhone alt çizgi üstü
   const home = bar.getByRole('link', { name: 'Ana sayfa' });
   const color = await home.evaluate((e) => getComputedStyle(e).color);
   await expect(home.locator('svg')).toHaveCSS('stroke', color);
-  expect(color).not.toBe(await bar.getByRole('link', { name: 'Teklifler' }).evaluate((e) => getComputedStyle(e).color));
+  expect(color).not.toBe(await bar.getByRole('link', { name: 'Teklif takip' }).evaluate((e) => getComputedStyle(e).color));
   await openMenu(page);
   await expect(menu(page)).toHaveCSS('background-color', white);
   const m = (await menu(page).boundingBox())!;

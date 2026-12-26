@@ -38,6 +38,15 @@ export type QuoteListItem = {
   contract: { id: string; number: string } | null;
   createdBy: StaffRef | null;
   createdAt: string;
+  validityDays: number;
+  addVat: boolean;
+  totals: { grandTotal: Money; totalWithVat: Money; withholdingTenths: number };
+  rejectReason: string | null;
+  cancelReason: string | null;
+  /** Asansör adedi, farklı durak sayıları ve kapasiteler */
+  elevators: { count: number; stops: number[]; capacities: number[] };
+  /** Kırmızı etiketli asansörü olan revizyonda son tarih */
+  redLabel: RedLabel | null;
   version: number;
   /** Yalnızca quote.view_cost */
   costTotal?: Money | null;

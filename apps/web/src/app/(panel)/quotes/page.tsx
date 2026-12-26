@@ -1,6 +1,6 @@
 'use client';
 import { SavedViews } from '@/components/saved-views';
-import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
+import { QUOTE_SORTS, QUOTE_STATUSES, QUOTE_TYPES, elevatorSummaryParts, type QuoteSort, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -14,9 +14,14 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
-import { QuoteFilterGrid } from '@/components/quotes/filter-grid';
+import { QuoteFilterGrid, RedLabelButton } from '@/components/quotes/filter-grid';
 import { useTabletScreen } from '@/components/ui/accordion';
-import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
+import { ProspectBadge } from '@/components/quotes/badges';
+import { DecisionDialog, SimpleDialog } from '@/components/quotes/quote-dialogs';
+import { RedLabelList, useRedLabels } from '@/components/quotes/red-label-list';
+import { TrackingStatusPicker, type TrackingAction } from '@/components/quotes/tracking-status';
+import { RedLabelBadge } from '@/components/inspections/badges';
+import { SortTh } from '@/components/ui/sort-th';
 import { Button, LinkButton } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
 import { FilterBar, MobileTabSelect } from '@/components/ui/mobile-filters';
@@ -31,14 +36,24 @@ import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
-const VIEWS = ['all', 'awaiting', 'approved', 'archive', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
+const VIEWS = ['all', 'awaiting', 'approved', 'archive', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'red'] as const;
 /** Seyrek kullanılanlar "Diğer süzgeçler" listesinde durur; sık kullanılan dördü üst bantta tek dokunuştur. */
 const MORE_VIEWS = ['expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
 const MORE_STATUSES = ['EXPIRED', 'REJECTED', 'CANCELLED', 'CONVERTED', 'SUPERSEDED'] as const;
 type View = (typeof VIEWS)[number];
 
+/** SortTh anahtarı ("date" / "-date") ↔ sunucu sıralaması. */
+const toSortKey = (s: QuoteSort) => (s.endsWith('_desc') ? '-' : '') + s.split('_')[0];
+const fromSortKey = (k: string): QuoteSort => `${k.replace(/^-/, '')}_${k.startsWith('-') ? 'desc' : 'asc'}` as QuoteSort;
+
+/**
+ * Teklif takip (Cenk 26.12.2026: "Teklifler ile Teklif takip aynı şey, tek olsun"): bütün tekliflerin tek listesi. Üstte
+ * tür ve durum düğmeleri, satırda durum seçici; "Kırmızı etiket" teklif değil asansör listesidir ve kendi ucundan gelir.
+ */
+
 function QuotesList() {
   const t = useTranslations('quotes.list');
+  const tr = useTranslations('quotes.tracking');
   const tt = useTranslations('quotes.type');
   const ts = useTranslations('quotes.status');
   const tc = useTranslations('common');
@@ -53,8 +68,14 @@ function QuotesList() {
   const [view, setView] = useState<View>(() => pickParam(params, 'view', VIEWS) || 'all');
   const [type, setType] = useState<QuoteType | ''>(() => pickParam(params, 'type', QUOTE_TYPES));
   const [status, setStatus] = useState<QuoteStatus | ''>(() => pickParam(params, 'status', QUOTE_STATUSES));
+  const [sort, setSort] = useState<QuoteSort | ''>(() => pickParam(params, 'sort', QUOTE_SORTS));
   const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
+  const isRed = view === 'red';
+  const red = useRedLabels();
+  // Satırdaki durum seçiminden sonra açılan karar ve iptal pencereleri.
+  const [decide, setDecide] = useState<{ row: QuoteListItem; decision: 'APPROVED' | 'REJECTED' } | null>(null);
+  const [cancelRow, setCancelRow] = useState<QuoteListItem | null>(null);
   const withCost = can('quote.view_cost');
   const tdt = useTranslations('quotes.detail');
   const tm = useTranslations('recordMenu');
@@ -109,10 +130,11 @@ function QuotesList() {
   if (view !== 'all') urlFilters.set('view', view);
   if (type) urlFilters.set('type', type);
   if (status && view === 'all') urlFilters.set('status', status);
+  if (sort) urlFilters.set('sort', sort);
   if (query) urlFilters.set('q', query);
   useFiltersInUrl(urlFilters);
   const list = useInfiniteQuery({
-    queryKey: ['quotes', view, type, status, query],
+    queryKey: ['quotes', view, type, status, sort, query],
     queryFn: ({ pageParam }) => {
       const p = exportQuery();
       if (pageParam) p.set('cursor', pageParam);
@@ -120,6 +142,7 @@ function QuotesList() {
     },
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: !isRed,
   });
   /** Ekrandaki süzgeçler: Excel'e aynen gider (sayfalama alanlarını sunucu yok sayar). */
   const exportQuery = () => {
@@ -129,8 +152,9 @@ function QuotesList() {
     if (type) p.set('type', type);
     if (status && view === 'all') p.set('status', status);
     if (status === 'SUPERSEDED') p.set('superseded', 'true');
-    // Varsayılan görünümde arşivdekiler (iptal, red, 30 günü geçmiş süresi dolmuş) gizli; Arşiv sekmesinde ya da durum seçilince görünür.
-    if (view === 'all' && !status) p.set('hideArchived', 'true');
+    // Varsayılan görünümde arşivdekiler (iptal, red, 30 günü geçmiş süresi dolmuş) gizli; durum seçilince ve aramada görünür.
+    if (view === 'all' && !status && !query) p.set('hideArchived', 'true');
+    if (sort) p.set('sort', sort);
     if (query) p.set('q', query);
     return p;
   };
@@ -146,6 +170,15 @@ function QuotesList() {
     setView(v);
     setStatus(st);
   };
+  // Kırmızı etiket asansör listesidir: tür süzgeci orada anlamsız, tür düğmesi teklif listesine döndürür.
+  const toggleRed = () => {
+    setType('');
+    show(isRed ? 'all' : 'red');
+  };
+  const pickType = (k: QuoteType | '') => {
+    setType(k);
+    if (isRed) show('all');
+  };
   // "Diğer süzgeçler": tek listeden tek dokunuş; seçim `view:` ya da `status:` önekiyle taşınır.
   const more = MORE_VIEWS.some((v) => v === view) ? `view:${view}` : view === 'all' && status && status !== 'DRAFT' ? `status:${status}` : '';
   const moreOptions = [
@@ -153,24 +186,90 @@ function QuotesList() {
     ...MORE_VIEWS.map((v) => ({ key: `view:${v}`, label: t(`view.${v}`) })),
     // Eski kayıtlı görünümlerden gelen "Gönderildi" / "Onaylandı" da adıyla görünsün.
     ...QUOTE_STATUSES.filter((k) => MORE_STATUSES.some((m) => m === k) || more === `status:${k}`).map((k) => ({ key: `status:${k}`, label: ts(k) })),
+    ...QUOTE_SORTS.filter((k) => k !== 'date_desc').map((k) => ({ key: `sort:${k}`, label: tr(`sortBy.${k}`) })),
   ];
   const setMore = (key: string) => {
     const [kind, value] = key.split(':');
-    if (kind === 'view') show(value as View);
+    if (kind === 'sort') setSort(value as QuoteSort);
+    else if (kind === 'view') show(value as View);
     else show('all', (value ?? '') as QuoteStatus | '');
   };
 
+  const refresh = () => qc.invalidateQueries({ queryKey: ['quotes'] });
+  const pick = (row: QuoteListItem, a: TrackingAction) => {
+    if (a === 'send') return router.push(`/quotes/${row.id}`);
+    if (a === 'approve' || a === 'reject') return setDecide({ row, decision: a === 'approve' ? 'APPROVED' : 'REJECTED' });
+    if (a === 'cancel') return setCancelRow(row);
+    confirm({
+      title: tr('markSentTitle'),
+      description: (
+        <span className="flex flex-col gap-2">
+          <span>{tr('markSentText', { number: row.displayNumber, customer: row.customer.name })}</span>
+          <strong className="font-medium">{tr('markSentNoMessage')}</strong>
+          <span>{tr('markSentValidity', { days: row.validityDays })}</span>
+        </span>
+      ),
+      confirmLabel: tr('markSentConfirm'),
+      run: async () => {
+        try {
+          await post(`/quotes/${row.id}/mark-sent`, {});
+          toast.success(tr('markedSent', { number: row.displayNumber }));
+          void refresh();
+        } catch (e) {
+          toast.error(errorText(e));
+        }
+      },
+    });
+  };
+
+  const elevatorText = (r: QuoteListItem) => {
+    const e = elevatorSummaryParts(r.elevators);
+    if (!e.count) return '';
+    return [tr('elevatorCount', { count: e.count }), e.stops && tr('stopsShort', { stops: e.stops }), e.capacity && tr('capacityShort', { kg: e.capacity })].filter(Boolean).join(' · ');
+  };
+  const reasonOf = (r: QuoteListItem) => r.rejectReason || r.cancelReason;
+
+  /** Tarihin altındaki not: ne zamandır bekliyor / kaç gün kaldı / ne zaman karar verildi. */
   const meta = (r: QuoteListItem) => {
-    if (view === 'awaiting' && r.daysWaiting !== null) return t('daysWaiting', { days: r.daysWaiting });
-    if (r.status === 'SENT' && r.daysLeft !== null) return r.daysLeft < 0 ? t('expired') : t('daysLeft', { days: r.daysLeft });
-    if (r.decidedAt) return d.date(r.decidedAt);
-    return d.date(r.createdAt);
+    if (r.status === 'SENT') return [r.daysWaiting !== null && t('daysWaiting', { days: r.daysWaiting }), r.daysLeft !== null && r.daysLeft <= 7 && (r.daysLeft < 0 ? t('expired') : t('daysLeft', { days: r.daysLeft }))].filter(Boolean).join(' · ');
+    return r.decidedAt ? tr('decided', { date: d.date(r.decidedAt) }) : '';
   };
 
   return (
     <div>
       {menu.element}
       {dialog}
+      {decide && (
+        <DecisionDialog
+          key={`${decide.row.id}-${decide.decision}`}
+          quote={decide.row}
+          preset={decide.decision}
+          open
+          onOpenChange={(o) => !o && setDecide(null)}
+          onDone={(n) => {
+            toast.success(n.status !== 'REJECTED' ? tdt('approvedToast') : tdt('rejectedToast'));
+            void refresh();
+          }}
+        />
+      )}
+      {cancelRow && (
+        <SimpleDialog
+          key={cancelRow.id}
+          open
+          onOpenChange={(o) => !o && setCancelRow(null)}
+          title={tr('cancelTitle', { number: cancelRow.displayNumber })}
+          description={tdt('cancelText')}
+          label={tdt('cancelReason')}
+          kind="reason"
+          danger
+          confirmLabel={tdt('cancelConfirm')}
+          onSubmit={async (v) => {
+            await post(`/quotes/${cancelRow.id}/cancel`, { reason: v });
+            toast.success(tdt('cancelledToast'));
+            void refresh();
+          }}
+        />
+      )}
       <PageHeader
         icon={<FileText />}
         title={t('title')}
@@ -188,11 +287,11 @@ function QuotesList() {
         tabs={{
           label: t('type'),
           testId: 'quote-types',
-          items: QUOTE_TYPES.map((k) => ({ key: k, label: t(`typeShort.${k}`), name: tt(k), active: type === k, onClick: () => setType(type === k ? '' : k) })),
+          items: QUOTE_TYPES.map((k) => ({ key: k, label: t(`typeShort.${k}`), name: tt(k), active: type === k, onClick: () => pickType(type === k ? '' : k) })),
         }}
         actions={
           <>
-            <ExportButton reportKey="quotes" query={exportQuery} />
+            {!isRed && <ExportButton reportKey="quotes" query={exportQuery} />}
             {can('quote.create') && (
             <LinkButton href="/quotes/new">
               <Plus className="size-4" aria-hidden />
@@ -208,25 +307,37 @@ function QuotesList() {
         {tablet ? (
           <QuoteFilterGrid
             type={type}
-            onType={setType}
+            onType={pickType}
+            red={{ on: isRed, count: red.data?.items.length, onClick: toggleRed }}
+            hint={isRed ? tr('hint.red') : query && !status && view === 'all' ? tr('searchAll') : view === 'all' && !status ? tr('hint.all') : ''}
             status={view === 'awaiting' ? 'SENT' : view === 'all' ? status : ''}
             onStatus={(v) => (v === 'SENT' ? show('awaiting') : show('all', v))}
             counts={s?.byStatus}
             search={q}
             onSearch={setQ}
-            extra={view === 'all' || view === 'awaiting' ? undefined : { label: t(`view.${view}`), onRemove: () => show('all') }}
+            extra={view === 'all' || view === 'awaiting' || isRed ? undefined : { label: t(`view.${view}`), onRemove: () => show('all') }}
           />
         ) : (
           <FilterBar
             desktop={null}
             search={{ value: q, onChange: setQ, placeholder: t('search') }}
-            trailing={<MobileTabSelect iconOnly label={t('more')} value={more} onChange={setMore} tabs={moreOptions} />}
-            chips={more ? [{ key: 'more', label: moreOptions.find((o) => o.key === more)?.label ?? '', onRemove: () => show('all') }] : []}
+            trailing={
+              <>
+                <RedLabelButton compact on={isRed} count={red.data?.items.length} onClick={toggleRed} />
+                <MobileTabSelect iconOnly label={t('more')} value={more} onChange={setMore} tabs={moreOptions} />
+              </>
+            }
+            chips={[
+              ...(more ? [{ key: 'more', label: moreOptions.find((o) => o.key === more)?.label ?? '', onRemove: () => show('all') }] : []),
+              ...(sort ? [{ key: 'sort', label: tr(`sortBy.${sort}`), onRemove: () => setSort('') }] : []),
+            ]}
             className="border-b border-line p-2.5"
           />
         )}
-        {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
-        {list.isLoading ? (
+        {!isRed && list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
+        {isRed ? (
+          <RedLabelList list={red} query={query} />
+        ) : list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
@@ -252,72 +363,102 @@ function QuotesList() {
           />
         ) : (
           <>
-            {/* Tablet (denetim 24.12.2026, ekran-tablet-05): dikeyde kart satırları; yatayda tablo, az önemli sütunlar (tip, kâr) 1280 altında gizli. */}
-            <table className="hidden w-full text-sm lg:table">
+            {/* Dikey tablette kart satırları; tür 1536, asansör sütunları 1280 altında numara ve carinin altına iner. */}
+            <table className="hidden w-full text-sm lg:table" aria-label={t('title')}>
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.number')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.customer')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium max-xl:hidden">{t('col.type')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{t('col.status')}</th>
-                  <th className="px-4 py-2.5 text-start font-medium">{view === 'awaiting' ? t('col.waiting') : t('col.date')}</th>
-                  <th className="px-4 py-2.5 text-end font-medium">{t('col.total')}</th>
-                  {withCost && <th className="px-4 py-2.5 text-end font-medium max-xl:hidden">{t('col.profit')}</th>}
+                  <th scope="col" className="px-4 py-2.5 text-start font-medium">{t('col.customer')}</th>
+                  <SortTh k="date" sort={toSortKey(sort || 'date_desc')} onSort={(k) => setSort(fromSortKey(k))} firstDesc className="px-2 whitespace-nowrap">
+                    {tr('col.date')}
+                  </SortTh>
+                  <th scope="col" className="px-2 py-2.5 text-start font-medium max-2xl:hidden">{t('col.type')}</th>
+                  <th scope="col" className="px-2 py-2.5 text-end font-medium max-xl:hidden">{tr('col.elevators')}</th>
+                  <th scope="col" className="px-2 py-2.5 text-end font-medium max-xl:hidden">{tr('col.stops')}</th>
+                  <th scope="col" className="px-2 py-2.5 text-end font-medium max-xl:hidden">{tr('col.capacity')}</th>
+                  <th scope="col" className="px-2 py-2.5 text-start font-medium">{t('col.number')}</th>
+                  <SortTh k="total" sort={toSortKey(sort || 'date_desc')} onSort={(k) => setSort(fromSortKey(k))} end firstDesc className="px-2">
+                    {t('col.total')}
+                  </SortTh>
+                  <th scope="col" className="px-2 py-2.5 text-start font-medium">{t('col.status')}</th>
                   <ActionsTh className="w-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {rows.map((r) => (
-                  <tr key={r.id} {...menu.bind(r)} className="relative hover:bg-canvas/60">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <Link href={`/quotes/${r.id}`} className="font-mono text-note font-medium after:absolute after:inset-0">
-                        {r.displayNumber}
-                      </Link>
-                      <span className="block text-note text-muted xl:hidden">{tt(r.type)}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="font-medium">{r.customer.name}</span>
-                      <ProspectBadge status={r.customer.status} className="ms-2" />
-                      <span className="block text-note text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
-                    </td>
-                    <td className="px-4 py-3 text-muted max-xl:hidden">{tt(r.type)}</td>
-                    <td className="px-4 py-3">
-                      <QuoteStatusBadge status={r.status} />
-                      {r.status === 'APPROVED' && r.orderedAt && <Badge className="ms-1.5">{tn('orderedBadge')}</Badge>}
-                    </td>
-                    <td className={cn('px-4 py-3 whitespace-nowrap text-muted', view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>
-                      {meta(r)}
-                      {view === 'expiring' && r.validUntil && <span className="block text-xs">{day(r.validUntil)}</span>}
-                    </td>
-                    <td className="px-4 py-3 text-end font-medium whitespace-nowrap tabular-nums">{f.money(r.grandTotal, r.currency)}</td>
-                    {withCost && <td className="px-4 py-3 text-end whitespace-nowrap tabular-nums text-muted max-xl:hidden">{r.profit ? f.money(r.profit, r.currency) : '—'}</td>}
-                    <td className="pe-2 text-muted">{menu.button(r)}</td>
-                  </tr>
-                ))}
+                {rows.map((r) => {
+                  const e = elevatorSummaryParts(r.elevators);
+                  return (
+                    <tr key={r.id} {...menu.bind(r)} className="relative hover:bg-canvas/60" data-testid="tracking-row">
+                      <td className="px-4 py-3">
+                        <Link href={`/quotes/${r.id}`} className="font-medium after:absolute after:inset-0">
+                          {r.customer.name}
+                        </Link>
+                        <ProspectBadge status={r.customer.status} className="ms-2" />
+                        {r.redLabel && (
+                          <span className="mt-1 block">
+                            <RedLabelBadge redLabel={r.redLabel} />
+                          </span>
+                        )}
+                        <span className="block text-note text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ') || '—'}</span>
+                        {elevatorText(r) && <span className="block text-note text-muted xl:hidden">{elevatorText(r)}</span>}
+                        {reasonOf(r) && <span className="block text-note text-danger">{tr('reason', { reason: reasonOf(r) ?? '' })}</span>}
+                      </td>
+                      <td className="px-2 py-3 text-muted">
+                        <span className="whitespace-nowrap">{d.date(r.createdAt)}</span>
+                        {meta(r) && <span className={cn('block text-xs whitespace-nowrap', (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>{meta(r)}</span>}
+                        {view === 'expiring' && r.validUntil && <span className="block text-xs">{day(r.validUntil)}</span>}
+                      </td>
+                      <td className="px-2 py-3 whitespace-nowrap text-muted max-2xl:hidden">{tt(r.type)}</td>
+                      <td className="px-2 py-3 text-end tabular-nums max-xl:hidden">{e.count ?? '—'}</td>
+                      <td className="px-2 py-3 text-end tabular-nums max-xl:hidden">{e.stops ?? '—'}</td>
+                      <td className="px-2 py-3 text-end whitespace-nowrap tabular-nums max-xl:hidden">{e.capacity ? tr('kg', { kg: e.capacity }) : '—'}</td>
+                      <td className="px-2 py-3 whitespace-nowrap">
+                        <span className="font-mono text-note">{r.displayNumber}</span>
+                        <span className="block text-note text-muted 2xl:hidden">{tt(r.type)}</span>
+                      </td>
+                      <td className="px-2 py-3 text-end font-medium whitespace-nowrap tabular-nums">
+                        {f.money(r.grandTotal, r.currency)}
+                        {withCost && r.profit && <span className="block text-xs font-normal text-muted">{t('profitShort', { amount: f.money(r.profit, r.currency) })}</span>}
+                      </td>
+                      <td className="px-2 py-2">
+                        <TrackingStatusPicker status={r.status} number={r.displayNumber} onPick={(a) => pick(r, a)} />
+                        {r.status === 'APPROVED' && r.orderedAt && <Badge className="mt-1">{tn('orderedBadge')}</Badge>}
+                      </td>
+                      <td className="pe-2 text-muted">{menu.button(r)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-            <ul className="divide-y divide-line lg:hidden">
+            <ul className="divide-y divide-line lg:hidden" aria-label={t('title')}>
               {rows.map((r) => (
-                <li key={r.id} {...menu.bind(r)} className="flex items-center pe-2 active:bg-canvas">
-                  <Link href={`/quotes/${r.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 pe-1">
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-1.5">
+                <li key={r.id} {...menu.bind(r)} className="relative px-4 pt-3 pb-1.5 active:bg-canvas" data-testid="tracking-card">
+                  {/* Satırın her yeri teklifi açar; durum seçici ve ⋯ bağlantının üstünde durur. */}
+                  <Link href={`/quotes/${r.id}`} className="block after:absolute after:inset-0">
+                    <span className="flex items-start gap-3">
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                         <span className="truncate font-medium">{r.customer.name}</span>
                         <ProspectBadge status={r.customer.status} />
                       </span>
-                      <span className="block truncate text-note text-muted">
-                        <span className="font-mono">{r.displayNumber}</span> · {tt(r.type)}
-                        {r.title ? ` · ${r.title}` : ''}
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-2 text-note text-muted">
-                        <QuoteStatusBadge status={r.status} />
-                        {r.status === 'APPROVED' && r.orderedAt && <Badge>{tn('orderedBadge')}</Badge>}
-                        <span className={cn(view === 'awaiting' && (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>{meta(r)}</span>
-                      </span>
+                      <span className="shrink-0 font-medium tabular-nums">{f.money(r.grandTotal, r.currency)}</span>
                     </span>
-                    <span className="shrink-0 text-end font-medium tabular-nums">{f.money(r.grandTotal, r.currency)}</span>
+                    <span className="block truncate text-note text-muted">
+                      <span className="font-mono">{r.displayNumber}</span> · {tt(r.type)} · {d.date(r.createdAt)}
+                    </span>
+                    {(r.title || r.building) && <span className="block truncate text-note text-muted">{[r.building?.name, r.title].filter(Boolean).join(' · ')}</span>}
+                    {elevatorText(r) && <span className="block text-note text-muted">{elevatorText(r)}</span>}
+                    {r.redLabel && (
+                      <span className="mt-1 block">
+                        <RedLabelBadge redLabel={r.redLabel} />
+                      </span>
+                    )}
+                    {reasonOf(r) && <span className="block text-note text-danger">{tr('reason', { reason: reasonOf(r) ?? '' })}</span>}
                   </Link>
-                  {menu.button(r)}
+                  <div className="mt-1.5 flex min-h-11 items-center gap-2 text-note text-muted">
+                    <TrackingStatusPicker touch status={r.status} number={r.displayNumber} onPick={(a) => pick(r, a)} />
+                    {r.status === 'APPROVED' && r.orderedAt && <Badge>{tn('orderedBadge')}</Badge>}
+                    {meta(r) && <span className={cn('min-w-0', (r.daysWaiting ?? 0) >= 7 && 'font-medium text-warning')}>{meta(r)}</span>}
+                    <span className="relative z-10 -me-2 ms-auto">{menu.button(r)}</span>
+                  </div>
                 </li>
               ))}
             </ul>

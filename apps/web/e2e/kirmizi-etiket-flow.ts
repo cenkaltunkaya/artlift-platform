@@ -42,10 +42,6 @@ export async function kirmiziEtiketFlow(page: Page, phone: boolean, shot?: (name
   await expect(rows.nth(1)).toContainText('Teklif beklemede');
   await expect(rows.nth(1).getByRole('link', { name: 'Teklif hazırla', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-  if (phone) {
-    const name = page.getByTestId('mobile-tab-select').locator('span').first();
-    expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-  }
   await shot?.('sekme');
   await rows.nth(0).getByRole('link', { name: 'Teklif hazırla', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/quotes/new\\?type=REVISION.*elevator=${e2.id}`));

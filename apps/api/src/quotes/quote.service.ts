@@ -15,9 +15,6 @@ import {
   monthlyPriceOf,
   quoteDecisionSchema,
   quoteListSchema,
-  QUOTE_TRACKING_TAB_STATUSES,
-  QUOTE_TRACKING_TABS,
-  type quoteTrackingSchema,
   type quoteScheduleFaultSchema,
   type quoteDeliverSchema,
   type quoteOrderedSchema,
@@ -44,7 +41,7 @@ import { ContractService } from '../contracts/contract.service.js';
 import { dayOrNull, dayText, notifyUsers, toDay, today, usersWithPermission } from '../contracts/common.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { alreadyDeleted, deleteStamp, deletedInfo, notDeletable, notDeleted, RESTORE_STAMP } from '../common/deletion.js';
-import { listSelect, listView, officeView, portalView, quoteSelect, totalsOf, trackingElevatorIds, trackingSelect, trackingView, type QuoteRow } from './quote-views.js';
+import { elevatorSummary, listSelect, listView, officeView, portalView, quoteElevatorIds, quoteSelect, totalsOf, type QuoteRow } from './quote-views.js';
 import { redElevators, redLabelSummary } from '../inspections/red-label.js';
 import { applyApprovedExtraQuote } from '../work-orders/extra-quote.js';
 import { onQuoteEvent } from '../faults/part-request-sync.js';
@@ -231,48 +228,24 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
           ],
         }));
       }
+      const dir = q.sort?.endsWith('_asc') ? 'asc' : 'desc';
       const orderBy: Prisma.QuoteOrderByWithRelationInput[] =
-        q.view === 'awaiting' ? [{ sentAt: 'asc' }, { id: 'asc' }] : q.view === 'open' ? [{ validUntil: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'desc' }] : q.view === 'expiring' ? [{ validUntil: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }];
+        q.sort ? [q.sort.startsWith('total') ? { grandTotal: dir } : { createdAt: dir }, { id: dir }] : q.view === 'awaiting' ? [{ sentAt: 'asc' }, { id: 'asc' }] : q.view === 'open' ? [{ validUntil: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'desc' }] : q.view === 'expiring' ? [{ validUntil: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }];
       const rows = await tx.quote.findMany({ where, select: listSelect, orderBy, take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
       const page = toPage(rows, q.limit);
       const withCost = canViewCost(auth);
-      return { ...page, items: page.items.map((r) => listView(r, withCost, day)) };
-    });
-  }
-
-  /**
-   * Teklif takip (24.12.2026, docs/01 "Teklif takip"): bütün türler tek tabloda, durum sekmesiyle. Arama yazılınca
-   * sekme yok sayılır (onaylananlar dahil, eski revizyonlar hariç). Satırlar maliyetsiz ayrı görünümdür.
-   */
-  tracking(auth: AuthContext, q: z.output<typeof quoteTrackingSchema>) {
-    return this.prisma.tx(auth.tenantId, async (tx) => {
-      const day = today();
-      const base: Prisma.QuoteWhereInput = { deletedAt: null, ...(q.type ? { type: q.type } : {}) };
-      const where: Prisma.QuoteWhereInput = { ...base };
-      if (q.q) {
-        where.status = { not: 'SUPERSEDED' };
-        const words = searchKey(q.q).split(' ').filter(Boolean);
-        where.AND = words.map((w) => ({
-          OR: [
-            { number: { contains: w, mode: 'insensitive' } },
-            { title: { contains: w, mode: 'insensitive' } },
-            { customer: { search: { contains: w } } },
-            { building: { search: { contains: w } } },
-          ],
-        }));
-      } else where.status = { in: QUOTE_TRACKING_TAB_STATUSES[q.tab] };
-      const dir = q.sort.endsWith('_asc') ? 'asc' : 'desc';
-      const orderBy: Prisma.QuoteOrderByWithRelationInput[] = q.sort.startsWith('total') ? [{ grandTotal: dir }, { id: dir }] : [{ createdAt: dir }, { id: dir }];
-      const rows = await tx.quote.findMany({ where, select: trackingSelect, orderBy, take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
-      const page = toPage(rows, q.limit);
-      const ids = [...new Set(page.items.flatMap(trackingElevatorIds))];
-      const elevators = ids.length ? await tx.elevator.findMany({ where: { id: { in: ids } }, select: { id: true, stopCount: true, capacityKg: true } }) : [];
-      const byId = new Map(elevators.map((e) => [e.id, e]));
-      const red = await redElevators(tx, page.items.filter((r) => r.type === 'REVISION').flatMap(trackingElevatorIds));
-      const grouped = await tx.quote.groupBy({ by: ['status'], where: { ...base, status: { in: QUOTE_TRACKING_TABS.flatMap((t) => QUOTE_TRACKING_TAB_STATUSES[t]) } }, _count: { _all: true } });
-      const n = new Map(grouped.map((g) => [g.status as string, g._count._all]));
-      const counts = Object.fromEntries(QUOTE_TRACKING_TABS.map((t) => [t, QUOTE_TRACKING_TAB_STATUSES[t].reduce((a, st) => a + (n.get(st) ?? 0), 0)])) as Record<(typeof QUOTE_TRACKING_TABS)[number], number>;
-      return { items: page.items.map((r) => trackingView(r, byId, day, r.type === 'REVISION' ? redLabelSummary(trackingElevatorIds(r), red, day) : null)), nextCursor: page.nextCursor, counts };
+      // Teklif takip sütunları (docs/01): asansör özeti ve revizyonda kırmızı etiketin son tarihi.
+      const ids = [...new Set(page.items.flatMap(quoteElevatorIds))];
+      const elevators = new Map((ids.length ? await tx.elevator.findMany({ where: { id: { in: ids } }, select: { id: true, stopCount: true, capacityKg: true } }) : []).map((e) => [e.id, e]));
+      const red = await redElevators(tx, page.items.filter((r) => r.type === 'REVISION').flatMap(quoteElevatorIds));
+      return {
+        ...page,
+        items: page.items.map((r) => ({
+          ...listView(r, withCost, day),
+          elevators: elevatorSummary(quoteElevatorIds(r), elevators),
+          redLabel: r.type === 'REVISION' ? redLabelSummary(quoteElevatorIds(r), red, day) : null,
+        })),
+      };
     });
   }
 
@@ -311,7 +284,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       const items = rows.map((e) => {
         const since = dayOrNull(e.labelDate);
         const fresh = (r: { createdAt: Date }) => since === null || istanbulDate(r.createdAt) >= since;
-        const own = quotes.filter((q) => trackingElevatorIds(q).includes(e.id) && (['DRAFT', 'SENT', 'EXPIRED', 'APPROVED'].includes(q.status) || fresh(q)));
+        const own = quotes.filter((q) => quoteElevatorIds(q).includes(e.id) && (['DRAFT', 'SENT', 'EXPIRED', 'APPROVED'].includes(q.status) || fresh(q)));
         // Yeni bir teklif açıkken eskisinin reddi/iptali gösterilmez.
         const quote = own.find((q) => q.status !== 'REJECTED' && q.status !== 'CANCELLED') ?? own[0] ?? null;
         const work = works.find((w) => w.elevatorIds.includes(e.id) && (!['COMPLETED', 'DELIVERED'].includes(w.status) || fresh(w))) ?? null;

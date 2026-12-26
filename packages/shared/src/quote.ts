@@ -482,6 +482,9 @@ export const quoteOrderedSchema = z.object({ ordered: z.boolean(), version: z.nu
 export const QUOTE_VIEWS = ['awaiting', 'approved', 'open', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive', 'unplanned_work'] as const;
 /** 19.12.2026 Cenk: süresi dolan teklif bu kadar gün sonra kendiliğinden arşive düşer (durumu değişmez, onay hâlâ işlenebilir). */
 export const QUOTE_ARCHIVE_EXPIRED_DAYS = 30;
+/** Liste sırası (Teklif takip tablosunun başlıkları); verilmezse görünümün kendi sırası. */
+export const QUOTE_SORTS = ['date_desc', 'date_asc', 'total_desc', 'total_asc'] as const;
+export type QuoteSort = (typeof QUOTE_SORTS)[number];
 export const quoteListSchema = z.object({
   q: z.string().trim().max(100).optional(),
   status: z.enum(QUOTE_STATUSES).optional(),
@@ -502,33 +505,11 @@ export const quoteListSchema = z.object({
   superseded: z.enum(['true']).optional(),
   /** 19.12.2026 Cenk: durum verilmemişse arşivdekiler (iptal, red, 30 günü geçmiş süresi dolmuş) gizlenir (liste ekranı ve Excel'i) */
   hideArchived: z.enum(['true']).optional(),
+  sort: z.enum(QUOTE_SORTS).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
-/**
- * Teklif takip (24.12.2026 Cenk; docs/01 "Teklif takip"): bütün türler tek tabloda, durum sekmeleriyle.
- * pending = taslak (hazırlandı, gönderilmedi); sent = gönderildi + süresi doldu (karar bekliyor); rejected / cancelled = arşiv.
- * Onaylananların sekmesi yoktur; arama yazılınca sekme yok sayılır, eski revizyonlar dışındaki bütün durumlarda aranır.
- */
-export const QUOTE_TRACKING_TABS = ['pending', 'sent', 'rejected', 'cancelled'] as const;
-export type QuoteTrackingTab = (typeof QUOTE_TRACKING_TABS)[number];
-export const QUOTE_TRACKING_TAB_STATUSES: Record<QuoteTrackingTab, QuoteStatus[]> = {
-  pending: ['DRAFT'],
-  sent: ['SENT', 'EXPIRED'],
-  rejected: ['REJECTED'],
-  cancelled: ['CANCELLED'],
-};
-export const QUOTE_TRACKING_SORTS = ['date_desc', 'date_asc', 'total_desc', 'total_asc'] as const;
-export type QuoteTrackingSort = (typeof QUOTE_TRACKING_SORTS)[number];
-export const quoteTrackingSchema = z.object({
-  tab: z.enum(QUOTE_TRACKING_TABS).default('pending'),
-  type: z.enum(QUOTE_TYPES).optional(),
-  q: z.string().trim().max(100).optional(),
-  sort: z.enum(QUOTE_TRACKING_SORTS).default('date_desc'),
-  cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-});
 /**
  * Kırmızı etiket takibi (26.12.2026, docs/01 "Kırmızı etiket 60 gün takibi"): asansörün revizyon teklifi ve iş emrinden
  * işin aşaması. İş emri varsa teklif durumunun önüne geçer.

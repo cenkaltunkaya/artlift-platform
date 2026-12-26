@@ -153,8 +153,6 @@ describe('dışa aktarma tanımları ve menü', () => {
       EXPORT_DEFS[k].columns.filter((c) => c.cost).map((c) => c.key);
     expect(costCols('materials')).toEqual(['lastPurchaseCost', 'purchasePrice', 'stockValue']);
     expect(costCols('quotes')).toEqual(['costTotal', 'profit']);
-    // Teklif takip Excel'i maliyetsizdir (ayrı DTO).
-    expect(costCols('quote-tracking')).toEqual([]);
     expect(costCols('stock-movements')).toEqual(['unitCost']);
     expect(EXPORT_DEFS['account-balances'].columns.filter((c) => c.contact).map((c) => c.key)).toEqual([
       'phone',

@@ -79,7 +79,8 @@ test.describe('marka-13: açık marka renginde renkli yazı ve bağlantılar oku
       await route.fulfill({ response: res, json: { ...body, tenant: { ...body.tenant, primaryColor: '#F2B600' } } });
     });
     await page.goto('/stock/materials');
-    const primary = page.getByRole('link', { name: 'Yeni malzeme' });
+    // Malzeme yokken boş liste de aynı düğmeyi gösterir: başlıktaki ilkidir.
+    const primary = page.getByRole('link', { name: 'Yeni malzeme' }).first();
     await expect(primary).toHaveCSS('background-color', 'rgb(242, 182, 0)');
     const probe = await page.evaluate(() => {
       const el = document.createElement('span');

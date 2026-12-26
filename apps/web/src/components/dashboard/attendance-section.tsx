@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Clock, Phone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { QueryPending } from '@/components/ui/load-error';
 import { Skeleton } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -26,16 +27,41 @@ export function useAttendanceBoard() {
 /** Cenk'in tarifi: yeşil = şu an mesaide, kırmızı = başlatmadı; gri = bugün beklenmiyor ya da günü bitirdi. */
 const DOT: Record<AttendanceBoardState, string> = { WORKING: 'bg-success', NOT_STARTED: 'bg-danger', DONE: 'bg-muted', LEAVE: 'bg-muted', OFF: 'bg-muted' };
 
+const FOLD_KEY = 'artlift.attendanceFolded';
+
+/** Başlığa dokununca kapanır, yeniden dokununca açılır (Cenk 26.12.2026); seçim bu cihazda hatırlanır. */
+function useFold() {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(FOLD_KEY) === '1') setOpen(false);
+    } catch {
+      /* gizli sekmede saklama kapalı olabilir */
+    }
+  }, []);
+  const toggle = () => {
+    try {
+      localStorage.setItem(FOLD_KEY, open ? '1' : '0');
+    } catch {
+      /* hatırlanmaz, yine de kapanır */
+    }
+    setOpen(!open);
+  };
+  return { open, toggle };
+}
+
 /** Mesai takip (26.12.2026, Cenk): personelin adı, solunda renkli nokta, sağında mesaiyi başlattığı saat. */
 export function AttendanceSection() {
   const t = useTranslations('dashboard.overview.attendance');
   const d = useDate();
   const can = useCan();
   const q = useAttendanceBoard();
+  const fold = useFold();
   const items = q.data?.items;
   return (
     <HomeCard
       testId="home-attendance"
+      fold={fold}
       tone="neutral"
       icon={<Clock />}
       title={t('title')}

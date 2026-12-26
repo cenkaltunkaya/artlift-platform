@@ -15,6 +15,19 @@ export type Attention = { key: string; tone: 'danger' | 'warning'; count: number
 
 const KIND_ICON: Record<ImportantKind, ReactNode> = { fault: <FaultIcon />, quote: <FileText />, part_request: <PackageSearch />, work_order: <HardHat />, contract: <FileSignature /> };
 const STATUS_NS = { fault: 'faults.status', quote: 'quotes.status', part_request: 'partRequests.status', work_order: 'workOrders.status', contract: 'contracts.status' } as const;
+/** Mesai takip kartına iner; kart kapalıysa önce açar (kişinin satırı görünsün). */
+function showAttendance() {
+  const box = document.getElementById('mesai');
+  box?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
+  const go = () => box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  requestAnimationFrame(go);
+  // Üstteki bölümler o sırada yükleniyorsa kart aşağı kayar: varınca bir kez daha hizalanır.
+  setTimeout(() => {
+    const r = box?.getBoundingClientRect();
+    if (r && r.top > window.innerHeight * 0.6) go();
+  }, 900);
+}
+
 /** Arızalar ilk ekranda kalsın: fazlası "daha göster" ile açılır. */
 const SHOWN = 3;
 
@@ -50,7 +63,7 @@ export function ImportantCard({ attention, late, sources, failed }: { attention:
       )}
       {/* 26.12.2026 (Cenk): "mesaisini başlatmayan olursa en üstte muhakkak bildir". Dokununca Mesai takip kartına iner (oradan aranır). */}
       {late.length > 0 && (
-        <button type="button" data-testid="late-staff" onClick={() => document.getElementById('mesai')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="flex min-h-12 w-full text-start items-center gap-2.5 border-b border-line bg-danger-soft px-3.5 py-2 text-danger">
+        <button type="button" data-testid="late-staff" onClick={showAttendance} className="flex min-h-12 w-full text-start items-center gap-2.5 border-b border-line bg-danger-soft px-3.5 py-2 text-danger">
           <Clock className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 text-sm font-semibold">{t('late', { names: late.join(', ') })}</span>
           <ChevronDown className="size-4 shrink-0" aria-hidden />

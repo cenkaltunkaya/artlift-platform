@@ -623,3 +623,24 @@ html [data-sonner-toast][data-styled='true'] [data-button] {
   border-radius: 9px;
   font-size: 0.875rem;
 }
+
+/*
+ * Üst bant telefonda listeyi geri çekince iner (lib/pin-band.ts; Cenk 26.12.2026). Yapışınca yerleşim değişmez (sticky);
+ * dıştaki 8 px zemin rengi halka, yuvarlak köşelerden arkadaki listenin görünmesini önler.
+ */
+[data-page-header][data-pin] {
+  position: sticky;
+  top: var(--pin-top, 4.5rem);
+  z-index: 15;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 0.5rem var(--color-canvas), 0 1rem 1.25rem 0.25rem rgb(0 0 0 / 0.35);
+  transition: transform 0.2s ease-out;
+}
+[data-page-header][data-pin='away'] {
+  transform: translateY(calc(-100% - 2.5rem));
+}
+@media print {
+  [data-page-header][data-pin] {
+    position: relative;
+    transform: none;
+  }
+}

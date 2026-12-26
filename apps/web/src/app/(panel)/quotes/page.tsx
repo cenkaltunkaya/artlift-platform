@@ -2,7 +2,7 @@
 import { SavedViews } from '@/components/saved-views';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2 } from 'lucide-react';
+import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
@@ -14,11 +14,11 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
-import { QUOTE_TYPE_ORDER, TypeButtons } from '@/components/quotes/type-buttons';
+import { QuoteFilterGrid } from '@/components/quotes/filter-grid';
+import { useTabletScreen } from '@/components/ui/accordion';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
-import { Input, Select } from '@/components/ui/field';
 import { FilterBar, MobileTabSelect } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
@@ -43,6 +43,7 @@ function QuotesList() {
   const ts = useTranslations('quotes.status');
   const tc = useTranslations('common');
   const tn = useTranslations('quotes.nextStep');
+  const tablet = useTabletScreen();
   const can = useCan();
   const f = useQuoteFormat();
   const d = useDate();
@@ -174,7 +175,8 @@ function QuotesList() {
         icon={<FileText />}
         title={t('title')}
         description={t('description')}
-        stats={tiles.map((x) => ({
+        // Tablet ve bilgisayarda aynı süzgeçler listenin üstündeki iki sıradadır; bantta yinelenmez.
+        stats={tablet ? undefined : tiles.map((x) => ({
           key: x.key,
           label: t(`stat.${x.key}`),
           value: stats.isLoading ? '–' : x.value,
@@ -186,7 +188,7 @@ function QuotesList() {
         tabs={{
           label: t('type'),
           testId: 'quote-types',
-          items: QUOTE_TYPE_ORDER.map((k) => ({ key: k, label: t(`typeShort.${k}`), name: tt(k), active: type === k, onClick: () => setType(type === k ? '' : k) })),
+          items: QUOTE_TYPES.map((k) => ({ key: k, label: t(`typeShort.${k}`), name: tt(k), active: type === k, onClick: () => setType(type === k ? '' : k) })),
         }}
         actions={
           <>
@@ -201,32 +203,28 @@ function QuotesList() {
         }
       />
       {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
-      <SavedViews path="/quotes" offerSave={!!more} />
+      <SavedViews path="/quotes" offerSave={!tablet && !!more} />
       <Card>
-        <FilterBar
-          desktop={
-            <div className="flex items-center gap-3 border-b border-line p-3">
-              <TypeButtons value={type} onChange={setType} />
-              <div className="ms-auto w-44 shrink-0">
-                <Select aria-label={t('more')} value={more} onChange={(e) => setMore(e.target.value)}>
-                  {moreOptions.map((o) => (
-                    <option key={o.key} value={o.key}>
-                      {o.key ? o.label : t('more')}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className="relative min-w-0 max-w-80 flex-1">
-                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
-              </div>
-            </div>
-          }
-          search={{ value: q, onChange: setQ, placeholder: t('search') }}
-          trailing={<MobileTabSelect iconOnly label={t('more')} value={more} onChange={setMore} tabs={moreOptions} />}
-          chips={more ? [{ key: 'more', label: moreOptions.find((o) => o.key === more)?.label ?? '', onRemove: () => show('all') }] : []}
-          className="border-b border-line p-2.5"
-        />
+        {tablet ? (
+          <QuoteFilterGrid
+            type={type}
+            onType={setType}
+            status={view === 'awaiting' ? 'SENT' : view === 'all' ? status : ''}
+            onStatus={(v) => (v === 'SENT' ? show('awaiting') : show('all', v))}
+            counts={s?.byStatus}
+            search={q}
+            onSearch={setQ}
+            extra={view === 'all' || view === 'awaiting' ? undefined : { label: t(`view.${view}`), onRemove: () => show('all') }}
+          />
+        ) : (
+          <FilterBar
+            desktop={null}
+            search={{ value: q, onChange: setQ, placeholder: t('search') }}
+            trailing={<MobileTabSelect iconOnly label={t('more')} value={more} onChange={setMore} tabs={moreOptions} />}
+            chips={more ? [{ key: 'more', label: moreOptions.find((o) => o.key === more)?.label ?? '', onRemove: () => show('all') }] : []}
+            className="border-b border-line p-2.5"
+          />
+        )}
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">

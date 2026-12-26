@@ -5758,7 +5758,9 @@
       "more": "Diğer süzgeçler",
       "emptyFilter": "Seçime uyan teklif yok",
       "allTypes": "Tüm tipler",
-      "emptySearch": "Aramaya uyan teklif bulunamadı"
+      "emptySearch": "Aramaya uyan teklif bulunamadı",
+      "searchShort": "Teklif ara…",
+      "moreStatuses": "İptal ve yenilenen teklifler"
     },
     "share": {
       "title": "Teklifi paylaş",

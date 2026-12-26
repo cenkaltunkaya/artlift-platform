@@ -126,7 +126,7 @@ export function QuotesSection() {
   return (
     <HomeCard testId="home-quotes" tone="quote" icon={<FileText />} title={t('quotes.title')} href={`/quotes/tracking${all.size ? `?${all}` : ''}`} linkLabel={t('all')}>
       <div className="p-2.5">
-        <TypeButtons value={type} onChange={setType} fill />
+        <TypeButtons value={type} onChange={setType} />
       </div>
       {!q.data ? (
         <QueryPending queries={[q]}>

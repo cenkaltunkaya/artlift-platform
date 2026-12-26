@@ -102,7 +102,7 @@ export default function SuppliersPage() {
             <label className="relative min-w-48 flex-1">
               <span className="sr-only">{t('search')}</span>
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className="ps-9" />
+              <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className="ps-9" />
             </label>
           </div>
           {list.isLoading ? (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { remoteOptions, scanFallback, type ScanContext } from './scan-lookup';
+import { redLabelBlocks } from './today';
 
 const ctx = (p: Partial<ScanContext> = {}): ScanContext => ({
   elevator: { id: 'e1', code: 'AL-00009', name: 'A Blok', building: { id: 'b1', name: 'Gül Apt.', hasLocation: true } },
@@ -20,6 +21,23 @@ describe('listede olmayan asansörün QR ile açılması (mobil-13)', () => {
   it('arkadaşının yerine bakım: planlı bakım başlatılabilir', () => {
     const o = remoteOptions(ctx({ maintenance: { id: 'm1', status: 'PLANNED', mine: false, inProgressByMe: false }, suggestion: { action: 'MAINTENANCE_START', maintenanceId: 'm1' } }), all);
     expect(o).toEqual([{ kind: 'MAINTENANCE_START', maintenanceId: 'm1', confirmOpenFault: false }]);
+  });
+
+  it('kırmızı etiketli asansörde bakım düğmesi çıkmaz, arıza düğmesi çıkar (Cenk 26.12)', () => {
+    const o = remoteOptions(
+      ctx({
+        maintenance: { id: 'm1', status: 'PLANNED', mine: true, inProgressByMe: false },
+        maintenanceBlocked: 'RED_LABEL',
+        faults: [{ id: 'f1', number: 'AR-1', status: 'ASSIGNED', trapped: false, assignedToMe: true }],
+        suggestion: { action: 'FAULT_ARRIVE', faultId: 'f1' },
+      }),
+      all,
+    );
+    expect(o.map((x) => x.kind)).toEqual(['FAULT_OPEN']);
+    expect(redLabelBlocks('RED', { redLabelBlocked: true })).toBe(true);
+    expect(redLabelBlocks('RED', { redLabelBlocked: false })).toBe(false);
+    expect(redLabelBlocks('YELLOW', { redLabelBlocked: true })).toBe(false);
+    expect(redLabelBlocks('RED', {})).toBe(false);
   });
 
   it('havuzdaki arıza üstlenilebilir; mahsur olan önce gelir; bana atanmış arıza en üstte', () => {

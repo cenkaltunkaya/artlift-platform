@@ -118,6 +118,7 @@
     "noAccessCustomerStaffText": "This page is for company staff. Please contact us for details.",
     "noAccessCustomerText": "This section is for the building manager. For details, please contact your building manager or us.",
     "clearSearch": "Clear search and filters",
+    "clearInput": "Clear text",
     "listCapped": "Only {count} records are shown; there may be more that are not listed here.",
     "recordInfo": "Details",
     "recordInfoEdit": "Edit details"
@@ -2132,6 +2133,7 @@
     "quote_duplicate_elevator": "There is more than one monthly fee line for the same elevator.",
     "quote_expired": "The quote has expired. Please contact the company.",
     "elevator_installing": "This elevator is being installed; maintenance and contracts are available after handover.",
+    "elevator_red_label": "Maintenance can’t be done on this elevator because it has a red label. It reopens once the label is renewed; call the office for special cases.",
     "quote_type_no_work_items": "EN 81-20 items and customer tasks can only be added to revision and installation quotes.",
     "quote_line_not_found": "The quote line to link was not found.",
     "customer_task_not_found": "Customer task not found.",
@@ -3703,6 +3705,8 @@
       "startMaintenanceAnyway": "Start maintenance anyway",
       "noneTitle": "No maintenance to start on this lift right now",
       "noneText": "This month's maintenance is done or the lift is not under maintenance. If you came for a fault, open the fault record below.",
+      "redLabelTitle": "Red label: no maintenance",
+      "redLabelText": "Maintenance can’t be done on this elevator because it has a red label. It reopens once the label is renewed; call the office for special cases.",
       "openFault": "Open fault record / arrive",
       "confirmTitle": "Open fault",
       "trapped": "Trapped",
@@ -3796,6 +3800,7 @@
     },
     "scanButton": "Start maintenance with QR",
     "start": "Start",
+    "redLabelBadge": "Red label: no maintenance",
     "collectPayment": "Collect payment",
     "next": {
       "title": "Next maintenance ({count} left)",
@@ -3836,6 +3841,10 @@
       "off": "QR required: off. Remember to turn it back on.",
       "confirmOffTitle": "Turn off \"QR required\"?",
       "confirmOnTitle": "Turn on \"QR required\"?"
+    },
+    "redLabelBlocked": {
+      "label": "Block maintenance on red-label elevators",
+      "hint": "When on, technicians can’t start maintenance on a red-label elevator, whether they scan the QR code or type the code; they see a warning. Maintenance reopens by itself once the label is renewed. Turn it off for special cases and back on afterwards. Faults and modernization work are not affected."
     },
     "companyWideHint": "This setting applies to the whole company: it changes immediately for every technician's maintenance. The change is recorded in the activity log.",
     "confirmOff": "Yes, turn off for everyone",
@@ -11963,6 +11972,7 @@
         "ELEVATOR_CODE_NOT_FOUND": "Elevator code not found. Scan the label again.",
         "ELEVATOR_ARCHIVED": "This elevator is archived. Call the office.",
         "ELEVATOR_INSTALLING": "The elevator is being installed; maintenance cannot start.",
+        "ELEVATOR_RED_LABEL": "This elevator has a red label; no maintenance is done. Call the office if needed.",
         "CUSTOMER_IS_PROSPECT": "This customer is still a prospect; maintenance cannot start.",
         "TIMESHEET_LOCKED": "This month's timesheet is locked. Write to the office for a correction.",
         "LOCATION_INACCURATE": "The location is not precise enough. Wait a few seconds in the open and save the location again."

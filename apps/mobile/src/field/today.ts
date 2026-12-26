@@ -65,3 +65,6 @@ export function cardStartMode(a: { method: 'QR' | 'MANUAL'; qrRequired: boolean;
 
 /** QR sekmesinde "Kodu elle yaz" yalnız QR zorunlu değilse ya da kodla başlatma yetkisi varsa görünür (web QR ekranıyla aynı). */
 export const manualCodeAllowed = (qrRequired: boolean, canSkipQr: boolean) => !qrRequired || canSkipQr;
+
+/** Kırmızı etiketli asansörde bakım başlatılamaz (firma ayarı açıkken; eski paketlerde alan yoktur, karar sunucudadır). */
+export const redLabelBlocks = (labelColor: string | undefined, rules: { redLabelBlocked?: boolean }) => labelColor === 'RED' && rules.redLabelBlocked === true;

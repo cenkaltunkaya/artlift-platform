@@ -117,9 +117,11 @@ export class QrPermissionService {
         elevatorId = f.elevatorId;
         faultId = f.id;
       } else {
-        const e = await tx.elevator.findFirst({ where: { code: { equals: input.code.toUpperCase(), mode: 'insensitive' } }, select: { id: true, archivedAt: true } });
+        const e = await tx.elevator.findFirst({ where: { code: { equals: input.code.toUpperCase(), mode: 'insensitive' } }, select: { id: true, archivedAt: true, labelColor: true } });
         if (!e) throw Errors.badRequest('ELEVATOR_CODE_NOT_FOUND');
         if (e.archivedAt) throw Errors.conflict('ELEVATOR_ARCHIVED');
+        // Kırmızı etiketli asansörde bakım zaten başlatılamaz: ofise boşuna izin sorulmaz.
+        if (cfg.redLabelBlocked && e.labelColor === 'RED') throw Errors.conflict('ELEVATOR_RED_LABEL');
         elevatorId = e.id;
       }
       // Aynı iş için bekleyen (ya da kullanılabilir onaylı) istek varsa yenisi açılmaz: aynısı döner.

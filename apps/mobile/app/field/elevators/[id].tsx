@@ -7,17 +7,18 @@ import { FirstLocationModal, type FirstLocationFix } from '../../../src/componen
 import { useSubmit } from '../../../src/components/submit-feedback';
 import { buildingLocationPath, saveBuildingLocation, startMaintenance } from '../../../src/field/actions';
 import { addressOf, elevatorTitle, useOutbox, usePackage } from '../../../src/field/data';
-import { cardStartMode, directionsUrl, formatPhone, telUrl } from '../../../src/field/today';
+import { cardStartMode, directionsUrl, formatPhone, redLabelBlocks, telUrl } from '../../../src/field/today';
 import type { FieldLocation } from '@artlift/shared';
 import { useLocale } from '../../../src/i18n';
 import { day } from '../../../src/lib/time';
-import { Badge, Button, Card, Empty, P, Row, Screen } from '../../../src/ui/kit';
+import { Badge, Banner, Button, Card, Empty, P, Row, Screen } from '../../../src/ui/kit';
 
 /** Asansör kartı (paketten): yönetici, adres, etiket ve bu asansördeki işlerim. */
 export default function ElevatorScreen() {
   const { id, method, code } = useLocalSearchParams<{ id: string; method?: string; code?: string }>();
   const t = useTranslations('mobile');
   const tl = useTranslations('inspections.labelColor');
+  const errors = useTranslations('errors');
   const tr = useTranslations('faults.runState');
   const { locale } = useLocale();
   const { session, services } = useApp();
@@ -100,7 +101,9 @@ export default function ElevatorScreen() {
       {faults.map((f) => (
         <Button key={f.id} testID={`elevator-fault-${f.number}`} variant={f.trapped ? 'danger' : 'primary'} title={`${t('field.elevator.arriveFault')} · ${f.number}`} onPress={() => router.push({ pathname: '/field/faults/[id]', params: { id: f.id, ...via } })} />
       ))}
-      {m && (
+      {m && !inProgress && redLabelBlocks(e.labelColor, rules) ? (
+        <Banner tone="danger" text={errors('elevator_red_label')} testID="red-label-block" />
+      ) : m && (
         <Button
           testID="elevator-maintenance"
           variant={faults.length ? 'secondary' : 'primary'}

@@ -342,6 +342,11 @@ code.font-mono,
   }
 }
 
+/* Arama kutusunda bizim çarpımız var (ui/field.tsx); tarayıcının kendi çarpısı ikinci kez çıkmasın. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+
 /* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). PDF ve görsel görüntüleyici kendi büyütmesini yapar. */
 html {
   touch-action: manipulation;

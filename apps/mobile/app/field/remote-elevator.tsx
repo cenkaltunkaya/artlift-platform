@@ -24,6 +24,7 @@ export default function RemoteElevator() {
   const tf = useTranslations('mobile.field');
   const tc = useTranslations('mobile.common');
   const errorText = useErrorText();
+  const errors = useTranslations('errors');
   const p = usePackage();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +107,7 @@ export default function RemoteElevator() {
             <P small muted>{t('notMine')}</P>
           </Card>
           {error && <Banner tone="danger" text={error} testID="remote-action-error" />}
+          {ctx.maintenanceBlocked && <Banner tone="danger" text={errors('elevator_red_label')} testID="red-label-block" />}
           {options.map((o) => {
             const key = `${o.kind}:${'faultId' in o ? o.faultId : o.maintenanceId}`;
             const trapped = 'trapped' in o && o.trapped;
@@ -116,7 +118,7 @@ export default function RemoteElevator() {
               </Row>
             );
           })}
-          {options.length === 0 && <Empty text={t('nothing')} />}
+          {options.length === 0 && !ctx.maintenanceBlocked && <Empty text={t('nothing')} />}
         </>
       )}
     </Screen>

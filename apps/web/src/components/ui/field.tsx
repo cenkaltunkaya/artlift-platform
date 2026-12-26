@@ -1,4 +1,5 @@
 'use client';
+import { X } from 'lucide-react';
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
@@ -44,7 +45,42 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   { className, ...rest },
   ref,
 ) {
+  if (rest.type === 'search') return <SearchInput ref={ref} className={className} {...rest} />;
   return <input ref={ref} className={cn(control, 'h-10', className)} {...rest} />;
+});
+
+/**
+ * Arama kutusu (`<Input type="search">`): yazı varken sağda, dokununca hepsini silen çarpı çıkar (Cenk 26.12.2026: "tek
+ * tek silmek zorunda kalıyorum"). Kutuyu saran öğe `relative` olmalı (büyüteç simgesi de ona göre yerleşir). Çarpı,
+ * kutu boşken CSS ile gizlenir; bu yüzden `placeholder` her zaman verilir.
+ */
+const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function SearchInput({ className, placeholder, ...rest }, ref) {
+  const t = useTranslations('common');
+  const clear = (input: HTMLInputElement) => {
+    // React'in değeri izlemesi için tarayıcının kendi yazma yolu kullanılır: sayfanın onChange'i olağan çalışır.
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  };
+  return (
+    <>
+      <input ref={ref} placeholder={placeholder || ' '} className={cn(control, 'peer h-10 not-placeholder-shown:pe-11', className)} {...rest} />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t('clearInput')}
+        title={t('clearInput')}
+        data-testid="search-x"
+        disabled={rest.disabled}
+        // Kutudan çıkılmış sayılmasın: klavye açık, açılan liste yerinde kalır.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => clear(e.currentTarget.previousElementSibling as HTMLInputElement)}
+        className="absolute inset-y-0 end-0 flex w-11 items-center justify-center rounded-lg text-muted peer-placeholder-shown:hidden hover:text-ink"
+      >
+        <X className="size-5" aria-hidden />
+      </button>
+    </>
+  );
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select(

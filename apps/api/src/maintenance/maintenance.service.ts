@@ -95,6 +95,8 @@ const elevatorRef = {
     driveType: true,
     identityNo: true,
     archivedAt: true,
+    // Kırmızı etikette bakım başlatılamaz: sahadaki liste bunu satırda gösterir.
+    labelColor: true,
     maintenanceTechnicianId: true,
     maintenanceDay: true,
     maintenanceTechnician: userRef,
@@ -676,6 +678,9 @@ export class MaintenanceService {
         if (m.performedById === auth.userId) return { id: m.id, resumed: true, locationStatus: m.locationStatus, distanceM: m.distanceM };
         throw Errors.conflict('MAINTENANCE_IN_PROGRESS_BY_OTHER');
       }
+      // Cenk 26.12.2026: kırmızı etiketli asansörde bakım başlatılmaz (QR ya da elle kod fark etmez). Etiketten önce
+      // başlamış bakım yukarıda sürdürülür ve tamamlanabilir.
+      if (cfg.redLabelBlocked && m.elevator.labelColor === 'RED') throw Errors.conflict('ELEVATOR_RED_LABEL');
       const other = await tx.maintenance.findFirst({ where: { performedById: auth.userId, status: 'IN_PROGRESS' }, select: { id: true } });
       if (other) throw Errors.conflict('ANOTHER_MAINTENANCE_IN_PROGRESS');
       // Kullanıcı denemesi (teknisyen-hakan): arızaya giden teknisyen telefonun kamerasıyla QR okutunca arızaya varış
@@ -745,10 +750,11 @@ export class MaintenanceService {
     if (!auth.permissions.has('maintenance.perform') && !auth.permissions.has('fault.claim')) throw Errors.forbidden();
     const period = periodOf(new Date());
     if (auth.permissions.has('maintenance.perform')) await this.ensurePeriod(auth.tenantId, period);
+    const cfg = await this.settings.maintenanceSettings(auth.tenantId);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       const e = await tx.elevator.findFirst({
         where: { code: { equals: code.trim().toUpperCase(), mode: 'insensitive' } },
-        select: { id: true, code: true, name: true, archivedAt: true, lifecycle: true, building: { select: { id: true, name: true, latitude: true, longitude: true } } },
+        select: { id: true, code: true, name: true, archivedAt: true, lifecycle: true, labelColor: true, building: { select: { id: true, name: true, latitude: true, longitude: true } } },
       });
       if (!e || e.archivedAt) throw Errors.notFound();
       const faults = auth.permissions.has('fault.claim')
@@ -774,13 +780,15 @@ export class MaintenanceService {
       const m = found && !found.deletedAt ? found : null;
       const mineM = m ? await tx.maintenance.count({ where: { id: m.id, OR: mineOr(auth.userId) } }) : 0;
       const assigned = faults.filter((f) => f.assigneeId === auth.userId);
+      const inProgressByMe = !!m && m.status === 'IN_PROGRESS' && m.performedById === auth.userId;
+      const blocked = !!m && m.status !== 'COMPLETED' && !inProgressByMe && cfg.redLabelBlocked && e.labelColor === 'RED';
       const suggestion = assigned.length
         ? { action: 'FAULT_ARRIVE' as const, faultId: assigned[0]!.id }
         : faults.some((f) => f.trapped && f.status === 'OPEN')
           ? { action: 'FAULT_ARRIVE' as const, faultId: faults.find((f) => f.trapped && f.status === 'OPEN')!.id }
-          : m && m.status === 'IN_PROGRESS' && m.performedById === auth.userId
+          : m && inProgressByMe
             ? { action: 'MAINTENANCE_RESUME' as const, maintenanceId: m.id }
-            : m && m.status !== 'COMPLETED' && e.lifecycle === 'ACTIVE'
+            : m && !blocked && m.status !== 'COMPLETED' && e.lifecycle === 'ACTIVE'
               ? { action: 'MAINTENANCE_START' as const, maintenanceId: m.id }
               : { action: 'NONE' as const };
       return {
@@ -792,7 +800,9 @@ export class MaintenanceService {
           building: { id: e.building.id, name: e.building.name, hasLocation: e.building.latitude !== null && e.building.longitude !== null },
         },
         faults: faults.map(({ assigneeId, ...f }) => ({ ...f, assignedToMe: assigneeId === auth.userId })),
-        maintenance: m ? { id: m.id, status: m.status, period: periodText(m.period), mine: mineM > 0, inProgressByMe: m.status === 'IN_PROGRESS' && m.performedById === auth.userId } : null,
+        maintenance: m ? { id: m.id, status: m.status, period: periodText(m.period), mine: mineM > 0, inProgressByMe } : null,
+        /** Bakım neden başlatılamıyor (istemci düğme yerine uyarı gösterir); engel yoksa null. */
+        maintenanceBlocked: blocked ? ('RED_LABEL' as const) : null,
         suggestion,
       };
     });

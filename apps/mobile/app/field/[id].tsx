@@ -18,6 +18,7 @@ import { clearDraft, emptyDraft, loadDraft, saveDraft, type Draft } from '../../
 import { completionProblems, directionsUrl, formatPhone, pickNextMaintenance, qrMatches, restOk, withAbsentGroups, type CompletionProblem } from '../../src/field/maintenance-form';
 import { takePhoto } from '../../src/field/photos';
 import { QrScanSheet } from '../../src/field/qr-scan-sheet';
+import { redLabelBlocks } from '../../src/field/today';
 import { signatureFile } from '../../src/field/signature-file';
 import { hasInk } from '../../src/lib/signature-png';
 import { useKeyboardScroll } from '../../src/ui/keyboard';
@@ -46,6 +47,7 @@ export default function MaintenanceScreen() {
   const [starting, setStarting] = useState(false);
   const t = useTranslations('mobile');
   const tn = useTranslations('mobile.field.mobileMaintenance');
+  const errors = useTranslations('errors');
   const tf = useTranslations('field.form');
   const tx = useTranslations('field.next');
   const tm = useTranslations('maintenance.status');
@@ -195,6 +197,8 @@ export default function MaintenanceScreen() {
               </Card>
             )}
           </>
+        ) : !started && redLabelBlocks(e?.labelColor, rules) ? (
+          <Banner tone="danger" text={errors('elevator_red_label')} testID="red-label-block" />
         ) : !started ? (
           <SiteStart
             key={startKey}

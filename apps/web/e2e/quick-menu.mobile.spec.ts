@@ -20,6 +20,8 @@ async function openSheet(page: Page) {
 async function closeSheet(page: Page) {
   await page.getByTestId('quick-sheet').getByRole('button', { name: 'Kapat' }).click();
   await expect(page.getByTestId('quick-sheet')).toHaveCount(0);
+  // Kapanış geçmişten bir adım geri alır; o bitmeden yenilenirse yenileme iptal olur (ERR_ABORTED).
+  await expect.poll(() => page.evaluate(() => !!(window.history.state as Record<string, unknown> | null)?.['__artliftGuard'])).toBe(false);
 }
 /** Hızlı oluştur'daki başlıklar ve maddeleri sırayla. */
 async function sheetLayout(page: Page) {

@@ -111,6 +111,8 @@ export interface ExportDef<R = unknown> {
   personal: boolean;
   /** Süzgece göre farklı başlık/dosya adı (ör. kritik altı malzemeler → "Sipariş listesi"). */
   titleKey?: (shown: Record<string, unknown>) => string | undefined;
+  /** Bilgi sayfasında süzgeç değerinin çeviri grubu (ör. tab: cancelled → "İptal edilenler"). */
+  filterValues?: Record<string, string>;
 }
 
 const def = <R, Q>(
@@ -294,6 +296,7 @@ const quoteTracking = def<Item<QuoteService['tracking']>, z.output<typeof quoteT
   permissions: ['quote.read'],
   schema: quoteTrackingSchema,
   personal: false,
+  filterValues: { tab: 'quotes.tracking.tab', sort: 'quotes.tracking.sortBy', type: 'quotes.type' },
   rows: (c, q, max) => allPages(max, (cursor) => c.svc.quotes.tracking(c.auth, { ...q, limit: PAGE, cursor })),
   columns: [
     { key: 'customer', value: (r) => s(r.customer.name), width: 26 },

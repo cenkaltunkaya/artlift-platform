@@ -227,7 +227,7 @@ function Tracking() {
               <p className="text-note text-muted">{searching ? t('searchAll') : t(`hint.${tab}`)}</p>
             </div>
           }
-          leading={<MobileTabSelect label={t('tabs')} value={tab} onChange={setTab} tabs={tabs} />}
+          leading={<MobileTabSelect className={isRed ? 'max-w-[60%]!' : undefined} label={t('tabs')} value={tab} onChange={setTab} tabs={tabs} />}
           search={{ value: q, onChange: setQ, placeholder: t('search') }}
           chips={isRed ? [] : [
             ...(type ? [{ key: 'type', label: `${tl('type')}: ${tt(type)}`, onRemove: () => setType('') }] : []),

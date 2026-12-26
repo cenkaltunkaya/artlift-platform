@@ -306,9 +306,9 @@ export class ReportExportService implements OnModuleInit, OnModuleDestroy {
     const personal = d.personal || hasContact;
     const title = t(L, d.titleKey?.(shown) ?? `reports.exports.${d.key}`);
     // Süzgeçler okunur adla (reports.filterKeys); bilinmeyen anahtar olduğu gibi kalır. Evet/hayır değerleri çevrilir.
-    const value = (v: unknown) => (v === true || v === 'true' ? t(L, 'common.yes') : v === false || v === 'false' ? t(L, 'common.no') : String(v));
+    const value = (v: unknown, group?: string) => group ? label(L, group, String(v)) : (v === true || v === 'true' ? t(L, 'common.yes') : v === false || v === 'false' ? t(L, 'common.no') : String(v));
     const filterText = Object.entries(shown)
-      .map(([k, v]) => `${label(L, 'reports.filterKeys', k)}: ${Array.isArray(v) ? v.map(value).join(', ') : value(v)}`)
+      .map(([k, v]) => `${label(L, 'reports.filterKeys', k)}: ${Array.isArray(v) ? v.map((x) => value(x, d.filterValues?.[k])).join(', ') : value(v, d.filterValues?.[k])}`)
       .join('\n');
     const info: XlsxCell[][] = [
       [t(L, 'reports.info.title'), ''],

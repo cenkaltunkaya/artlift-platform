@@ -7,11 +7,15 @@ const topOf = async (page: Page) => Math.round((await bar(page).boundingBox())!.
 const headerBottom = (page: Page) => page.locator('[data-shell-header]').evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
 /** Boş veritabanında da kaydırılabilsin diye liste kutusu uzatılır (bar onun içinde yapışır). */
 const tall = (page: Page) => page.addStyleTag({ content: ':has(> [data-list-bar]){min-height:2600px !important}' });
+/** Parmak gibi kare kare kaydırır. Döngü sayfanın içinde döner: her adımda tarayıcıya gidip gelmek yavaş makinede zaman aşımı yapıyordu. */
 async function scrollBy(page: Page, total: number) {
-  for (let i = 0; i < Math.abs(total) / 20; i++) {
-    await page.evaluate((d) => window.scrollBy(0, d), Math.sign(total) * 20);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
-  }
+  await page.evaluate(async (sum) => {
+    for (let i = 0; i < Math.abs(sum) / 20; i++) {
+      window.scrollBy(0, Math.sign(sum) * 20);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+  }, total);
 }
 
 const PAGES = [
@@ -72,6 +76,8 @@ test('listenin ortasında arama yapınca kutu yerinden oynamaz, liste baştan g�
   const at = await topOf(page);
   const box = bar(page).locator('input[type=search]');
   await box.click();
+  // iPhone'da "Bu görünümü kaydet" satırı belirince kaydırma olayı ölçümden önce gelebiliyor: o sıra burada kesin kurulur.
+  await page.evaluate(() => new MutationObserver(() => window.dispatchEvent(new Event('scroll'))).observe(document.body, { childList: true, subtree: true }));
   await box.pressSequentially('zzz-olmayan-cari');
   await expect(page.getByTestId('clear-search')).toBeVisible();
   await expect(page.getByTestId('clear-search')).toBeInViewport();

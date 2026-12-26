@@ -644,3 +644,23 @@ html [data-sonner-toast][data-styled='true'] [data-button] {
     transform: none;
   }
 }
+
+/*
+ * Listenin arama ve süzgeç alanı telefonda üst çubuğun altında sabittir (components/ui/list-bar.tsx; Cenk 27.12.2026).
+ * 1 px yukarı: üst çubukla arasından satır görünmesin.
+ */
+@media (max-width: 767.98px) {
+  [data-list-bar] {
+    position: sticky;
+    top: calc(var(--bar-top, calc(4rem + env(safe-area-inset-top))) + var(--band-h, 0px) - 1px);
+    z-index: 14;
+    border-start-start-radius: 0.7rem;
+    border-start-end-radius: 0.7rem;
+    background-color: var(--color-surface);
+    transition: top 0.2s ease-out;
+  }
+  [data-list-bar][data-stuck] {
+    border-radius: 0;
+    box-shadow: 0 0.5rem 0.75rem -0.5rem rgb(0 0 0 / 0.3);
+  }
+}

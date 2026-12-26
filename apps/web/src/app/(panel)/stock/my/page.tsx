@@ -5,6 +5,7 @@ import { Package, Search, Send, Truck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Qty } from '@/components/stock/badges';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Textarea } from '@/components/ui/field';
@@ -65,12 +66,12 @@ export default function MyStockPage() {
         )}
         <Card>
           {my.data.items.length > 6 && (
-            <div className="border-b border-line p-3">
+            <ListBar className="border-b border-line p-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="h-12 ps-9" type="search" />
               </div>
-            </div>
+            </ListBar>
           )}
           {items.length === 0 ? (
             <EmptyState icon={<Package className="size-8" />} title={q ? t('emptySearch') : t('empty')} />

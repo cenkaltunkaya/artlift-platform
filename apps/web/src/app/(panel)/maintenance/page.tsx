@@ -17,6 +17,7 @@ import { PlanDialog, type PlanMode } from '@/components/maintenance/plan-dialog'
 import { SkipDialog } from '@/components/maintenance/skip-dialog';
 import { WorkloadCard } from '@/components/maintenance/workload';
 import { useMaintenanceMenu } from '@/components/maintenance/maintenance-menu';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { FilterBar, type FilterChip } from '@/components/ui/mobile-filters';
@@ -223,6 +224,8 @@ function MaintenanceList() {
       <WorkloadCard period={period} region={region} active={tech} onPick={setTech} />
 
       <Card>
+        {/* Arama ve planlama süzgeçleri telefonda birlikte sabit kalır (Cenk 27.12.2026). */}
+        <ListBar>
         <FilterBar
           desktop={
             <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
@@ -333,6 +336,7 @@ function MaintenanceList() {
             );
           })}
         </div>
+        </ListBar>
 
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (

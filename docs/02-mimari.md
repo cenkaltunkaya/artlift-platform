@@ -1421,6 +1421,7 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - `GET /quotes`, teklif ayrıntısı (ofis), `GET /work-orders` ve iş emri ayrıntısı `redLabel` alanı taşır (yalnız `REVISION`; portal yanıtlarında yok).
 
 ### Üst bandın sayıları (26.12.2026)
+- `ListBar` (ui/list-bar.tsx, 27.12.2026): listenin arama/süzgeç alanı 768 px altında `position: sticky`. `FilterBar` bunu kendisi kullanır; elle yazılan arama satırı `ListBar` içine konur, listeyle aynı kutuda ve listeden önce durur (üst öğede `overflow-hidden` olursa yapışmaz). Bant inince `--band-h` kadar aşağı yerleşir. Yapışıkken `data-stuck` alır ve liste kutusu ekran boyunda tutulur. Süzgeç değişince liste başına kaydırır (`holdBand`: bu kaydırma bandı indirmez).
 - `usePinBand` (lib/pin-band.ts, 26.12.2026): 768 px altında bandı geri çekince indirir. Aşağı inerken bant sayfayla doğal kayar; yalnız kendi yeri ekrandan çıkmışken `data-pin` ile `position: sticky` olur, yerine dönünce öznitelik kalkar (yerleşim hiç değişmez, React çizimi yok). Liste boyu değişince oluşan kayma yön sayılmaz.
 - `PageHeader tabs` (26.12.2026): sayı şeridine yapışık ikinci seçim satırı (`BandTabsRow`), 1280 px altında; ilk kullanan Teklifler (tür).
 - `components/quotes/filter-grid.tsx` (26.12.2026): 768 px ve üstünde teklif süzgeçleri; `FilterCell` eşit boy düğme, `QuoteFilterGrid` Teklif takip'in iki sırası, `RedLabelButton` Kırmızı etiket (telefonda kısa adıyla). Telefonda `FilterBar` kalır.

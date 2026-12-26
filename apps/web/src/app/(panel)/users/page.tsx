@@ -4,6 +4,7 @@ import { BellOff, BellRing, ChevronRight, Plus, Search, ShieldCheck, Smartphone,
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
@@ -104,7 +105,7 @@ export default function UsersPage() {
       />
 
       <Card>
-        <div className="flex items-center gap-2 border-b border-line p-3 lg:justify-between lg:gap-3">
+        <ListBar className="flex items-center gap-2 border-b border-line p-3 lg:justify-between lg:gap-3">
           <MobileTabSelect label={t('filterStatus')} value={status} onChange={setStatus} tabs={STATUSES.map((s) => ({ key: s, label: t(`filter.${s}`) }))} />
           <div role="tablist" aria-label={t('filterStatus')} className="flex gap-1 overflow-x-auto rounded-lg bg-canvas p-1 max-lg:hidden">
             {STATUSES.map((s) => (
@@ -126,7 +127,7 @@ export default function UsersPage() {
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
           </div>
-        </div>
+        </ListBar>
 
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (

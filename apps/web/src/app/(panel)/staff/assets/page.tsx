@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useDeferredValue, useState } from 'react';
 import { AssetFormDialog } from '@/components/staff/asset';
 import { AssetStatusBadge } from '@/components/staff/parts';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
 import { ClearSearch } from '@/components/ui/clear-search';
@@ -81,7 +82,7 @@ export default function AssetsPage() {
         }
       />
       <Card>
-        <div className="flex flex-wrap gap-2 border-b border-line p-3">
+        <ListBar className="flex flex-wrap gap-2 border-b border-line p-3">
           <div className="relative min-w-48 flex-1">
             <Search
               className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted"
@@ -122,7 +123,7 @@ export default function AssetsPage() {
               </option>
             ))}
           </Select>
-        </div>
+        </ListBar>
         {list.isLoading ? (
           <Skeleton className="m-4 h-40" />
         ) : !list.data?.length ? (

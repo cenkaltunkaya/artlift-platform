@@ -4,11 +4,15 @@ import { loginOwner } from './helpers';
 // Cenk 26.12.2026: liste yukarı kaydırılınca üst bant gizlenir, geri çekmeye başlayınca iner. Telefon 390 px.
 const band = (page: Page) => page.locator('[data-page-header]').first();
 const y = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
-async function scrollBy(page: Page, total: number, step = 20) {
-  for (let i = 0; i < Math.abs(total) / step; i++) {
-    await page.evaluate((d) => window.scrollBy(0, d), Math.sign(total) * step);
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
-  }
+/** Parmak gibi kare kare kaydırır. Döngü sayfanın içinde döner: her adımda tarayıcıya gidip gelmek yavaş makinede zaman aşımı yapıyordu. */
+async function scrollBy(page: Page, total: number) {
+  await page.evaluate(async (sum) => {
+    for (let i = 0; i < Math.abs(sum) / 20; i++) {
+      window.scrollBy(0, Math.sign(sum) * 20);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+  }, total);
 }
 /** Boş veritabanında da kaydırılabilsin diye bandın bulunduğu sayfa gövdesi uzatılır (bant onun içinde yapışır). */
 const tall = (page: Page) => page.addStyleTag({ content: ':has(> [data-page-header]){min-height:2600px}' });

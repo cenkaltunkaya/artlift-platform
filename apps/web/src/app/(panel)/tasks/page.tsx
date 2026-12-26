@@ -11,6 +11,7 @@ import { TaskDetailDialog } from '@/components/tasks/task-detail';
 import { TaskDialog } from '@/components/tasks/task-dialog';
 import { TaskDndProvider } from '@/components/tasks/task-dnd';
 import { TaskRow, useTaskScope } from '@/components/tasks/task-row';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { LoadError } from '@/components/ui/load-error';
@@ -127,7 +128,7 @@ export default function TasksPage() {
         </Link>
       )}
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3">
+        <ListBar className="flex flex-col gap-3 border-b border-line p-3">
           {views.length > 1 && (
             <div role="tablist" aria-label={t('viewLabel')} className="inline-flex self-start rounded-lg border border-line p-0.5">
               {views.map((v) => (
@@ -171,7 +172,7 @@ export default function TasksPage() {
               </button>
             )}
           </div>
-        </div>
+        </ListBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-2 p-4">
             <Skeleton className="h-14" />

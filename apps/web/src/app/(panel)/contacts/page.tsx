@@ -12,6 +12,7 @@ import { useConfirm } from '@/components/confirm';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { ContactActions } from '@/components/contacts/contact-actions';
 import { ContactDialog } from '@/components/contacts/contact-dialog';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
 import { Input } from '@/components/ui/field';
@@ -128,7 +129,7 @@ export default function ContactsPage() {
         }
       />
       <Card>
-        <div className="flex flex-col gap-3 border-b border-line p-3">
+        <ListBar className="flex flex-col gap-3 border-b border-line p-3">
           <div className="flex flex-wrap items-center gap-3">
             <div role="tablist" aria-label={t('viewLabel')} className="inline-flex rounded-lg border border-line p-0.5">
               {(['false', 'true'] as const).map((v) => (
@@ -167,7 +168,7 @@ export default function ContactsPage() {
               </button>
             ))}
           </div>
-        </div>
+        </ListBar>
         {list.isLoading ? (
           <div className="flex flex-col gap-2 p-4">
             <Skeleton className="h-14" />

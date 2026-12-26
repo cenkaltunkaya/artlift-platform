@@ -11,6 +11,7 @@ import { Qty } from '@/components/stock/badges';
 import { DepotDialog } from '@/components/stock/depot-dialog';
 import { MovementList } from '@/components/stock/movement-list';
 import { fillMissingHref, VehicleKitCard } from '@/components/stock/vehicle-kit';
+import { ListBar } from '@/components/ui/list-bar';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
@@ -148,12 +149,12 @@ export default function DepotDetailPage({ params }: { params: Promise<{ id: stri
           description={[t('itemCount', { count: d.itemCount }), withCost ? t('value', { value: f.money(d.stockValue) }) : null].filter(Boolean).join(' · ')}
         />
         {stocked.length > 5 && (
-          <div className="border-b border-line p-3">
+          <ListBar className="border-b border-line p-3">
             <div className="relative sm:max-w-80">
               <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchItems')} aria-label={t('searchItems')} className="ps-9" type="search" />
             </div>
-          </div>
+          </ListBar>
         )}
         {items.length ? (
           <ul className="divide-y divide-line">

@@ -7,6 +7,7 @@ import { useDesktopScreen, useWideScreen } from './accordion';
 import { Button } from './button';
 import { Dialog } from './dialog';
 import { Input } from './field';
+import { ListBar } from './list-bar';
 
 /**
  * Telefonda liste üstü (Cenk 19.12: "süzgeçler ve sekmeler sayfayı kaplıyor, asıl liste aşağıda kalıyor").
@@ -181,7 +182,7 @@ export function FilterBar({
   const count = chips.length;
   return (
     <InFilterBar.Provider value>
-    <div className={cn('flex flex-col gap-2 xl:hidden', className)} data-testid="mobile-filter-bar">
+    <ListBar className={cn('flex flex-col gap-2 xl:hidden', className)} data-testid="mobile-filter-bar">
       <div className="flex items-center gap-2">
         {leading}
         {search && (
@@ -269,7 +270,7 @@ export function FilterBar({
           <div className="flex flex-col gap-4">{children}</div>
         </Dialog>
       )}
-    </div>
+    </ListBar>
     </InFilterBar.Provider>
   );
 }

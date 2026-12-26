@@ -5,6 +5,7 @@ import { Dialog as D } from 'radix-ui';
 import { useEffect, useState, type Ref } from 'react';
 import { cn } from '@/lib/cn';
 import { useIsPhone, useVisibleArea } from '@/lib/viewport';
+import { keepOpenOnToast } from '@/lib/toast-touch';
 import { BottomSearchBar, SearchInput, SearchResults, useSearchBox } from './search/search-box';
 
 /**
@@ -56,7 +57,7 @@ function PhoneSearch({ ref, onClose }: { ref?: Ref<HTMLDivElement>; onClose: () 
   const box = useSearchBox(onClose);
   const area = useVisibleArea(true);
   return (
-    <D.Content ref={ref} aria-describedby={undefined} style={area ? { top: area.top, height: area.height } : undefined} className={cn('fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-surface pt-[env(safe-area-inset-top)] dark:bg-night', !area?.keyboard && 'pb-[env(safe-area-inset-bottom)]')}>
+    <D.Content ref={ref} onInteractOutside={keepOpenOnToast} aria-describedby={undefined} style={area ? { top: area.top, height: area.height } : undefined} className={cn('fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-surface pt-[env(safe-area-inset-top)] dark:bg-night', !area?.keyboard && 'pb-[env(safe-area-inset-bottom)]')}>
       <D.Title className="sr-only">{t('title')}</D.Title>
       {/* Kutu belge sırasında önce, ekranda altta: ekran okuyucu ve Tab sırası kutudan sonuçlara iner. */}
       <div className="flex min-h-0 flex-1 flex-col-reverse">
@@ -73,6 +74,7 @@ function Palette({ ref, onClose }: { ref?: Ref<HTMLDivElement>; onClose: () => v
   const box = useSearchBox(onClose);
   return (
     <D.Content
+      onInteractOutside={keepOpenOnToast}
       ref={ref}
       aria-describedby={undefined}
       className="dialog-content fixed start-1/2 top-[12vh] z-50 flex max-h-[70vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col rounded-2xl bg-surface shadow-lg ring-1 ring-black/5"

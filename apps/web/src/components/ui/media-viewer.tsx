@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { fetchFile } from '@/lib/api';
 import { fileNameFromDisposition } from '@/lib/content-disposition';
 import { useErrorText } from '@/lib/errors';
+import { keepOpenOnToast } from '@/lib/toast-touch';
 import { PdfPages } from '@/components/pdf-pages';
 
 /**
@@ -280,6 +281,7 @@ export function MediaViewer({ items, start = 0, onClose }: { items: MediaItem[];
       <D.Portal>
         <D.Overlay className="fixed inset-0 z-[70] bg-black" />
         <D.Content
+          onInteractOutside={keepOpenOnToast}
           data-media-viewer
           data-testid="media-viewer"
           className="fixed inset-0 z-[70] flex flex-col bg-black text-white outline-none"

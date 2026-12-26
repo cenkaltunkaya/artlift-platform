@@ -544,3 +544,63 @@ html[data-theme='dark'] .boot-logo { --boot-ink: #e6e8ec; --boot-cabin: #e6e8ec;
   .boot-logo * { animation: none; }
   .boot-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
+
+/* ------------------------------------------------------------------ Bildirimler (sonner)
+   Cenk 26.12.2026: yukarıdan iner; sağında 48 px'lik çarpı vardır; yukarı itince kaybolur. Renkler temayı izler.
+   Pencere açıkken gövde dokunmaya kapalıdır; bildirim yine basılabilir kalsın diye pointer-events açılır. */
+html [data-sonner-toaster][data-sonner-theme] {
+  --width: 26rem;
+  --border-radius: 14px;
+  font-family: inherit;
+  --normal-bg: var(--color-surface);
+  --normal-text: var(--color-ink);
+  --normal-border: var(--color-line);
+  --success-bg: var(--color-success-soft);
+  --success-text: var(--color-success);
+  --success-border: color-mix(in oklab, var(--color-success) 35%, var(--color-success-soft));
+  --error-bg: var(--color-danger-soft);
+  --error-text: var(--color-danger);
+  --error-border: color-mix(in oklab, var(--color-danger) 35%, var(--color-danger-soft));
+  --warning-bg: var(--color-warning-soft);
+  --warning-text: var(--color-warning);
+  --warning-border: color-mix(in oklab, var(--color-warning) 35%, var(--color-warning-soft));
+  --info-bg: var(--color-info-soft);
+  --info-text: var(--color-info);
+  --info-border: color-mix(in oklab, var(--color-info) 35%, var(--color-info-soft));
+  pointer-events: auto;
+}
+html [data-sonner-toast][data-styled='true'] {
+  min-height: 3.5rem;
+  padding: 0.75rem 3.25rem 0.75rem 1rem;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  cursor: grab;
+}
+/* Seçici iki kez yazılı: sonner'ın türe göre renk kuralından ağır bassın. */
+html [data-sonner-toast][data-sonner-toast][data-styled='true'] [data-close-button] {
+  inset: 0 0 0 auto;
+  width: 3rem;
+  height: 100%;
+  max-height: 4.5rem;
+  margin-block: auto;
+  transform: none;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+html [data-sonner-toast][data-sonner-toast][data-styled='true']:hover [data-close-button]:hover,
+html [data-sonner-toast][data-sonner-toast][data-styled='true'] [data-close-button]:active {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+html [data-sonner-toast][data-styled='true'] [data-close-button] svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+/* "Geri al" gibi işlem düğmesi de parmakla basılacak boyda. */
+html [data-sonner-toast][data-styled='true'] [data-button] {
+  height: 2.25rem;
+  padding-inline: 0.75rem;
+  border-radius: 9px;
+  font-size: 0.875rem;
+}

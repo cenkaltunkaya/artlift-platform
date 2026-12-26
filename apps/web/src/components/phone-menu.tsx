@@ -17,7 +17,7 @@ import { activeHref, CountBadge, useSideNav } from './side-nav';
 type MenuView = 'menu' | 'edit' | 'pick';
 
 /** Alt sekme çubuğunun yüksekliği (panel-shell --tabbar-h ile aynı); menü bu çizgide biter. */
-const TAB_BOTTOM = 'bottom-[calc(4rem+env(safe-area-inset-bottom))]';
+const TAB_BOTTOM = 'bottom-[calc(4rem+var(--tabbar-safe))]';
 
 /**
  * Telefonun tam ekran menüsü (Cenk 26.12.2026): üst çubuk ile alt sekme çubuğu arasını kenardan kenara doldurur; ikisi de

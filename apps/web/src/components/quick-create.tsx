@@ -240,7 +240,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
             }}
             className={cn(
               'fixed inset-x-0 z-50 flex flex-col rounded-t-3xl bg-surface shadow-lg ring-1 ring-black/5 md:hidden',
-              compact ? cn('quick-sheet max-h-[calc(100dvh-4rem-env(safe-area-inset-bottom)-3rem)]', TAB_BOTTOM) : 'dialog-content bottom-0 max-h-[88dvh]',
+              compact ? cn('quick-sheet max-h-[calc(100dvh-4rem-var(--tabbar-safe)-3rem)]', TAB_BOTTOM) : 'dialog-content bottom-0 max-h-[88dvh]',
             )}
           >
             {!compact && <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line" />}
@@ -260,7 +260,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
 }
 
 /** Alt sekme çubuğunun yüksekliği (panel-shell --tabbar-h ile aynı); sayfa bu çizgiden açılır. */
-const TAB_BOTTOM = 'bottom-[calc(4rem+env(safe-area-inset-bottom))]';
+const TAB_BOTTOM = 'bottom-[calc(4rem+var(--tabbar-safe))]';
 
 /** Alt sekme çubuğunun ortasındaki yuvarlak "+" düğmesi. Sayfa açıkken "×" olur ve kapatır. */
 export function QuickCreateTab({ open, onToggle }: { open: boolean; onToggle: () => void }) {

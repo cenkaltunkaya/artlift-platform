@@ -128,6 +128,9 @@ html[data-theme='dark'] {
   :root {
     /* Telefonda alt sekme çubuğu varken sabit alt çubuklar onun üstüne oturur (bkz. panel-shell). */
     --tabbar-h: 0px;
+    /* Alt sekme çubuğunun altındaki pay: iPhone'un tam payı (34 px) çubuğu fazla yukarıda gösteriyordu (Cenk 26.12.2026).
+       18 px'i çubuğun kendi iç boşluğundan karşılanır; yazılar alt çizginin ve köşelerin üstünde kalır. */
+    --tabbar-safe: max(0px, calc(env(safe-area-inset-bottom, 0px) - 18px));
     /* Kenar menüsünün genişliği: telefonda 0, tablette dar şerit, bilgisayarda tam menü (bkz. panel-shell). */
     --side-w: 0px;
     /* Telefonun alt çizgi payı: sabit alt çubuk ekranın dibindeyse eklenir; altında sekme çubuğu varsa payı o taşır (0). */

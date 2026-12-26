@@ -245,8 +245,9 @@ function CustomersList() {
                       <span className="block truncate text-sm text-muted">
                         {[c.code, c.contactName].filter(Boolean).join(' · ') || '—'}
                       </span>
-                      <span className="block text-sm text-muted">{t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })}</span>
+                      <span className="block truncate text-sm text-muted">{c.isManagementCompany ? null : [t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount }), c.parent?.name].filter(Boolean).join(' · ')}</span>
                     </span>
+                    {c.isManagementCompany && <Badge tone="brand">{t('kind.MANAGEMENT.label')}</Badge>}
                     <ProspectBadge status={c.status} />
                     {c.archivedAt && <Badge>{tc('archived')}</Badge>}
                   </Link>

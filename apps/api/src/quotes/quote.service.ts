@@ -1,3 +1,4 @@
+import { MANAGEMENT_ROLE_KEY, withManagedCustomers } from '../registry/managed-scope.js';
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { z } from 'zod';
@@ -1511,9 +1512,9 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
   /** Kişinin görebileceği teklifler: kapsamındaki binalar; cari düzeyi yöneticisi binasız (cari geneli) teklifleri de. */
   private async portalWhere(tx: Tx, auth: AuthContext): Promise<Prisma.QuoteWhereInput> {
     const { buildingIds } = await this.portal.scope(tx, auth.userId);
-    const customerIds = (
-      await tx.roleAssignment.findMany({ where: { userId: auth.userId, scopeType: 'CUSTOMER', role: { side: 'CUSTOMER', archivedAt: null } }, select: { scopeId: true } })
-    ).map((a) => a.scopeId!);
+    const own = await tx.roleAssignment.findMany({ where: { userId: auth.userId, scopeType: 'CUSTOMER', role: { side: 'CUSTOMER', archivedAt: null } }, select: { scopeId: true, role: { select: { systemKey: true } } } });
+    // Yönetim şirketi (ADR-0013): şirket yöneticisi, yönettiği binaların binasız (cari geneli) tekliflerini de görür.
+    const customerIds = [...new Set([...own.map((a) => a.scopeId!), ...(await withManagedCustomers(tx, own.filter((a) => a.role.systemKey === MANAGEMENT_ROLE_KEY).map((a) => a.scopeId!)))])];
     return {
       status: { in: [...PORTAL_STATUSES] },
       deletedAt: null,

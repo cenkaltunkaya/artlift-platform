@@ -165,8 +165,10 @@ export class BuildingsService {
    * carisi "bulunamadı" sayılır (yabancı anahtar kontrolü RLS'i görmez, bu yüzden ayrıca bakılır).
    */
   private async assertActiveCustomer(tx: Tx, customerId: string) {
-    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { archivedAt: true } });
+    const c = await tx.customer.findUnique({ where: { id: customerId }, select: { archivedAt: true, isManagementCompany: true } });
     if (!c) throw Errors.badRequest('CUSTOMER_NOT_FOUND');
     if (c.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+    // Yönetim şirketinin kendi binası olmaz; yönettiği bina ayrı cari olarak altına eklenir (ADR-0013).
+    if (c.isManagementCompany) throw Errors.conflict('CUSTOMER_IS_MANAGEMENT');
   }
 }

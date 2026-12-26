@@ -156,6 +156,10 @@ export type Customer = {
   notes: string | null;
   /** Aday cari (PROSPECT) teklif alabilir; bakım, portal ve QR'a girmez. */
   status: 'ACTIVE' | 'PROSPECT';
+  /** Yönetim şirketi (26.12.2026): yönettiği binalar ona bağlı carilerdir; `parent` bu cariyi yöneten şirket. */
+  isManagementCompany?: boolean;
+  parentCustomerId?: string | null;
+  parent?: { id: string; name: string } | null;
   archivedAt: string | null;
   version: number;
   createdAt: string;

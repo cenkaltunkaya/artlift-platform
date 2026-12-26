@@ -2158,6 +2158,12 @@
     "cash_account_invalid_target": "Bu hesaba bu işlem yapılamaz.",
     "central_cash_missing": "Merkez kasa bulunamadı. Kasa ve banka ayarlarını kontrol edin.",
     "cheque_invalid_transition": "Çekin durumu bu duruma geçirilemez.",
+    "customer_has_managed": "Bu yönetim şirketine bağlı binalar var. Önce binaların bağını kaldırın ya da başka şirkete bağlayın.",
+    "customer_has_buildings": "Kendi binası olan cari yönetim şirketi yapılamaz. Yönetim şirketini ayrı cari olarak açıp bu cariyi ona bağlayın.",
+    "customer_is_management": "Yönetim şirketine doğrudan bina ya da asansör eklenmez. \"Bina ekle\" ile yönettiği binayı ekleyin.",
+    "management_company_has_parent": "Yönetim şirketi başka bir yönetim şirketine bağlanamaz.",
+    "parent_customer_invalid": "Seçilen cari bir yönetim şirketi değil.",
+    "management_company_manager_only": "Yönetim şirketine yalnız yönetici eklenir. Sakin ve görevliyi kendi binasına ekleyin.",
     "customer_has_balance": "Bakiyesi olan cari arşivlenemez. Bunun yerine pasife alabilirsiniz.",
     "customer_required": "Cari seçin.",
     "elevator_not_of_customer": "Asansör bu cariye ait değil.",
@@ -2414,6 +2420,12 @@
       "emailEnabled": "E-posta gönderilsin",
       "addVat": "Faturalara KDV eklensin",
       "eInvoice": "e-Fatura mükellefi",
+      "kind": "Kayıt türü",
+      "isManagementCompany": "Yönetim şirketi (altına yönettiği binalar eklenir)",
+      "parent": "Yönetim şirketi",
+      "parentHint": "Bu binayı bir yönetim şirketi yönetiyorsa seçin. Binanın hesabı yine kendisinde kalır.",
+      "parentNone": "Yok",
+      "lockedParent": "Bu bina {name} yönetim şirketine bağlı açılacak. Hesabı, ekstresi ve sözleşmesi kendine ait olur.",
       "sectionIdentity": "Cari bilgileri",
       "sectionIdentityHint": "Cari türü, adı ve muhasebedeki kodu.",
       "sectionContact": "İletişim ve adres",
@@ -2479,6 +2491,30 @@
       "fromFault": "Arıza {number}",
       "fromMaintenance": "Bakım {number}",
       "resolvedBy": "Gideren: {name}"
+    },
+    "kind": {
+      "BUILDING": {
+        "label": "Apartman / Site",
+        "hint": "Asansörleri doğrudan eklenir"
+      },
+      "COMPANY": {
+        "label": "Şirket / Şahıs",
+        "hint": "Fabrika, iş yeri, parça müşterisi"
+      },
+      "MANAGEMENT": {
+        "label": "Yönetim şirketi",
+        "hint": "Altına yönettiği binalar eklenir"
+      }
+    },
+    "managed": {
+      "title": "Yönetilen binalar",
+      "summary": "{count, plural, =0 {Bina yok} other {# bina}}",
+      "add": "Bina ekle",
+      "total": "Tüm binaların toplam bakiyesi",
+      "empty": "Bu şirkete bağlı bina yok",
+      "emptyHint": "\"Bina ekle\" ile yönettiği binaları ekleyin. Her binanın hesabı ayrı tutulur.",
+      "newTitle": "Yönetilen bina ekle",
+      "newDescription": "Bina ayrı bir cari olarak açılır; hesabı kendine aittir."
     },
     "elevatorCount": {
       "label": "Kaç asansör var?",

@@ -2163,6 +2163,7 @@
     "customer_is_management": "Buildings and elevators are not added directly to a management company. Use \"Add building\" to add a managed building.",
     "management_company_has_parent": "A management company cannot be linked to another management company.",
     "parent_customer_invalid": "The selected customer is not a management company.",
+    "management_company_manager_only": "Only managers can be added to a management company. Add residents and caretakers to their own building.",
     "customer_has_balance": "A customer with a balance cannot be archived. You can deactivate it instead.",
     "customer_required": "Select a customer.",
     "elevator_not_of_customer": "The elevator does not belong to this customer.",

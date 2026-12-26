@@ -2163,6 +2163,7 @@
     "customer_is_management": "Yönetim şirketine doğrudan bina ya da asansör eklenmez. \"Bina ekle\" ile yönettiği binayı ekleyin.",
     "management_company_has_parent": "Yönetim şirketi başka bir yönetim şirketine bağlanamaz.",
     "parent_customer_invalid": "Seçilen cari bir yönetim şirketi değil.",
+    "management_company_manager_only": "Yönetim şirketine yalnız yönetici eklenir. Sakin ve görevliyi kendi binasına ekleyin.",
     "customer_has_balance": "Bakiyesi olan cari arşivlenemez. Bunun yerine pasife alabilirsiniz.",
     "customer_required": "Cari seçin.",
     "elevator_not_of_customer": "Asansör bu cariye ait değil.",

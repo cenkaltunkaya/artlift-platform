@@ -1,3 +1,4 @@
+import { withManagedCustomers } from '../registry/managed-scope.js';
 import { Injectable } from '@nestjs/common';
 import { zipSync } from 'fflate';
 import { istanbulDate, istanbulDayStart, PORTAL_ARCHIVE_MAX, portalYearRange, type ScorecardPeriod } from '@artlift/shared';
@@ -65,7 +66,8 @@ export class PortalDocumentsService {
     for (const a of rows) {
       if (!a.scopeId) continue;
       if (a.scopeType === 'CUSTOMER') {
-        ids.add(a.scopeId);
+        // Yönetim şirketi (ADR-0013): şirket yöneticisi yönettiği binaların sözleşmelerini de görür.
+        for (const id of await withManagedCustomers(tx, [a.scopeId])) ids.add(id);
         continue;
       }
       if (a.scopeType !== 'BUILDING') continue;

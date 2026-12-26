@@ -1,3 +1,4 @@
+import { MANAGEMENT_ROLE_KEY, withManagedCustomers } from '../registry/managed-scope.js';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { randomBytes, randomInt } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
@@ -110,7 +111,9 @@ export class PortalService {
     const assignments = await tx.roleAssignment.findMany({ where: { userId, ...customerAssignment }, select: { scopeType: true, scopeId: true, role: { select: { systemKey: true } } } });
     const resolve = async (list: typeof assignments) => {
       const direct = list.filter((a) => a.scopeType === 'BUILDING' && a.scopeId).map((a) => a.scopeId!);
-      const customers = list.filter((a) => a.scopeType === 'CUSTOMER' && a.scopeId).map((a) => a.scopeId!);
+      // Yönetim şirketi (ADR-0013): şirkete yönetici olarak atanmış kişi, şirketin yönettiği bağlı carilerin binalarını da görür.
+      const own = list.filter((a) => a.scopeType === 'CUSTOMER' && a.scopeId);
+      const customers = [...new Set([...own.map((a) => a.scopeId!), ...(await withManagedCustomers(tx, own.filter((a) => a.role.systemKey === MANAGEMENT_ROLE_KEY).map((a) => a.scopeId!)))])];
       const viaCustomer = customers.length
         ? (await tx.building.findMany({ where: { customerId: { in: customers }, archivedAt: null }, select: { id: true } })).map((b) => b.id)
         : [];
@@ -449,10 +452,12 @@ export class PortalService {
       const target =
         input.scopeType === 'BUILDING'
           ? (await tx.building.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { customer: { select: { status: true } } } }))?.customer
-          : await tx.customer.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { status: true } });
+          : await tx.customer.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { status: true, isManagementCompany: true } });
       if (!target) throw Errors.badRequest('SCOPE_NOT_FOUND');
       // Aday cari portala giremez (davet kodu verilmez).
       if (target.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+      // Yönetim şirketine sakin/görevli eklenmez: tüm binaların kayıtlarını görürdü.
+      if (input.scopeType === 'CUSTOMER' && 'isManagementCompany' in target && target.isManagementCompany && input.roleKey !== MANAGEMENT_ROLE_KEY) throw Errors.conflict('MANAGEMENT_COMPANY_MANAGER_ONLY');
       const role = await tx.role.findFirst({ where: { systemKey: input.roleKey, archivedAt: null }, select: { id: true } });
       if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
       let code = inviteCode();
@@ -512,9 +517,10 @@ export class PortalService {
     const target =
       input.scopeType === 'BUILDING'
         ? (await tx.building.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { customer: { select: { status: true } } } }))?.customer
-        : await tx.customer.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { status: true } });
+        : await tx.customer.findFirst({ where: { id: input.scopeId, archivedAt: null }, select: { status: true, isManagementCompany: true } });
     if (!target) throw Errors.badRequest('SCOPE_NOT_FOUND');
     if (target.status === 'PROSPECT') throw Errors.conflict('CUSTOMER_IS_PROSPECT');
+    if (input.scopeType === 'CUSTOMER' && 'isManagementCompany' in target && target.isManagementCompany && input.roleKey !== MANAGEMENT_ROLE_KEY) throw Errors.conflict('MANAGEMENT_COMPANY_MANAGER_ONLY');
     const role = await tx.role.findFirst({ where: { systemKey: input.roleKey, archivedAt: null }, select: { id: true } });
     if (!role) throw Errors.badRequest('ROLE_NOT_FOUND');
 

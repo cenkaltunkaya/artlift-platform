@@ -1,3 +1,4 @@
+import { managingCompanyOf } from '../registry/managed-scope.js';
 import {
   NOTIFICATION_CATEGORIES,
   type CustomerNotificationType,
@@ -154,8 +155,11 @@ export async function customerRecipients(
       ),
     );
   } else return [];
+  // Yönetim şirketi (ADR-0013): binayı yöneten şirketin kullanıcıları da alıcıdır.
+  const company = customerId ? await managingCompanyOf(tx, customerId) : null;
   const or = [
     ...(customerId ? [{ scopeType: 'CUSTOMER' as const, scopeId: customerId }] : []),
+    ...(company ? [{ scopeType: 'CUSTOMER' as const, scopeId: company }] : []),
     ...(buildingIds.length ? [{ scopeType: 'BUILDING' as const, scopeId: { in: buildingIds } }] : []),
   ];
   return tx.user.findMany({

@@ -35,7 +35,7 @@ export default defineConfig({
             use: { ...devices['iPhone 14'], launchOptions: {} },
             // Bilgisayar düzeninin testleri telefon taklidinde koşmaz ("masaustu" projesinde koşar).
             grepInvert: /@masaustu/,
-            testMatch: /(settings-back\.mobile|record-menu\.mobile|media-viewer\.mobile|back-nav\.mobile|pdf-actions|profile|dort-ekran)\.spec\.ts/,
+            testMatch: /(settings-back\.mobile|record-menu\.mobile|media-viewer\.mobile|back-nav\.mobile|pdf-actions|profile|dort-ekran|row-link)\.spec\.ts/,
           },
         ]
       : []),

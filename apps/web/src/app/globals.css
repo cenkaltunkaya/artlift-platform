@@ -172,6 +172,14 @@ html[data-theme='dark'] {
       transform: translate(-50%, -50%);
     }
   }
+  /*
+   * Safari tablo satırında `position: relative`i yok sayar: satırı kaplayan bağlantı (`after:absolute after:inset-0`)
+   * bütün tabloya yayılır ve hangi satıra basılırsa basılsın SON satırın kaydı açılırdı (Cenk 26.12.2026: Personel).
+   * Etkisiz bir dönüşüm, Safari'de de bağlantıyı kendi satırına hapseder. Kaldırmayın (e2e/row-link.spec.ts).
+   */
+  tr.relative {
+    transform: translate(0);
+  }
   /* Sayılar ve telefonlar her dilde soldan sağa okunur. */
   .ltr-nums {
     direction: ltr;

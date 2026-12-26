@@ -428,43 +428,54 @@
         "overdueMaintenance": "Overdue maintenance"
       },
       "attention": {
-        "title": "Needs attention",
-        "description": "Work that needs action now; click to open the list.",
-        "allClear": "Nothing needs attention right now.",
-        "trapped": "Passenger trapped report",
-        "pool": "Fault waiting in the pool (unclaimed)",
-        "labelExpired": "Elevator with expired inspection label",
+        "title": "Important",
+        "trapped": "Trapped person reported",
         "overdueWork": "Overdue work order",
-        "quotesExpiring": "Quote expiring within 7 days",
         "contractsEnding": "Contract ending within 30 days",
-        "labelDueSoon": "Elevator with inspection due soon",
         "stockCritical": "Material below critical level",
-        "quotesNotStarted": "Approved quotes not turned into work",
+        "quotesNotStarted": "Approved quote not started",
         "approvals": "Waiting for approval",
         "unprocessed": "Unprocessed field record"
       },
       "month": {
-        "title": "This month’s maintenance",
-        "done": "completed",
-        "COMPLETED": "Done",
-        "IN_PROGRESS": "In progress",
-        "PLANNED": "Remaining",
-        "open": "Open maintenance list"
+        "title": "Maintenance",
+        "progress": "{done} / {total} done this month",
+        "IN_PROGRESS": "Ongoing",
+        "PLANNED": "Left",
+        "OVERDUE": "Overdue"
       },
       "faults": {
-        "title": "Open faults",
-        "empty": "No open faults."
+        "title": "Faults",
+        "empty": "No open faults.",
+        "trapped": "Trapped"
       },
-      "upcoming": {
-        "title": "Coming up",
-        "description": "Quotes about to expire and contracts about to end, soonest first.",
-        "empty": "No quotes or contracts ending soon.",
-        "quote": "Quote",
-        "contract": "Contract",
+      "seeAll": "See all",
+      "tileShort": {
+        "openFaults": "Open faults",
+        "maintenance": "Serviced this month",
+        "overdueMaintenance": "Overdue maintenance",
+        "awaitingQuotes": "Sent quotes"
+      },
+      "quotes": {
+        "title": "Quote tracking",
+        "empty": "No quotes to track.",
+        "emptyType": "No {type} quotes to track.",
+        "daysLeft": "{days, plural, =0 {ends today} one {# day left} other {# days left}}",
+        "passed": "expired"
+      },
+      "labels": {
+        "title": "Label tracking",
+        "overdue": "Expired",
+        "soon": "10 days",
+        "month": "This month",
+        "empty_overdue": "No elevators with an expired inspection.",
+        "empty_soon": "No inspections due within 10 days.",
+        "empty_month": "No inspections due this month.",
         "daysLeft": "{days} days",
-        "passed": "Passed"
+        "today": "Today",
+        "passed": "{days} days ago"
       },
-      "seeAll": "See all"
+      "all": "All"
     },
     "me": {
       "title": "My work",
@@ -2372,7 +2383,8 @@
     "field_charge_decided": "A decision has already been made for this record.",
     "field_charge_price_count": "Enter a price for every line.",
     "contract_no_price_review": "This contract is not awaiting a price review.",
-    "menu_favorites_too_many": "You can add up to 12 pages"
+    "menu_favorites_too_many": "You can add up to 12 pages",
+    "important_limit": "At most {max} records can be marked important. Remove one first."
   },
   "customers": {
     "limitedInfo": "This customer's phone, email and tax details are shown only when you have a job assigned for them. They appear once you claim the pool fault.",
@@ -7032,7 +7044,9 @@
       "appointmentStatus": "Appointment status",
       "activeAppointments": "Upcoming and postponed",
       "allRecords": "All records",
-      "allAppointments": "All appointments"
+      "allAppointments": "All appointments",
+      "show_dueSoon": "Inspection due within 10 days",
+      "show_dueMonth": "Inspection due this month"
     },
     "overview": {
       "pending": "{count} record(s) awaiting approval",
@@ -13438,5 +13452,22 @@
     "hide": "Hide list",
     "show": "Show list beside",
     "empty": "No records in the list."
+  },
+  "important": {
+    "star": "Important",
+    "add": "Add to important",
+    "remove": "Remove from important",
+    "removeNamed": "{name}: remove from important",
+    "added": "Added to important; shown at the top of the home page.",
+    "removed": "Removed from important.",
+    "more": "Show {count} more",
+    "less": "Show less",
+    "kind": {
+      "fault": "Fault",
+      "quote": "Quote",
+      "part_request": "Part request",
+      "work_order": "Work order",
+      "contract": "Contract"
+    }
   }
 }

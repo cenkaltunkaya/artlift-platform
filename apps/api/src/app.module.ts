@@ -34,6 +34,7 @@ import { ApprovalCountsController } from './me/approval-counts.controller.js';
 import { HomeSummaryController } from './me/home-summary.controller.js';
 import { MenuFavoritesController } from './me/menu-favorites.controller.js';
 import { QuickMenuController } from './me/quick-menu.controller.js';
+import { ImportantController } from './me/important.controller.js';
 import { SavedViewController } from './me/saved-view.controller.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { HealthController } from './health.controller.js';
@@ -193,6 +194,7 @@ import { ChainService } from './chain/chain.service.js';
     QuickMenuController,
     MenuFavoritesController,
     SavedViewController,
+    ImportantController,
     UsersController,
     UserPhotoController,
     RolesController,

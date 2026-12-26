@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { PdfButton } from '@/components/pdf-actions';
 import { ContractStatusBadge, ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
+import { StarButton } from '@/components/important';
 import { BackLink } from '@/components/registry/back-link';
 import { Button, buttonClass, DangerActions } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -97,6 +98,7 @@ export default function ContractPage({ params }: { params: Promise<{ id: string 
           <>
             <span className="font-mono">{x.number}</span>
             <ContractStatusBadge status={x.status} />
+            <StarButton kind="contract" id={x.id} status={x.status} />
           </>
         }
         actions={

@@ -428,43 +428,54 @@
         "overdueMaintenance": "Geciken bakım"
       },
       "attention": {
-        "title": "Dikkat isteyenler",
-        "description": "Şu an ilgilenilmesi gereken işler; tıklayınca ilgili liste açılır.",
-        "allClear": "Şu an dikkat isteyen bir iş yok.",
+        "title": "Önemli işler",
         "trapped": "İçeride mahsur kalma bildirimi",
-        "pool": "Havuzda bekleyen arıza (kimse üstlenmedi)",
-        "labelExpired": "Muayene etiketi süresi geçmiş asansör",
         "overdueWork": "Süresi geçmiş iş emri",
-        "quotesExpiring": "7 gün içinde süresi dolacak teklif",
         "contractsEnding": "30 gün içinde bitecek sözleşme",
-        "labelDueSoon": "Muayenesi yaklaşan asansör",
         "stockCritical": "Kritik seviyenin altındaki malzeme",
         "quotesNotStarted": "Onaylanıp işe dönüşmeyen teklif",
         "approvals": "Onay bekleyen iş",
         "unprocessed": "İşlenemeyen saha kaydı"
       },
       "month": {
-        "title": "Bu ayın bakımları",
-        "done": "tamamlandı",
-        "COMPLETED": "Yapıldı",
-        "IN_PROGRESS": "Devam eden",
+        "title": "Bakımlar",
+        "progress": "Bu ay {done} / {total} yapıldı",
+        "IN_PROGRESS": "Süren",
         "PLANNED": "Kalan",
-        "open": "Bakım listesini aç"
+        "OVERDUE": "Geciken"
       },
       "faults": {
-        "title": "Açık arızalar",
-        "empty": "Açık arıza yok."
+        "title": "Arızalar",
+        "empty": "Açık arıza yok.",
+        "trapped": "Mahsur"
       },
-      "upcoming": {
-        "title": "Yaklaşan bitişler",
-        "description": "Süresi dolacak teklifler ve bitecek sözleşmeler, en yakın önce.",
-        "empty": "Yakın zamanda biten teklif veya sözleşme yok.",
-        "quote": "Teklif",
-        "contract": "Sözleşme",
+      "seeAll": "Tümünü gör",
+      "tileShort": {
+        "openFaults": "Açık arıza",
+        "maintenance": "Bu ay bakım",
+        "overdueMaintenance": "Geciken bakım",
+        "awaitingQuotes": "Gönderilen teklif"
+      },
+      "quotes": {
+        "title": "Teklif takip",
+        "empty": "Takipte teklif yok.",
+        "emptyType": "Takipte {type} teklifi yok.",
+        "daysLeft": "{days, plural, =0 {bugün bitiyor} other {# gün kaldı}}",
+        "passed": "süresi geçti"
+      },
+      "labels": {
+        "title": "Etiket takibi",
+        "overdue": "Geçen",
+        "soon": "10 gün",
+        "month": "Bu ay",
+        "empty_overdue": "Denetim süresi geçen asansör yok.",
+        "empty_soon": "10 gün içinde denetim süresi dolan asansör yok.",
+        "empty_month": "Bu ay denetim süresi dolan asansör yok.",
         "daysLeft": "{days} gün",
-        "passed": "Geçti"
+        "today": "Bugün",
+        "passed": "{days} gün geçti"
       },
-      "seeAll": "Tümünü gör"
+      "all": "Tümü"
     },
     "me": {
       "title": "Benim işlerim",
@@ -2372,7 +2383,8 @@
     "field_charge_decided": "Bu kayıt için karar daha önce verilmiş.",
     "field_charge_price_count": "Her kalem için bir fiyat girin.",
     "contract_no_price_review": "Bu sözleşme zam beklemiyor.",
-    "menu_favorites_too_many": "En çok 12 sayfa eklenebilir"
+    "menu_favorites_too_many": "En çok 12 sayfa eklenebilir",
+    "important_limit": "En çok {max} kayıt önemli olarak işaretlenebilir. Önce birini çıkarın."
   },
   "customers": {
     "limitedInfo": "Bu carinin telefon, e-posta ve vergi bilgileri yalnız size atanmış bir işi olduğunda görünür. Havuzdaki arızayı üstlenince açılır.",
@@ -7032,7 +7044,9 @@
       "appointmentStatus": "Randevu durumu",
       "activeAppointments": "Yaklaşan ve ertelenen",
       "allRecords": "Tüm kayıtlar",
-      "allAppointments": "Tüm randevular"
+      "allAppointments": "Tüm randevular",
+      "show_dueSoon": "Denetimine 10 gün kalanlar",
+      "show_dueMonth": "Bu ay denetimi olanlar"
     },
     "overview": {
       "pending": "{count} kayıt onay bekliyor",
@@ -13438,5 +13452,22 @@
     "hide": "Listeyi gizle",
     "show": "Listeyi yanda göster",
     "empty": "Listede kayıt yok."
+  },
+  "important": {
+    "star": "Önemli",
+    "add": "Önemli işlere ekle",
+    "remove": "Önemli işlerden çıkar",
+    "removeNamed": "{name}: önemli işlerden çıkar",
+    "added": "Önemli işlere eklendi; ana sayfada en üstte görünür.",
+    "removed": "Önemli işlerden çıkarıldı.",
+    "more": "{count} kayıt daha göster",
+    "less": "Daha az göster",
+    "kind": {
+      "fault": "Arıza",
+      "quote": "Teklif",
+      "part_request": "Parça talebi",
+      "work_order": "İş emri",
+      "contract": "Sözleşme"
+    }
   }
 }

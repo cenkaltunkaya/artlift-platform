@@ -2,10 +2,11 @@
 import { SavedViews } from '@/components/saved-views';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2, X } from 'lucide-react';
+import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
+import { useStar } from '@/components/important';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -13,6 +14,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
+import { TypeButtons } from '@/components/quotes/type-buttons';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
@@ -33,38 +35,7 @@ const VIEWS = ['all', 'awaiting', 'approved', 'archive', 'expiring', 'work_order
 /** Seyrek kullanılanlar "Diğer süzgeçler" listesinde durur; sık kullanılan dördü üst bantta tek dokunuştur. */
 const MORE_VIEWS = ['expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
 const MORE_STATUSES = ['EXPIRED', 'REJECTED', 'CANCELLED', 'CONVERTED', 'SUPERSEDED'] as const;
-/** Cenk'in saydığı sıra: bakım, montaj, revizyon, (tamirat), parça. */
-const TYPE_ORDER = ['MAINTENANCE', 'INSTALLATION', 'REVISION', 'REPAIR', 'PARTS'] as const satisfies readonly QuoteType[];
 type View = (typeof VIEWS)[number];
-
-/**
- * Teklif türü (Cenk 26.12.2026: "tık tık dokunacağım, alta listelenecek"): beş tür tek satırda, kaydırmasız. Dokununca
- * süzer, seçiliye yeniden dokununca kalkar.
- */
-function TypeButtons({ value, onChange }: { value: QuoteType | ''; onChange: (v: QuoteType | '') => void }) {
-  const t = useTranslations('quotes.list');
-  const tt = useTranslations('quotes.type');
-  return (
-    <div role="group" aria-label={t('type')} data-testid="quote-types" className="flex gap-1.5 xl:gap-2">
-      {TYPE_ORDER.map((k) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={value === k}
-          aria-label={tt(k)}
-          onClick={() => onChange(value === k ? '' : k)}
-          className={cn(
-            'relative h-10 min-w-0 flex-auto rounded-lg border px-1 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand xl:flex-none xl:px-4',
-            value === k ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-surface font-medium text-ink hover:bg-canvas',
-          )}
-        >
-          {t(`typeShort.${k}`)}
-          {value === k && <X className="absolute end-0.5 top-0.5 size-3" aria-hidden />}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function QuotesList() {
   const t = useTranslations('quotes.list');
@@ -92,11 +63,13 @@ function QuotesList() {
   const { confirm, dialog } = useConfirm();
   // Basılı tutma menüsü (Cenk 22.12): teklif sayfasındaki düğmelerle aynı kurallar; pencere isteyen işlemler teklif
   // sayfasını o pencere açık olarak açar.
+  const star = useStar();
   const menu = useRecordMenu<QuoteListItem>((r) => ({
     title: `${r.displayNumber} · ${r.customer.name}`,
     subtitle: [tt(r.type), ts(r.status), r.title].filter(Boolean).join(' · '),
     icon: <FileText />,
     actions: [
+      star.action('quote', r.id, r.status),
       r.status === 'DRAFT' && can('quote.create') && { key: 'edit', label: tm('editAndSend'), icon: <Pencil />, href: `/quotes/${r.id}` },
       r.status === 'SENT' && { key: 'share', label: tdt('share'), icon: <Share2 />, href: `/quotes/${r.id}?open=share` },
       (r.status === 'SENT' || r.status === 'EXPIRED') && can('quote.record_decision') && { key: 'decision', label: tdt('recordDecision'), icon: <ClipboardCheck />, href: `/quotes/${r.id}?open=decision` },
@@ -263,7 +236,7 @@ function QuotesList() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<FileText className="size-8" />}
-            title={query || type || status ? t('emptyFilter') : t(`empty.${view}`)}
+            title={query ? t('emptySearch') : type || status ? t('emptyFilter') : t(`empty.${view}`)}
             action={
               (query || type || status || view !== 'all') && (
                 <ClearSearch

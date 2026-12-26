@@ -27,6 +27,7 @@ import { useConfirm } from '@/components/confirm';
 import { FaultStatusBadge, RunStateBadge } from '@/components/faults/badges';
 import { DecisionDialog, SimpleDialog } from '@/components/quotes/quote-dialogs';
 import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
+import { StarButton } from '@/components/important';
 import { BackLink } from '@/components/registry/back-link';
 import { MaterialSearch } from '@/components/stock/material-search';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
@@ -396,6 +397,7 @@ export default function PartRequestPage({ params }: { params: Promise<{ id: stri
         title={
           <>
             {r.building.name} – {r.elevator.name}
+            {!deleted && <StarButton kind="part_request" id={r.id} status={r.status} />}
           </>
         }
         actions={

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { DeleteDialog } from '@/components/delete-record';
 import { usePostponeDate, DayPickerDialog } from '@/components/faults/postpone-dialog';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
+import { useStar } from '@/components/important';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { api, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -86,6 +87,7 @@ export function useWorkOrderMenu() {
     }
   };
 
+  const star = useStar();
   const menu = useRecordMenu<WorkOrderListItem>((r) => {
     const open = FIELD_OPEN.includes(r.status);
     const responsible = r.responsible?.id === me.user.id && can('workorder.perform');
@@ -96,6 +98,7 @@ export function useWorkOrderMenu() {
       icon: <ClipboardList />,
       actions: [
         { key: 'open', label: tm('open'), icon: <ClipboardList />, href: `/work-orders/${r.id}` },
+        star.action('work_order', r.id, r.status),
         open && manage && r.status === 'TO_PLAN' && { key: 'plan', label: tdt('plan'), icon: <CalendarRange />, onSelect: set('plan') },
         open && manage && r.status !== 'TO_PLAN' && { key: 'assign', label: t('assign'), icon: <UserRoundCog />, onSelect: set('plan') },
         open && manage && r.status !== 'TO_PLAN' && { key: 'dates', label: t('dates'), icon: <CalendarRange />, onSelect: set('plan') },

@@ -208,9 +208,8 @@ test('ana sayfa özet paneli birimlerin sayılarını ve yaklaşan bitişleri g�
   for (const label of ['Açık arıza', 'Bu ay yapılan bakım', 'Geciken bakım', 'Cevap bekleyen teklif']) {
     await expect(page.getByRole('link', { name: new RegExp(`\\d+(/\\d+)?\\s*${label}$`) })).toBeVisible();
   }
-  await expect(page.getByRole('heading', { name: 'Dikkat isteyenler' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bu ayın bakımları' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Yaklaşan bitişler' })).toBeVisible();
+  // 26.12.2026 (Cenk): dört ana bölüm. "Önemli işler" yalnız gösterecek bir şey varken çıkar.
+  for (const name of ['Arızalar', 'Bakımlar', 'Teklif takip', 'Etiket takibi']) await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   await page.getByRole('link', { name: /\d+\s*Açık arıza$/ }).click();
   await expect(page).toHaveURL(/\/faults$/);
 });
@@ -235,7 +234,7 @@ test('dikkat isteyenler süzgeçli açılır: mahsur satırı arıza listesini y
 
   await page.goto('/');
   await expect(page.getByRole('link', { name: /\d+\s*Geciken bakım$/ })).toHaveAttribute('href', '/maintenance?when=OVERDUE');
-  await expect(page.getByRole('link', { name: /Havuzda bekleyen arıza/ })).toHaveAttribute('href', '/faults?status=OPEN');
+  await expect(page.getByRole('link', { name: /^\d+\s*Havuzda$/ })).toHaveAttribute('href', '/faults?status=OPEN');
   await page.getByRole('link', { name: /^İçeride mahsur kalma bildirimi\s*\d+$/ }).click();
   await expect(page).toHaveURL(/\/faults\?.*trapped=true/);
   await expect(page.getByRole('main').getByText(`E2E mahsur ${tag}`)).toBeVisible();

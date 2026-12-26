@@ -63,6 +63,11 @@
   --color-prio-critical: #9f1239;
   --color-prio-urgent: #d9480f;
   --color-prio-important: #2563eb;
+  /* Ana sayfa bölüm renkleri (26.12.2026, Cenk): arıza bordo, bakım yeşil, teklif firma mavisi (brand), etiket koyu amber.
+     Yalnız başlık ve ikon kutusunda; iki temada aynı koyuluk (üzerindeki beyaz ≥ 4,5:1). */
+  --color-home-fault: #9f1239;
+  --color-home-maintenance: #127a4b;
+  --color-home-label: #a15c07;
   /* Takvimde iş türü (marka-06): bakım = info, izin = warning, nöbet = success, görev = muted, resmi tatil =
      prio-critical; yalnız denetim ve iş emrinin kendi tonu vardır. Sayaç noktası, açıklama ve kutucuk aynısını kullanır. */
   --color-kind-inspection: #6d4aa8;

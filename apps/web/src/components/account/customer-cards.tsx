@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useAccordionItem } from '@/components/ui/accordion';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/field';
 import { ApiError, post } from '@/lib/api';
@@ -25,6 +26,8 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
   const can = useCan();
   const money = useMoney();
   const day = useDay();
+  // Telefonda Ekstre ve Tahsilat gir sayfanın üstündeki hızlı kutularda; kartta yinelenmez.
+  const folding = !!useAccordionItem();
   const q = useQuery({ queryKey: ['account', 'summary', customerId], queryFn: () => api<AccountSummary>(`/account/customers/${customerId}`) });
   const s = q.data;
   return (
@@ -34,7 +37,7 @@ export function BalanceSummaryCard({ customerId }: { customerId: string }) {
         title={t('summary.title')}
         summary={s ? <BalanceText value={s.balance} /> : undefined}
         actions={
-          <>
+          !folding && <>
             <LinkButton href={`/account/customers/${customerId}`} size="sm" variant="secondary">
               <ScrollText className="size-4" aria-hidden />
               {t('summary.statement')}

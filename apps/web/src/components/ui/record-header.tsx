@@ -14,6 +14,7 @@ export function RecordHeader({
   title,
   actions,
   below,
+  menu,
   children,
 }: {
   back: ReactNode;
@@ -22,19 +23,24 @@ export function RecordHeader({
   title: ReactNode;
   actions?: ReactNode;
   below?: ReactNode;
+  /** Telefonda başlığın sağ üstünde duran "⋯" düğmesi (az kullanılan işlemler). Görünürlüğünü çağıran belirler. */
+  menu?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div>
       {back}
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
+        <div className={menu ? 'min-w-0 max-lg:w-full' : 'min-w-0'}>
+          <div className={menu ? 'flex items-start gap-2' : 'contents'}>
+          <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4">
             <HeaderIcon tone={tone}>{icon}</HeaderIcon>
             <div className="min-w-0">
               <h1 className="flex flex-wrap items-center gap-2 title-record">{title}</h1>
               {children}
             </div>
+          </div>
+          {menu}
           </div>
           {below}
         </div>

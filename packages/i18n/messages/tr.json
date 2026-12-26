@@ -2478,6 +2478,11 @@
       "fromFault": "Arıza {number}",
       "fromMaintenance": "Bakım {number}",
       "resolvedBy": "Gideren: {name}"
+    },
+    "quick": {
+      "label": "Hızlı işlemler",
+      "fault": "Arıza aç",
+      "quote": "Teklif ver"
     }
   },
   "contacts": {

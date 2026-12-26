@@ -43,7 +43,8 @@ function NewFault() {
   const errorText = useErrorText();
   const d = useDate();
   const [elevatorId, setElevatorId] = useState(params.get('elevator') ?? '');
-  const [q, setQ] = useState('');
+  // Cari sayfasından gelince asansör araması carinin adıyla dolu açılır.
+  const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDeferredValue(q.trim());
   const [description, setDescription] = useState('');
   const [internalNote, setInternalNote] = useState('');

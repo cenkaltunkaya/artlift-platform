@@ -287,6 +287,24 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
   const list = useRef<HTMLDivElement>(null);
   // Telefonun geri tuşu basılı tutma menüsünü kapatır, sayfadan çıkarmaz (ekran-telefon-02).
   const dismiss = useBackClose(true, onClose);
+  /**
+   * Sayfada kalan işlem (pencere açan, onay soran): önce geri tuşu bekçisi geçmişten alınır, sonra işlem başlar. Yoksa
+   * bekçi geçmişte kalır ve sonraki "‹ Geri" boşa gider (Cenk 26.12.2026 cari sayfası ⋯ menüsü).
+   */
+  const pick = (a: RecordAction) => {
+    if (!a.onSelect) return onRun(a);
+    const select = a.onSelect;
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      window.removeEventListener('popstate', start);
+      setTimeout(select, 0);
+    };
+    window.addEventListener('popstate', start);
+    setTimeout(start, 300);
+    dismiss();
+  };
   // Uzun basmadan kalkan parmağın "tıklaması" alttan açılan sayfadaki işleme düşmesin: yalnız sayfada başlayan dokunuş
   // (ya da klavye) işlem seçer.
   const armed = useRef(false);
@@ -357,7 +375,7 @@ function RecordSheet({ open, onClose, onRun, restore }: { open: Open; onClose: (
               {a.label}
             </Link>
           ) : (
-            <button key={a.key} type="button" role="menuitem" onClick={(e) => guard(e) && onRun(a)} className={cls(a)}>
+            <button key={a.key} type="button" role="menuitem" onClick={(e) => guard(e) && pick(a)} className={cls(a)}>
               {icon(a)}
               {a.label}
             </button>

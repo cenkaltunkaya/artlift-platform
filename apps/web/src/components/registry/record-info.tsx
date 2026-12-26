@@ -10,7 +10,7 @@ import { hasUnsaved } from '@/lib/unsaved';
 /**
  * Kayıt kartının "Bilgiler" bölümü (denetim 24.12.2026, ekran-masaustu-saha-09): bilgisayar ve yatay tablette cari,
  * bina ve asansör kartı düzenleme kutuları yerine okunur bilgi gösterir; boş alanlar yazılmaz. Düzenleme formu
- * "Düzenle" ile ayrı pencerede açılır (EditRecordDialog). Telefonda form eskisi gibi sayfadadır.
+ * "Düzenle" ile ayrı pencerede açılır (EditRecordDialog). Cari kartı telefonda da böyledir (26.12.2026); bina ve asansörde form telefonda sayfadadır.
  */
 export function RecordInfoCard({ items, onEdit }: { items: { label: string; value: ReactNode; wide?: boolean }[]; onEdit?: () => void }) {
   const t = useTranslations('common');

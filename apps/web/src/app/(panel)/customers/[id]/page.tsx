@@ -4,7 +4,7 @@ import { CustomerMessagesCard, EmailStatusAlert } from '@/components/messages/cu
 import { BalanceSummaryCard } from '@/components/account/customer-cards';
 import { useConfirm } from '@/components/confirm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronRight, MapPin, Plus, Building as BuildingIcon, PauseCircle, Pencil, PlayCircle } from 'lucide-react';
+import { Archive, Building2, ChevronRight, FileSignature, MapPin, Plus, Building as BuildingIcon, PauseCircle, Pencil, PlayCircle, ReceiptText, ScrollText, Siren } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { use, useState } from 'react';
@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { ProspectBadge } from '@/components/quotes/badges';
 import { QuotesCard } from '@/components/quotes/related-cards';
 import { CustomerHistoryCard } from '@/components/registry/customer-history-card';
-import { ArchiveButton } from '@/components/registry/archive-button';
+import { ArchiveButton, useArchive } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
 import { CustomerForm, customerToForm } from '@/components/registry/customer-form';
@@ -21,14 +21,16 @@ import { CustomerCallsCard } from '@/components/calls/customer-calls-card';
 import { RecordTasksCard } from '@/components/tasks/record-tasks-card';
 import { CustomerConversationsCard } from '@/components/conversations/customer-conversations-card';
 import { EditRecordDialog, RecordInfoCard } from '@/components/registry/record-info';
-import { AccordionGroup, AccordionItem, useWideScreen } from '@/components/ui/accordion';
+import { AccordionGroup, AccordionItem } from '@/components/ui/accordion';
 import { Button, DangerActions, LinkButton } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/field';
 import { Alert, Badge, Card, CardHeader, EmptyState, Skeleton } from '@/components/ui/misc';
 import { CustomerOpenFaultsCard } from '@/components/faults/history-card';
 import { CustomerScorecardCard } from '@/components/reports/scorecard';
+import { QuickTiles } from '@/components/ui/quick-tiles';
 import { RecordHeader } from '@/components/ui/record-header';
+import { useRecordMenu } from '@/components/ui/record-menu';
 import { api, ApiError, patch, post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
 import { formatPhone } from '@/lib/format';
@@ -44,8 +46,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const tc = useTranslations('common');
   const can = useCan();
   const qc = useQueryClient();
-  // 24.12.2026 denetim (ekran-masaustu-saha-09): geniş ekranda bilgi okunur, form ayrı pencerede; telefonda form sayfada.
-  const wide = useWideScreen();
+  // Kart bilgi gösterir, form ayrı pencerede (24.12.2026 denetim ekran-masaustu-saha-09; telefonda da 26.12.2026).
   const [editing, setEditing] = useState(false);
   const errorText = useErrorText();
   const [dups, setDups] = useState<{ id: string; name: string; code: string | null }[]>([]);
@@ -63,21 +64,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     queryFn: () => api<Page<Building>>(`/buildings?customerId=${id}&archived=all&limit=200`),
   });
 
-  if (customer.isLoading) return <Skeleton className="h-64" />;
-  if (customer.error || !customer.data) {
-    return <EmptyState title={t('notFound')} action={<Link href="/customers" className="text-brand hover:underline">{t('title')}</Link>} />;
-  }
-  const c = customer.data;
-  const archived = !!c.archivedAt;
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: key });
     void qc.invalidateQueries({ queryKey: ['customers'] });
     void qc.invalidateQueries({ queryKey: ['buildings'] });
     void qc.invalidateQueries({ queryKey: ['elevators'] });
   };
-  const prospect = c.status === 'PROSPECT';
-  const showBalance = !prospect && !archived && can('account.read');
-  const inactive = !!c.deactivatedAt;
   const setActive = async (active: boolean) => {
     try {
       await post(`/customers/${id}/${active ? 'reactivate' : 'deactivate'}`);
@@ -95,6 +87,47 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       danger: true,
       run: () => setActive(false),
     });
+  const archiveOptions = {
+    path: `/customers/${id}`,
+    title: t('archiveTitle'),
+    text: t('archiveText', { buildings: customer.data?.buildingCount ?? 0, elevators: customer.data?.elevatorCount ?? 0 }),
+    doneArchive: t('archived'),
+    doneRestore: t('restored'),
+    onDone: refresh,
+    onError: (e: unknown) => {
+      if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
+        askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
+        return true;
+      }
+      return false;
+    },
+  };
+  const archive = useArchive(archiveOptions);
+  // Telefonda az kullanılan işlemler (Düzenle, Pasife al, Arşivle) başlıktaki "⋯" menüsünde (Cenk 26.12.2026).
+  const menu = useRecordMenu<Customer>((r) => {
+    const live = !r.archivedAt;
+    const manage = can('customer.archive') && live;
+    return {
+      title: r.name,
+      subtitle: r.code ?? undefined,
+      icon: <BuildingIcon />,
+      actions: [
+        can('customer.update') && live && { key: 'edit', label: tc('edit'), icon: <Pencil />, onSelect: () => setEditing(true) },
+        manage && r.status !== 'PROSPECT' && !r.deactivatedAt && { key: 'deactivate', label: ta('customer.deactivate'), icon: <PauseCircle />, danger: true, onSelect: () => askDeactivate() },
+        manage && { key: 'archive', label: tc('archive'), icon: <Archive />, danger: true, onSelect: archive.askArchive },
+      ],
+    };
+  });
+
+  if (customer.isLoading) return <Skeleton className="h-64" />;
+  if (customer.error || !customer.data) {
+    return <EmptyState title={t('notFound')} action={<Link href="/customers" className="text-brand hover:underline">{t('title')}</Link>} />;
+  }
+  const c = customer.data;
+  const archived = !!c.archivedAt;
+  const prospect = c.status === 'PROSPECT';
+  const showBalance = !prospect && !archived && can('account.read');
+  const inactive = !!c.deactivatedAt;
   // Dönüştürmede SMS ayarı görünür ve değiştirilebilir (aday hızlı eklenirken kapalı kalmış olabilir).
   const convert = () => {
     setConvertSms(c.smsEnabled);
@@ -144,7 +177,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3 lg:gap-6">
       <RecordHeader
         back={<BackLink href="/customers">{t('title')}</BackLink>}
         icon={<BuildingIcon />}
@@ -158,7 +191,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         }
         actions={
           <>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 empty:hidden">
             {prospect && !archived && can('customer.update') && <Button onClick={convert}>{t('convert')}</Button>}
             {can('customer.archive') && !archived && !prospect && inactive && (
               <Button variant="secondary" onClick={() => void setActive(true)}>
@@ -167,16 +200,16 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               </Button>
             )}
             {can('customer.archive') && archived && (
-              <ArchiveButton path={`/customers/${id}`} archived title={t('archiveTitle')} text="" doneArchive={t('archived')} doneRestore={t('restored')} onDone={refresh} />
+              <ArchiveButton {...archiveOptions} archived />
             )}
             {/* 24.12.2026 denetim (ekran-masaustu-saha-09): kart önce bilgi gösterir; "Düzenle" forma götürür. */}
             {can('customer.update') && !archived && (
-                <Button variant="secondary" className="hidden lg:inline-flex" data-testid="record-edit" onClick={() => setEditing(true)}>
+                <Button variant="secondary" className="max-lg:hidden" data-testid="record-edit" onClick={() => setEditing(true)}>
                   <Pencil className="size-4" aria-hidden />
                   {tc('edit')}
                 </Button>
               )}
-            <DangerActions>
+            <DangerActions className="max-lg:hidden">
               {can('customer.archive') && !archived && !prospect && !inactive && (
                 <Button variant="dangerOutline" onClick={() => askDeactivate()}>
                   <PauseCircle className="size-4" aria-hidden />
@@ -184,27 +217,13 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                 </Button>
               )}
               {can('customer.archive') && !archived && (
-                <ArchiveButton
-                  onError={(e) => {
-                    if (e instanceof ApiError && e.code === 'CUSTOMER_HAS_BALANCE') {
-                      askDeactivate(String((e.body.meta as { balance?: string } | undefined)?.balance ?? ''));
-                      return true;
-                    }
-                    return false;
-                  }}
-                  path={`/customers/${id}`}
-                  archived={false}
-                  title={t('archiveTitle')}
-                  text={t('archiveText', { buildings: c.buildingCount, elevators: c.elevatorCount })}
-                  doneArchive={t('archived')}
-                  doneRestore={t('restored')}
-                  onDone={refresh}
-                />
+                <ArchiveButton {...archiveOptions} archived={false} />
               )}
             </DangerActions>
             </div>
           </>
         }
+        menu={menu.button(c, 'lg:hidden border border-line bg-surface')}
         // Kişi rehberi (20.12.2026): yetkili ve tek dokunuşla Ara / WhatsApp / E-posta
         below={c.contactName && (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="customer-contact">
@@ -226,6 +245,20 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
         </p>
       </RecordHeader>
+      {menu.element}
+      {archive.dialog}
+      {!archived && (
+        <QuickTiles
+          className="lg:hidden"
+          label={t('quick.label')}
+          items={[
+            showBalance && can('payment.collect') && can('payment.read') && { key: 'payment', label: ta('payments.new'), icon: <ReceiptText aria-hidden />, href: `/account/payments/new?customer=${id}`, primary: true },
+            showBalance && { key: 'statement', label: ta('summary.statement'), icon: <ScrollText aria-hidden />, href: `/account/customers/${id}` },
+            !prospect && !inactive && can('fault.open') && { key: 'fault', label: t('quick.fault'), icon: <Siren aria-hidden />, href: `/faults/new?q=${encodeURIComponent(c.name)}` },
+            !inactive && can('quote.create') && { key: 'quote', label: t('quick.quote'), icon: <FileSignature aria-hidden />, href: `/quotes/new?customer=${id}` },
+          ]}
+        />
+      )}
       <Dialog
         open={converting}
         onOpenChange={(o) => !convertBusy && setConverting(o)}
@@ -250,8 +283,9 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       {archived && <Alert tone="warning">{tc('archivedBanner')}</Alert>}
       {inactive && !archived && <Alert tone="warning">{ta('customer.inactiveBanner')}</Alert>}
       {!archived && <EmailStatusAlert customerId={id} />}
-      {/* Telefonda bölümler tek açık akordeon (Cenk 19.12); geniş ekranda hepsi açık. */}
-      <AccordionGroup mobileOnly defaultOpen={showBalance ? 'balance' : 'buildings'}>
+      {/* Telefonda bölümler tek açık akordeon (Cenk 19.12) ve hepsi kapalı gelir: özetler (bakiye, bina sayısı) başlıkta
+          okunur, sayfa tek bakışta görünür (26.12.2026). Geniş ekranda hepsi açık. */}
+      <AccordionGroup mobileOnly>
       {showBalance && (
         <AccordionItem id="balance">
           <BalanceSummaryCard customerId={id} />
@@ -263,6 +297,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       <AccordionItem id="buildings">
       <Card>
         <CardHeader
+          icon={<Building2 />}
           title={t('buildings')}
           summary={buildings.data ? t('buildingsSummary', { count: buildings.data.items.length }) : undefined}
           actions={
@@ -337,7 +372,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         </AccordionItem>
       )}
 
-      {wide ? (
+      {/* 26.12.2026: telefonda da önce bilgi okunur; form "Bilgileri düzenle" ya da "⋯ > Düzenle" ile pencerede açılır. */}
+      <AccordionItem id="info">
         <RecordInfoCard
           onEdit={canEdit ? () => setEditing(true) : undefined}
           items={[
@@ -358,9 +394,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             { label: tc('notes'), value: c.notes, wide: true },
           ]}
         />
-      ) : (
-        <Card>{!editing && form}</Card>
-      )}
+      </AccordionItem>
       {can('quote.read') && (
         <AccordionItem id="quotes">
           <QuotesCard customerId={id} newHref={`/quotes/new?customer=${id}`} />

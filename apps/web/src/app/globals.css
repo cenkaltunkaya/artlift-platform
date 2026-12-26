@@ -517,29 +517,25 @@ html[data-portal]:not([data-theme='dark']) :is(main, [role='dialog']) {
 }
 
 /*
- * Açılış ekranı (Cenk 25.12.2026; components/boot-splash.tsx): "art" çizilip dolar, "lift" kabini yükselip yanaşır, sonra
- * harfler kat düğmesi gibi sırayla yanar. İlk karede logonun silik hali durur (ekran boş kalmaz). Hareket varken
- * "Yükleniyor…" yazısı yalnız ekran okuyucuya; "hareketi azalt" açıkken logo durur ve yazı görünür.
+ * Açılış ekranı (Cenk 26.12.2026; components/boot-splash.tsx): logo sabit ve bütün, "lift" kutusu dalgalanan suyla dolar.
+ * Yalnız `transform` oynar (akıcılık). Hareket varken "Yükleniyor…" yazısı yalnız ekran okuyucuya; "hareketi azalt"
+ * açıkken kutu dolu durur ve yazı görünür.
  */
-.boot-logo { --boot-ink: #231f20; --boot-cabin: #3e6cbd; --boot-letter: #fff; }
-html[data-theme='dark'] .boot-logo { --boot-ink: #e6e8ec; --boot-cabin: #e6e8ec; --boot-letter: var(--color-canvas); }
-.boot-art { fill: var(--boot-ink); stroke: var(--boot-ink); stroke-width: 0; stroke-dasharray: 1; animation: boot-draw 0.8s ease-out backwards; }
-.boot-cabin { animation: boot-rise 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) backwards; }
-.boot-box { fill: var(--boot-cabin); }
-.boot-rope { stroke: var(--boot-cabin); stroke-width: 1.5; opacity: 0; animation: boot-fade-out 0.45s ease-in 0.75s backwards; }
-.boot-rail { fill: none; stroke: var(--boot-ink); stroke-width: 1; opacity: 0; animation: boot-rail 0.45s ease-in 0.75s backwards; }
-.boot-letter { fill: var(--boot-letter); animation: boot-letter 1.6s ease-in-out infinite; }
-.boot-subtitle { fill: var(--boot-ink); animation: boot-fade-in 0.4s ease-out 0.7s backwards; }
-@keyframes boot-draw {
-  0% { fill-opacity: 0.1; stroke-width: 1.6; stroke-dashoffset: 1; }
-  60% { fill-opacity: 0.1; stroke-width: 1.6; stroke-dashoffset: 0; }
-  100% { fill-opacity: 1; stroke-width: 0; stroke-dashoffset: 0; }
-}
-@keyframes boot-rise { from { transform: translateY(150px); opacity: 0.25; } 30% { opacity: 1; } }
-@keyframes boot-fade-out { from { opacity: 0.55; } }
-@keyframes boot-rail { from { opacity: 0.12; } }
-@keyframes boot-fade-in { from { opacity: 0; } }
-@keyframes boot-letter { 0%, 55%, 100% { opacity: 1; } 25% { opacity: 0.3; } }
+.boot-logo { --boot-ink: #231f20; --boot-cabin: #3e6cbd; --boot-letter: #fff; --boot-empty: #fff; }
+html[data-theme='dark'] .boot-logo { --boot-ink: #e6e8ec; --boot-cabin: #e6e8ec; --boot-letter: var(--color-canvas); --boot-empty: var(--color-canvas); }
+/* Kutunun yeri: logonun görünüm alanındaki (278×122) "lift" kutusu. */
+.boot-tank { position: absolute; left: 46.2%; top: 4.7%; width: 52.3%; height: 72.6%; overflow: hidden; background: var(--boot-empty); }
+.boot-water { position: absolute; inset: 0 0 -10%; background: var(--boot-cabin); will-change: transform; animation: boot-fill 1.5s cubic-bezier(0.35, 0.1, 0.3, 1) backwards, boot-breathe 2.6s ease-in-out 1.8s infinite; }
+.boot-wave { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 16%; fill: var(--boot-cabin); will-change: transform; animation: boot-wave 1.1s linear infinite; }
+.boot-wave-back { height: 24%; opacity: 0.35; animation-duration: 1.7s; animation-direction: reverse; }
+.boot-cover { fill: var(--color-canvas); }
+.boot-outline { fill: none; stroke: var(--boot-cabin); stroke-width: 1; }
+/* Boş kutuda harfler ince çizgiyle okunur; su gelince çizgi suya karışır, harf logodaki tam biçimiyle kalır. */
+.boot-letter { fill: var(--boot-letter); stroke: var(--boot-cabin); stroke-width: 2; paint-order: stroke; }
+.boot-ink { fill: var(--boot-ink); }
+@keyframes boot-fill { from { transform: translateY(92%); } }
+@keyframes boot-breathe { 50% { transform: translateY(34%); } }
+@keyframes boot-wave { to { transform: translateX(-50%); } }
 .boot-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .boot-logo * { animation: none; }

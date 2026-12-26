@@ -74,7 +74,7 @@ test('gorsel-05: giriş ekranında tablet ve telefonda koyu marka bandı var; bi
   await expect(page.getByRole('complementary').getByText('Bakım, arıza ve montaj işleriniz tek yerde.')).toBeVisible();
 });
 
-test('gorsel-06: uygulama açılırken asansörlü logo oynar (boş gri ekran değil)', async ({ page }) => {
+test('gorsel-06: uygulama açılırken bütün logo durur, kutusu dolar (boş gri ekran değil)', async ({ page }) => {
   await loginOwner(page);
   // Oturum denetimi geciksin: açılış ekranı görünür kalsın.
   await page.route(/\/api\/v1\/me$/, async (route) => {
@@ -85,7 +85,10 @@ test('gorsel-06: uygulama açılırken asansörlü logo oynar (boş gri ekran de
   const splash = page.getByTestId('boot-splash');
   await expect(splash).toBeVisible();
   await expect(splash.getByRole('img', { name: 'Artlift' })).toBeVisible();
-  await expect(splash.locator('.boot-cabin')).toHaveCSS('animation-name', 'boot-rise');
+  await expect(splash.locator('.boot-water')).toHaveCSS('animation-name', 'boot-fill, boot-breathe');
+  // Akıcılık: yalnız transform oynar (Cenk 26.12.2026: önceki animasyon telefonda takılıyordu).
+  const props = await splash.evaluate((el) => el.getAnimations({ subtree: true }).flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'computedOffset', 'easing', 'composite'].includes(x)))));
+  expect(new Set(props)).toEqual(new Set(['transform']));
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(splash).toHaveCount(0);
 });

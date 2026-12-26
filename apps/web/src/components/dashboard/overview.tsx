@@ -17,7 +17,8 @@ import { TopFaultsCard } from './top-faults';
 import { WaitingPartsCard } from './waiting-parts';
 
 const TILE_ICON: Record<TileStat['key'], ReactNode> = { openFaults: <FaultIcon />, maintenance: <MaintenanceIcon />, overdueMaintenance: <CalendarClock />, awaitingQuotes: <Send /> };
-const tileTone = { danger: 'text-danger', warning: 'text-warning', success: 'text-success' } as const;
+/** İkon rengi bölümünkiyle aynı (arıza bordo, bakım yeşil, teklif mavi); geciken bakım yalnız varken kırmızı. */
+const TILE_TONE: Record<TileStat['key'], string> = { openFaults: 'text-prio-critical', maintenance: 'text-success', overdueMaintenance: 'text-muted', awaitingQuotes: 'text-brand' };
 
 /**
  * Telefonda dört özet sayı: ince, yatay düğmeler (Cenk 26.12.2026: "bu kadar büyük kare olmasın"). Bilgisayar ve tablette
@@ -36,7 +37,7 @@ function HomeTiles() {
           href={s.href}
           className={cn('flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-surface px-3 py-1.5 active:bg-canvas', s.tone === 'danger' && s.alert ? 'border-danger/40' : 'border-line')}
         >
-          <span aria-hidden className={cn('shrink-0 [&>svg]:size-4.5', s.tone === 'danger' && !s.alert ? 'text-muted' : tileTone[s.tone])}>
+          <span aria-hidden className={cn('shrink-0 [&>svg]:size-4.5', s.key === 'overdueMaintenance' && s.alert ? 'text-danger' : TILE_TONE[s.key])}>
             {TILE_ICON[s.key]}
           </span>
           <span className={cn('text-lg leading-none font-semibold tabular-nums', s.tone === 'danger' && s.alert && 'text-danger')}>{s.value}</span>

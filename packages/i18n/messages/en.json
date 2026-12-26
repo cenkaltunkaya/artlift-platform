@@ -522,7 +522,7 @@
       "seeAll": "All ({count})",
       "badge": "Waiting for parts"
     },
-    "companyPhoneMissing": "Company phone is empty: \"Call the company\" is hidden in the customer portal. Add it in Settings.",
+    "companyPhoneMissing": "Company phone missing, add it",
     "monthCard": {
       "title": "This month",
       "text": "Month summary: maintenance, faults, revenue, collections",

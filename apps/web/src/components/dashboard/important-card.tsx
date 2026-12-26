@@ -15,7 +15,8 @@ export type Attention = { key: string; tone: 'danger' | 'warning'; count: number
 
 const KIND_ICON: Record<ImportantKind, ReactNode> = { fault: <FaultIcon />, quote: <FileText />, part_request: <PackageSearch />, work_order: <HardHat />, contract: <FileSignature /> };
 const STATUS_NS = { fault: 'faults.status', quote: 'quotes.status', part_request: 'partRequests.status', work_order: 'workOrders.status', contract: 'contracts.status' } as const;
-const SHOWN = 5;
+/** Arızalar ilk ekranda kalsın: fazlası "daha göster" ile açılır. */
+const SHOWN = 3;
 
 /**
  * "Önemli işler" (26.12.2026 Cenk): ana sayfanın en üstünde, bordo başlıkla. Yıldızlanan kayıtlar + kendiliğinden gelen
@@ -38,7 +39,6 @@ export function ImportantCard({ attention, sources, failed }: { attention: Atten
       <div className="flex min-h-12 items-center gap-2.5 bg-home-fault px-3.5 py-2 text-white">
         <Star className="size-5 shrink-0 fill-current" aria-hidden />
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{t('title')}</h2>
-        <span className="rounded-full bg-white/18 px-2 py-0.5 text-sm font-semibold tabular-nums">{items.length + attention.length}</span>
       </div>
       {trapped && (
         <Link href={trapped.href} className="flex min-h-12 items-center gap-2.5 border-b border-line bg-danger-soft px-3.5 py-2 text-danger">

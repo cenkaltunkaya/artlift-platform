@@ -53,7 +53,8 @@ export function HomeCells({ cells, label }: { cells: HomeCell[]; label: string }
       {cells.map((c) => {
         const cls = cn(
           'flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border px-1 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-          c.pressed ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface hover:bg-canvas',
+          // Sayfaya götüren düğme gri dolgulu, kart içinde süzen çerçevelidir.
+          c.pressed ? 'border-brand bg-brand text-on-brand' : c.href ? 'border-transparent bg-canvas hover:bg-line/60' : 'border-line bg-surface hover:bg-canvas',
         );
         const body = (
           <>

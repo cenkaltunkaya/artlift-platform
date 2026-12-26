@@ -522,7 +522,7 @@
       "seeAll": "Tümü ({count})",
       "badge": "Parça bekliyor"
     },
-    "companyPhoneMissing": "Firma telefonu boş: müşteri portalında \"Firmayı ara\" görünmüyor. Ayarlardan ekleyin.",
+    "companyPhoneMissing": "Firma telefonu eksik, ekleyin",
     "monthCard": {
       "title": "Bu ay",
       "text": "Ay özeti: bakım, arıza, ciro, tahsilat",

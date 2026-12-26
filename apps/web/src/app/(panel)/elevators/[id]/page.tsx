@@ -179,7 +179,7 @@ export default function ElevatorDetailPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col gap-6">
       <RecordHeader
-        back={<BackLink href={`/buildings/${b.id}`}>{b.name}</BackLink>}
+        back={<BackLink href={b.name === b.customer.name ? `/customers/${b.customer.id}` : `/buildings/${b.id}`}>{b.name}</BackLink>}
         icon={<ElevatorIcon />}
         title={
           <>

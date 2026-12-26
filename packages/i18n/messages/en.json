@@ -2018,6 +2018,7 @@
     "customer_code_taken": "This customer code is already in use",
     "customer_not_found": "Customer not found",
     "building_not_found": "Building not found",
+    "building_required": "This customer has more than one block. Choose which block the elevator belongs to.",
     "technician_not_found": "Selected staff member not found or inactive",
     "parent_archived": "The parent record is archived. Restore it first.",
     "import_file_type": "Only .xlsx or .csv files can be uploaded",
@@ -2387,7 +2388,7 @@
       "elevators": "Elevators",
       "balance": "Balance"
     },
-    "counts": "{buildings} buildings · {elevators} elevators",
+    "counts": "{buildings, plural, =0 {} =1 {} other {# buildings · }}{elevators, plural, one {# elevator} other {# elevators}}",
     "type": {
       "CORPORATE": "Corporate",
       "INDIVIDUAL": "Individual"
@@ -2431,7 +2432,7 @@
     "addBuilding": "Add building",
     "info": "Customer details",
     "archiveTitle": "Archive this customer?",
-    "archiveText": "The customer will be removed from lists together with {buildings} buildings and {elevators} elevators. Nothing is deleted; you can restore it from the archive.",
+    "archiveText": "The customer will be removed from lists together with {buildings, plural, =0 {} =1 {} other {# buildings and }}{elevators, plural, one {# elevator} other {# elevators}}. Nothing is deleted; you can restore it from the archive.",
     "archived": "Customer archived",
     "restored": "Customer restored",
     "status": {
@@ -2448,7 +2449,7 @@
     "converted": "This is now a customer",
     "prospectBanner": "This is a prospect. Quotes can be prepared; maintenance, portal and QR labels open once converted to a customer.",
     "convertDuplicates": "Similar customer records exist, avoid duplicates:",
-    "newDescription": "After saving the customer you can add its buildings and elevators.",
+    "newDescription": "For an apartment building, enter the number of elevators too; they are created automatically and you do not need to add a building.",
     "history": {
       "title": "Work history",
       "description": "Active sites and all work done for this customer",
@@ -2478,6 +2479,30 @@
       "fromFault": "Fault {number}",
       "fromMaintenance": "Maintenance {number}",
       "resolvedBy": "Fixed by: {name}"
+    },
+    "elevatorCount": {
+      "label": "How many elevators?",
+      "hint": "Elevators are created as \"Elevator 1, 2…\"; you can complete their details later. Leave 0 for a customer without elevators.",
+      "decrease": "Decrease",
+      "increase": "Increase",
+      "failed": "The customer was saved but the elevators could not be added. Use \"Add elevator\" on the customer page."
+    },
+    "elevatorsCard": {
+      "title": "Elevators",
+      "summary": "{count, plural, =0 {No elevators} one {# elevator} other {# elevators}}",
+      "add": "Add elevator",
+      "addTitle": "Add elevator",
+      "addText": "Elevators are created with numbered names; complete details such as identity number and brand later on the elevator card.",
+      "howMany": "How many elevators to add?",
+      "addSubmit": "{count, plural, one {Add # elevator} other {Add # elevators}}",
+      "added": "{count, plural, one {# elevator added} other {# elevators added}}",
+      "decrease": "Decrease",
+      "increase": "Increase",
+      "empty": "This customer has no elevators yet",
+      "emptyHint": "Just enter the count with \"Add elevator\"; you do not need to create a building.",
+      "incomplete": "Details missing",
+      "location": "Location and manager",
+      "addBlock": "Add block"
     },
     "quick": {
       "label": "Quick actions",
@@ -2750,6 +2775,7 @@
     "clear": "Clear location"
   },
   "elevators": {
+    "defaultName": "Elevator",
     "partWarranty": {
       "title": "Parts under warranty",
       "description": "Parts fitted to this elevator during faults or maintenance whose warranty has not expired.",
@@ -3905,7 +3931,7 @@
         "search": "No elevator matches this search.",
         "none": "No elevators registered yet.",
         "hint": "A fault is opened on an elevator. If the customer exists, add a building from the customer page and an elevator from the building, then select it here.",
-        "counts": "{buildings} buildings · {elevators} elevators",
+        "counts": "{buildings, plural, =0 {} =1 {} other {# buildings · }}{elevators, plural, one {# elevator} other {# elevators}}",
         "open": "Go to customer",
         "add": "Add new elevator"
       },
@@ -5496,7 +5522,7 @@
       "newProspect": "Prospect",
       "loading": "Loading…",
       "noResults": "No customer found",
-      "counts": "{buildings} buildings · {elevators} elevators",
+      "counts": "{buildings, plural, =0 {} =1 {} other {# buildings · }}{elevators, plural, one {# elevator} other {# elevators}}",
       "prospectTitle": "Add prospect",
       "prospectText": "Name and phone are enough; tax details can be completed once the quote is approved.",
       "cancel": "Cancel",

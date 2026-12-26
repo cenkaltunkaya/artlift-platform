@@ -20,16 +20,20 @@ function NewElevator() {
   const buildingId = useSearchParams().get('building') ?? '';
   const building = useQuery({ queryKey: ['building', buildingId], queryFn: () => api<Building>(`/buildings/${buildingId}`), enabled: !!buildingId });
   if (buildingId && building.isLoading) return <Skeleton className="h-64" />;
+  // 26.12.2026: bina adı cari adıyla aynıysa (tek apartman) bina katmanı gösterilmez; geri cariye gider, ad bir kez yazılır.
+  const b = building.data;
+  const hidden = !!b && b.name === b.customer.name;
+  const backHref = b ? (hidden ? `/customers/${b.customer.id}` : `/buildings/${buildingId}`) : '/elevators';
 
   return (
     <div>
-      {building.data ? <BackLink href={`/buildings/${buildingId}`}>{building.data.name}</BackLink> : <BackLink href="/elevators">{t('title')}</BackLink>}
-      <PageHeader icon={<ElevatorIcon />} title={t('new')} description={building.data ? `${building.data.name} · ${building.data.customer.name}` : undefined} />
+      <BackLink href={backHref}>{b ? b.name : t('title')}</BackLink>
+      <PageHeader icon={<ElevatorIcon />} title={t('new')} description={b ? (hidden ? b.name : `${b.name} · ${b.customer.name}`) : undefined} />
       <Card>
         <FormSteps>
           <ElevatorForm
             isNew
-            cancelHref={building.data ? `/buildings/${buildingId}` : '/elevators'}
+            cancelHref={backHref}
             pickBuilding={!building.data}
             defaultValues={emptyElevator(building.data?.id ?? '')}
             submitLabel={t('create')}

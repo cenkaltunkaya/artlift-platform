@@ -8,6 +8,7 @@ import {
   createBuildingSchema, createRescueTrainingSchema,
   createCustomerSchema,
   createElevatorSchema,
+  quickElevatorsSchema,
   assignTechnicianSchema,
   staffOptionsSchema,
   labelPrintSchema,
@@ -46,6 +47,7 @@ export class CustomersController {
   constructor(
     private readonly customers: CustomersService,
     private readonly history: CustomerHistoryService,
+    private readonly elevators: ElevatorsService,
   ) {}
 
   @Get()
@@ -88,6 +90,18 @@ export class CustomersController {
     @Req() req: AppRequest,
   ) {
     return this.customers.update(auth, id, body, requestMeta(req).ip);
+  }
+
+  /** 26.12.2026: cariye doğrudan asansör ekleme (tek apartmanda bina ayrıca açtırılmaz). */
+  @Post(':id/elevators')
+  @RequirePermission('elevator.create')
+  addElevators(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodPipe(quickElevatorsSchema)) body: z.output<typeof quickElevatorsSchema>,
+    @Req() req: AppRequest,
+  ) {
+    return this.elevators.quickAdd(auth, id, body, requestMeta(req).ip);
   }
 
   /** Aday cari → müşteri. */

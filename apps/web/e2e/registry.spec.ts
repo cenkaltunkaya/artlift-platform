@@ -14,22 +14,27 @@ test('cari, bina ve asansör eklenir; QR etiketi hazırlanır; arşivlenen cari 
   await page.getByRole('button', { name: 'Cariyi kaydet' }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Bina ekle' }).click();
-  // İlk bina, cari adını öneri olarak alır.
-  await expect(page.getByLabel('Bina adı')).toHaveValue(name);
-  await page.getByLabel('Bölge').fill('Nilüfer');
-  await page.getByLabel('Enlem').fill('40.2219');
-  await page.getByLabel('Boylam').fill('28.9667');
-  await page.getByLabel('Enlem').press('Tab');
-  await expect(page.getByRole('link', { name: /Google Haritalar'da aç/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Binayı kaydet' }).click();
-  await expect(page.getByRole('link', { name: 'Asansör ekle' })).toBeVisible();
+  // 26.12.2026 (Cenk): bina ayrıca açılmaz. Formdaki "Kaç asansör var?" (varsayılan 1) asansörü cariyle birlikte açar.
+  const card = page.getByTestId('customer-elevators');
+  await expect(card).toContainText('Asansör 1');
+  await expect(page.getByText('1 asansör', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Binalar' })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Asansör ekle' }).click();
-  await page.getByLabel('Asansör adı').fill('A Blok');
-  await page.getByLabel('Kapasite (kg)').fill('630');
-  await page.getByLabel('Etiket bilgisi').selectOption('GREEN');
-  await page.getByRole('button', { name: 'Asansörü kaydet' }).click();
+  // Cari sayfasından iki asansör daha: adet seçilir, numara kaldığı yerden sürer.
+  await card.getByRole('button', { name: 'Asansör ekle' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Artır' }).click();
+  await dialog.getByRole('button', { name: '2 asansör ekle' }).click();
+  await expect(card).toContainText('Asansör 3');
+  await expect(card.getByText('Bilgisi eksik')).toHaveCount(3);
+
+  // Konum ve yönetici arka plandaki bina kaydında durur; adı cari adıdır.
+  await card.getByRole('link', { name: /Konum ve yönetici/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page).toHaveURL(/\/buildings\//);
+  await page.goBack();
+
+  await card.getByRole('link', { name: /Asansör 1/ }).click();
   await expect(page.getByText(/^AL-\d{5}$/).first()).toBeVisible();
   const code = (await page.getByText(/^AL-\d{5}$/).first().textContent())!.trim();
 
@@ -40,7 +45,7 @@ test('cari, bina ve asansör eklenir; QR etiketi hazırlanır; arşivlenen cari 
   // Asansör listesinde arama: Türkçe karaktersiz.
   await page.goto('/elevators');
   await page.getByRole('searchbox').fill(`e2e sitesi ${tag}`);
-  await expect(page.getByRole('link', { name: 'A Blok' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Asansör 1' }).first()).toBeVisible();
 
   // Oturumsuz QR sayfası yalnızca firma bilgisini gösterir.
   const anon = await context.browser()!.newContext({ locale: 'tr-TR' });
@@ -69,10 +74,14 @@ test('ön dolu bina hiç değiştirilmeden kaydedilir ve asansör ekranında ara
   await loginOwner(page);
   await page.goto('/customers/new');
   await page.getByLabel('Firma / bina adı').fill(name);
+  // Asansör sayısı 0 bırakılırsa bina da açılmaz; bina "Blok ekle" ile elle açılabilir (eski yol çalışmaya devam eder).
+  await page.getByRole('button', { name: 'Azalt' }).click();
+  await expect(page.getByTestId('count-value')).toHaveText('0');
   await page.getByRole('button', { name: 'Cariyi kaydet' }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByText('Bu caride henüz asansör yok')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Bina ekle' }).click();
+  await page.getByRole('link', { name: 'Blok ekle' }).click();
   await expect(page.getByLabel('Bina adı')).toHaveValue(name);
   await page.getByRole('button', { name: 'Binayı kaydet' }).click();
   await expect(page.getByRole('link', { name: 'Asansör ekle' })).toBeVisible();

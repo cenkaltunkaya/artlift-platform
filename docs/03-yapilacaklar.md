@@ -252,3 +252,7 @@ Sahip bu verileri dosyadan yüklemeyecek; program tamamlanınca tek tek elle gir
 - [x] 💻 Mobil uygulamada (apps/mobile) Hızlı menü düzeninin kullanılması (23.12.2026: üst çubukta "+"; uygulamada ekranı olmayan madde web'de açılır, bilinmeyen madde atlanır)
 - [x] 💻 Cenk 26.12.2026: telefon menüsü yeniden tasarlandı (kendin düzenlediğin Sık kullandıklarım, yazısız bölüm satırları, temaya uyan renk) ve alt çubuk iPhone köşesinde kesilmiyor
 - [ ] 📱 **Dene (Sık kullandıklarım, 26.12.2026):** alttaki Menü'yü aç, bir simgeye basılı tut, birini sil, artıyla yenisini ekle, sürükleyip sırala, Bitti'ye bas; alttaki "Ana sayfa" ve "Menü" yazıları tam okunuyor mu bak
+- [x] 💻 Cenk 26.12.2026: tek apartmanda bina ayrıca açılmıyor; yeni caride "Kaç asansör var?", cari sayfasında "Asansörler" kartı ve "Asansör ekle" (1. parça)
+- [ ] 📱 **Dene (tek apartman, 26.12.2026):** Cariler > Yeni cari, adını yaz, "Kaç asansör var?" 2 yap, kaydet; cari sayfasında "Asansörler" bölümünde 2 asansör çıkıyor mu, "Asansör ekle" ile bir tane daha eklenebiliyor mu bak
+- [ ] 💻 Yönetim şirketi (2. parça): cari türü üç kart, şirkete bağlı cariler, "Yönetilen binalar" ve toplam bakiye
+- [ ] 💻 Yönetim şirketi (3. parça): müşteri portalı ve telefon uygulamasında şirketin tüm binaları görmesi, bina yöneticisinin yalnız kendi binasını görmesi

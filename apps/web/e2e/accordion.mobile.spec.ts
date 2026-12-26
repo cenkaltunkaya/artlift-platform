@@ -17,6 +17,8 @@ async function seed(page: Page) {
   const tag = String(Date.now()).slice(-6);
   const c = await mk('/api/v1/customers', { name: `E2E Akordeon Sitesi ${tag}` });
   const b = await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Akordeon Blok ${tag}` });
+  // 26.12.2026: tek binalı caride "Binalar" yerine "Asansörler" kartı çıkar; bu dosya çok bloklu cariyi sınar.
+  await mk('/api/v1/buildings', { customerId: c.id, name: `E2E Akordeon İkinci ${tag}` });
   const e = await mk('/api/v1/elevators', { buildingId: b.id, name: 'Yolcu asansörü', brand: 'Akordeon Marka' });
   return { c, b, e, tag };
 }
@@ -45,7 +47,7 @@ test.describe('telefon (390 px)', () => {
     await expect(account).toHaveAttribute('aria-expanded', 'false');
     await expect(account).toHaveAttribute('aria-controls', /.+/);
     await expect(buildings).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByText('1 bina', { exact: true })).toBeVisible();
+    await expect(page.getByText('2 bina', { exact: true })).toBeVisible();
     await expect(buildingLink).toBeHidden();
     await expect(page.getByRole('link', { name: 'Bina ekle' })).toBeHidden();
     await expect(page.getByTestId('card-actions').filter({ visible: true })).toHaveCount(0);

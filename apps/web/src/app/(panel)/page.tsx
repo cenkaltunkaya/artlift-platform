@@ -11,7 +11,6 @@ import { EnablePushBanner } from '@/components/messages/push-card';
 import { LabelSummaryTile } from '@/components/inspections/dashboard-tile';
 import { TodayWork } from '@/components/field/today-work';
 import { TodayTasks } from '@/components/tasks/today-tasks';
-import { EndingSitesCard } from '@/components/work-orders/site-cards';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
@@ -72,6 +71,8 @@ export default function DashboardPage() {
   const today = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'Europe/Istanbul' }).format(new Date());
   // Saha personeli: arıza üstlenen veya bakım yapan, ama tüm arızaları yöneten ofis değil.
   const fieldUser = !isCustomer && (can('fault.claim') || can('maintenance.perform')) && !can('fault.read');
+  const seeLabels = can('inspection.read') || can('inspection.manage');
+  const labelsHref = can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections';
   // Gece yarısından sonra "Günaydın" denmez (nöbetçi, geç çalışan).
   const greet = hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 
@@ -131,30 +132,32 @@ export default function DashboardPage() {
       )}
       {/* 31. tur: saha personelinin sabah ilk sorusu "bugün nereye gidiyorum?" */}
       {fieldUser && <TodayWork />}
-      {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez) */}
-      {!isCustomer && can('task.read') && <TodayTasks />}
-      {/* Aşama 13: yetkiliye yönetim paneline giden bağlantı; 19.12.2026'dan beri sayı kutularının altında (telefonda tek satır). */}
-      {!isCustomer && <DashboardOverview afterTiles={
-            can('report.dashboard') ? (
-              <div className="grid gap-2 sm:grid-cols-[2fr_1fr] sm:gap-3">
-                <ManagementPanelLink />
-                <MonthOverviewLink />
-              </div>
-            ) : undefined
-          } />}
+      {/* Ar-Ge tur 11: geciken ve bugünkü görevlerim (hiç yoksa görünmez). Ofiste dört ana bölümün altında (Cenk 26.12.2026). */}
+      {fieldUser && can('task.read') && <TodayTasks />}
+      {!isCustomer && (
+        <DashboardOverview
+          labelsHref={!fieldUser && seeLabels ? labelsHref : undefined}
+          after={
+            <>
+              {!fieldUser && can('task.read') && <TodayTasks />}
+              {can('report.dashboard') && (
+                <div className="grid gap-2 sm:grid-cols-[2fr_1fr] sm:gap-3">
+                  <ManagementPanelLink />
+                  <MonthOverviewLink />
+                </div>
+              )}
+            </>
+          }
+        />
+      )}
       {/* Denetim 24.12.2026 (urun-21): ilk kurulum adımları; gizlenene kadar görünür. Sayıları ilk ekrandan itmesin diye altta. */}
       {!isCustomer && can('settings.manage') && <SetupCard />}
-      {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler (yalnız iş emri görme izniyle; boşsa görünmez). Telefonda sayı kutularını aşağı itmesin diye onların altında. */}
-      {!isCustomer && can('workorder.read') && <EndingSitesCard />}
-      {!isCustomer && !fieldUser && (can('inspection.read') || can('inspection.manage')) && (
-        <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
-      )}
       {/* Denetim 24.12.2026 (urun-28): 14 maddelik "Kısayollar" kutusu kaldırıldı; hepsi menüde, aramada ve kişiye göre
           düzenlenen Hızlı menüde (+) var. Telefonda sayfayı uzatıp asıl sayıları aşağı itiyordu. */}
       {/* Teknisyende etiket durumu sahada az işe yarar (kullanıcı denemesi): en alta indi. */}
-      {fieldUser && (can('inspection.read') || can('inspection.manage')) && (
+      {fieldUser && seeLabels && (
         <div className="mt-6">
-          <LabelSummaryTile href={can('inspection.manage') || !can('inspection.record') ? '/inspections' : '/field/inspections'} />
+          <LabelSummaryTile href={labelsHref} />
         </div>
       )}
     </div>

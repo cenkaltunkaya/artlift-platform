@@ -25,7 +25,10 @@ import {
   istanbulDate,
   labelOverviewSchema,
   labelStatus,
+  LABEL_DUE,
+  LABEL_DUE_SOON_DAYS,
   LABEL_STATUSES,
+  type LabelDue,
   maskPhone,
   postponeAppointmentSchema,
   recordInspectionSchema,
@@ -296,13 +299,27 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       if (q.noAppointment) and.push({ inspectionAppointments: { none: { status: { in: ACTIVE } } } });
       if (q.followUp) and.push({ id: { in: await this.awaitingFollowUpIds(tx) } });
       if (q.q) for (const w of searchKey(q.q).split(' ').filter(Boolean)) and.push({ OR: [{ search: { contains: w } }, { building: { search: { contains: w } } }, { building: { customer: { search: { contains: w } } } }] });
+      const due = (k: LabelDue): Prisma.ElevatorWhereInput => {
+        const month = day.slice(0, 7);
+        const nextMonth = addDays(`${month}-28`, 4).slice(0, 7);
+        return {
+          labelValidUntil: {
+            overdue: { lt: toDay(day) },
+            soon: { gte: toDay(day), lte: toDay(addDays(day, LABEL_DUE_SOON_DAYS)) },
+            month: { gte: toDay(`${month}-01`), lt: toDay(`${nextMonth}-01`) },
+          }[k],
+        };
+      };
+      const dueCounts: Record<string, number> = {};
+      if (q.due) for (const k of LABEL_DUE) dueCounts[k] = await tx.elevator.count({ where: { ...base, AND: [...and, due(k)] } });
+      if (q.due) and.push(due(q.due));
       const filtered: Prisma.ElevatorWhereInput = { ...base, AND: and };
       const where: Prisma.ElevatorWhereInput = q.status ? { ...base, AND: [...and, labelStatusWhere(q.status, day, dueSoonDays)] } : filtered;
       const rows = await tx.elevator.findMany({
         where,
         select: overviewSelect,
         // Önce kırmızı, sonra sarı (kusur son tarihine göre), sonra etiket bitişine göre (mevzuat turu, 19.12.2026).
-        orderBy: [{ labelRank: 'asc' }, { labelFixDeadline: { sort: 'asc', nulls: 'last' } }, { labelValidUntil: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        orderBy: q.due ? [{ labelValidUntil: 'asc' }, { id: 'asc' }] : [{ labelRank: 'asc' }, { labelFixDeadline: { sort: 'asc', nulls: 'last' } }, { labelValidUntil: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
         take: q.limit + 1,
         ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
       });
@@ -310,7 +327,7 @@ export class InspectionService implements OnModuleInit, OnModuleDestroy {
       const users = await this.userMap(tx, page.items.flatMap((r) => r.inspectionAppointments.map((a) => a.technicianId)));
       const counts: Record<string, number> = {};
       for (const s of LABEL_STATUSES) counts[s] = await tx.elevator.count({ where: { ...base, AND: [...and, labelStatusWhere(s, day, dueSoonDays)] } });
-      return { ...page, items: page.items.map((r) => overviewView(r, day, { dueSoonDays, warnDays }, users)), counts };
+      return { ...page, items: page.items.map((r) => overviewView(r, day, { dueSoonDays, warnDays }, users)), counts, ...(q.due ? { dueCounts } : {}) };
     });
   }
 

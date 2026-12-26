@@ -211,6 +211,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
       if (q.buildingId) where.buildingId = q.buildingId;
       if (q.elevatorId) where.elevatorIds = { has: q.elevatorId };
       if (q.view === 'awaiting') where.status = 'SENT';
+      if (q.view === 'open') Object.assign(where, { status: { in: ['DRAFT', 'SENT', 'EXPIRED'] }, NOT: archived });
       if (q.view === 'approved') where.status = { in: ['APPROVED', 'CONVERTED'] };
       if (q.view === 'expiring') Object.assign(where, { status: 'SENT', validUntil: { gte: toDay(day), lte: toDay(addDays(day, q.days)) } });
       // İş emri bekleyen: onaylı revizyon/montaj teklifi (iş emrine bağlı ek teklifler hariç; onlar onayda kendiliğinden eklenir).
@@ -231,7 +232,7 @@ export class QuoteService implements OnModuleInit, OnModuleDestroy {
         }));
       }
       const orderBy: Prisma.QuoteOrderByWithRelationInput[] =
-        q.view === 'awaiting' ? [{ sentAt: 'asc' }, { id: 'asc' }] : q.view === 'expiring' ? [{ validUntil: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }];
+        q.view === 'awaiting' ? [{ sentAt: 'asc' }, { id: 'asc' }] : q.view === 'open' ? [{ validUntil: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }, { id: 'desc' }] : q.view === 'expiring' ? [{ validUntil: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }];
       const rows = await tx.quote.findMany({ where, select: listSelect, orderBy, take: q.limit + 1, ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}) });
       const page = toPage(rows, q.limit);
       const withCost = canViewCost(auth);

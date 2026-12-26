@@ -234,6 +234,9 @@ export const inspectionListSchema = z.object({
 });
 
 /** Etiket genel görünümü: her aktif asansör için bir satır. */
+export const LABEL_DUE = ['overdue', 'soon', 'month'] as const;
+export type LabelDue = (typeof LABEL_DUE)[number];
+export const LABEL_DUE_SOON_DAYS = 10;
 export const labelOverviewSchema = z.object({
   q: z.string().trim().max(100).optional(),
   cursor: z.string().optional(),
@@ -249,6 +252,8 @@ export const labelOverviewSchema = z.object({
   pendingApproval: z.enum(['true']).optional(),
   /** Randevusu olmayanlar */
   noAppointment: z.enum(['true']).optional(),
+  /** Ana sayfa "Etiket takibi" (26.12.2026): denetim süresi geçen / 10 gün içinde dolan / bu ay dolan; bitişi en yakın üstte. */
+  due: z.enum(LABEL_DUE).optional(),
 });
 
 // ---------------------------------------------------------------- Kusurlar

@@ -2,6 +2,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import {
   addDays,
+  ATTENDANCE_BOARD_STATES,
+  type AttendanceBoardState,
   computeTimesheet,
   fallbackEnd,
   personalWorkHours,
@@ -202,6 +204,40 @@ export class AttendanceService {
       });
     }
     return out;
+  }
+
+  /**
+   * Ana sayfa "Mesai takip" (26.12.2026, Cenk; docs/01): puantajı tutulan herkesin bugünkü durumu. Kişiler ve
+   * "başlatmadı" kuralı sabah hatırlatmasıyla aynıdır (izni rolünde açık olanlar; firma sahibi yok; kişinin kendi saati;
+   * kapalı gün, tatil ve sabahı izinli olan uyarıya girmez). `late`: mesai başlangıcı + ayardaki dakika (varsayılan 5)
+   * geçti, mesai bitmedi, gün başlatılmadı. Konum dönmez; telefon yalnız personel kartını görebilene döner.
+   */
+  async board(auth: AuthContext, now = new Date()) {
+    const firm = await this.settings.workHours(auth.tenantId);
+    const grace = (await this.settings.staffSettings(auth.tenantId)).attendance.startReminderMinutes;
+    const local = localParts(now);
+    const phones = auth.permissions.has('staff.read');
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const ids = await usersWithPermission(tx, 'attendance.record', { explicitOnly: true });
+      const users = await tx.user.findMany({ where: { id: { in: ids } }, select: { ...userRef.select, phone: true, workStart: true, workEnd: true }, orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }] });
+      const status = await this.dayStatus(tx, ids, local.date);
+      const onLeave = await this.morningOnLeave(tx, ids, local.date);
+      const items = users.map((u) => {
+        const st = status.get(u.id)!;
+        const shift = AttendanceService.minutesFor(personalWorkHours(firm, { start: u.workStart, end: u.workEnd }), local.date);
+        const state: AttendanceBoardState = st.checkedIn ? 'WORKING' : st.startedAt ? 'DONE' : onLeave.has(u.id) ? 'LEAVE' : shift ? 'NOT_STARTED' : 'OFF';
+        return {
+          user: { id: u.id, firstName: u.firstName, lastName: u.lastName },
+          phone: phones ? u.phone : null,
+          state,
+          startedAt: st.startedAt,
+          endedAt: state === 'DONE' ? st.endedAt : null,
+          late: state === 'NOT_STARTED' && shift !== null && local.minutes >= shift.start + grace && local.minutes < shift.end,
+        };
+      });
+      const rank = (i: (typeof items)[number]) => (i.late ? 0 : ATTENDANCE_BOARD_STATES.indexOf(i.state) + 1);
+      return { date: local.date, items: items.sort((a, b) => rank(a) - rank(b)) };
+    });
   }
 
   /** Bir kişinin bir günlük kayıtları (puantaj satırına dokununca). */

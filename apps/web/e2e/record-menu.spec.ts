@@ -87,9 +87,8 @@ test('masaüstünde sağ tık, ⋯ düğmesi ve klavye aynı menüyü açar; yet
   await reader.page.goto(`/faults?q=${tag}`);
   const rrow = reader.page.locator('main tr', { hasText: `E2E sağ tık ${tag}` });
   await rrow.click({ button: 'right' });
-  // Yapabileceği işlem yoksa menü hiç açılmaz ve ⋯ düğmesi çıkmaz.
-  await expect(reader.page.getByRole('menu')).toHaveCount(0);
-  await expect(rrow.getByTestId('record-menu-button')).toHaveCount(0);
+  // 26.12.2026: kaydı görebilen herkes yıldız koyabilir (docs/01 "Yıldız"); okuyucunun menüsünde yalnız o vardır.
+  await expect(reader.page.getByRole('menu').getByRole('menuitem')).toHaveText(['Önemli işlere ekle']);
   for (const name of ['Teknisyene ata', 'Acil yap', 'Arızayı iptal et', 'Arızayı gider', 'Sil']) await expect(reader.page.getByRole('menuitem', { name })).toHaveCount(0);
   // Sunucu da reddeder (menü yalnız kolaylık).
   const r = await reader.page.request.post(`/api/v1/faults/${f.id}/priority`, { headers: H, data: { urgent: true } });

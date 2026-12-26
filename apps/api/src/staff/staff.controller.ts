@@ -336,6 +336,13 @@ export class AttendanceController {
     return this.attendance.summary(auth, q.month);
   }
 
+  /** Ana sayfa "Mesai takip": bugün kim mesaide, kim başlatmadı. */
+  @Get('board')
+  @RequirePermission('attendance.read')
+  board(@CurrentAuth() auth: AuthContext) {
+    return this.attendance.board(auth);
+  }
+
   /** Bitmiş ayı kilitler (anlık görüntü; sonra düzeltme yapılamaz). */
   @Post('lock')
   @RequirePermission('attendance.manage')

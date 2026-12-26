@@ -39,4 +39,5 @@ export * from './task-extras.js';
 export * from './calendar.js';
 export * from './portal-documents.js';
 export * from './quick-menu.js';
+export * from './important.js';
 export * from './common-rules.js';

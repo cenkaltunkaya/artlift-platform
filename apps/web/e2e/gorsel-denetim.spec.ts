@@ -26,7 +26,7 @@ test('gorsel-01: sunucu hatasında ana sayfa "dikkat isteyen iş yok" demez; say
   await expect(page.getByTestId('tile-load-error').first()).toBeVisible();
 });
 
-test('gorsel-01: kaynaklardan yalnız biri (etiketler) alınamazsa da "iş yok" yazılmaz', async ({ page }) => {
+test('gorsel-01: kaynaklardan yalnız biri (sözleşmeler) alınamazsa da "iş yok" yazılmaz', async ({ page }) => {
   test.setTimeout(90_000);
   await loginOwner(page);
   const none = { count: 0, more: false };
@@ -38,11 +38,11 @@ test('gorsel-01: kaynaklardan yalnız biri (etiketler) alınamazsa da "iş yok" 
         quoteStats: { awaiting: 0 },
         quotesNotStarted: { count: 0 },
         quotesExpiring: { ...none, items: [] },
-        contracts: { ...none, items: [] },
-        labels: null,
+        contracts: null,
+        labels: { counts: { VALID: 0, DUE_SOON: 0, EXPIRED: 0, NO_DATE: 0, NONE: 0 } },
         stockCritical: none,
         workOrdersOverdue: none,
-        failed: ['labels'],
+        failed: ['contracts'],
       }),
     ),
   );

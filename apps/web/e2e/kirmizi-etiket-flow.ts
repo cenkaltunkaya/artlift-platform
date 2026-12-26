@@ -42,6 +42,10 @@ export async function kirmiziEtiketFlow(page: Page, phone: boolean, shot?: (name
   await expect(rows.nth(1)).toContainText('Teklif beklemede');
   await expect(rows.nth(1).getByRole('link', { name: 'Teklif hazırla', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  if (phone) {
+    const name = page.getByTestId('mobile-tab-select').locator('span').first();
+    expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  }
   await shot?.('sekme');
   await rows.nth(0).getByRole('link', { name: 'Teklif hazırla', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/quotes/new\\?type=REVISION.*elevator=${e2.id}`));
@@ -49,7 +53,10 @@ export async function kirmiziEtiketFlow(page: Page, phone: boolean, shot?: (name
 
   await mk(page, `/quotes/${quote.id}/send`, {});
   await mk(page, `/quotes/${quote.id}/decision`, { decision: 'APPROVED', channel: 'WRITTEN' });
+  // Genel bakışta sekme sayıları gelir (eskiden "status=board" gidip reddediliyordu).
+  const listed = page.waitForResponse((r) => /\/work-orders\?limit=50/.test(r.url()));
   await page.goto(`/work-orders?q=${tag}`);
+  expect((await listed).status()).toBe(200);
   await expect(page.getByTestId('red-label').filter({ visible: true }).first()).toContainText('12 gün kaldı');
   await shot?.('santiye');
   const items = (await (await page.request.get(`/api/v1/work-orders?q=${tag}`, { headers: H })).json()).items as { id: string }[];

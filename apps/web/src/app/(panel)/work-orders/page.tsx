@@ -346,7 +346,8 @@ function WorkOrdersList() {
       if (tab === 'ending') p.set('section', 'ending');
       else if (tab === 'all') p.set('view', 'all');
       else if (tab === 'overdue') p.set('overdue', 'true');
-      else if (tab !== 'open') p.set('status', tab);
+      // Genel bakış bir durum değildir: gönderilirse sunucu reddeder, sekme sayıları boş kalır.
+      else if (tab !== 'open' && tab !== 'board') p.set('status', tab);
       if (tab === 'ON_HOLD' && hold) p.set('holdReason', hold);
       if (type) p.set('type', type);
       if (responsible) p.set('responsibleId', responsible);

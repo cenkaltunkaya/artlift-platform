@@ -98,6 +98,10 @@ describe('Teklif takip', () => {
     expect(sheet).toContain('Takip Sitesi');
     expect(sheet).toContain('630/1000');
     expect(sheet).not.toMatch(/Maliyet|Kâr/);
+    // Bilgi sayfasında süzgeç değeri Türkçe.
+    const info = strFromU8(files['xl/worksheets/sheet2.xml']!);
+    expect(info).toContain('Sekme: Beklemede');
+    expect(info).not.toContain('pending');
   });
 
   it('elle gönderildi: SENT olur, müşteriye mesaj yazılmaz, işlem geçmişine düşer; reddedilen arşive geçer', async () => {

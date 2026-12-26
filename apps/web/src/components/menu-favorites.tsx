@@ -111,7 +111,7 @@ export function MenuFavorites({ fav, editing, onEdit, onAdd, currentHref, countO
           {editing ? t('done') : t('edit')}
         </button>
       </div>
-      <ul ref={list} data-record-menu className="grid grid-cols-4 gap-x-2 gap-y-4 pt-1">
+      <ul ref={list} data-record-menu className="grid grid-cols-4 gap-x-2 gap-y-4 pt-1 [[data-compact]_&]:gap-y-2.5">
         {items.map((p) => {
           const style: CSSProperties = { order: shown.indexOf(p.key) };
           if (!editing)
@@ -188,7 +188,7 @@ export function MenuFavorites({ fav, editing, onEdit, onAdd, currentHref, countO
         {(editing || !items.length) && !fav.full && (
           <li className="min-w-0" style={{ order: MENU_FAVORITES_MAX }}>
             <button type="button" onClick={onAdd} className="flex w-full flex-col items-center gap-1.5 text-center text-brand active:opacity-60">
-              <span className="flex size-13 items-center justify-center rounded-2xl border-2 border-dashed border-brand/50">
+              <span className="flex size-13 items-center justify-center rounded-2xl border-2 border-dashed [[data-compact]_&]:size-11 border-brand/50">
                 <Plus className="size-6" aria-hidden />
               </span>
               <span className="w-full text-xs leading-tight font-medium">{t('add')}</span>

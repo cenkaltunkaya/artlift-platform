@@ -3,7 +3,7 @@ import { Briefcase, Building2, ChevronRight, House, Package, Settings, Users, Wa
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { Dialog as D } from 'radix-ui';
-import { useState, type Ref } from 'react';
+import { useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { cn } from '@/lib/cn';
 import { useIsCustomer } from '@/lib/session';
 import { useVisibleArea } from '@/lib/viewport';
@@ -77,6 +77,36 @@ export function PhoneMenu({ ref, tabBar, onNavigate }: { /** Radix kapanış ani
 /** Bölüm simgeleri (yalnız telefonda; bilgisayardaki yan menüde bölüm başlığı yazıdır). */
 const GROUP_ICON: Record<string, LucideIcon> = { general: House, admin: Briefcase, field: Wrench, customers: Building2, finance: Wallet, stock: Package, staff: Users, settings: Settings };
 
+/** Bölüm satırı en az 40, en çok 52 px; 44'ün altına düşecekse önce simgeler küçülür. */
+const ROW = { min: 40, tight: 44, max: 52 };
+
+/**
+ * Bölümler kapalıyken menü kaydırmadan tek ekrana sığar, Ayarlar yarım kalmaz (Cenk 26.12.2026): satır yüksekliği
+ * simgelerden kalan yere bölünür. Düzenlerken ölçü değişmez (satırlar zıplamasın).
+ */
+function useFitRows(groups: number, favorites: number, editing: boolean) {
+  const nav = useRef<HTMLElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ row: 48, compact: false });
+  useLayoutEffect(() => {
+    if (editing || !nav.current || !top.current) return;
+    const measure = () => {
+      const free = nav.current!.clientHeight;
+      const lines = Math.max(1, Math.ceil(favorites / 4));
+      // Simgelerin olağan boydaki yeri: başlık 48, satır 73, satır arası 16 px.
+      const compact = (free - (48 + lines * 73 + (lines - 1) * 16)) / groups < ROW.tight + 2;
+      const row = Math.min(ROW.max, Math.max(ROW.min, Math.floor((free - top.current!.offsetHeight) / groups) - 1));
+      setFit((f) => (f.row === row && f.compact === compact ? f : { row, compact }));
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(nav.current);
+    seen.observe(top.current);
+    return () => seen.disconnect();
+  }, [groups, favorites, editing]);
+  return { nav, top, ...fit };
+}
+
 function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view: MenuView; setView: (v: MenuView) => void }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
@@ -84,6 +114,7 @@ function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view:
   const fav = useMenuFavorites();
   const [open, setOpen] = useState<string | null>(null);
   const items = menu.groups.flatMap((g) => g.items);
+  const fit = useFitRows(menu.groups.length, fav.items.length, view !== 'menu');
   const currentHref = activeHref(pathname, [...items.flatMap((i) => i.hrefs), ...fav.items.map((p) => p.href)]);
 
   const grid = (list: ResolvedItem[], cols: string) => (
@@ -108,18 +139,20 @@ function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view:
   if (view === 'pick') return <FavoritePicker fav={fav} onClose={() => setView('edit')} />;
   const editing = view === 'edit';
   return (
-    <nav className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2" aria-label={t('main')}>
-      <MenuFavorites
-        fav={fav}
-        editing={editing}
-        onEdit={(on) => setView(on ? 'edit' : 'menu')}
-        onAdd={() => setView('pick')}
-        currentHref={currentHref}
-        countOf={(href) => items.filter((i) => i.href === href).reduce((n, i) => n + countOf(i), 0)}
-        onNavigate={onNavigate}
-      />
+    <nav ref={fit.nav} data-compact={fit.compact || undefined} style={{ ['--menu-row' as string]: `${fit.row}px` }} className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" aria-label={t('main')}>
+      <div ref={fit.top} className="pb-3">
+        <MenuFavorites
+          fav={fav}
+          editing={editing}
+          onEdit={(on) => setView(on ? 'edit' : 'menu')}
+          onAdd={() => setView('pick')}
+          currentHref={currentHref}
+          countOf={(href) => items.filter((i) => i.href === href).reduce((n, i) => n + countOf(i), 0)}
+          onNavigate={onNavigate}
+        />
+      </div>
       {/* Düzenlerken alttaki bölümler solar: yanlışlıkla sayfa açılmasın. */}
-      <ul inert={editing} className={cn('mt-4 border-t border-line transition-opacity', editing && 'opacity-40')}>
+      <ul inert={editing} className={cn('border-t border-line transition-opacity', editing && 'opacity-40')}>
         {menu.groups.map((g) => {
           const Icon = GROUP_ICON[g.key] ?? House;
           const expanded = open === g.key;
@@ -137,7 +170,7 @@ function MenuBody({ onNavigate, view, setView }: { onNavigate: () => void; view:
                   const row = e.currentTarget.parentElement;
                   if (!expanded) setTimeout(() => row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 220);
                 }}
-                className="flex h-12 w-full items-center gap-3 text-start active:bg-canvas"
+                className="flex h-(--menu-row) w-full items-center gap-3 text-start active:bg-canvas"
               >
                 <Icon className="size-5 shrink-0 text-brand" aria-hidden />
                 <span className={cn('flex-1 text-base', g.key === activeGroup && 'font-semibold')}>{t(`group.${g.key}`)}</span>

@@ -109,3 +109,24 @@ test('alt çubuk ve menü açık temada açık renktir; iPhone alt çizgi üstü
   const m = (await menu(page).boundingBox())!;
   expect(Math.abs(m.y + m.height - (await bar.boundingBox())!.y)).toBeLessThanOrEqual(1);
 });
+
+test('bölümler kapalıyken menü kaydırmadan sığar: Ayarlar tam görünür (8 ve 12 simge)', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride' as never, { insets: { top: 62, bottom: 34, left: 0, right: 0 } } as never);
+  await loginOwner(page);
+  const twelve = ['dashboard', 'me', 'tasks', 'partners', 'notifications', 'profile', 'quotes', 'contracts', 'reports', 'field', 'faults', 'dispatch'];
+  try {
+    for (const list of [null, twelve]) {
+      await reset(page, list);
+      await page.goto('/');
+      await openMenu(page);
+      await expect(menu(page).locator('[data-fav], [data-record-menu] li')).toHaveCount(list ? 12 : 8);
+      const nav = menu(page).getByRole('navigation');
+      await expect.poll(() => nav.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+      await expect(menu(page).getByRole('button', { name: 'Ayarlar', exact: true })).toBeInViewport({ ratio: 1 });
+    }
+  } finally {
+    await reset(page, null);
+  }
+});

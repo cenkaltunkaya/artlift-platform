@@ -1,6 +1,6 @@
 # ADR-0013: Cari hesap birimidir; tek apartmanda bina gizlenir, yönetim şirketi bağlı carilerle kurulur
 
-- Tarih: 26.12.2026 · Durum: Kabul (1. parça uygulandı; yönetim şirketi bağı sırada)
+- Tarih: 26.12.2026 · Durum: Kabul (uygulandı)
 - Ayrıntı: `docs/01-gereksinimler.md` "Tek apartmanda bina katmanı gizlenir; yönetim şirketi"
 
 ## Bağlam

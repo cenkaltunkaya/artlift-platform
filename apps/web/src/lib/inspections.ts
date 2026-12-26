@@ -9,6 +9,7 @@ import type {
   InspectionSource,
   InspectionStatus,
   LabelColor,
+  LabelDue,
   LabelStatus,
 } from '@artlift/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -58,7 +59,7 @@ export type AppointmentRef = {
   technician: StaffRef | null;
 };
 
-export type OverviewPage = { items: OverviewRow[]; nextCursor: string | null; counts: Record<LabelStatus, number> };
+export type OverviewPage = { items: OverviewRow[]; nextCursor: string | null; counts: Record<LabelStatus, number>; /** Yalnız `due` sorgusunda (ana sayfa Etiket takibi). */ dueCounts?: Record<LabelDue, number> };
 
 export type InspectionListItem = {
   id: string;

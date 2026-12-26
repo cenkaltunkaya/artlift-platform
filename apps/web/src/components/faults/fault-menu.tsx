@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { DeleteDialog } from '@/components/delete-record';
+import { useStar } from '@/components/important';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -56,6 +57,7 @@ export function useFaultMenu() {
     }
   };
 
+  const star = useStar();
   const menu = useRecordMenu<FaultRow>((f) => {
     const open = f.status === 'OPEN' || f.status === 'ASSIGNED';
     const active = f.status !== 'RESOLVED' && f.status !== 'CANCELLED';
@@ -66,6 +68,7 @@ export function useFaultMenu() {
       subtitle: [f.number, t(`status.${f.status}`), f.assignee ? fullName(f.assignee) : null].filter(Boolean).join(' · '),
       icon: <Siren />,
       actions: [
+        star.action('fault', f.id, f.status),
         open && can('fault.assign') && { key: 'assign', label: f.assignee ? t('reassign') : t('assignTo'), icon: <UserRoundCog />, onSelect: () => setPending({ kind: 'assign', f }) },
         active && !f.trapped && can('fault.assign') && { key: 'priority', label: t(f.urgent ? 'priority.makeNormal' : 'priority.makeUrgent'), icon: <Zap />, onSelect: () => void priority(f, !f.urgent) },
         canPostponeFault(f) && can('fault.assign') && { key: 'postpone', label: postponed ? tp('change') : tp('button'), icon: <CalendarClock />, onSelect: () => setPending({ kind: 'postpone', f }) },

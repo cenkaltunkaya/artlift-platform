@@ -14,6 +14,7 @@ import { QuoteLinesCard, QuoteTotals } from '@/components/quotes/quote-view';
 import { WorkItemsView } from '@/components/quotes/work-items';
 import { ConvertDialog, DeliverDialog, ScheduleFaultDialog } from '@/components/quotes/next-step';
 import { OpenFromQuoteDialog } from '@/components/work-orders/open-dialogs';
+import { StarButton } from '@/components/important';
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
@@ -179,6 +180,7 @@ function QuoteDetailView({ id }: { id: string }) {
             <>
               <span className="font-mono">{x.displayNumber}</span>
               <QuoteStatusBadge status={x.status} />
+              {!deleted && <StarButton kind="quote" id={x.id} status={x.status} />}
             </>
           }
           actions={

@@ -241,3 +241,7 @@ export function attendancePrompt(input: {
   const end = input.shift.end === '23:59' ? 24 * 60 : minutesOf(input.shift.end);
   return input.minutes >= minutesOf(input.shift.start) - lead && input.minutes < end ? 'start' : null;
 }
+
+/** Ana sayfa "Mesai takip" satırının durumu (26.12.2026, Cenk); sıra listedeki sıradır. */
+export const ATTENDANCE_BOARD_STATES = ['NOT_STARTED', 'WORKING', 'DONE', 'LEAVE', 'OFF'] as const;
+export type AttendanceBoardState = (typeof ATTENDANCE_BOARD_STATES)[number];

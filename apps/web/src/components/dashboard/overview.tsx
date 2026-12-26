@@ -1,372 +1,133 @@
 'use client';
-import {
-  BadgeCheck,
-  CalendarClock,
-  ChevronRight,
-  CircleAlert,
-  CircleCheckBig,
-  CloudOff,
-  Inbox,
-  FileSignature,
-  FileText,
-  HardHat,
-  Package,
-  Send,
-} from 'lucide-react';
-import { FaultIcon, TrappedIcon, MaintenanceIcon } from '@/components/icons';
+import { CalendarClock, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
+import { FaultIcon, MaintenanceIcon } from '@/components/icons';
 import { FoldItem, useTabletScreen } from '@/components/ui/accordion';
-import { FaultStatusBadge } from '@/components/faults/badges';
-import { TopFaultsCard } from './top-faults';
-import { WaitingPartsCard } from './waiting-parts';
-import { deadQuery, useTileStats } from './tile-stats';
-import { QueryPending } from '@/components/ui/load-error';
-import { Card, CardHeader, Skeleton, StatTile } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { useDate } from '@/lib/format';
 import { countText, useHomeSummary } from '@/lib/home-summary';
-import { useDay } from '@/lib/quotes';
 import { useApprovalInbox } from '@/lib/approval-inbox';
 import { useCan } from '@/lib/session';
+import { EndingSitesCard } from '@/components/work-orders/site-cards';
+import { AttendanceSection, useAttendanceBoard } from './attendance-section';
+import { FaultsSection, LabelsSection, MaintenanceSection, QuotesSection } from './home-sections';
+import { ImportantCard, type Attention } from './important-card';
+import { useTileStats, type TileStat } from './tile-stats';
+import { TopFaultsCard } from './top-faults';
+import { WaitingPartsCard } from './waiting-parts';
 
-type Tone = 'danger' | 'warning';
-type Attention = { key: string; icon: ReactNode; tone: Tone; count: number | string; href: string };
-
-const toneDot: Record<Tone, string> = {
-  danger: 'bg-danger-soft text-danger ring-danger/15',
-  warning: 'bg-warning-soft text-warning ring-warning/15',
-};
+const TILE_ICON: Record<TileStat['key'], ReactNode> = { openFaults: <FaultIcon />, maintenance: <MaintenanceIcon />, overdueMaintenance: <CalendarClock />, awaitingQuotes: <Send /> };
+/** İkon rengi bölümünkiyle aynı (arıza bordo, bakım yeşil, teklif mavi); geciken bakım yalnız varken kırmızı. */
+const TILE_TONE: Record<TileStat['key'], string> = { openFaults: 'text-prio-critical', maintenance: 'text-success', overdueMaintenance: 'text-muted', awaitingQuotes: 'text-brand' };
 
 /**
- * Ana sayfa özet paneli: her birimden kısa sayılar, dikkat isteyenler ve yaklaşan bitişler.
- * Her blok yalnızca kişinin o birimi görme yetkisi varsa yüklenir ve gösterilir.
+ * Telefonda dört özet sayı: ince, yatay düğmeler (Cenk 26.12.2026: "bu kadar büyük kare olmasın"). Bilgisayar ve tablette
+ * aynı sayılar karşılama kutusunun içindedir (HeroStats, gorsel-09).
  */
-export function DashboardOverview({ afterTiles }: { afterTiles?: ReactNode } = {}) {
+function HomeTiles() {
   const t = useTranslations('dashboard.overview');
   const tc = useTranslations('common');
-  const can = useCan();
-  const d = useDate();
-  const day = useDay();
+  const { stats } = useTileStats();
+  if (!stats.length) return null;
+  return (
+    <div data-testid="home-tiles" className="grid grid-cols-2 gap-2 sm:hidden">
+      {stats.map((s) => (
+        <Link
+          key={s.key}
+          href={s.href}
+          className={cn('flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-surface px-3 py-1.5 active:bg-canvas', s.tone === 'danger' && s.alert ? 'border-danger/40' : 'border-line')}
+        >
+          <span aria-hidden className={cn('shrink-0 [&>svg]:size-4.5', s.key === 'overdueMaintenance' && s.alert ? 'text-danger' : TILE_TONE[s.key])}>
+            {TILE_ICON[s.key]}
+          </span>
+          <span className={cn('text-lg leading-none font-semibold tabular-nums', s.tone === 'danger' && s.alert && 'text-danger')}>{s.value}</span>
+          <span className="min-w-0 flex-1 text-xs leading-tight text-muted">
+            {t(`tileShort.${s.key}`)}
+            {s.failed && (
+              <span data-testid="tile-load-error" className="block text-danger">
+                {tc('loadError.short')}
+              </span>
+            )}
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
+}
 
+const COLUMN = 'max-lg:contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5';
+
+/**
+ * Ana sayfa (26.12.2026, Cenk; docs/01 "Ana sayfa düzeni"): özet sayılar, varsa Önemli işler, sonra sabit sırayla Arızalar,
+ * Bakımlar, Teklif takip, Etiket takibi. Her bölüm yalnız kişinin o birimi görme yetkisi varsa yüklenir ve gösterilir.
+ */
+export function DashboardOverview({ labelsHref, after }: { /** Etiket takibi gösterilecekse "Tümü" adresi. */ labelsHref?: string; after?: ReactNode }) {
+  const can = useCan();
   const seeFaults = can('fault.read');
   const seeMaintenance = can('maintenance.read');
   const seeQuotes = can('quote.read');
   const seeContracts = can('contract.read');
-  const seeInspections = can('inspection.read');
   const seeStock = can('stock.read');
   const seeWorkOrders = can('workorder.read');
   // Onaylar kutusuyla aynı sorgular (menü rozetiyle paylaşılır; yetkisi olmayan kaynak sorgulanmaz).
   const inbox = useApprovalInbox();
-
-  // mimari-10: kutuların hepsi tek istekten gelir (`GET /home-summary`; karşılama kutusundaki sayılarla ortak).
+  // mimari-10: sayılar tek istekten gelir (`GET /home-summary`; karşılama kutusuyla ortak).
   const { box } = useHomeSummary();
+  const seeAttendance = can('attendance.read');
+  const board = useAttendanceBoard();
   const faults = box('faults');
-  const maintenance = box('maintenance');
-  const quoteStats = box('quoteStats');
-  const expiringQuotes = box('quotesExpiring');
   // Ar-Ge 19.12.2026: onaylanıp işe dönüşmemiş teklif (sözleşme/iş emri/arıza kaydı açılmamış) sahipsiz kalmasın.
   const notStarted = box('quotesNotStarted');
   const contracts = box('contracts');
-  const labels = box('labels');
   const critical = box('stockCritical');
   const overdue = box('workOrdersOverdue');
 
-  const fc = faults.data?.counts;
-  const openFaults = fc ? fc.OPEN + fc.ASSIGNED + fc.IN_PROGRESS : undefined;
-  const trapped = fc?.TRAPPED ?? 0;
-  const mc = maintenance.data?.counts;
-  const mTotal = mc ? mc.PLANNED + mc.IN_PROGRESS + mc.COMPLETED : 0;
-  const mPct = mc && mTotal ? Math.round((mc.COMPLETED / mTotal) * 100) : 0;
-  const overdueMaintenance = maintenance.data?.overdue;
-  // Veri hiç alınamadıysa sayı yerinde sonsuza dek "…" kalmaz: "—" ve altında "Bilgi yüklenemedi" (denetim 24.12, gorsel-01).
-  const dead = deadQuery;
-  const n = (v: number | string | undefined, q?: Parameters<typeof dead>[0]) => (v === undefined ? (q && dead(q) ? '—' : '…') : v);
-  const tileFailed = (q: Parameters<typeof dead>[0]) =>
-    dead(q) ? (
-      <span data-testid="tile-load-error" className="mt-1 block text-xs text-danger">
-        {tc('loadError.short')}
-      </span>
-    ) : null;
-  // "Onay bekleyen iş": işe dönüşmeyen teklif ve işlenemeyen saha kaydı kendi satırlarında ayrı sayılır.
+  const trapped = faults.data?.counts.TRAPPED ?? 0;
+  // "Onay bekleyen iş": işe dönüşmeyen teklif ve işlenemeyen saha kaydı kendi kutularında ayrı sayılır.
   const { counts: ic, visible: iv } = inbox;
-  const pendingApprovals = ic.staff + ic.parts + ic.portal + ic.inspections + ic.deletion;
+  const approvals = ic.staff + ic.parts + ic.portal + ic.inspections + ic.deletion;
   const seeApprovals = iv.staff || iv.parts || iv.portal || iv.inspections || iv.deletion;
-
+  // Havuzdaki arıza, süresi dolan teklif ve etiketler kendi bölümlerinde görünür; burada yinelenmez.
   const candidates: (Attention | false | 0 | undefined)[] = [
-    seeFaults && trapped > 0 && { key: 'trapped', icon: <TrappedIcon />, tone: 'danger' as const, count: trapped, href: '/faults?trapped=true' },
-    seeFaults && fc && fc.OPEN > 0 && { key: 'pool', icon: <CircleAlert />, tone: 'warning' as const, count: fc.OPEN, href: '/faults?status=OPEN' },
-    seeApprovals && !inbox.loading && pendingApprovals > 0 && { key: 'approvals', icon: <Inbox />, tone: 'warning' as const, count: pendingApprovals, href: '/staff/approvals' },
-    iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', icon: <CloudOff />, tone: 'warning' as const, count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
-    seeInspections && labels.data && labels.data.counts.EXPIRED > 0 && { key: 'labelExpired', icon: <BadgeCheck />, tone: 'danger' as const, count: labels.data.counts.EXPIRED, href: '/inspections?labelStatus=EXPIRED' },
-    seeWorkOrders && overdue.data && overdue.data.count > 0 && { key: 'overdueWork', icon: <HardHat />, tone: 'danger' as const, count: countText(overdue.data), href: '/work-orders?tab=overdue' },
-    seeQuotes && notStarted.data && notStarted.data.count > 0 && { key: 'quotesNotStarted', icon: <FileText />, tone: 'warning' as const, count: notStarted.data.count, href: '/quotes?view=not_started' },
-    seeQuotes && expiringQuotes.data && expiringQuotes.data.count > 0 && { key: 'quotesExpiring', icon: <FileText />, tone: 'warning' as const, count: countText(expiringQuotes.data), href: '/quotes?view=expiring' },
-    seeContracts && contracts.data && contracts.data.count > 0 && { key: 'contractsEnding', icon: <FileSignature />, tone: 'warning' as const, count: countText(contracts.data), href: '/contracts' },
-    seeInspections && labels.data && labels.data.counts.DUE_SOON > 0 && { key: 'labelDueSoon', icon: <BadgeCheck />, tone: 'warning' as const, count: labels.data.counts.DUE_SOON, href: '/inspections?labelStatus=DUE_SOON' },
-    seeStock && critical.data && critical.data.count > 0 && { key: 'stockCritical', icon: <Package />, tone: 'warning' as const, count: countText(critical.data), href: '/stock/materials?belowCritical=true' },
+    seeFaults && trapped > 0 && { key: 'trapped', tone: 'danger', count: trapped, href: '/faults?trapped=true' },
+    seeWorkOrders && overdue.data && overdue.data.count > 0 && { key: 'overdueWork', tone: 'danger', count: countText(overdue.data), href: '/work-orders?tab=overdue' },
+    seeApprovals && !inbox.loading && approvals > 0 && { key: 'approvals', tone: 'warning', count: approvals, href: '/staff/approvals' },
+    iv.unprocessed && ic.unprocessed > 0 && { key: 'unprocessed', tone: 'warning', count: ic.unprocessed, href: '/field-unprocessed?status=OPEN' },
+    seeQuotes && notStarted.data && notStarted.data.count > 0 && { key: 'quotesNotStarted', tone: 'warning', count: notStarted.data.count, href: '/quotes?view=not_started' },
+    seeContracts && contracts.data && contracts.data.count > 0 && { key: 'contractsEnding', tone: 'warning', count: countText(contracts.data), href: '/contracts' },
+    seeStock && critical.data && critical.data.count > 0 && { key: 'stockCritical', tone: 'warning', count: countText(critical.data), href: '/stock/materials?belowCritical=true' },
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
-  // Kaynaklardan biri hiç alınamadıysa "dikkat isteyen yok" yazılmaz (denetim 24.12, web-kod-09). gorsel-01: kutuyu
-  // besleyen bütün kaynaklar sayılır (etiket, iş emri, stok, işe dönüşmeyen teklif de); bir kısmı geldiyse gelenler
-  // listelenir, altına "Bilgi yüklenemedi – Tekrar dene" satırı eklenir.
-  const attentionSources = [seeFaults && faults, seeQuotes && expiringQuotes, seeQuotes && notStarted, seeContracts && contracts, seeInspections && labels, seeWorkOrders && overdue, seeStock && critical];
-  const attentionFailed = attentionSources.some((q) => q && q.isError && q.data === undefined);
-  const attentionLoading = (seeFaults && faults.isLoading) || (seeQuotes && expiringQuotes.isLoading) || (seeContracts && contracts.isLoading) || inbox.loading;
-
-  // Yaklaşan bitişler: 7 gün içinde süresi dolacak teklifler + 30 gün içinde biten sözleşmeler, en yakın önce.
-  const upcoming = [
-    ...(expiringQuotes.data?.items ?? []).map((q) => ({
-      id: `q-${q.id}`,
-      href: `/quotes/${q.id}`,
-      kind: 'quote' as const,
-      number: q.number,
-      who: q.customer,
-      days: q.days,
-      date: q.date,
-    })),
-    ...(contracts.data?.items ?? []).map((c) => ({
-      id: `c-${c.id}`,
-      href: `/contracts/${c.id}`,
-      kind: 'contract' as const,
-      number: c.number,
-      who: c.customer,
-      days: c.days,
-      date: c.date,
-    })),
-  ]
-    .sort((a, b) => a.days - b.days)
-    .slice(0, 6);
-
-  const showUpcoming = seeQuotes || seeContracts;
-  // Saha personelinde "Bugünkü işlerim" kartı arızaları gösterir; burada yalnız etiket uyarıları kalırsa ve boşsa
-  // "dikkat isteyen iş yok" yazısı yanlış güven veriyordu (kullanıcı denemesi, havuzda mahsur varken).
-  const fieldOnly = !seeFaults && (can('fault.claim') || can('maintenance.perform'));
-  // 19.12.2026 (Ar-Ge): "Aktif sözleşme" her gün aynıydı ve iş doğurmuyordu; yerine "Geciken bakım" geldi.
-  const tiles = [seeFaults, seeMaintenance, seeMaintenance, seeQuotes].filter(Boolean).length;
-  if (!tiles && !showUpcoming && !seeInspections && !seeStock && !seeWorkOrders && !seeApprovals && !iv.unprocessed) return afterTiles ? <div className="mb-6">{afterTiles}</div> : null;
+  // Kaynaklardan biri hiç alınamadıysa kart bunu söyler (denetim 24.12, web-kod-09, gorsel-01).
+  const sources = [seeFaults && faults, seeQuotes && notStarted, seeContracts && contracts, seeWorkOrders && overdue, seeStock && critical, seeAttendance && board];
+  const failed = sources.some((q) => q && q.isError && q.data === undefined);
 
   return (
-    <div className="mb-8 flex flex-col gap-5">
-      {tiles > 0 && (
-        // Bilgisayar ve tablette bu dört sayı karşılama kutusunun içindedir (HeroStats, gorsel-09); kutular yalnız telefonda.
-        <div data-testid="home-tiles" className="grid grid-cols-2 gap-3 sm:hidden">
-          {seeFaults && (
-            <StatTile
-              href="/faults"
-              icon={<FaultIcon />}
-              // Kırmızı yalnız mahsur varken (marka-19): açık arıza sayısı sıfırdan büyük diye kırmızı yanmaz.
-              tone={trapped > 0 ? 'danger' : 'warning'}
-              alert={!!fc?.OPEN}
-              label={t('tile.openFaults')}
-              value={n(openFaults, faults)}
-            >
-              {tileFailed(faults)}
-            </StatTile>
-          )}
-          {seeMaintenance && (
-            <StatTile href="/maintenance" icon={<MaintenanceIcon />} tone="success" label={t('tile.maintenance')} value={mc ? `${mc.COMPLETED}/${mTotal}` : n(undefined, maintenance)}>
-              {tileFailed(maintenance)}
-              {mc && mTotal > 0 && (
-                <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-canvas">
-                  <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${mPct}%` }} />
-                </span>
-              )}
-            </StatTile>
-          )}
-          {seeMaintenance && (
-            <StatTile
-              href="/maintenance?when=OVERDUE"
-              icon={<CalendarClock />}
-              tone="danger"
-              alert={!!overdueMaintenance}
-              label={t('tile.overdueMaintenance')}
-              value={n(overdueMaintenance, maintenance)}
-            >
-              {tileFailed(maintenance)}
-            </StatTile>
-          )}
-          {seeQuotes && <StatTile href="/quotes?view=awaiting" icon={<Send />} tone="warning" label={t('tile.awaitingQuotes')} value={n(quoteStats.data?.awaiting, quoteStats)}>{tileFailed(quoteStats)}</StatTile>}
+    <div className="mb-6 flex flex-col gap-3 empty:hidden sm:gap-5">
+      <HomeTiles />
+      <ImportantCard
+        late={(board.data?.items ?? []).filter((i) => i.late).map((i) => `${i.user.firstName} ${i.user.lastName}`)}
+        attention={attention} sources={sources} failed={failed} />
+      {/* Telefonda sıra Cenk'in dediği gibi (Arızalar, Bakımlar, Teklif takip, Etiket takibi); bilgisayarda iki sütun, kart
+          boyları farklı olunca boşluk kalmaz. */}
+      <div className="flex flex-col gap-3 empty:hidden sm:gap-5 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className={COLUMN}>
+          {seeFaults && <div className="max-lg:order-1"><FaultsSection /></div>}
+          {seeQuotes && <div className="max-lg:order-3"><QuotesSection /></div>}
+          {seeFaults && <div className="max-lg:order-7"><PhoneFold><TopFaultsCard /></PhoneFold></div>}
         </div>
-      )}
-      {afterTiles}
-
-      {!(fieldOnly && attention.length === 0) && (
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="min-w-0 lg:col-span-2" data-testid="attention-card">
-          <CardHeader icon={<CircleAlert />} title={t('attention.title')} description={t('attention.description')} />
-          {attentionLoading ? (
-            <div className="flex flex-col gap-2 p-5">
-              <Skeleton className="h-11" />
-              <Skeleton className="h-11" />
-            </div>
-          ) : attentionFailed && attention.length === 0 ? (
-            <QueryPending queries={attentionSources}>{null}</QueryPending>
-          ) : attention.length === 0 ? (
-            <div className="flex items-center gap-3 px-5 py-6">
-              <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-success-soft text-success ring-1 ring-success/15 ring-inset">
-                <CircleCheckBig className="size-5" />
-              </span>
-              <p className="text-sm text-muted">{t('attention.allClear')}</p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-line">
-              {attention.map((a) => (
-                <li key={a.key}>
-                  <Link href={a.href} className="flex min-h-14 items-center gap-3 px-5 py-2.5 hover:bg-canvas">
-                    <span aria-hidden className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset [&>svg]:size-5', toneDot[a.tone])}>
-                      {a.icon}
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm font-medium">{t(`attention.${a.key}`)}</span>
-                    <span className={cn('text-lg font-semibold tabular-nums', a.tone === 'danger' ? 'text-danger' : 'text-warning')}>{a.count}</span>
-                    <ChevronRight className="size-4 text-muted" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-              {attentionFailed && (
-                <li>
-                  <QueryPending queries={attentionSources}>{null}</QueryPending>
-                </li>
-              )}
-            </ul>
-          )}
-        </Card>
-
-        {seeMaintenance && (
-          <Card className="min-w-0">
-            <CardHeader icon={<CalendarClock />} title={t('month.title')} />
-            <div className="p-5">
-              {mc ? (
-                <>
-                  <p className="flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tabular-nums">%{mPct}</span>
-                    <span className="text-sm text-muted">{t('month.done')}</span>
-                  </p>
-                  <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-canvas" aria-hidden>
-                    <span className="bg-success" style={{ inlineSize: `${mTotal ? (mc.COMPLETED / mTotal) * 100 : 0}%` }} />
-                    <span className="bg-warning" style={{ inlineSize: `${mTotal ? (mc.IN_PROGRESS / mTotal) * 100 : 0}%` }} />
-                  </div>
-                  <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-                    {(
-                      [
-                        ['COMPLETED', 'bg-success'],
-                        ['IN_PROGRESS', 'bg-warning'],
-                        ['PLANNED', 'bg-line'],
-                      ] as const
-                    ).map(([k, dot]) => (
-                      <div key={k} className="rounded-lg bg-canvas px-2 py-2.5">
-                        <dt className="flex items-center justify-center gap-1.5 text-xs text-muted">
-                          <span aria-hidden className={cn('size-2 rounded-full', dot)} />
-                          {t(`month.${k}`)}
-                        </dt>
-                        <dd className="mt-0.5 text-lg font-semibold tabular-nums">{mc[k]}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <Link href="/maintenance" className="mt-4 inline-flex items-center gap-1 tap-44 text-sm font-medium text-brand hover:underline">
-                    {t('month.open')}
-                    <ChevronRight className="size-4" aria-hidden />
-                  </Link>
-                </>
-              ) : (
-                <QueryPending queries={[maintenance]}>
-                  <Skeleton className="h-40" />
-                </QueryPending>
-              )}
-            </div>
-          </Card>
-        )}
+        <div className={COLUMN}>
+          {seeMaintenance && <div className="max-lg:order-2"><MaintenanceSection /></div>}
+          {labelsHref && <div className="max-lg:order-4"><LabelsSection href={labelsHref} /></div>}
+          {/* 26.12.2026 (Cenk): kim mesaide, kim başlatmadı; telefonda bölümlerin en altında. */}
+          {seeAttendance && <div id="mesai" className="scroll-mt-20 max-lg:order-8"><AttendanceSection /></div>}
+          {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler; boşsa görünmez. */}
+          {seeWorkOrders && <div className="max-lg:order-5 empty:hidden [&>*]:mb-0"><EndingSitesCard /></div>}
+          {seeFaults && <div className="max-lg:order-6 empty:hidden"><WaitingPartsCard /></div>}
+        </div>
       </div>
-      )}
-
-      {(seeFaults || showUpcoming) && (
-        <div className={cn('grid gap-5 lg:grid-cols-2', seeFaults && showUpcoming && 'xl:grid-cols-3')}>
-          {seeFaults && (
-            <Card className="min-w-0">
-              <CardHeader
-                icon={<FaultIcon />}
-                title={t('faults.title')}
-                actions={
-                  <Link href="/faults" className="tap-44 text-sm font-medium text-brand hover:underline">
-                    {t('seeAll')}
-                  </Link>
-                }
-              />
-              {!faults.data ? (
-                <QueryPending queries={[faults]}>
-                  <Skeleton className="m-5 h-32" />
-                </QueryPending>
-              ) : faults.data.items.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-muted">{t('faults.empty')}</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {faults.data.items.map((f) => (
-                    <li key={f.id}>
-                      <Link href={`/faults/${f.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">
-                            {f.elevator.building.name} – {f.elevator.name}
-                          </span>
-                          <span className="block truncate text-xs text-muted">
-                            <span className="font-mono">{f.number}</span> · {d.relative(f.createdAt)}
-                          </span>
-                        </span>
-                        {f.trapped && <span className="sr-only">{t('attention.trapped')}</span>}
-                        <FaultStatusBadge status={f.status} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
-          {seeFaults && <WaitingPartsCard />}
-          {seeFaults && (
-            <PhoneFold>
-              <TopFaultsCard />
-            </PhoneFold>
-          )}
-          {showUpcoming && (
-            <PhoneFold>
-            <Card className="min-w-0">
-              <CardHeader icon={<CalendarClock />} title={t('upcoming.title')} description={t('upcoming.description')} />
-              {(seeQuotes && !expiringQuotes.data) || (seeContracts && !contracts.data) ? (
-                <QueryPending queries={[seeQuotes && expiringQuotes, seeContracts && contracts]}>
-                  <Skeleton className="m-5 h-32" />
-                </QueryPending>
-              ) : upcoming.length === 0 ? (
-                <p className="px-5 py-6 text-sm text-muted">{t('upcoming.empty')}</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {upcoming.map((u) => (
-                    <li key={u.id}>
-                      <Link href={u.href} className="flex items-center gap-3 px-5 py-3 hover:bg-canvas">
-                        <span
-                          aria-hidden
-                          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/15 ring-inset [&>svg]:size-5"
-                        >
-                          {u.kind === 'quote' ? <FileText /> : <FileSignature />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{u.who}</span>
-                          <span className="block truncate text-xs text-muted">
-                            {t(`upcoming.${u.kind}`)} · <span className="font-mono">{u.number}</span> · {day(u.date)}
-                          </span>
-                        </span>
-                        <span className={cn('shrink-0 text-sm font-semibold tabular-nums', u.days <= 7 ? 'text-danger' : 'text-warning')}>
-                          {u.days < 0 ? t('upcoming.passed') : t('upcoming.daysLeft', { days: u.days })}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-            </PhoneFold>
-          )}
-        </div>
-      )}
+      {after && <div className="flex flex-col gap-3 empty:hidden sm:gap-5 [&>*]:mb-0">{after}</div>}
     </div>
   );
 }

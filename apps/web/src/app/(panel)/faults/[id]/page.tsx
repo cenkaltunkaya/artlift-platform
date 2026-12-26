@@ -16,6 +16,7 @@ import { FaultFlags, FaultStatusBadge, RunStateBadge } from '@/components/faults
 import { FaultTargetBadge } from '@/components/faults/target-badge';
 import { PostponeDialog, todayIstanbul, usePostponeDate, useUnpostpone } from '@/components/faults/postpone-dialog';
 import { activePostponement, canPostponeFault } from '@artlift/shared';
+import { StarButton } from '@/components/important';
 import { BackLink } from '@/components/registry/back-link';
 import { mapsUrl } from '@/components/registry/location-picker';
 import { DeleteButton, DeleteDialog, DeletedBanner, type DeletedFields } from '@/components/delete-record';
@@ -164,6 +165,7 @@ export default function FaultDetailPage({ params }: { params: Promise<{ id: stri
         title={
           <>
             {elevatorLabel(f.elevator)}
+            {!deleted && <StarButton kind="fault" id={f.id} status={f.status} />}
           </>
         }
         actions={!deleted && <div className="flex flex-wrap items-center gap-2">

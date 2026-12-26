@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { QuoteStatusBadge } from '@/components/quotes/badges';
 import { SimpleDialog } from '@/components/quotes/quote-dialogs';
+import { StarButton } from '@/components/important';
 import { BackLink } from '@/components/registry/back-link';
 import { DeleteButton, DeletedBanner, type DeletedFields } from '@/components/delete-record';
 import { LinkedRecordsBand } from '@/components/chain/linked-records';
@@ -185,6 +186,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
             <WorkOrderTypeBadge type={w.type} />
             <WorkOrderPriorityBadge priority={w.priority} />
             <RedLabelBadge redLabel={w.redLabel} />
+            {!deleted && <StarButton kind="work_order" id={w.id} status={w.status} />}
           </>
         }
         actions={!deleted && <div className="flex flex-wrap gap-2">

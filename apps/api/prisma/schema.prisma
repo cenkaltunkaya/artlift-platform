@@ -640,6 +640,21 @@ model SavedView {
   @@map("saved_view")
 }
 
+/// 26.12.2026 (Cenk): yıldızlanan ("Önemli") kayıt; ana sayfada en üstte listelenir. Firma genelidir, kayıt başına bir
+/// canlı işaret olur (kısmi tekil dizin migration'da). Kaydın kendisi kind + record_id ile bulunur.
+model ImportantMark {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  /// shared IMPORTANT_KINDS
+  kind        String
+  recordId    String    @map("record_id") @db.Uuid
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@map("important_mark")
+}
+
 /// 24.12.2026 denetim (urun-18): firmanın kendi belgeleri (hizmet yeterlilik belgesi, sorumluluk sigortası...).
 model CompanyDocument {
   id          String    @id @default(uuid(7)) @db.Uuid

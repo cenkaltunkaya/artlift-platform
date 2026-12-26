@@ -31,8 +31,14 @@ import { LABEL_STATUS_TONE } from '@/lib/status-tones';
 
 const TABS = ['labels', 'records', 'pending', 'appointments'] as const;
 type Tab = (typeof TABS)[number];
-const SHOW = ['', 'followUp', 'pendingApproval', 'noAppointment'] as const;
+const SHOW = ['', 'dueSoon', 'dueMonth', 'followUp', 'pendingApproval', 'noAppointment'] as const;
 type Show = (typeof SHOW)[number];
+/** "Göster" seçimi → sunucu süzgeci. dueSoon/dueMonth ana sayfadaki Etiket takibi'nden gelir (26.12.2026). */
+const applyShow = (p: URLSearchParams, show: Show) => {
+  if (show === 'dueSoon') p.set('due', 'soon');
+  else if (show === 'dueMonth') p.set('due', 'month');
+  else if (show) p.set(show, 'true');
+};
 
 const STATUS_ICON: Record<LabelStatus, ReactNode> = {
   VALID: <BadgeCheck />,
@@ -204,7 +210,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
       if (status) p.set('status', status);
       if (color) p.set('color', color);
       if (technician) p.set('technicianId', technician);
-      if (show) p.set(show, 'true');
+      applyShow(p, show);
       if (query) p.set('q', query);
       if (pageParam) p.set('cursor', pageParam);
       return api<OverviewPage>(`/inspections/overview?${p}`);
@@ -266,7 +272,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
                 if (status) p.set('status', status);
                 if (color) p.set('color', color);
                 if (technician) p.set('technicianId', technician);
-                if (show) p.set(show, 'true');
+                applyShow(p, show);
                 if (query) p.set('q', query);
                 return p;
               }}
@@ -331,7 +337,7 @@ function LabelsTab({ status, setStatus }: { status: LabelStatus | ''; setStatus:
             if (status) p.set('status', status);
             if (color) p.set('color', color);
             if (technician) p.set('technicianId', technician);
-            if (show) p.set(show, 'true');
+            applyShow(p, show);
             if (query) p.set('q', query);
             return p;
           }}

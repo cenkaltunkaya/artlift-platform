@@ -1,8 +1,8 @@
 'use client';
 import { SavedViews } from '@/components/saved-views';
 import { QUOTE_STATUSES, QUOTE_TYPES, type QuoteStatus, type QuoteType } from '@artlift/shared';
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2 } from 'lucide-react';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Search, Share2, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
@@ -16,8 +16,8 @@ import { Suspense, useDeferredValue, useState } from 'react';
 import { ProspectBadge, QuoteStatusBadge } from '@/components/quotes/badges';
 import { Button, LinkButton } from '@/components/ui/button';
 import { ClearSearch } from '@/components/ui/clear-search';
-import { Field, Input, Select } from '@/components/ui/field';
-import { FilterBar, MobileTabSelect, type FilterChip } from '@/components/ui/mobile-filters';
+import { Input, Select } from '@/components/ui/field';
+import { FilterBar, MobileTabSelect } from '@/components/ui/mobile-filters';
 import { Badge, Card, EmptyState, PageHeader, Skeleton, ActionsTh } from '@/components/ui/misc';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -29,18 +29,40 @@ import type { Page } from '@/lib/types';
 import { ExportButton } from '@/components/reports/parts';
 import { LoadError } from '@/components/ui/load-error';
 
-const VIEWS = ['all', 'awaiting', 'expiring', 'work_order_pending', 'approved_work', 'not_started', 'archive'] as const;
+const VIEWS = ['all', 'awaiting', 'approved', 'archive', 'expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
+/** Seyrek kullanılanlar "Diğer süzgeçler" listesinde durur; sık kullanılan dördü üst bantta tek dokunuştur. */
+const MORE_VIEWS = ['expiring', 'work_order_pending', 'approved_work', 'not_started'] as const;
+const MORE_STATUSES = ['EXPIRED', 'REJECTED', 'CANCELLED', 'CONVERTED', 'SUPERSEDED'] as const;
+/** Cenk'in saydığı sıra: bakım, montaj, revizyon, (tamirat), parça. */
+const TYPE_ORDER = ['MAINTENANCE', 'INSTALLATION', 'REVISION', 'REPAIR', 'PARTS'] as const satisfies readonly QuoteType[];
 type View = (typeof VIEWS)[number];
 
-function CancelledHint({ onShow }: { onShow: () => void }) {
+/**
+ * Teklif türü (Cenk 26.12.2026: "tık tık dokunacağım, alta listelenecek"): beş tür tek satırda, kaydırmasız. Dokununca
+ * süzer, seçiliye yeniden dokununca kalkar.
+ */
+function TypeButtons({ value, onChange }: { value: QuoteType | ''; onChange: (v: QuoteType | '') => void }) {
   const t = useTranslations('quotes.list');
+  const tt = useTranslations('quotes.type');
   return (
-    <p className="text-note text-muted">
-      {t('archiveHidden')}{' '}
-      <button type="button" className="font-medium text-brand hover:underline" onClick={onShow}>
-        {t('showArchive')}
-      </button>
-    </p>
+    <div role="group" aria-label={t('type')} data-testid="quote-types" className="flex gap-1.5 xl:gap-2">
+      {TYPE_ORDER.map((k) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          aria-label={tt(k)}
+          onClick={() => onChange(value === k ? '' : k)}
+          className={cn(
+            'relative h-10 min-w-0 flex-auto rounded-lg border px-1 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand xl:flex-none xl:px-4',
+            value === k ? 'border-brand bg-brand font-semibold text-on-brand' : 'border-line bg-surface font-medium text-ink hover:bg-canvas',
+          )}
+        >
+          {t(`typeShort.${k}`)}
+          {value === k && <X className="absolute end-0.5 top-0.5 size-3" aria-hidden />}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -56,7 +78,7 @@ function QuotesList() {
   const day = useDay();
   const params = useSearchParams();
   // 19.12.2026: süzgeçler adreste tutulur (kayda girip geri dönünce kaybolmaz).
-  const [view, setViewState] = useState<View>(() => pickParam(params, 'view', VIEWS) || 'all');
+  const [view, setView] = useState<View>(() => pickParam(params, 'view', VIEWS) || 'all');
   const [type, setType] = useState<QuoteType | ''>(() => pickParam(params, 'type', QUOTE_TYPES));
   const [status, setStatus] = useState<QuoteStatus | ''>(() => pickParam(params, 'status', QUOTE_STATUSES));
   const [q, setQ] = useState(params.get('q') ?? '');
@@ -103,7 +125,12 @@ function QuotesList() {
     ],
   }));
 
-  const stats = useQuery({ queryKey: ['quotes', 'stats'], queryFn: () => api<QuoteStats>('/quotes/stats') });
+  const stats = useQuery({
+    // Sayılar seçili türe uyar: banttaki sayı, dokununca açılan listeyle aynıdır.
+    queryKey: ['quotes', 'stats', type],
+    queryFn: () => api<QuoteStats>(`/quotes/stats${type ? `?type=${type}` : ''}`),
+    placeholderData: keepPreviousData,
+  });
   const urlFilters = new URLSearchParams();
   if (view !== 'all') urlFilters.set('view', view);
   if (type) urlFilters.set('type', type);
@@ -136,12 +163,29 @@ function QuotesList() {
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const s = stats.data;
   const tiles = [
-    { key: 'awaiting', tone: 'warning' as const, value: s?.byStatus.SENT ?? 0, view: 'awaiting' as View },
     { key: 'draft', tone: 'neutral' as const, value: s?.byStatus.DRAFT ?? 0, view: 'all' as View, status: 'DRAFT' as QuoteStatus },
-    { key: 'approved', tone: 'success' as const, value: s?.approved ?? 0, view: 'all' as View, status: 'APPROVED' as QuoteStatus },
-    { key: 'acceptance', tone: 'brand' as const, value: s?.acceptanceRate === null || s?.acceptanceRate === undefined ? '—' : f.percent(s.acceptanceRate) },
+    { key: 'sent', tone: 'brand' as const, value: s?.byStatus.SENT ?? 0, view: 'awaiting' as View },
+    { key: 'approved', tone: 'success' as const, value: s?.approved ?? 0, view: 'approved' as View },
+    { key: 'archive', tone: undefined, value: s?.archived ?? 0, view: 'archive' as View },
   ];
-  const setView = (v: View) => setViewState(v);
+  const show = (v: View, st: QuoteStatus | '' = '') => {
+    setView(v);
+    setStatus(st);
+  };
+  // "Diğer süzgeçler": tek listeden tek dokunuş; seçim `view:` ya da `status:` önekiyle taşınır.
+  const more = MORE_VIEWS.some((v) => v === view) ? `view:${view}` : view === 'all' && status && status !== 'DRAFT' ? `status:${status}` : '';
+  const moreOptions = [
+    { key: '', label: t('view.all') },
+    ...MORE_VIEWS.map((v) => ({ key: `view:${v}`, label: t(`view.${v}`) })),
+    // Eski kayıtlı görünümlerden gelen "Gönderildi" / "Onaylandı" da adıyla görünsün.
+    ...QUOTE_STATUSES.filter((k) => MORE_STATUSES.some((m) => m === k) || more === `status:${k}`).map((k) => ({ key: `status:${k}`, label: ts(k) })),
+  ];
+  const setMore = (key: string) => {
+    const [kind, value] = key.split(':');
+    if (kind === 'view') show(value as View);
+    else show('all', (value ?? '') as QuoteStatus | '');
+  };
+  const typeButtons = <TypeButtons value={type} onChange={setType} />;
 
   const meta = (r: QuoteListItem) => {
     if (view === 'awaiting' && r.daysWaiting !== null) return t('daysWaiting', { days: r.daysWaiting });
@@ -163,14 +207,9 @@ function QuotesList() {
           label: t(`stat.${x.key}`),
           value: stats.isLoading ? '–' : x.value,
           tone: x.tone,
-          active: x.view ? view === x.view && status === (x.status ?? '') : undefined,
-          onClick: x.view
-            ? () => {
-                const on = view === x.view && status === (x.status ?? '');
-                setView(on ? 'all' : x.view!);
-                setStatus(on ? '' : (x.status ?? ''));
-              }
-            : undefined,
+          clearable: true,
+          active: view === x.view && status === (x.status ?? ''),
+          onClick: () => (view === x.view && status === (x.status ?? '') ? show('all') : show(x.view, x.status)),
         }))}
         actions={
           <>
@@ -185,91 +224,33 @@ function QuotesList() {
         }
       />
       {/* Denetim 24.12.2026 (urun-33): kayıtlı görünümler */}
-      <SavedViews path="/quotes" />
+      <SavedViews path="/quotes" offerSave={!!more} />
       <Card>
         <FilterBar
           desktop={
-            <div className="flex flex-col gap-3 border-b border-line p-3">
-              <div role="tablist" aria-label={t('views')} className="-mx-1 flex gap-1 overflow-x-auto px-1">
-                {VIEWS.map((v) => (
-                  <button
-                    key={v}
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => setView(v)}
-                    className={cn('h-9 shrink-0 rounded-md px-3 text-sm font-medium whitespace-nowrap', view === v ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink')}
-                  >
-                    {t(`view.${v}`)}
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <Select aria-label={t('type')} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="sm:w-auto sm:min-w-36">
-                  <option value="">{t('allTypes')}</option>
-                  {QUOTE_TYPES.map((k) => (
-                    <option key={k} value={k}>
-                      {tt(k)}
+            <div className="flex items-center gap-3 border-b border-line p-3">
+              {typeButtons}
+              <div className="ms-auto w-44 shrink-0">
+                <Select aria-label={t('more')} value={more} onChange={(e) => setMore(e.target.value)}>
+                  {moreOptions.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.key ? o.label : t('more')}
                     </option>
                   ))}
                 </Select>
-                {view === 'all' && (
-                  <Select aria-label={t('status')} value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus | '')} className="sm:w-auto sm:min-w-36">
-                    <option value="">{t('allStatuses')}</option>
-                    {QUOTE_STATUSES.map((k) => (
-                      <option key={k} value={k}>
-                        {ts(k)}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-                <div className="relative sm:ms-auto sm:w-80">
-                  <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
-                </div>
               </div>
-              {view !== 'all' && <p className="text-note text-muted">{t(`viewHint.${view}`)}</p>}
-              {view === 'all' && !status && <CancelledHint onShow={() => setView('archive')} />}
+              <div className="relative min-w-0 max-w-80 flex-1">
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} className="ps-9" type="search" />
+              </div>
             </div>
           }
-          leading={<MobileTabSelect label={t('views')} value={view} onChange={setView} tabs={VIEWS.map((v) => ({ key: v, label: t(`view.${v}`) }))} />}
+          above={typeButtons}
           search={{ value: q, onChange: setQ, placeholder: t('search') }}
-          chips={[
-            ...(type ? [{ key: 'type', label: `${t('type')}: ${tt(type)}`, onRemove: () => setType('') }] : []),
-            ...(status && view === 'all' ? [{ key: 'status', label: `${t('status')}: ${ts(status)}`, onRemove: () => setStatus('') }] : []),
-          ] satisfies FilterChip[]}
-          onClear={() => {
-            setType('');
-            setStatus('');
-          }}
-          below={view !== 'all' ? <p className="text-note text-muted">{t(`viewHint.${view}`)}</p> : !status && <CancelledHint onShow={() => setView('archive')} />}
-        >
-          <Field label={t('type')}>
-            {(id) => (
-              <Select id={id} value={type} onChange={(e) => setType(e.target.value as QuoteType | '')} className="h-11">
-                <option value="">{t('allTypes')}</option>
-                {QUOTE_TYPES.map((k) => (
-                  <option key={k} value={k}>
-                    {tt(k)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-          {view === 'all' && (
-            <Field label={t('status')}>
-              {(id) => (
-                <Select id={id} value={status} onChange={(e) => setStatus(e.target.value as QuoteStatus | '')} className="h-11">
-                  <option value="">{t('allStatuses')}</option>
-                  {QUOTE_STATUSES.map((k) => (
-                    <option key={k} value={k}>
-                      {ts(k)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          )}
-        </FilterBar>
+          trailing={<MobileTabSelect iconOnly label={t('more')} value={more} onChange={setMore} tabs={moreOptions} />}
+          chips={more ? [{ key: 'more', label: moreOptions.find((o) => o.key === more)?.label ?? '', onRemove: () => show('all') }] : []}
+          className="border-b border-line p-2.5"
+        />
         {list.isError && list.data && <LoadError compact error={list.error} retrying={list.isFetching} onRetry={() => list.refetch()} />}
         {list.isLoading ? (
           <div className="flex flex-col gap-3 p-4">
@@ -282,14 +263,14 @@ function QuotesList() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<FileText className="size-8" />}
-            title={query || type || status ? t('emptySearch') : t(`empty.${view}`)}
+            title={query ? t('emptySearch') : type || status ? t('emptyFilter') : t(`empty.${view}`)}
             action={
-              (query || type || status) && (
+              (query || type || status || view !== 'all') && (
                 <ClearSearch
                   onClear={() => {
                     setQ('');
                     setType('');
-                    setStatus('');
+                    show('all');
                   }}
                 />
               )

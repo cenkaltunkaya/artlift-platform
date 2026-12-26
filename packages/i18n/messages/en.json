@@ -5681,12 +5681,11 @@
       "description": "Maintenance, modernisation, repair, installation and spare part quotes in one place.",
       "new": "New quote",
       "stat": {
-        "awaiting": "Awaiting answer",
-        "draft": "In preparation",
+        "draft": "Pending",
+        "sent": "Sent",
         "approved": "Approved",
-        "acceptance": "Acceptance rate"
+        "archive": "Archive"
       },
-      "views": "View",
       "view": {
         "all": "All",
         "awaiting": "Awaiting answer",
@@ -5694,22 +5693,11 @@
         "work_order_pending": "Awaiting work order",
         "approved_work": "Approved work",
         "not_started": "Not started",
-        "archive": "Archive"
-      },
-      "viewHint": {
-        "awaiting": "Sent quotes waiting for the customer's answer; oldest first.",
-        "expiring": "Quotes whose validity ends within 7 days.",
-        "work_order_pending": "Approved modernization and installation quotes waiting for a work order.",
-        "approved_work": "Approved repair and spare part quotes: work to do.",
-        "not_started": "Approved but not turned into work yet: no contract, work order or fault record opened; oldest first.",
-        "archive": "Cancelled and rejected quotes, plus quotes that expired more than 30 days ago. Nothing is deleted; you can still open and act on an archived quote."
+        "archive": "Archive",
+        "approved": "Approved"
       },
       "type": "Type",
-      "allTypes": "All types",
-      "status": "Status",
-      "allStatuses": "All statuses",
       "search": "Quote no, customer, building, subject…",
-      "emptySearch": "No quotes match your search",
       "empty": {
         "all": "No quotes yet",
         "awaiting": "No quotes awaiting an answer",
@@ -5717,7 +5705,8 @@
         "work_order_pending": "No quotes awaiting a work order",
         "approved_work": "No approved work",
         "not_started": "No approved quotes waiting to start",
-        "archive": "No quotes in the archive"
+        "archive": "No quotes in the archive",
+        "approved": "No approved quotes"
       },
       "daysWaiting": "{days, plural, =0 {sent today} one {waiting # day} other {waiting # days}}",
       "expired": "expired",
@@ -5732,8 +5721,17 @@
         "total": "Grand total",
         "profit": "Profit"
       },
-      "archiveHidden": "Cancelled, rejected and long-expired quotes are in the archive.",
-      "showArchive": "Open archive"
+      "typeShort": {
+        "MAINTENANCE": "Service",
+        "INSTALLATION": "Install",
+        "REVISION": "Modern.",
+        "REPAIR": "Repair",
+        "PARTS": "Parts"
+      },
+      "more": "More filters",
+      "emptyFilter": "No quotes match your selection",
+      "allTypes": "All types",
+      "emptySearch": "No quotes match your search"
     },
     "share": {
       "title": "Share quote",

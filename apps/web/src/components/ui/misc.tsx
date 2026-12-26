@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Children, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
-import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis, X } from 'lucide-react';
 import { useAccordionItem, useAccordionSection, useFormSteps, useStepSection } from './accordion';
 import { buttonClass } from './button';
 import { LoadError } from './load-error';
@@ -145,6 +145,8 @@ export type BandStat = {
   dot?: string;
   alert?: boolean;
   active?: boolean;
+  /** Seçiliyken köşede küçük çarpı: yeniden dokununca süzgecin kalkacağı anlaşılır. */
+  clearable?: boolean;
   onClick?: () => void;
   href?: string;
   /** 0-100: sayının yanında ince ilerleme çubuğu (ör. bakım tamamlanma yüzdesi). */
@@ -208,6 +210,7 @@ function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top:
   const style = { gridColumn: `span ${span} / span ${span}` };
   const body = (
     <>
+      {s.active && s.clearable && <X className="absolute end-1 top-1 size-3 text-night/60 xl:static xl:order-last xl:-ms-1 xl:size-3.5" aria-hidden />}
       <span className="flex items-center gap-1.5 text-lg leading-none font-semibold tabular-nums xl:text-base xl:leading-none">
         {dot('xl:hidden')}
         {s.value}

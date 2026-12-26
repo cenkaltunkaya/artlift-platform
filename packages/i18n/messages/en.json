@@ -435,7 +435,8 @@
         "stockCritical": "Material below critical level",
         "quotesNotStarted": "Approved quote not started",
         "approvals": "Waiting for approval",
-        "unprocessed": "Unprocessed field record"
+        "unprocessed": "Unprocessed field record",
+        "late": "Has not started the day: {names}"
       },
       "month": {
         "title": "Maintenance",
@@ -475,7 +476,21 @@
         "today": "Today",
         "passed": "{days} days ago"
       },
-      "all": "All"
+      "all": "All",
+      "attendance": {
+        "title": "Attendance",
+        "all": "Timesheet",
+        "working": "{count} / {total} at work",
+        "empty": "No staff with tracked attendance.",
+        "call": "Call {name}",
+        "state": {
+          "WORKING": "At work",
+          "NOT_STARTED": "Not started",
+          "DONE": "Day ended",
+          "LEAVE": "On leave",
+          "OFF": "Closed today"
+        }
+      }
     },
     "me": {
       "title": "My work",

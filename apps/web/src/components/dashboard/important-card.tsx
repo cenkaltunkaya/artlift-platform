@@ -1,6 +1,6 @@
 'use client';
 import type { ImportantKind } from '@artlift/shared';
-import { ChevronDown, ChevronRight, FileSignature, FileText, HardHat, PackageSearch, Star } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock, FileSignature, FileText, HardHat, PackageSearch, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -22,7 +22,7 @@ const SHOWN = 3;
  * "Önemli işler" (26.12.2026 Cenk): ana sayfanın en üstünde, bordo başlıkla. Yıldızlanan kayıtlar + kendiliğinden gelen
  * kritik uyarılar. Gösterecek bir şey yoksa kart hiç çizilmez; bir kaynak alınamadıysa bunu söylemek için çizilir.
  */
-export function ImportantCard({ attention, sources, failed }: { attention: Attention[]; sources: Parameters<typeof QueryPending>[0]['queries']; failed: boolean }) {
+export function ImportantCard({ attention, late, sources, failed }: { attention: Attention[]; /** Mesai başladığı hâlde günü başlatmayanların adları. */ late: string[]; sources: Parameters<typeof QueryPending>[0]['queries']; failed: boolean }) {
   const t = useTranslations('dashboard.overview.attention');
   const tk = useTranslations('important');
   const ts = useTranslations();
@@ -31,7 +31,7 @@ export function ImportantCard({ attention, sources, failed }: { attention: Atten
   const [open, setOpen] = useState(false);
   const items = marks.data ?? [];
   const markFailed = marks.isError && !marks.data;
-  if (!items.length && !attention.length && !failed && !markFailed) return null;
+  if (!items.length && !attention.length && !late.length && !failed && !markFailed) return null;
   const trapped = attention.find((a) => a.key === 'trapped');
   const rest = attention.filter((a) => a !== trapped);
   return (
@@ -47,6 +47,14 @@ export function ImportantCard({ attention, sources, failed }: { attention: Atten
           <span className="text-lg font-semibold tabular-nums">{trapped.count}</span>
           <ChevronRight className="size-4" aria-hidden />
         </Link>
+      )}
+      {/* 26.12.2026 (Cenk): "mesaisini başlatmayan olursa en üstte muhakkak bildir". Dokununca Mesai takip kartına iner (oradan aranır). */}
+      {late.length > 0 && (
+        <button type="button" data-testid="late-staff" onClick={() => document.getElementById('mesai')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className="flex min-h-12 w-full text-start items-center gap-2.5 border-b border-line bg-danger-soft px-3.5 py-2 text-danger">
+          <Clock className="size-5 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 text-sm font-semibold">{t('late', { names: late.join(', ') })}</span>
+          <ChevronDown className="size-4 shrink-0" aria-hidden />
+        </button>
       )}
       {items.length > 0 && (
         <ul className="divide-y divide-line">

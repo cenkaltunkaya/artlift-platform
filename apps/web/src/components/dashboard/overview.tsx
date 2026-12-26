@@ -10,6 +10,7 @@ import { countText, useHomeSummary } from '@/lib/home-summary';
 import { useApprovalInbox } from '@/lib/approval-inbox';
 import { useCan } from '@/lib/session';
 import { EndingSitesCard } from '@/components/work-orders/site-cards';
+import { AttendanceSection, useAttendanceBoard } from './attendance-section';
 import { FaultsSection, LabelsSection, MaintenanceSection, QuotesSection } from './home-sections';
 import { ImportantCard, type Attention } from './important-card';
 import { useTileStats, type TileStat } from './tile-stats';
@@ -73,6 +74,8 @@ export function DashboardOverview({ labelsHref, after }: { /** Etiket takibi gö
   const inbox = useApprovalInbox();
   // mimari-10: sayılar tek istekten gelir (`GET /home-summary`; karşılama kutusuyla ortak).
   const { box } = useHomeSummary();
+  const seeAttendance = can('attendance.read');
+  const board = useAttendanceBoard();
   const faults = box('faults');
   // Ar-Ge 19.12.2026: onaylanıp işe dönüşmemiş teklif (sözleşme/iş emri/arıza kaydı açılmamış) sahipsiz kalmasın.
   const notStarted = box('quotesNotStarted');
@@ -97,13 +100,15 @@ export function DashboardOverview({ labelsHref, after }: { /** Etiket takibi gö
   ];
   const attention = candidates.filter((x): x is Attention => !!x);
   // Kaynaklardan biri hiç alınamadıysa kart bunu söyler (denetim 24.12, web-kod-09, gorsel-01).
-  const sources = [seeFaults && faults, seeQuotes && notStarted, seeContracts && contracts, seeWorkOrders && overdue, seeStock && critical];
+  const sources = [seeFaults && faults, seeQuotes && notStarted, seeContracts && contracts, seeWorkOrders && overdue, seeStock && critical, seeAttendance && board];
   const failed = sources.some((q) => q && q.isError && q.data === undefined);
 
   return (
     <div className="mb-6 flex flex-col gap-3 empty:hidden sm:gap-5">
       <HomeTiles />
-      <ImportantCard attention={attention} sources={sources} failed={failed} />
+      <ImportantCard
+        late={(board.data?.items ?? []).filter((i) => i.late).map((i) => `${i.user.firstName} ${i.user.lastName}`)}
+        attention={attention} sources={sources} failed={failed} />
       {/* Telefonda sıra Cenk'in dediği gibi (Arızalar, Bakımlar, Teklif takip, Etiket takibi); bilgisayarda iki sütun, kart
           boyları farklı olunca boşluk kalmaz. */}
       <div className="flex flex-col gap-3 empty:hidden sm:gap-5 lg:grid lg:grid-cols-2 lg:items-start">
@@ -115,6 +120,8 @@ export function DashboardOverview({ labelsHref, after }: { /** Etiket takibi gö
         <div className={COLUMN}>
           {seeMaintenance && <div className="max-lg:order-2"><MaintenanceSection /></div>}
           {labelsHref && <div className="max-lg:order-4"><LabelsSection href={labelsHref} /></div>}
+          {/* 26.12.2026 (Cenk): kim mesaide, kim başlatmadı; telefonda bölümlerin en altında. */}
+          {seeAttendance && <div id="mesai" className="scroll-mt-20 max-lg:order-8"><AttendanceSection /></div>}
           {/* 24.12.2026 (Cenk): bitişine 10 günden az kalan şantiyeler; boşsa görünmez. */}
           {seeWorkOrders && <div className="max-lg:order-5 empty:hidden [&>*]:mb-0"><EndingSitesCard /></div>}
           {seeFaults && <div className="max-lg:order-6 empty:hidden"><WaitingPartsCard /></div>}

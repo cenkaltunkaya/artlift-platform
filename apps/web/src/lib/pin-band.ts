@@ -77,7 +77,9 @@ export function usePinBand(ref: RefObject<HTMLElement | null>, enabled: boolean)
       }
       if (state !== 'off' && y <= top - bar) return off();
       const gone = y > top + height - bar + GAP;
-      if (up && state !== 'shown' && gone && turn - y > SHOW_AFTER && !typing()) show();
+      // Sticky, bandın içinde durduğu kutuyla sınırlıdır: form ve rapor gibi başlığı ayrı kutuda olan alt sayfalarda bant inmez.
+      const room = () => (el.parentElement?.getBoundingClientRect().bottom ?? 0) > bar + height;
+      if (up && state !== 'shown' && gone && turn - y > SHOW_AFTER && !typing() && room()) show();
       else if (!up && state === 'shown' && gone && y - turn > HIDE_AFTER) hide();
     };
     // İnen banttan süzgeç seçilince yeni liste baştan görünsün.

@@ -10,8 +10,8 @@ async function scrollBy(page: Page, total: number, step = 20) {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
   }
 }
-/** Boş veritabanında da kaydırılabilsin diye sayfa uzatılır. */
-const tall = (page: Page) => page.addStyleTag({ content: '#main{min-height:2600px}' });
+/** Boş veritabanında da kaydırılabilsin diye bandın bulunduğu sayfa gövdesi uzatılır (bant onun içinde yapışır). */
+const tall = (page: Page) => page.addStyleTag({ content: ':has(> [data-page-header]){min-height:2600px}' });
 
 for (const path of ['/quotes', '/maintenance', '/faults', '/contracts', '/customers']) {
   test(`${path}: bant kaydırınca gizlenir, geri çekince üst çubuğun altına iner, başta yerine oturur`, async ({ page }) => {
@@ -69,6 +69,16 @@ test('tablette bant kendi yerinde kalır', async ({ page }) => {
   await page.goto('/faults');
   await expect(band(page)).toBeVisible();
   await tall(page);
+  await scrollBy(page, 800);
+  await scrollBy(page, -100);
+  await expect(band(page)).not.toHaveAttribute('data-pin');
+});
+
+test('form ve rapor alt sayfasında bant yapışmaz', async ({ page }) => {
+  await loginOwner(page);
+  await page.goto('/reports/exports');
+  await expect(band(page)).toBeVisible();
+  await page.addStyleTag({ content: '#main{min-height:2600px}' });
   await scrollBy(page, 800);
   await scrollBy(page, -100);
   await expect(band(page)).not.toHaveAttribute('data-pin');

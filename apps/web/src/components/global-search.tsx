@@ -43,7 +43,7 @@ export function GlobalSearch() {
       </button>
       <D.Root open={open} onOpenChange={setOpen}>
         <D.Portal>
-          <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm max-md:bg-night" />
+          <D.Overlay className="dialog-overlay fixed inset-0 z-50 bg-night/55 backdrop-blur-sm max-md:bg-surface dark:max-md:bg-night" />
           {phone ? <PhoneSearch onClose={() => setOpen(false)} /> : <Palette onClose={() => setOpen(false)} />}
         </D.Portal>
       </D.Root>
@@ -56,12 +56,12 @@ function PhoneSearch({ ref, onClose }: { ref?: Ref<HTMLDivElement>; onClose: () 
   const box = useSearchBox(onClose);
   const area = useVisibleArea(true);
   return (
-    <D.Content ref={ref} aria-describedby={undefined} style={area ? { top: area.top, height: area.height } : undefined} className={cn('fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-night pt-[env(safe-area-inset-top)]', !area?.keyboard && 'pb-[env(safe-area-inset-bottom)]')}>
+    <D.Content ref={ref} aria-describedby={undefined} style={area ? { top: area.top, height: area.height } : undefined} className={cn('fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-surface pt-[env(safe-area-inset-top)] dark:bg-night', !area?.keyboard && 'pb-[env(safe-area-inset-bottom)]')}>
       <D.Title className="sr-only">{t('title')}</D.Title>
       {/* Kutu belge sırasında önce, ekranda altta: ekran okuyucu ve Tab sırası kutudan sonuçlara iner. */}
       <div className="flex min-h-0 flex-1 flex-col-reverse">
         <BottomSearchBar box={box} on autoFocus onCancel={onClose} />
-        <SearchResults box={box} dark />
+        <SearchResults box={box} phone />
       </div>
     </D.Content>
   );

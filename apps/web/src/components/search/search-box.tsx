@@ -94,8 +94,8 @@ export function SearchInput({ box, inputRef, autoFocus, placeholder, onFocus, cl
   );
 }
 
-/** Kategorilere ayrılmış sonuçlar. `dark`: telefondaki karartılmış ekran (her temada koyu zemin). */
-export function SearchResults({ box, dark = false, className }: { box: SearchBox; dark?: boolean; className?: string }) {
+/** Kategorilere ayrılmış sonuçlar. `phone`: telefondaki tam ekran arama (satırlar parmak için yüksek). */
+export function SearchResults({ box, phone = false, className }: { box: SearchBox; phone?: boolean; className?: string }) {
   const t = useTranslations('search');
   const listRef = useRef<HTMLDivElement>(null);
   const { groups, count, active, loading, ready, failed, q, text } = box;
@@ -107,7 +107,7 @@ export function SearchResults({ box, dark = false, className }: { box: SearchBox
   }, [q]);
   const typed = !!text.trim();
   const single = typed && !loading && count === 1;
-  const note = cn('px-3 py-8 text-center text-sm', dark ? 'text-white/65' : 'text-muted');
+  const note = cn('px-3 py-8 text-center text-sm', 'text-muted');
   let index = -1;
   return (
     <div ref={listRef} id="global-search-list" role="listbox" aria-label={t('results')} aria-busy={loading} className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain p-2', className)}>
@@ -117,16 +117,16 @@ export function SearchResults({ box, dark = false, className }: { box: SearchBox
       {typed && loading && !count && (
         <div aria-hidden className="space-y-2 p-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className={cn('h-12 animate-pulse rounded-lg', dark ? 'bg-white/[0.06]' : 'bg-canvas')} />
+            <div key={i} className={cn('h-12 animate-pulse rounded-lg', 'bg-canvas')} />
           ))}
         </div>
       )}
       {groups.map((g) => (
         <div key={g.key} role="group" aria-label={t(`group.${g.key}`)} className="pb-1">
-          <div className={cn('flex items-baseline justify-between gap-3 px-3 pt-2.5 pb-1 text-xs font-semibold', dark ? 'text-white/60' : 'text-muted')}>
+          <div className={cn('flex items-baseline justify-between gap-3 px-3 pt-2.5 pb-1 text-xs font-semibold', 'text-muted')}>
             <span>{t(`group.${g.key}`)}</span>
             {g.all && (
-              <Link href={g.all} prefetch={false} onClick={(e) => box.open({ key: 'pages', hits: [] }, { id: g.key, href: g.all!, icon: Search, title: g.key }, e)} className={cn('tap-44 font-medium', dark ? 'text-white/85' : 'text-brand hover:underline')}>
+              <Link href={g.all} prefetch={false} onClick={(e) => box.open({ key: 'pages', hits: [] }, { id: g.key, href: g.all!, icon: Search, title: g.key }, e)} className={cn('tap-44 font-medium', 'text-brand hover:underline')}>
                 {t('all')}
               </Link>
             )}
@@ -149,18 +149,18 @@ export function SearchResults({ box, dark = false, className }: { box: SearchBox
                 onClick={(e) => box.open(g, h, e)}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3',
-                  dark ? 'min-h-13 py-2 active:bg-white/10' : cn('py-2', on ? 'bg-brand-soft' : 'hover:bg-canvas'),
-                  dark && single && 'bg-white/[0.08] py-4',
+                  phone ? 'min-h-13 py-2 active:bg-canvas' : cn('py-2', on ? 'bg-brand-soft' : 'hover:bg-canvas'),
+                  phone && single && 'bg-canvas py-4',
                 )}
               >
-                <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4', dark ? (single ? 'bg-brand text-on-brand' : 'bg-white/10 text-white/80') : on ? 'bg-brand text-on-brand' : 'bg-canvas text-muted')}>
+                <span aria-hidden className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4', phone ? (single ? 'bg-brand text-on-brand' : 'bg-canvas text-muted') : on ? 'bg-brand text-on-brand' : 'bg-canvas text-muted')}>
                   <h.icon />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate text-sm font-medium', dark ? 'text-white' : 'text-ink')}>{h.title}</span>
-                  {h.meta && <span className={cn('block truncate text-note', dark ? 'text-white/60' : 'text-muted')}>{h.meta}</span>}
+                  <span className={cn('block truncate text-sm font-medium', 'text-ink')}>{h.title}</span>
+                  {h.meta && <span className={cn('block truncate text-note', 'text-muted')}>{h.meta}</span>}
                 </span>
-                {dark ? <ChevronRight aria-hidden className="size-4 shrink-0 text-white/40" /> : on && <CornerDownLeft aria-hidden className="hidden size-4 shrink-0 text-brand sm:block" />}
+                {phone ? <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" /> : on && <CornerDownLeft aria-hidden className="hidden size-4 shrink-0 text-brand sm:block" />}
               </Link>
             );
           })}
@@ -178,10 +178,10 @@ export function BottomSearchBar({ box, on, autoFocus, onStart, onCancel }: { box
   const t = useTranslations('search');
   const input = useRef<HTMLInputElement>(null);
   return (
-    <div role="search" className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-night px-3 py-2">
-      <div className="flex h-12 min-w-0 flex-1 items-center rounded-xl bg-white/10 ps-4 focus-within:ring-2 focus-within:ring-white/40">
-        <SearchInput box={box} inputRef={input} autoFocus={autoFocus} placeholder={t('placeholderShort')} onFocus={onStart} className="h-12 text-white outline-none placeholder:text-white/60" />
-        {box.loading && box.text && <span aria-hidden className="me-1 size-4 shrink-0 animate-spin rounded-full border-2 border-white/20 border-t-white" />}
+    <div role="search" className="flex shrink-0 items-center gap-2 border-t border-line bg-surface dark:bg-night px-3 py-2">
+      <div className="flex h-12 min-w-0 flex-1 items-center rounded-xl bg-canvas ps-4 ring-1 ring-line focus-within:ring-2 focus-within:ring-brand dark:bg-surface">
+        <SearchInput box={box} inputRef={input} autoFocus={autoFocus} placeholder={t('placeholderShort')} onFocus={onStart} className="h-12 text-ink outline-none placeholder:text-muted" />
+        {box.loading && box.text && <span aria-hidden className="me-1 size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-brand" />}
         {box.text ? (
           <button
             type="button"
@@ -190,7 +190,7 @@ export function BottomSearchBar({ box, on, autoFocus, onStart, onCancel }: { box
               input.current?.focus();
             }}
             aria-label={t('clear')}
-            className="flex size-11 shrink-0 items-center justify-center text-white/70"
+            className="flex size-11 shrink-0 items-center justify-center text-muted"
           >
             <X className="size-5" aria-hidden />
           </button>
@@ -203,7 +203,7 @@ export function BottomSearchBar({ box, on, autoFocus, onStart, onCancel }: { box
         )}
       </div>
       {on && (
-        <button type="button" onClick={onCancel} className="h-12 shrink-0 px-1.5 text-sm font-medium text-white/85">
+        <button type="button" onClick={onCancel} className="h-12 shrink-0 px-1.5 text-sm font-medium text-ink">
           {t('cancel')}
         </button>
       )}

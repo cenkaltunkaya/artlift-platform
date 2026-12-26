@@ -271,7 +271,7 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
       aria-label={t('label')}
       data-tabbar
       // Hızlı oluştur ya da menü açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa çubuğun arkasından çıkar.
-      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
+      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-line bg-surface dark:border-white/10 dark:bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-ink md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
     >
       {tabs.map((x, i) => {
         const here = x.href === current;
@@ -288,20 +288,20 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
             aria-current={here ? 'page' : undefined}
             aria-label={short ? x.label : undefined}
             className={cn(
-              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-white/5',
-              active ? 'font-semibold text-white' : 'font-medium text-white/60',
+              'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-canvas',
+              active ? 'font-semibold text-ink' : 'font-medium text-muted',
             )}
           >
             {active && !createOpen && <span aria-hidden className="absolute inset-x-3 top-0 h-0.5 rounded-b-full bg-brand" />}
             <span
               className={cn(
                 'flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90',
-                active ? 'bg-brand shadow-sm shadow-brand/40' : 'group-active:bg-white/10',
+                active ? 'bg-brand text-on-brand shadow-sm shadow-brand/40' : 'group-active:bg-canvas',
               )}
             >
               <x.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
               {!!x.badge && (
-                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+                <span className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
                   {x.badge > 99 ? '99+' : x.badge}
                   <span className="sr-only"> {x.badgeLabel ?? t('badge')}</span>
                 </span>
@@ -313,11 +313,11 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = f
         );
       })}
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
-      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-white/5', menuOpen ? 'font-semibold text-white' : 'font-medium text-white/60')}>
-        <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90', menuOpen ? 'bg-white/15' : 'group-active:bg-white/10')}>
+      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-canvas', menuOpen ? 'font-semibold text-ink' : 'font-medium text-muted')}>
+        <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90', menuOpen ? 'bg-ink/10' : 'group-active:bg-canvas')}>
           {menuOpen ? <X className="size-6" aria-hidden /> : <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />}
           {!menuOpen && menuBadge + menuPending > 0 && (
-            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
+            <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-surface dark:ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
             </span>
           )}

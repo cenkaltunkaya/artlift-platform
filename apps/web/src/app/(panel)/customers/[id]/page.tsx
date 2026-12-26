@@ -13,6 +13,7 @@ import { ProspectBadge } from '@/components/quotes/badges';
 import { QuotesCard } from '@/components/quotes/related-cards';
 import { CustomerHistoryCard } from '@/components/registry/customer-history-card';
 import { CustomerElevatorsCard } from '@/components/registry/customer-elevators-card';
+import { ManagedBuildingsCard } from '@/components/registry/managed-buildings-card';
 import { ArchiveButton, useArchive } from '@/components/registry/archive-button';
 import { DuplicateHint } from '@/components/registry/duplicate-hint';
 import { BackLink } from '@/components/registry/back-link';
@@ -132,7 +133,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   // Arşivli caride binalar da arşivlidir: o durumda arşivlenenler sayılır ki sayfa eski haliyle okunabilsin.
   const activeBuildings = (buildings.data?.items ?? []).filter((b) => archived || !b.archivedAt);
   // Aday cari (teklif aşaması) bina listesini görmeye devam eder: teklif binaya bağlanır, asansör henüz yoktur.
-  const cardMode = !buildings.data ? null : !prospect && activeBuildings.length <= 1 ? 'elevators' : 'buildings';
+  // Yönetim şirketinin kendi binası olmaz; yönettiği binalar (bağlı cariler) listelenir.
+  const cardMode = c.isManagementCompany ? 'managed' : !buildings.data ? null : !prospect && activeBuildings.length <= 1 ? 'elevators' : 'buildings';
   // Dönüştürmede SMS ayarı görünür ve değiştirilebilir (aday hızlı eklenirken kapalı kalmış olabilir).
   const convert = () => {
     setConvertSms(c.smsEnabled);
@@ -247,8 +249,16 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         )}
       >
         <p className="mt-1 text-sm text-muted">
-          {[c.code, t(`type.${c.type}`), t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
+          {[c.code, c.isManagementCompany ? t('kind.MANAGEMENT.label') : t(`type.${c.type}`), !c.isManagementCompany && t('counts', { buildings: c.buildingCount, elevators: c.elevatorCount })].filter(Boolean).join(' · ')}
         </p>
+        {c.parent && (
+          <p className="mt-1 text-sm" data-testid="customer-parent">
+            <span className="text-muted">{t('form.parent')}: </span>
+            <Link href={`/customers/${c.parent.id}`} className="font-medium text-ink hover:text-brand hover:underline">
+              {c.parent.name}
+            </Link>
+          </p>
+        )}
       </RecordHeader>
       {menu.element}
       {archive.dialog}
@@ -301,6 +311,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
       {/* 26.12.2026 (Cenk): tek binalı ya da binasız caride bina katmanı gösterilmez; asansörler doğrudan burada.
           İkinci bina (blok) eklenince "Binalar" kartı görünür. Aday caride asansör olmaz, kart çizilmez. */}
+      {cardMode === 'managed' && (
+        <AccordionItem id="managed">
+          <ManagedBuildingsCard customerId={id} archived={archived} />
+        </AccordionItem>
+      )}
       {cardMode === 'elevators' && (
         <AccordionItem id="elevators">
           <CustomerElevatorsCard customerId={id} building={activeBuildings[0] ?? null} archived={archived} onChanged={refresh} />
@@ -392,6 +407,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           onEdit={canEdit ? () => setEditing(true) : undefined}
           items={[
             { label: t('form.type'), value: t(`type.${c.type}`) },
+            { label: t('form.parent'), value: c.parent?.name },
+            { label: t('form.kind'), value: c.isManagementCompany ? t('kind.MANAGEMENT.label') : null },
             { label: t('form.code'), value: c.code },
             { label: t('form.phone'), value: (c.contact?.phone ?? c.phone) && <span className="ltr-nums">{formatPhone((c.contact?.phone ?? c.phone)!)}</span> },
             { label: t('form.email'), value: c.contact?.email ?? c.email },

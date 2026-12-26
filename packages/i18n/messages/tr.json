@@ -2419,6 +2419,12 @@
       "emailEnabled": "E-posta gönderilsin",
       "addVat": "Faturalara KDV eklensin",
       "eInvoice": "e-Fatura mükellefi",
+      "kind": "Kayıt türü",
+      "isManagementCompany": "Yönetim şirketi (altına yönettiği binalar eklenir)",
+      "parent": "Yönetim şirketi",
+      "parentHint": "Bu binayı bir yönetim şirketi yönetiyorsa seçin. Binanın hesabı yine kendisinde kalır.",
+      "parentNone": "Yok",
+      "lockedParent": "Bu bina {name} yönetim şirketine bağlı açılacak. Hesabı, ekstresi ve sözleşmesi kendine ait olur.",
       "sectionIdentity": "Cari bilgileri",
       "sectionIdentityHint": "Cari türü, adı ve muhasebedeki kodu.",
       "sectionContact": "İletişim ve adres",
@@ -2484,6 +2490,30 @@
       "fromFault": "Arıza {number}",
       "fromMaintenance": "Bakım {number}",
       "resolvedBy": "Gideren: {name}"
+    },
+    "kind": {
+      "BUILDING": {
+        "label": "Apartman / Site",
+        "hint": "Asansörleri doğrudan eklenir"
+      },
+      "COMPANY": {
+        "label": "Şirket / Şahıs",
+        "hint": "Fabrika, iş yeri, parça müşterisi"
+      },
+      "MANAGEMENT": {
+        "label": "Yönetim şirketi",
+        "hint": "Altına yönettiği binalar eklenir"
+      }
+    },
+    "managed": {
+      "title": "Yönetilen binalar",
+      "summary": "{count, plural, =0 {Bina yok} other {# bina}}",
+      "add": "Bina ekle",
+      "total": "Tüm binaların toplam bakiyesi",
+      "empty": "Bu şirkete bağlı bina yok",
+      "emptyHint": "\"Bina ekle\" ile yönettiği binaları ekleyin. Her binanın hesabı ayrı tutulur.",
+      "newTitle": "Yönetilen bina ekle",
+      "newDescription": "Bina ayrı bir cari olarak açılır; hesabı kendine aittir."
     },
     "elevatorCount": {
       "label": "Kaç asansör var?",

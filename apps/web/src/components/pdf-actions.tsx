@@ -8,6 +8,7 @@ import { buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu';
 import { useWideScreen } from '@/components/ui/accordion';
+import { useBackClose } from '@/lib/back-nav';
 import { isStandalone } from '@/lib/standalone';
 import { ApiError, fetchFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -382,6 +383,8 @@ function PdfViewer({
   const [file, setFile] = useState<File | null>(null);
   const [standalone, setStandalone] = useState(false);
   useEffect(() => setStandalone(isStandalone()), []);
+  // Telefonun geri tuşu belgeyi kapatır, sayfadan çıkarmaz.
+  useBackClose(true, onClose, { clean: true });
   /** pdf.js açılamazsa tarayıcının kendi PDF görünümüne (iframe) dönülür. */
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {

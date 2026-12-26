@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from 'react';
 import { toast } from 'sonner';
 import { fetchFile } from '@/lib/api';
+import { useBackClose } from '@/lib/back-nav';
 import { fileNameFromDisposition } from '@/lib/content-disposition';
 import { useErrorText } from '@/lib/errors';
 import { keepOpenOnToast } from '@/lib/toast-touch';
@@ -64,32 +65,6 @@ export function MediaLink({ items, index = 0, className, children, ...rest }: Pr
   );
 }
 
-/** Açık görüntüleyici sayısı (React'in çift çalıştırmasında geçmişe iki adım eklenmesin). */
-let openViewers = 0;
-const FLAG = 'artliftMediaViewer';
-
-/** Telefonun geri hareketi / tarayıcının geri düğmesi görüntüleyiciyi kapatsın, sayfadan çıkmasın. */
-function useBackCloses(onClose: () => void) {
-  const ref = useRef(onClose);
-  ref.current = onClose;
-  useEffect(() => {
-    openViewers++;
-    const st = (window.history.state ?? {}) as Record<string, unknown>;
-    // Adres değişmez: Next'in kendi kaydı korunur, uygulama içi geçmiş (nav-stack) etkilenmez.
-    if (!st[FLAG]) window.history.pushState({ ...st, [FLAG]: true }, '');
-    const onPop = () => ref.current();
-    window.addEventListener('popstate', onPop);
-    return () => {
-      openViewers--;
-      window.removeEventListener('popstate', onPop);
-      window.setTimeout(() => {
-        const now = (window.history.state ?? {}) as Record<string, unknown>;
-        if (openViewers === 0 && now[FLAG]) window.history.back();
-      }, 0);
-    };
-  }, []);
-}
-
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 
 type Loaded = { file: File; kind: 'image' | 'pdf' | 'other'; src?: string };
@@ -126,7 +101,8 @@ export function MediaViewer({ items, start = 0, onClose }: { items: MediaItem[];
   const [i, setI] = useState(clamp(start, 0, items.length - 1));
   const item = items[i]!;
   const many = items.length > 1;
-  useBackCloses(onClose);
+  // Telefonun geri hareketi görüntüleyiciyi kapatır; altındaki pencere ve sayfa yerinde kalır.
+  useBackClose(true, onClose, { clean: true });
 
   // Dosyalar bir kez indirilir (İndir / Paylaş ve türü bilinmeyen ekin gösterimi için).
   const cache = useRef(new Map<string, Promise<Loaded>>());

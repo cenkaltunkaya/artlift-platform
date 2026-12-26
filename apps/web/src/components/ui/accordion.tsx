@@ -1,5 +1,5 @@
 'use client';
-import { onGuard, pushGuard } from '@/lib/nav-stack';
+import { onGuard, pushGuard, retireGuard } from '@/lib/nav-stack';
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 
 /**
@@ -132,7 +132,11 @@ export function FormSteps({
       if (location.pathname === path && indexRef.current > 0 && !onGuard(guardId)) backRef.current();
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      // Form kapandı (ör. penceredeki düzenleme kaydedildi): bekçi adımı sahipsiz kalır, geri tuşu üstünden atlar.
+      retireGuard(guardId);
+    };
   }, [active, guardId]);
   const value = active ? { current: cur, index, steps: list.map(({ id, title }) => ({ id, title })), register, go, next, back, restart, setValidate, error } : null;
   return (

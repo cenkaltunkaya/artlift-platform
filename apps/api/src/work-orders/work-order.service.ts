@@ -302,9 +302,11 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       const withCost = has(auth, 'workorder.view_cost');
       const counts: Record<string, number> = {};
       if (office) {
-        const g = await tx.workOrder.groupBy({ by: ['status'], where: { deletedAt: null }, _count: { _all: true } });
+        // Sekme sayıları seçili iş türüne uyar: "Montaj" seçiliyken yalnız montajlar sayılır (canlı deneme 26.12.2026).
+        const scope: Prisma.WorkOrderWhereInput = { deletedAt: null, ...(q.type ? { type: q.type } : {}) };
+        const g = await tx.workOrder.groupBy({ by: ['status'], where: scope, _count: { _all: true } });
         for (const r of g) counts[r.status] = r._count._all;
-        counts.OVERDUE = await tx.workOrder.count({ where: { deletedAt: null, status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: toDay(day) } } });
+        counts.OVERDUE = await tx.workOrder.count({ where: { ...scope, status: { in: [...OPEN_STATUSES] }, plannedEnd: { lt: toDay(day) } } });
       }
       // Bölüm görünümünde toplam (ana sayfa kartı ve "Tümünü göster" için; kapsam süzgeci dahil).
       const total = q.section ? await tx.workOrder.count({ where }) : undefined;

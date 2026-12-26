@@ -24,6 +24,8 @@ export type NavEntry = {
   done?: boolean;
   /** Geri tuşu bekçisi (adımlı form adımı, açık menü/alt pencere): aynı sayfanın ek geçmiş adımı; geri hedefi olmaz. */
   guard?: string;
+  /** Sahibi (pencere/menü) kapanmış bekçi: yok sayılır; geri tuşu üstünden atlar (bkz. retireGuard). */
+  stale?: boolean;
 };
 type State = { entries: NavEntry[]; pos: number };
 
@@ -44,6 +46,16 @@ let state: State = { entries: [], pos: -1 };
 let version = 0;
 let installed = false;
 let popCount = 0;
+/** Bir sonraki popstate kullanıcının değil bizim hareketimizdir (sahipsiz adımı atlama ya da geri alma): yeniden atlanmaz. */
+let ownMove = false;
+let ownTimer: number | undefined;
+function moveBy(delta: number) {
+  ownMove = true;
+  window.clearTimeout(ownTimer);
+  // Geçmişin başındaysa tarayıcı popstate göndermez; işaret sonraki gerçek geri tuşuna kalmasın.
+  ownTimer = window.setTimeout(() => (ownMove = false), 500);
+  window.history.go(delta);
+}
 let lastAnchor: { path: string; at: number } | null = null;
 let rawPush: History['pushState'] | null = null;
 const listeners = new Set<() => void>();
@@ -134,9 +146,19 @@ function onPop() {
   }
   if (next < 0) return reset(url);
   const back = next < pos;
+  // Kapanmış pencerelerin bekçi adımları yokmuş gibi: geri tuşunun gerçek hedefi, onlar atlanınca bir önceki adımdır.
+  const target = back ? liveIndex(liveIndex(pos) - 1) : next;
+  const skipping = back && !ownMove && (!!entries[pos]?.stale || !!entries[next]!.stale);
+  ownMove = false;
   state.pos = next;
   entries[next]!.url = url;
   emit();
+  if (skipping && target < next) {
+    let i = target;
+    // Hedef kullanılmış bir formsa (canlı bekçi değilse) o da atlanır.
+    while (i > 0 && entries[i]!.done && !entries[i]!.guard) i--;
+    return moveBy(i - next);
+  }
   // Tarayıcının kendi geri hareketi kaydedilmiş bir forma düştüyse formu atla.
   if (back && entries[next]!.done) {
     let i = next - 1;
@@ -166,6 +188,8 @@ export function installNavStack() {
       if (i >= 0) state.pos = i;
       else state = { entries: [{ url }], pos: 0 };
     }
+    // Sayfa yenilendi: açık pencere ve form adımı kalmadı, eski bekçi adımları artık kimsenin değil.
+    for (const e of state.entries) if (e.guard) e.stale = true;
     state.entries[state.pos]!.url = url;
     save();
   } else {
@@ -219,6 +243,12 @@ const GUARD_FLAG = '__artliftGuard';
  */
 export function pushGuard(id: string) {
   if (typeof window === 'undefined') return;
+  const cur = state.entries[state.pos];
+  // Az önce kapanan pencerenin bekçi adımı duruyorsa yenisi eklenmez, o kullanılır (geçmiş büyümez).
+  if (cur?.stale && cur.guard && pathOf(cur.url) === location.pathname) {
+    state.entries[state.pos] = { url: here(), done: true, guard: id };
+    return emit();
+  }
   const h = window.history;
   (rawPush ?? h.pushState).call(h, { ...(h.state as object | null), [GUARD_FLAG]: true }, '');
   if (state.pos < 0) return;
@@ -227,9 +257,34 @@ export function pushGuard(id: string) {
   state.pos = state.entries.length - 1;
   emit();
 }
-/** Şu an bir bekçi adımının (id verilirse o bileşenin bekçisinin) üstünde miyiz? */
-export function onGuard(id?: string) {
+/**
+ * Pencere kapandı (kaydet, vazgeç, ×): bekçi adımı geçmişten silinmez, yalnız "sahipsiz" sayılır. Kapanışla birlikte
+ * başlayan bir sayfa geçişiyle yarışacak `history.back()` atılmaz; sonraki geri tuşu bu adımın üstünden atlar (`onPop`).
+ */
+export function retireGuard(id: string) {
+  let hit = false;
+  for (const e of state.entries)
+    if (e.guard === id && !e.stale) {
+      e.stale = true;
+      hit = true;
+    }
+  if (hit) emit();
+}
+/** Sahipsiz bekçileri atlayarak i ya da altındaki ilk gerçek adım (-1: yok). */
+function liveIndex(i: number) {
+  while (i >= 0 && state.entries[i]?.stale) i--;
+  return i;
+}
+/** En üstteki adım bu bileşenin (kapanmış) bekçisiyse geçmişten geri alır; sayfa ve diğer pencereler etkilenmez. */
+export function dropGuard(id: string) {
   const cur = state.entries[state.pos];
+  if (cur?.guard !== id || pathOf(cur.url) !== location.pathname) return;
+  moveBy(-1);
+}
+
+/** Şu an bir bekçi adımının (id verilirse o bileşenin bekçisinin) üstünde miyiz? Sahipsiz bekçiler sayılmaz. */
+export function onGuard(id?: string) {
+  const cur = state.entries[liveIndex(state.pos)];
   return !!cur?.guard && (id === undefined || cur.guard === id) && pathOf(cur.url) === location.pathname;
 }
 

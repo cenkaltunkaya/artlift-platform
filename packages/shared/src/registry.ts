@@ -207,6 +207,10 @@ const customerFields = {
   /** Aşama 10: vade günü (borç tarihine eklenir; 0 = işlem günü) */
   paymentTermDays: z.coerce.number().int().min(0, 'errors.invalid_number').max(365, 'errors.invalid_number'),
   notes: text(2000),
+  /** Yönetim şirketi (26.12.2026, ADR-0013): apartman yönetim şirketi; altına yönettiği binalar (bağlı cariler) eklenir. */
+  isManagementCompany: z.boolean(),
+  /** Bu cariyi yöneten yönetim şirketi; null = bağlı değil. */
+  parentCustomerId: z.uuid().nullish(),
 };
 
 export const createCustomerSchema = z
@@ -219,6 +223,7 @@ export const createCustomerSchema = z
     addVat: customerFields.addVat.default(true),
     defaultWithholdingTenths: customerFields.defaultWithholdingTenths.default(0),
     paymentTermDays: customerFields.paymentTermDays.default(0),
+    isManagementCompany: customerFields.isManagementCompany.default(false),
     /** Aday cari ad + telefonla açılabilir; vergi bilgisi sonra. "Müşteriye dönüştür" ile ACTIVE olur. */
     status: z.enum(CUSTOMER_STATUSES).default('ACTIVE'),
   })
@@ -324,6 +329,8 @@ export const registryListSchema = z.object({
   runState: z.enum(['WORKING', 'WAITING_PARTS', 'NOT_WORKING']).optional(),
   /** Cari durumu: varsayılan yalnızca müşteriler (aday cariler "PROSPECT" veya "all" ile). */
   customerStatus: z.enum(['ACTIVE', 'PROSPECT', 'all']).optional(),
+  /** Yalnız yönetim şirketleri (cari formundaki "Yönetim şirketi" seçimi için). */
+  management: z.enum(['true']).optional(),
   /** Ar-Ge tur 11: "Garantisi bitenler (60 gün)" — garanti bitişi bugünden itibaren 60 gün içinde olanlar. */
   warranty: z.enum(['EXPIRING']).optional(),
   /**

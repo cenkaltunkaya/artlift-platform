@@ -75,7 +75,8 @@ test('ekran-telefon-02: Menü ve Hızlı oluştur geri tuşuyla kapanır, sayfa 
   // × ile kapatınca geçmişte artık adım kalmaz: tek geri tuşu önceki sayfaya döner.
   await bar.getByRole('button', { name: /Menü/ }).click();
   await expect(drawer).toBeVisible();
-  await drawer.getByRole('button', { name: 'Kapat' }).click();
+  // Tam ekran menüde × alt çubuktaki "Menü" düğmesidir (Cenk 26.12.2026).
+  await page.locator('[data-tabbar] button', { hasText: 'Menü' }).click();
   await expect(drawer).toBeHidden();
   await page.waitForTimeout(600);
   await page.goBack();

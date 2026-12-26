@@ -12,7 +12,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, post } from '@/lib/api';
 import { unprocessedCountKey, type UnprocessedPage } from '@/lib/field-unprocessed';
 import { useApprovalInbox } from '@/lib/approval-inbox';
-import { useConversationSummary } from '@/lib/conversations';
 import { usePortalInboxCount } from '@/lib/portal-inbox';
 import { cn } from '@/lib/cn';
 import { fullName } from '@/lib/format';
@@ -23,7 +22,9 @@ import { SavedViewScope } from './saved-views';
 import { BrandLogo } from './ui/brand-logo';
 import { GlobalSearch } from './global-search';
 import { useLocaleSync } from './locale-switcher';
-import { ALL_PAGES, APPROVAL_PERMS, buildMenu, FLAT_HIDDEN, type NavItem, type ResolvedItem } from './nav';
+import { ALL_PAGES, APPROVAL_PERMS, FLAT_HIDDEN } from './nav';
+import { PhoneMenu } from './phone-menu';
+import { activeHref, CountBadge, matches, useSideNav } from './side-nav';
 import { NotificationBell } from './notification-bell';
 import { PartRequestAlert } from './part-requests/office';
 import { OfflineWarm } from './offline-boot';
@@ -42,15 +43,7 @@ import { BackNavProvider, useBackClose, useBackNav, useBackTarget, type BackTarg
 import { useEdgeSwipeBack } from '@/lib/no-swipe-nav';
 import { useScrollRestore } from '@/lib/scroll-restore';
 import { useTabBarHidden } from '@/lib/immersive';
-
-function matches(pathname: string, href: string) {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-/** Menüde yalnızca en uzun eşleşen bağlantı seçili görünür (/field/faults açıkken /field seçili olmaz). */
-function activeHref(pathname: string, hrefs: string[]) {
-  return hrefs.filter((h) => matches(pathname, h)).sort((a, b) => b.length - a.length)[0];
-}
+import { useIsPhone } from '@/lib/viewport';
 
 /**
  * Alt çubukta/kenar şeridinde seçili sekme. "Bakımlar" (/field) yalnız bakım ekranlarında yanar: tahsilat, iş emri,
@@ -72,8 +65,6 @@ function currentTab(pathname: string, tabs: { href: string; also?: string[] }[],
   return also ?? (direct === home && pathname !== home ? undefined : direct);
 }
 
-const NAV_OPEN_KEY = 'artlift.nav.open';
-
 const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
   '/faults/new': 'fault.open',
   // Kullanıcı denemesi: yetkisi olmayan form doldurduktan sonra değil, açarken "yetkiniz yok" görsün.
@@ -85,68 +76,12 @@ const SUBPAGE_PERMISSIONS: Record<string, Permission> = {
   '/stock/materials/labels': 'stock.manage',
 };
 
-/** Menüdeki sayı rozetleri (yalnız ilgili izni olana sorulur; sunucu ayrıca denetler). */
-function useNavCounts(): Record<NonNullable<NavItem['count']>, number> {
-  // İşlenemeyen saha kaydı sayısı Onaylar kutusunun sorgusundan gelir (tek istek; hata avı H10).
-  const inbox = useApprovalInbox({ defer: true });
-  const portalMessages = usePortalInboxCount();
-  const conversations = useConversationSummary();
-  // Bekleyen işlemler: sunucudan değil, bu telefondaki kuyruklardan sayılır.
-  const pendingOps = usePendingOps().length;
-  return { fieldUnprocessed: inbox.counts.unprocessed, approvals: inbox.total, portalMessages, customerMessages: conversations.data?.unread ?? 0, pendingOps };
-}
-
-function CountBadge({ n, label }: { n: number; label: string }) {
-  if (!n) return null;
-  return (
-    <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-semibold text-white tabular-nums">
-      <span aria-hidden>{n > 99 ? '99+' : n}</span>
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-}
-
 function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onLogout?: () => void }) {
   const t = useTranslations('nav');
   const tAuth = useTranslations('auth');
   const me = useMe();
-  const can = useCan();
-  const isCustomer = useIsCustomer();
   const pathname = usePathname();
-  const menu = buildMenu(can, isCustomer);
-  // Seçili madde: adresi (ya da birleşen sayfalarından biri) en uzun eşleşen madde (/field/faults açıkken /field seçili olmaz).
-  const current = activeHref(pathname, menu.groups.flatMap((g) => g.items.flatMap((i) => i.hrefs)));
-  const isActive = (i: ResolvedItem) => !!current && i.hrefs.includes(current);
-  const activeGroup = menu.flat ? undefined : menu.groups.find((g) => g.items.some(isActive))?.key;
-  const groupKeys = menu.groups.map((g) => g.key).join(',');
-  // Gruplar açılıp kapanır; seçim tarayıcıda hatırlanır. Bulunulan sayfanın grubu her zaman açık gelir.
-  const [open, setOpen] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    let saved: Record<string, boolean> = {};
-    try {
-      saved = JSON.parse(localStorage.getItem(NAV_OPEN_KEY) ?? '{}') as Record<string, boolean>;
-    } catch {
-      /* bozuk kayıt: varsayılana dön */
-    }
-    // 18.12 Cenk: bir grup açılınca diğerleri kapanır (akordeon). Aynı anda en çok bir grup açık kalır:
-    // bulunulan sayfanın grubu, yoksa hatırlanan açık grup.
-    const keys = groupKeys.split(',');
-    const keep = activeGroup ?? keys.find((k) => saved[k]);
-    setOpen(Object.fromEntries(keys.map((k) => [k, k === keep])));
-  }, [activeGroup, groupKeys]);
-  const toggle = (key: string) =>
-    setOpen((o) => {
-      const next = isOpen(o, key) ? { ...o, [key]: false } : Object.fromEntries(menu.groups.map((g) => [g.key, g.key === key]));
-      try {
-        localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next));
-      } catch {
-        /* gizli sekme vb.: yalnızca bu oturumda hatırlanır */
-      }
-      return next;
-    });
-  const isOpen = (o: Record<string, boolean>, key: string) => o[key] ?? key === activeGroup;
-  const counts = useNavCounts();
-  const countOf = (i: ResolvedItem) => (i.item.count ? counts[i.item.count] : 0);
+  const { menu, isActive, activeGroup, open, toggle, isOpen, countOf } = useSideNav();
   const rowClass = (active: boolean) =>
     cn(
       'relative flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
@@ -324,7 +259,7 @@ function PortalBrand({ name }: { name: string }) {
   );
 }
 
-function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; menuBadge?: number; menuPending?: number }) {
+function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuOpen = false, raised = false, onNavigate, menuBadge = 0, menuPending = 0 }: { tabs: Tab[]; onMenu: () => void; onCreate?: () => void; createOpen?: boolean; /** Tam ekran menü açık: Menü düğmesi × olur ve kapatır. */ menuOpen?: boolean; /** Çubuk açılan sayfanın ve karartmanın üstünde kalsın. */ raised?: boolean; onNavigate?: () => void; menuBadge?: number; menuPending?: number }) {
   const t = useTranslations('nav.tab');
   const pathname = usePathname();
   const direct = tabHref(pathname, tabs.map((x) => x.href));
@@ -334,11 +269,13 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
   return (
     <nav
       aria-label={t('label')}
-      // Hızlı oluştur açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa "+" düğmesinin arkasından çıkar.
-      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white md:hidden print:hidden', createOpen ? 'pointer-events-auto z-[60]' : 'z-30')}
+      data-tabbar
+      // Hızlı oluştur ya da menü açıkken çubuk sayfanın ve karartmanın üstünde kalır; sayfa çubuğun arkasından çıkar.
+      className={cn('fixed inset-x-0 bottom-0 grid auto-cols-fr grid-flow-col border-t border-white/10 bg-night ps-[max(0.5rem,env(safe-area-inset-left))] pe-[max(0.5rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] text-white md:hidden print:hidden', raised ? 'pointer-events-auto z-[60]' : 'z-30')}
     >
       {tabs.map((x, i) => {
-        const active = x.href === current;
+        const here = x.href === current;
+        const active = here && !menuOpen;
         const short = !roomy && x.short;
         return (
           <Fragment key={x.href}>
@@ -347,7 +284,8 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
           <Link
             href={x.href}
             prefetch={false}
-            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+            aria-current={here ? 'page' : undefined}
             aria-label={short ? x.label : undefined}
             className={cn(
               'group relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-xs leading-tight transition-colors active:bg-white/5',
@@ -375,10 +313,10 @@ function MobileTabBar({ tabs, onMenu, onCreate, createOpen = false, menuBadge = 
         );
       })}
       {/* Onaylar alt çubuktan kalkınca bekleyen onay sayısı telefonda görünmez olmuştu (Ar-Ge 19.12.2026): Menü'nün rozeti. */}
-      <button type="button" onClick={onMenu} className="group relative flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-white/60 transition-colors active:bg-white/5">
-        <span className="flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90 group-active:bg-white/10">
-          <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />
-          {menuBadge + menuPending > 0 && (
+      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={cn('group relative flex h-16 flex-col items-center justify-center gap-1 text-xs transition-colors active:bg-white/5', menuOpen ? 'font-semibold text-white' : 'font-medium text-white/60')}>
+        <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-90', menuOpen ? 'bg-white/15' : 'group-active:bg-white/10')}>
+          {menuOpen ? <X className="size-6" aria-hidden /> : <MenuIcon className="size-6" strokeWidth={1.75} aria-hidden />}
+          {!menuOpen && menuBadge + menuPending > 0 && (
             <span aria-hidden data-testid="menu-badge" className="absolute top-1.5 start-[calc(50%+4px)] min-w-[18px] rounded-full bg-danger px-1 text-center text-xs leading-[18px] font-semibold text-white tabular-nums ring-2 ring-night">
               {menuBadge + menuPending > 99 ? '99+' : menuBadge + menuPending}
             </span>
@@ -577,6 +515,13 @@ function Shell({ children }: { children: ReactNode }) {
     const id = setTimeout(() => setQuickRaised(false), 220);
     return () => clearTimeout(id);
   }, [quickSheet]);
+  const phone = useIsPhone();
+  const [menuRaised, setMenuRaised] = useState(false);
+  useEffect(() => {
+    if (open) return setMenuRaised(true);
+    const id = setTimeout(() => setMenuRaised(false), 220);
+    return () => clearTimeout(id);
+  }, [open]);
   // "+" ortaya girince çubuk en çok 6 yuva olsun: 4 sekme + Oluştur + Menü.
   const allTabs = useMobileTabs();
   const mobileTabs = allTabs?.slice(0, quick ? 4 : 5) ?? null;
@@ -624,21 +569,33 @@ function Shell({ children }: { children: ReactNode }) {
 
       <D.Root open={open} onOpenChange={(o) => (o ? setOpen(true) : dismissMenu())}>
         <D.Portal>
-          <D.Overlay className="fixed inset-0 z-40 bg-night/60 xl:hidden" />
-          <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-lg xl:hidden">
-            <D.Title className="sr-only">{t('nav.main')}</D.Title>
-            <D.Description className="sr-only">{t('nav.main')}</D.Description>
-            <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>
-              <X className="size-5" />
-            </D.Close>
-            <SidebarContent
+          {/* Telefonda karartma yok: menü üst ve alt çubuk arasını tamamen doldurur (katman yalnız sayfanın arkada kaymasını durdurur). */}
+          <D.Overlay className={cn('fixed inset-0 z-40 xl:hidden', !phone && 'bg-night/60')} />
+          {phone ? (
+            <PhoneMenu
+              tabBar={showTabs}
               onNavigate={() => setOpen(false)}
               onLogout={() => {
                 setOpen(false);
                 void logout();
               }}
             />
-          </D.Content>
+          ) : (
+            <D.Content className="fixed inset-y-0 start-0 z-50 w-72 max-w-[85vw] bg-night shadow-lg xl:hidden">
+              <D.Title className="sr-only">{t('nav.main')}</D.Title>
+              <D.Description className="sr-only">{t('nav.main')}</D.Description>
+              <D.Close className="absolute end-3 top-4 rounded-md p-1.5 text-white/70 hover:bg-white/10" aria-label={t('common.close')}>
+                <X className="size-5" />
+              </D.Close>
+              <SidebarContent
+                onNavigate={() => setOpen(false)}
+                onLogout={() => {
+                  setOpen(false);
+                  void logout();
+                }}
+              />
+            </D.Content>
+          )}
         </D.Portal>
       </D.Root>
 
@@ -746,7 +703,7 @@ function Shell({ children }: { children: ReactNode }) {
         )}
         </div>
       </main>
-      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => setOpen(true)} onCreate={quick ? () => setQuickSheet((o) => !o) : undefined} createOpen={quickRaised} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />}
+      {showTabs && <MobileTabBar tabs={mobileTabs!} onMenu={() => (open ? dismissMenu() : setOpen(true))} menuOpen={open} onNavigate={() => setOpen(false)} onCreate={quick ? () => (setOpen(false), setQuickSheet((o) => !o)) : undefined} createOpen={quickRaised} raised={quickRaised || menuRaised} menuBadge={inbox.total} menuPending={isCustomerUser ? 0 : pendingCount} />}
     </div>
   );
 }

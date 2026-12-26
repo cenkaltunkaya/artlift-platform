@@ -143,7 +143,8 @@ export class TasksService implements OnModuleInit, OnModuleDestroy {
   // ---------- Okuma ----------
 
   /** Kişinin görebildiği görevler: kapsamlı kişide yalnız kendisine atananlar. Silinen görev listelerde yok. */
-  private scopeWhere(auth: AuthContext, withDeleted = false): Prisma.TaskWhereInput {
+  /** Genel arama da aynı kuralı kullanır (search/search-records.ts). */
+  scopeWhere(auth: AuthContext, withDeleted = false): Prisma.TaskWhereInput {
     const base: Prisma.TaskWhereInput = withDeleted ? { archivedAt: null } : { archivedAt: null, deletedAt: null };
     return isAssignedScope(auth) ? { ...base, assigneeId: auth.userId } : base;
   }

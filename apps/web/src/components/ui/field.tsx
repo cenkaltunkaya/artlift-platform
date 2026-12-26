@@ -70,7 +70,7 @@ const SearchInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputEl
         tabIndex={-1}
         aria-label={t('clearInput')}
         title={t('clearInput')}
-        data-testid="clear-search"
+        data-testid="search-x"
         disabled={rest.disabled}
         // Kutudan çıkılmış sayılmasın: klavye açık, açılan liste yerinde kalır.
         onMouseDown={(e) => e.preventDefault()}

@@ -15,7 +15,7 @@ test('arama kutusundaki çarpı yazılanın hepsini siler, klavye açık kalır'
   await loginOwner(page);
   await page.goto('/quotes');
   const box = page.locator('input[type=search]:visible').first();
-  const clear = page.getByTestId('clear-search').filter({ visible: true });
+  const clear = page.getByTestId('search-x').filter({ visible: true });
   await expect(box).toBeVisible();
   await expect(clear).toHaveCount(0);
   await box.fill('uzun bir arama yazısı');

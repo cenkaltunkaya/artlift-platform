@@ -14,6 +14,7 @@ import { ApiError, fetchFile } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fileNameFromDisposition } from '@/lib/content-disposition';
 import { useErrorText } from '@/lib/errors';
+import { keepOpenOnToast } from '@/lib/toast-touch';
 import { PdfPages } from '@/components/pdf-pages';
 
 /**
@@ -415,7 +416,7 @@ function PdfViewer({
   return (
     <D.Root open onOpenChange={(o) => !o && onClose()}>
       <D.Portal>
-        <D.Content data-testid="pdf-viewer" className="fixed inset-0 z-[60] flex flex-col bg-canvas">
+        <D.Content data-testid="pdf-viewer" onInteractOutside={keepOpenOnToast} className="fixed inset-0 z-[60] flex flex-col bg-canvas">
           <div className="flex shrink-0 items-center gap-1 border-b border-line bg-surface px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
             <D.Close className={bar}>
               <X className="size-5" aria-hidden />

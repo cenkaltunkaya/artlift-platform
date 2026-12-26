@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
-import { assignTechnicianSchema, createElevatorSchema, formatElevatorCode, istanbulDate, registryListSchema, searchKey, staffOptionsSchema, TECHNICIAN_PICKER_PERMISSIONS, technicianMatchSchema, updateElevatorSchema, warrantyEnd } from '@artlift/shared';
+import { assignTechnicianSchema, createElevatorSchema, quickElevatorsSchema, formatElevatorCode, istanbulDate, registryListSchema, searchKey, staffOptionsSchema, TECHNICIAN_PICKER_PERMISSIONS, technicianMatchSchema, updateElevatorSchema, warrantyEnd } from '@artlift/shared';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
 import { reserveSequence } from '../db/document-sequence.js';
 import { Errors } from '../common/errors.js';
@@ -11,9 +11,9 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { archivedWhere } from './customers.service.js';
 import { runBaseline } from '../inspections/baseline.js';
 import { staffWhere } from '../oncall/oncall.service.js';
-import { customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
+import { buildingSearch, customerStatusWhere, elevatorSearch, elevatorSelect, elevatorView, searchWhere, toDate } from './views.js';
 import { SearchWatchService } from '../field/search-watch.service.js';
-import { elevatorScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
+import { customerScopeWhere, elevatorScopeWhere, requireScopedSearch } from '../field/assigned-scope.js';
 import { partsUnderWarranty } from './part-warranty.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { warrantyExpiringWhere } from './warranty.service.js';
@@ -23,6 +23,7 @@ type StaffOptionsQuery = z.output<typeof staffOptionsSchema>;
 type CreateInput = z.output<typeof createElevatorSchema>;
 type UpdateInput = z.output<typeof updateElevatorSchema>;
 type ListQuery = z.output<typeof registryListSchema>;
+type QuickInput = z.output<typeof quickElevatorsSchema>;
 
 /** Asansör listesinde sütuna göre sıralama (ekran-masaustu-saha-04); bilinmeyen anahtar varsayılan sıra (bina, ad). */
 function elevatorOrder(sort: string | undefined): Prisma.ElevatorOrderByWithRelationInput[] {
@@ -146,6 +147,71 @@ export class ElevatorsService {
       // Aşama 9: kartla girilen ilk etiket bilgisi "Başlangıç kaydı" olur (etiket bundan sonra yalnızca denetim kaydından değişir).
       await runBaseline(tx, created.id);
       return created;
+    });
+  }
+
+  /**
+   * Cariye doğrudan asansör ekler (26.12.2026 Cenk: tek apartmanda "cari → aynı adla bina → asansör" uzundu).
+   * Etkin binası olmayan caride bina, cari adı ve adresiyle aynı işlemde açılır (yönetici = carinin yetkilisi);
+   * tek binalı caride o bina kullanılır; çok binalı (bloklu) caride hangi blok olduğu `buildingId` ile söylenir.
+   */
+  quickAdd(auth: AuthContext, customerId: string, input: QuickInput, ip: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      // Kapsam dışı carinin varlığı sızmaz: 404.
+      const customer = await tx.customer.findFirst({
+        where: { AND: [{ id: customerId }, await customerScopeWhere(tx, auth)] },
+        select: { id: true, name: true, city: true, district: true, address: true, contactId: true, contactName: true, phone: true, email: true, archivedAt: true },
+      });
+      if (!customer) throw Errors.notFound();
+      if (customer.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+      const buildings = await tx.building.findMany({ where: { customerId, archivedAt: null }, select: { id: true }, orderBy: { createdAt: 'asc' }, take: 2 });
+      let buildingId: string;
+      let createdBuilding = false;
+      if (input.buildingId) {
+        const b = await tx.building.findFirst({ where: { id: input.buildingId, customerId }, select: { archivedAt: true } });
+        if (!b) throw Errors.badRequest('BUILDING_NOT_FOUND');
+        if (b.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+        buildingId = input.buildingId;
+      } else if (buildings.length > 1) {
+        throw Errors.badRequest('BUILDING_REQUIRED');
+      } else if (buildings.length === 1) {
+        buildingId = buildings[0]!.id;
+      } else {
+        // Bina açma izni olmayan rol bu yoldan da bina açamaz.
+        if (!auth.permissions.has('building.create')) throw Errors.forbidden();
+        const data = {
+          customerId,
+          // "Yeşilvadi Sitesi Yönetimi" carisinin binası "Yeşilvadi Sitesi" olur (bina formundaki ön doldurma kuralı).
+          name: customer.name.replace(/\s+y[öo]netimi$/i, ''),
+          city: customer.city,
+          district: customer.district,
+          address: customer.address,
+          managerContactId: customer.contactId,
+          managerName: customer.contactName,
+          managerPhone: customer.contactName ? customer.phone : null,
+          managerEmail: customer.contactName ? customer.email : null,
+        };
+        const b = await tx.building.create({ data: { tenantId: auth.tenantId, ...data, search: buildingSearch(data) }, select: { id: true } });
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.create', entityType: 'building', entityId: b.id, after: { ...data, auto: true }, ip });
+        buildingId = b.id;
+        createdBuilding = true;
+      }
+      const base = input.baseName ?? 'Asansör';
+      const existing = await tx.elevator.findMany({ where: { buildingId }, select: { name: true } });
+      const taken = new Set(existing.map((e) => searchKey(e.name)));
+      const items = [];
+      let n = existing.length;
+      for (let i = 0; i < input.count; i++) {
+        let name: string;
+        do name = `${base} ${++n}`;
+        while (taken.has(searchKey(name)));
+        const code = formatElevatorCode(await reserveSequence(tx, auth.tenantId, ELEVATOR_SEQUENCE));
+        const created = elevatorView(await tx.elevator.create({ data: { tenantId: auth.tenantId, buildingId, name, code, search: elevatorSearch({ name, code }) }, select: elevatorSelect }));
+        await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'elevator.create', entityType: 'elevator', entityId: created.id, after: created, ip });
+        await runBaseline(tx, created.id);
+        items.push(created);
+      }
+      return { buildingId, createdBuilding, items };
     });
   }
 

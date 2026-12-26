@@ -67,11 +67,8 @@ test('cari yetkilisi rehbere girer; rehberden seçilen kişi cariye ve binaya ba
   await expect(page.getByRole('heading', { level: 1, name: cari2 })).toBeVisible();
   await expect(page.getByTestId('customer-contact')).toContainText('Görevli');
 
-  // 3) Bina ekle: yönetici caride seçili kişiden gelir ve aynı kişiye bağlanır.
-  await page.getByRole('link', { name: 'Bina ekle' }).click();
-  await expect(page.getByTestId('contact-picked')).toContainText(`E2E Mehmet ${tag}`);
-  await page.getByRole('button', { name: 'Binayı kaydet' }).click();
-  await expect(page.getByRole('link', { name: 'Asansör ekle' })).toBeVisible();
+  // 3) 26.12.2026: bina ayrıca açılmaz; cariyle birlikte açılan asansörün binası yöneticiyi caride seçili kişiden alır.
+  await expect(page.getByTestId('customer-elevators')).toContainText('Asansör 1');
 
   // Kişi kartında cari ve bina görünür.
   await page.goto('/contacts');

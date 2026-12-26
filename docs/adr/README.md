@@ -17,5 +17,6 @@ Bir karar değişirse eski kayıt silinmez; yeni kayıt "yerine geçer" diye iş
 | [0010](0010-yedek-duzeni.md) | Yedek düzeni: şifreli gece yedeği + sunucu dışı ikinci kopya | Kabul |
 | [0011](0011-sil-dugmesi.md) | "Sil" gizler; para ve stok ters kayıtla geri alınır | Kabul |
 | [0012](0012-online-odeme-iyzico.md) | Online ödeme: iyzico barındırılan ödeme sayfası | Kabul |
+| [0013](0013-cari-hesap-birimi-yonetim-sirketi.md) | Cari hesap birimidir; tek apartmanda bina gizlenir, yönetim şirketi bağlı carilerle kurulur | Kabul |
 
 Mimari dokümanın ilk sürümündeki Redis/BullMQ, S3 ve Chromium planlarının yerine 0007–0009 geçmiştir.

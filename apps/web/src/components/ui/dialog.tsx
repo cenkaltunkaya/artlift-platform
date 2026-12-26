@@ -1,4 +1,5 @@
 'use client';
+import { keepOpenOnToast } from '@/lib/toast-touch';
 import { Dialog as D } from 'radix-ui';
 import { Check, Loader2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -90,7 +91,7 @@ export function Dialog({ open, onOpenChange, title, description, icon, tone = 'b
           onCloseAutoFocus={onCloseAutoFocus}
           onEscapeKeyDown={dismissible ? undefined : (e) => e.preventDefault()}
           onPointerDownOutside={dismissible && outsideClose ? undefined : (e) => e.preventDefault()}
-          onInteractOutside={dismissible && outsideClose ? undefined : (e) => e.preventDefault()}
+          onInteractOutside={dismissible && outsideClose ? keepOpenOnToast : (e) => e.preventDefault()}
           className={`dialog-content fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl bg-surface shadow-lg ring-1 ring-black/5 sm:inset-x-auto sm:start-1/2 sm:top-1/2 sm:bottom-auto sm:max-h-[88dvh] sm:w-[calc(100%-2rem)] sm:-translate-y-1/2 sm:rounded-2xl sm:-translate-x-1/2 ${widths[size]}`}
         >
           <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" />

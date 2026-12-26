@@ -80,6 +80,10 @@ import {
 } from './views.js';
 import { inStaffReminderWindow } from '../common/reminder-window.js';
 import { registerJob, trackJob, tenantScanFailed } from '../common/job-heartbeat.js';
+import { redElevators, redLabelSummary } from '../inspections/red-label.js';
+
+/** Kırmızı etiket süresi yalnız süren revizyonda izlenir (docs/01 "Kırmızı etiket 60 gün takibi"). */
+const tracksRedLabel = (w: { type: string; status: string }) => w.type === 'REVISION' && !['COMPLETED', 'DELIVERED', 'CANCELLED'].includes(w.status);
 
 type ListQuery = z.output<typeof workOrderListSchema>;
 type FromQuoteInput = z.output<typeof createFromQuoteSchema>;
@@ -294,6 +298,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       });
       const page = toPage(rows, q.limit);
       const elevators = await this.elevatorMap(tx, page.items.flatMap((r) => r.elevatorIds));
+      const red = await redElevators(tx, page.items.filter(tracksRedLabel).flatMap((r) => r.elevatorIds));
       const withCost = has(auth, 'workorder.view_cost');
       const counts: Record<string, number> = {};
       if (office) {
@@ -304,7 +309,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
       // Bölüm görünümünde toplam (ana sayfa kartı ve "Tümünü göster" için; kapsam süzgeci dahil).
       const total = q.section ? await tx.workOrder.count({ where }) : undefined;
       const missing = await this.materialMissingIds(tx, page.items.filter((r) => OPEN_STATUSES.includes(r.status as (typeof OPEN_STATUSES)[number])).map((r) => r.id));
-      return { ...page, items: page.items.map((r) => listView(r, withCost, day, elevators, missing.has(r.id))), counts, ...(total === undefined ? {} : { total }) };
+      return { ...page, items: page.items.map((r) => ({ ...listView(r, withCost, day, elevators, missing.has(r.id)), redLabel: tracksRedLabel(r) ? redLabelSummary(r.elevatorIds, red, day) : null })), counts, ...(total === undefined ? {} : { total }) };
     });
   }
 
@@ -389,6 +394,7 @@ export class WorkOrderService implements OnModuleInit, OnModuleDestroy {
         managerPhone: w.building.managerPhone,
       },
       elevators: elevators.map((e) => ({ ...e, warrantyUntil: dayOrNull(e.warrantyUntil), lastRevisionAt: dayOrNull(e.lastRevisionAt) })),
+      redLabel: tracksRedLabel(w) ? redLabelSummary(w.elevatorIds, await redElevators(tx, w.elevatorIds), day) : null,
       createdElevatorId: w.createdElevatorId,
       quote: w.quote ? { id: w.quote.id, number: w.quote.number, revision: w.quote.revision } : null,
       extraQuotes: w.extraQuotes.map((q) => ({ id: q.id, number: q.number, revision: q.revision, status: q.status, type: q.type })),

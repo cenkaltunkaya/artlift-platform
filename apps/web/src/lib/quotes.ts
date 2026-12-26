@@ -1,4 +1,5 @@
 'use client';
+import type { RedLabel } from './inspections';
 import type { ContractSource, ContractStatus, DecisionByRole, DecisionChannel, DiscountType, QuoteStatus, QuoteType, QuoteUnit } from '@artlift/shared';
 import { parseDecimalInput, STOCK_UNITS } from '@artlift/shared';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -101,6 +102,8 @@ export type QuoteDetail = Omit<QuoteListItem, 'customer' | 'daysWaiting' | 'cost
   elevators: { id: string; code: string; name: string; building: { id: string; name: string }; warranty?: { active: boolean; until: string | null; daysLeft: number | null } }[];
   /** Ar-Ge tur 11: tamir/parça/revizyon teklifinde garantideki asansör var ("Garanti kapsamında — ücret yazma"; engellemez). */
   warrantyWarning?: boolean;
+  /** Revizyonda kırmızı etiketli asansör varsa en yakın son tarih. */
+  redLabel?: RedLabel | null;
   fault: { id: string; number: string; status: 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'RESOLVED' | 'CANCELLED'; assignee: { id: string; firstName: string; lastName: string } | null } | null;
   note: string;
   terms: string;

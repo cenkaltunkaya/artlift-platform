@@ -5791,7 +5791,8 @@
       "copyConfirm": "Copy and edit",
       "copied": "Draft {number} opened; you can edit and send it.",
       "copyCancel": "Cancel",
-      "warrantyWarning": "Under warranty — do not charge. Elevator under warranty: {elevators}."
+      "warrantyWarning": "Under warranty — do not charge. Elevator under warranty: {elevators}.",
+      "redLabelDeadline": "Red label deadline is {date}."
     },
     "settings": {
       "title": "Quote settings",
@@ -5922,13 +5923,15 @@
         "pending": "Pending",
         "sent": "Sent",
         "rejected": "Rejected",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "red": "Red label"
       },
       "hint": {
         "pending": "Prepared quotes not yet sent to the customer.",
         "sent": "Quotes sent to the customer and awaiting an answer (expired ones included).",
         "rejected": "Archive: quotes the customer rejected.",
-        "cancelled": "Archive: cancelled quotes."
+        "cancelled": "Archive: cancelled quotes.",
+        "red": "Elevators with a red label; nearest deadline first."
       },
       "empty": {
         "pending": "No pending quotes.",
@@ -5982,6 +5985,27 @@
       "markSentConfirm": "Mark as sent",
       "markedSent": "{number} marked as sent",
       "cancelTitle": "Cancel {number}?"
+    },
+    "redLabel": {
+      "title": "Elevators with a red label",
+      "empty": "No elevators with a red label.",
+      "deadline": "Deadline {date}",
+      "noDeadline": "No deadline entered",
+      "plannedEnd": "Planned end {date}",
+      "prepare": "Prepare quote",
+      "stage": {
+        "NO_QUOTE": "No quote yet",
+        "QUOTE_DRAFT": "Quote pending",
+        "QUOTE_SENT": "Quote sent",
+        "QUOTE_REJECTED": "Quote rejected",
+        "QUOTE_CANCELLED": "Quote cancelled",
+        "QUOTE_APPROVED": "Quote approved",
+        "WORK_TO_PLAN": "Site to be planned",
+        "WORK_PLANNED": "Site planned",
+        "WORK_IN_PROGRESS": "Site started",
+        "WORK_ON_HOLD": "Site on hold",
+        "WORK_DONE": "Work finished, follow-up inspection pending"
+      }
     }
   },
   "contracts": {
@@ -6502,7 +6526,9 @@
       "saved": "Plan saved",
       "savedOnLeave": "Plan saved. {count, plural, one {# team member is} other {# team members are}} on leave on these days.",
       "onLeaveWarning": "On leave on these days: {names}. You can still save.",
-      "priority": "Priority"
+      "priority": "Priority",
+      "redLabelInfo": "Red label deadline is {date}.",
+      "redLabelLate": "Red label deadline is {date}. The date you picked is later; the deadline will have passed."
     },
     "holdDialog": {
       "title": "Put on hold",
@@ -10480,7 +10506,8 @@
       "onOrder": "On order",
       "quoteDate": "Quote date",
       "stops": "Stops",
-      "capacityKg": "Capacity (kg)"
+      "capacityKg": "Capacity (kg)",
+      "redLabelDeadline": "Red label deadline"
     },
     "exports": {
       "faults": "Faults",

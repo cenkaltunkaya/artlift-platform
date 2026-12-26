@@ -307,6 +307,7 @@ const quoteTracking = def<Item<QuoteService['tracking']>, z.output<typeof quoteT
     { key: 'grandTotal', value: (r) => m(r.totals.grandTotal) },
     { key: 'status', value: (r, c) => lbl('quotes.status')(c, r.status) },
     { key: 'sentAt', value: (r) => dt(r.sentAt), width: 17 },
+    { key: 'redLabelDeadline', value: (r) => d(r.redLabel?.fixDeadline ?? null) },
     { key: 'reason', value: (r) => s(r.rejectReason || r.cancelReason || null), width: 30 },
   ],
 });

@@ -283,3 +283,6 @@ export function saveRecordDraft(elevatorId: string, d: RecordDraft): boolean {
 }
 
 export const clearRecordDraft = (elevatorId: string) => localStorage.removeItem(draftKey(elevatorId));
+
+/** Kırmızı etiketli asansörün (ya da birkaçının) en yakın kusur giderme son tarihi (docs/01 "Kırmızı etiket 60 gün takibi"). */
+export type RedLabel = { count: number; fixDeadline: string | null; daysLeft: number | null };

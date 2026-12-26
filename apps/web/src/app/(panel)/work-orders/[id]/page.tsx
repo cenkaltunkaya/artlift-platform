@@ -1,4 +1,5 @@
 'use client';
+import { RedLabelBadge } from '@/components/inspections/badges';
 import { useQuery } from '@tanstack/react-query';
 import {
   Hammer,
@@ -183,6 +184,7 @@ function Detail({ w }: { w: WorkOrderDetail }) {
             <WorkOrderStatusBadge status={w.status} holdReason={w.holdReason} />
             <WorkOrderTypeBadge type={w.type} />
             <WorkOrderPriorityBadge priority={w.priority} />
+            <RedLabelBadge redLabel={w.redLabel} />
           </>
         }
         actions={!deleted && <div className="flex flex-wrap gap-2">

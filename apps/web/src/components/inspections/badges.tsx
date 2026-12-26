@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { LABEL_DOT } from '@/components/registry/label-badge';
 import { Badge } from '@/components/ui/misc';
 import { cn } from '@/lib/cn';
-import { type FixState } from '@/lib/inspections';
+import { type FixState, type RedLabel } from '@/lib/inspections';
 import { APPOINTMENT_STATUS_TONE, DEFECT_STATUS_TONE, LABEL_STATUS_TONE } from '@/lib/status-tones';
 
 /** Etiket/kusur rengi: renkli nokta + renk adı (renk körlüğü için ad her zaman yazılır). */
@@ -72,6 +72,16 @@ export function LabelStatusBadge({
       {t(`labelStatus.${status}`)}
       {days}
     </Badge>
+  );
+}
+
+/** Revizyon teklifi / şantiye satırında kırmızı etiket süresi: "Kırmızı etiket · 12 gün kaldı". */
+export function RedLabelBadge({ redLabel }: { redLabel?: RedLabel | null }) {
+  if (!redLabel) return null;
+  return (
+    <span data-testid="red-label">
+      <LabelStatusBadge status="VALID" color="RED" fixDaysLeft={redLabel.daysLeft} />
+    </span>
   );
 }
 

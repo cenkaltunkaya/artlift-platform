@@ -1768,6 +1768,19 @@ Ar-Ge tur 5 taslağı (`ar-ge-inceleme/tur-5-menu/ozet.md`) olduğu gibi onaylan
 - **Telefon (390 px):** tablo yerine kart satırı: cari adı ve tutar üstte; teklif no, tür, tarih ve asansör özeti altta; durum seçici kartın altında tam genişlik, büyük dokunma alanıyla. Süzgeçler telefondaki ortak süzgeç çubuğunda.
 - **Excel:** ekrandaki sekme, tür, arama ve sıralamayla aynı satırlar ve sütunlar (maliyet/kâr yok). Mevcut dışa aktarım kuralları (rapor dışa aktarma izni, indirme geçmişi, büyük dosya arka planda) geçerlidir.
 
+### Kırmızı etiket 60 gün takibi (24.12.2026 Cenk isteği, 26.12.2026 uygulandı)
+
+> Cenk: "Asansörler kırmızı etiket aldığı zaman bunu revizyon teklifleri kısmında takip ediyoruz genelde. Kırmızı etiket aldığı zaman 60 gün süresi oluyor."
+
+- **Süre:** yeni bir tarih girilmez; denetim kaydındaki **kusur giderme son tarihi** kullanılır (denetim + 60 gün; Ayarlar → Yıllık denetim'den ve kayıttan değişir). Takip denetimi girilip renk değişince takip kendiliğinden biter.
+- **Teklif takip > "Kırmızı etiket" sekmesi:** kırmızı etiketli bütün asansörler (arşivde, montajda ve aday caride olmayanlar), süresi en yakın olan (ve geçmiş olan) üstte, tarihi girilmemiş olan en altta. Her satırda cari, bina, asansör, son tarih, "12 gün kaldı" / "süresi 3 gün geçti" ve **işin hangi aşamada olduğu** yazar: Teklif hazırlanmadı → Teklif beklemede → Teklif gönderildi → Teklif onaylandı → Şantiye planlanacak / planlandı / başladı / beklemede → İş bitti, takip denetimi bekleniyor. Teklif reddedildiyse veya iptal edildiyse o yazar. Bu sayede hiç teklif verilmemiş kırmızı etiketli asansör gözden kaçmaz; satırda **"Teklif hazırla"** (cari, bina ve asansör dolu gelir) çıkar.
+- **Hangi teklif sayılır:** asansörün revizyon teklifi; açık olan (beklemede, gönderildi, onaylandı) her zaman, sonuçlanmış olan yalnız kırmızı etiketten sonra hazırlandıysa. Yıllar önce bitmiş revizyon sayılmaz. İş emri için de aynı kural geçerlidir.
+- **Revizyon satırlarında rozet:** Teklif takip tablosunda, teklif sayfasında ve Aktif şantiyeler'de kırmızı etiketli asansörü olan revizyonda "Kırmızı etiket · 12 gün kaldı" rozeti görünür. Birden çok kırmızı asansör varsa en yakın tarih yazar. Biten ve iptal edilen işte rozet çıkmaz.
+- **İşi planla:** revizyonda kırmızı etiket son tarihi pencerede yazar; seçilen bitiş (bitiş boşsa başlangıç) son tarihten sonraysa sarı uyarı çıkar. Uyarı kaydı engellemez.
+- **Yetki:** sekme teklif görme izni (`quote.read`) ister; şantiye bilgisi yalnız iş emri görme izni olana gelir. Teknisyen ve müşteri tarafı açamaz. Tutar ve maliyet bu listede yoktur.
+- **Bildirim:** yeni bildirim yoktur; son tarihe 15 gün kala ve geçince ofise giden mevcut uyarı sürer.
+- **Excel:** Teklif takip Excel'ine "Kırmızı etiket son tarihi" sütunu eklenir; Kırmızı etiket sekmesinin ayrı Excel'i yoktur (etiket listesi Excel'i Denetim ve etiketler'dedir).
+
 ### Geri düğmesi: gelinen yere dönüş (22.12.2026, Cenk'in ekran videosu)
 
 > Cenk (22.12.2026): "Carilere gidiyorum, bir cariye giriyorum, onu pasif ediyorum… Oradan geri gelmek istediğimde beni Tekliflere gönderiyor. Halbuki carilere geri gelmesi lazım." (17.12'deki "telefonda sayfalardan geri dönmek zahmetli" kaydının devamı.)

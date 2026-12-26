@@ -5791,7 +5791,8 @@
       "copyConfirm": "Kopyala ve düzenle",
       "copied": "{number} taslağı açıldı; düzenleyip gönderebilirsiniz.",
       "copyCancel": "Vazgeç",
-      "warrantyWarning": "Garanti kapsamında — ücret yazma. Garantideki asansör: {elevators}."
+      "warrantyWarning": "Garanti kapsamında — ücret yazma. Garantideki asansör: {elevators}.",
+      "redLabelDeadline": "Kırmızı etiketin son tarihi {date}."
     },
     "settings": {
       "title": "Teklif ayarları",
@@ -5922,13 +5923,15 @@
         "pending": "Beklemede",
         "sent": "Gönderildi",
         "rejected": "Reddedilenler",
-        "cancelled": "İptal edilenler"
+        "cancelled": "İptal edilenler",
+        "red": "Kırmızı etiket"
       },
       "hint": {
         "pending": "Hazırlanmış, henüz müşteriye gönderilmemiş teklifler.",
         "sent": "Müşteriye gönderilmiş, cevap bekleyen teklifler (süresi dolanlar dahil).",
         "rejected": "Arşiv: müşterinin reddettiği teklifler.",
-        "cancelled": "Arşiv: iptal edilen teklifler."
+        "cancelled": "Arşiv: iptal edilen teklifler.",
+        "red": "Kırmızı etiketli asansörler; süresi en yakın olan üstte."
       },
       "empty": {
         "pending": "Bekleyen teklif yok.",
@@ -5982,6 +5985,27 @@
       "markSentConfirm": "Gönderildi olarak işaretle",
       "markedSent": "{number} gönderildi olarak işaretlendi",
       "cancelTitle": "{number} iptal edilsin mi?"
+    },
+    "redLabel": {
+      "title": "Kırmızı etiketli asansörler",
+      "empty": "Kırmızı etiketli asansör yok.",
+      "deadline": "Son tarih {date}",
+      "noDeadline": "Son tarih girilmemiş",
+      "plannedEnd": "Planlanan bitiş {date}",
+      "prepare": "Teklif hazırla",
+      "stage": {
+        "NO_QUOTE": "Teklif hazırlanmadı",
+        "QUOTE_DRAFT": "Teklif beklemede",
+        "QUOTE_SENT": "Teklif gönderildi",
+        "QUOTE_REJECTED": "Teklif reddedildi",
+        "QUOTE_CANCELLED": "Teklif iptal edildi",
+        "QUOTE_APPROVED": "Teklif onaylandı",
+        "WORK_TO_PLAN": "Şantiye planlanacak",
+        "WORK_PLANNED": "Şantiye planlandı",
+        "WORK_IN_PROGRESS": "Şantiye başladı",
+        "WORK_ON_HOLD": "Şantiye beklemede",
+        "WORK_DONE": "İş bitti, takip denetimi bekleniyor"
+      }
     }
   },
   "contracts": {
@@ -6502,7 +6526,9 @@
       "saved": "Plan kaydedildi",
       "savedOnLeave": "Plan kaydedildi. Ekipten {count} kişi bu günlerde izinde.",
       "onLeaveWarning": "Bu günlerde izinde: {names}. Yine de kaydedebilirsiniz.",
-      "priority": "Öncelik"
+      "priority": "Öncelik",
+      "redLabelInfo": "Kırmızı etiket son tarihi {date}.",
+      "redLabelLate": "Kırmızı etiket son tarihi {date}. Seçtiğiniz tarih bundan sonra; süre geçmiş olacak."
     },
     "holdDialog": {
       "title": "Beklemeye al",
@@ -10480,7 +10506,8 @@
       "onOrder": "Siparişte",
       "quoteDate": "Teklif tarihi",
       "stops": "Durak",
-      "capacityKg": "Kapasite (kg)"
+      "capacityKg": "Kapasite (kg)",
+      "redLabelDeadline": "Kırmızı etiket son tarihi"
     },
     "exports": {
       "faults": "Arızalar",

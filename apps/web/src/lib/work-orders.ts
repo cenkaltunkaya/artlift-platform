@@ -1,4 +1,5 @@
 'use client';
+import type { RedLabel } from './inspections';
 import type {
   DriveType,
   En81Color,
@@ -39,6 +40,8 @@ export type WorkOrderListItem = {
   daysOverdue: number;
   /** Planlanan bitişe kalan gün (bugün 0, geçmişte eksi); bitiş yoksa null. */
   daysLeft: number | null;
+  /** Süren revizyonda kırmızı etiket son tarihi. */
+  redLabel?: RedLabel | null;
   startedAt: string | null;
   completedAt: string | null;
   deliveredAt: string | null;
@@ -157,6 +160,7 @@ export type WorkOrderDetail = {
   heldAt: string | null;
   title: string;
   reason: string;
+  redLabel?: RedLabel | null;
   customer: { id: string; name: string; status: 'ACTIVE' | 'PROSPECT' };
   building: {
     id: string;

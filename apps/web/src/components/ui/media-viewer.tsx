@@ -314,7 +314,7 @@ export function MediaViewer({ items, start = 0, onClose }: { items: MediaItem[];
                 style={zoomed ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})` } : swipeStyle}
               />
             ) : item.kind === 'file' && loaded?.kind === 'pdf' ? (
-              <div className="absolute inset-0 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain bg-canvas p-2 sm:p-4" onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
+              <div className="absolute inset-0 bg-canvas" onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}>
                 <PdfPages file={loaded.file} label={item.label} onFail={() => setLoaded({ ...loaded, kind: 'other' })} />
               </div>
             ) : failed ? (

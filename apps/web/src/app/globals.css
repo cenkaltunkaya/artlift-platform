@@ -342,7 +342,7 @@ code.font-mono,
   }
 }
 
-/* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). */
+/* Çift dokunmayla büyütme kapalı (Cenk 19.12: uygulama gibi, büyütme yok). PDF ve görsel görüntüleyici kendi büyütmesini yapar. */
 html {
   touch-action: manipulation;
 }
@@ -422,6 +422,10 @@ li:nth-child(even) > .fav-wiggle { animation-delay: -80ms; }
     overflow: visible !important;
     padding: 0 !important;
     background: white !important;
+  }
+  /* Büyütülmüş önizleme de kâğıda sayfa genişliğinde basılır. */
+  html.print-pdf-pages [data-testid='pdf-pages'] {
+    width: 100% !important;
   }
   html.print-pdf-pages [data-pdf-print] canvas {
     box-shadow: none;

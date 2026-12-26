@@ -127,8 +127,8 @@ test('telefonda PDF görüntüleyici (pdf.js işçisi) ve profil fotoğrafı kı
   const q = await post(page, '/quotes', { type: 'PARTS', customerId: cu.id, lines: [{ name: 'İşçilik', unit: 'HOUR', unitPrice: '300', quantity: 1 }] });
   await post(page, `/quotes/${q.id}/send`, {});
   await page.goto(`/quotes/${q.id}`);
-  await page.getByRole('button', { name: 'PDF', exact: true }).click();
-  await page.getByRole('dialog', { name: 'PDF' }).getByRole('button', { name: 'Görüntüle' }).click();
+  await page.getByRole('button', { name: "Teklif PDF'i", exact: true }).click();
+  await page.getByRole('dialog', { name: "Teklif PDF'i" }).getByRole('button', { name: 'Görüntüle' }).click();
   const viewer = page.getByTestId('pdf-viewer');
   await expect(viewer.getByTestId('pdf-page').first()).toBeVisible();
   await expect(viewer.locator('iframe')).toHaveCount(0);

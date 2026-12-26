@@ -99,3 +99,29 @@ function syntheticTouch(page: Page) {
     );
   return { down: (p: Point) => fire('down', p), move: (p: Point) => fire('move', p), up: () => fire('up') };
 }
+
+/**
+ * İki parmakla hareket (büyütme): her çağrıda ekrandaki bütün parmakların yeri verilir; boş dizi parmakları kaldırır.
+ * `native`: hareket tarayıcının gerçek dokunma girdisiyle yapılır (tarayıcının kendi kaydırması da çalışır).
+ */
+export async function fingers(page: Page) {
+  if (useCdp(page)) {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    return { native: true, down: (p: Point[]) => send('touchStart', p), move: (p: Point[]) => send('touchMove', p), up: () => send('touchEnd', []) };
+  }
+  const fire = (type: 'touchstart' | 'touchmove' | 'touchend', points: Point[]) =>
+    page.evaluate(
+      ({ type, points }) => {
+        const w = window as unknown as { __fingers?: Element };
+        if (type === 'touchstart') w.__fingers = document.elementFromPoint(points[0]!.x, points[0]!.y)!;
+        const el = w.__fingers!;
+        const on = points.map((p, identifier) => ({ identifier, target: el, clientX: p.x, clientY: p.y, pageX: p.x + scrollX, pageY: p.y + scrollY, screenX: p.x, screenY: p.y }));
+        const ev = new Event(type, { bubbles: true, cancelable: true, composed: true });
+        Object.defineProperties(ev, { touches: { value: on }, targetTouches: { value: on }, changedTouches: { value: on } });
+        el.dispatchEvent(ev);
+      },
+      { type, points },
+    );
+  return { native: false, down: (p: Point[]) => fire('touchstart', p), move: (p: Point[]) => fire('touchmove', p), up: () => fire('touchend', []) };
+}

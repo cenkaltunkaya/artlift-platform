@@ -2,11 +2,12 @@
 import { SavedViews } from '@/components/saved-views';
 import { QUOTE_SORTS, QUOTE_STATUSES, QUOTE_TYPES, elevatorSummaryParts, type QuoteSort, type QuoteStatus, type QuoteType } from '@artlift/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Copy, FileDown, FileText, Pencil, Plus, Share2 } from 'lucide-react';
+import { ClipboardCheck, Copy, FileText, Pencil, Plus, Share2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useConfirm } from '@/components/confirm';
 import { useStar } from '@/components/important';
+import { usePdfMenu } from '@/components/pdf-actions';
 import { useRecordMenu } from '@/components/ui/record-menu';
 import { post } from '@/lib/api';
 import { useErrorText } from '@/lib/errors';
@@ -86,6 +87,7 @@ function QuotesList() {
   // Basılı tutma menüsü (Cenk 22.12): teklif sayfasındaki düğmelerle aynı kurallar; pencere isteyen işlemler teklif
   // sayfasını o pencere açık olarak açar.
   const star = useStar();
+  const pdf = usePdfMenu();
   const menu = useRecordMenu<QuoteListItem>((r) => ({
     title: `${r.displayNumber} · ${r.customer.name}`,
     subtitle: [tt(r.type), ts(r.status), r.title].filter(Boolean).join(' · '),
@@ -95,7 +97,7 @@ function QuotesList() {
       r.status === 'DRAFT' && can('quote.create') && { key: 'edit', label: tm('editAndSend'), icon: <Pencil />, href: `/quotes/${r.id}` },
       r.status === 'SENT' && { key: 'share', label: tdt('share'), icon: <Share2 />, href: `/quotes/${r.id}?open=share` },
       (r.status === 'SENT' || r.status === 'EXPIRED') && can('quote.record_decision') && { key: 'decision', label: tdt('recordDecision'), icon: <ClipboardCheck />, href: `/quotes/${r.id}?open=decision` },
-      { key: 'pdf', label: r.status === 'DRAFT' ? tdt('pdfPreview') : tdt('pdf'), icon: <FileDown />, href: `/api/v1/quotes/${r.id}/pdf`, newTab: true },
+      ...pdf.actions({ url: `/api/v1/quotes/${r.id}/pdf`, filename: `${r.displayNumber}.pdf`, title: r.status === 'DRAFT' ? tdt('pdfPreview') : tdt('pdf') }),
       can('quote.create') && {
         key: 'copy',
         label: tdt('copy'),
@@ -238,6 +240,7 @@ function QuotesList() {
   return (
     <div>
       {menu.element}
+      {pdf.element}
       {dialog}
       {decide && (
         <DecisionDialog

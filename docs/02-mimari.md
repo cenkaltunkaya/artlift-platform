@@ -1417,6 +1417,9 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - `GET /quotes/red-labels` (`quote.read`, en acil 500 satır): asansör başına satır + ilgili revizyon teklifi ve iş emri; aşamayı `redLabelStage` (shared) hesaplar. İş emri yalnız `workorder.read` / `workorder.manage` ile yanıta girer.
 - `GET /quotes/tracking`, teklif ayrıntısı (ofis), `GET /work-orders` ve iş emri ayrıntısı `redLabel` alanı taşır (yalnız `REVISION`; portal yanıtlarında yok).
 
+### Üst bandın sayıları (26.12.2026)
+- `PageHeader stats` → `BandStats` (ui/misc.tsx): 1280 px altında ızgara şerit (`stripRows` satırlara böler), üstünde çip. Yatay kaydırma (`ScrollStrip`) kaldırıldı: iOS'ta şerit dikeyde de oynuyordu (içerik 40, şerit 36 px). `StatTileRow` telefonda `--tiles` sütunlu ızgaradır. `e2e/list-header.mobile.spec.ts` bandı kullanan sayfaları 390 ve 360 px'te tarar; yeni sayfa eklenince listeye yazılır.
+
 ### Kayıt kartının telefon düzeni (26.12.2026)
 - `AccordionGroup mobileOnly` içindeki `CardHeader` iki satır çizer (`ItemCtx.separate`): dokununca açılan başlık ve kart açıkken görünen işlem satırı (`data-testid="card-actions"`). `FoldItem` ve ayar listesi (`compact`) eski düzendedir.
 - `QuickTiles` (ui/quick-tiles.tsx): en çok dört hızlı kutu. `RecordHeader menu`: telefonda sağ üstteki "⋯" (`useRecordMenu`). `useArchive`: düğme ve menünün ortak arşivleme işlemi.

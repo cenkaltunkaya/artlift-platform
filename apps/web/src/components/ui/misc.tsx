@@ -1,6 +1,6 @@
 import { useHideTabBar } from '@/lib/immersive';
 import Link from 'next/link';
-import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { Children, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 import { ArrowLeft, ArrowRight, ChevronDown, Ellipsis } from 'lucide-react';
@@ -160,22 +160,64 @@ const bandDot: Record<NonNullable<BandStat['tone']>, string> = {
   neutral: 'bg-white/40',
 };
 
-function BandStatChip({ s }: { s: BandStat }) {
+/**
+ * Telefonda şeridin satır düzeni: kaç sayı varsa hepsi görünür, yana kaydırma yoktur (Cenk 26.12.2026). 4'e kadar tek satır,
+ * fazlası en çok iki satır (5 = 3+2, 6 = 3+3, 7 = 4+3); uzun değerler (para) satırda ikişer durur ki kesilmesin.
+ */
+function stripRows(stats: BandStat[]): number[] {
+  const n = stats.length;
+  const long = stats.some((s) => typeof s.value === 'string' && s.value.length > 7);
+  if (long && n > 2) return Array.from({ length: Math.ceil(n / 2) }, (_, i) => Math.min(2, n - i * 2));
+  if (n <= 4) return [n];
+  if (n <= 8) return [Math.ceil(n / 2), Math.floor(n / 2)];
+  return Array.from({ length: Math.ceil(n / 4) }, (_, i) => Math.min(4, n - i * 4));
+}
+
+/**
+ * Üst bandın sayıları. Telefon ve tablette bandın altına yapışık tek parça şerit (sayı üstte, adı altta, ince çizgilerle
+ * bölünmüş; Cenk 26.12.2026, beş seçenekten 2 numara): kaydırılmaz, bütün sayılar tek ekranda. Bilgisayarda çip.
+ */
+function BandStats({ stats }: { stats: BandStat[] }) {
+  const rows = stripRows(stats);
+  const cells = rows.flatMap((n, row) => Array.from({ length: n }, (_, col) => ({ span: 12 / n, top: row > 0, start: col > 0 })));
+  return (
+    <div
+      data-testid="page-header-stats"
+      className="relative -mx-4 mt-2.5 -mb-3 grid grid-cols-12 border-t border-white/12 bg-white/[0.04] sm:-mx-6 sm:mt-3 sm:-mb-4 sm:flex md:max-xl:-mx-5 xl:mx-0 xl:mb-0 xl:flex-wrap xl:gap-2 xl:border-0 xl:bg-transparent"
+    >
+      {stats.map((s, i) => (
+        <BandStatCell key={s.key} s={s} {...cells[i]!} />
+      ))}
+    </div>
+  );
+}
+
+function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top: boolean; start: boolean }) {
   const hot = s.tone === 'danger' && s.alert;
   const cls = cn(
-    'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-start ring-1 ring-inset transition-colors sm:gap-2.5',
-    s.active ? 'bg-white text-night ring-white' : hot ? 'bg-danger/25 text-white ring-danger/60 hover:bg-danger/35' : 'bg-white/[0.06] text-white ring-white/10',
-    !s.active && (s.onClick || s.href) && !hot && 'hover:bg-white/12',
+    'relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center outline-offset-[-2px] transition-colors sm:flex-1',
+    'xl:h-9 xl:flex-none xl:shrink-0 xl:flex-row xl:gap-2.5 xl:rounded-lg xl:px-3 xl:py-0 xl:text-start xl:outline-offset-2 xl:ring-1 xl:ring-inset',
+    'border-white/12 xl:border-0',
+    top && 'max-sm:border-t',
+    start ? 'border-s' : top && 'sm:border-s',
+    s.active ? 'bg-white text-night xl:ring-white' : hot ? 'bg-danger/25 text-white hover:bg-danger/35 xl:ring-danger/60' : 'text-white xl:bg-white/[0.06] xl:ring-white/10',
+    !s.active && (s.onClick || s.href) && !hot && 'hover:bg-white/12 active:bg-white/12',
   );
+  const dot = (where: string) =>
+    s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', where, !s.dot && bandDot[s.tone], hot && 'animate-pulse')} style={s.dot ? { backgroundColor: s.dot } : undefined} />;
+  const style = { gridColumn: `span ${span} / span ${span}` };
   const body = (
     <>
-      <span className="text-base font-semibold tabular-nums leading-none">{s.value}</span>
-      <span className={cn('flex items-center gap-1.5 text-sm leading-tight whitespace-nowrap', s.active ? 'text-night/70' : 'text-white/70')}>
-        {s.tone && <span aria-hidden className={cn('size-2 shrink-0 rounded-full', !s.dot && bandDot[s.tone], hot && 'animate-pulse')} style={s.dot ? { backgroundColor: s.dot } : undefined} />}
+      <span className="flex items-center gap-1.5 text-lg leading-none font-semibold tabular-nums xl:text-base xl:leading-none">
+        {dot('xl:hidden')}
+        {s.value}
+      </span>
+      <span className={cn('flex items-center gap-1.5 text-[0.6875rem] leading-tight text-balance xl:text-sm xl:leading-tight xl:whitespace-nowrap', s.active ? 'text-night/75' : 'text-white/75 xl:text-white/70')}>
+        {dot('max-xl:hidden')}
         {s.label}
       </span>
       {s.progress !== undefined && (
-        <span aria-hidden className={cn('block h-1.5 w-8 overflow-hidden rounded-full sm:w-12', s.active ? 'bg-night/10' : 'bg-white/15')}>
+        <span aria-hidden className={cn('block h-1 w-10 overflow-hidden rounded-full xl:h-1.5 xl:w-12', s.active ? 'bg-night/10' : 'bg-white/15')}>
           <span className="block h-full rounded-full bg-success" style={{ inlineSize: `${Math.max(0, Math.min(100, s.progress))}%` }} />
         </span>
       )}
@@ -183,54 +225,20 @@ function BandStatChip({ s }: { s: BandStat }) {
   );
   if (s.href)
     return (
-      <Link href={s.href} className={cls} aria-current={s.active ? 'true' : undefined}>
+      <Link href={s.href} className={cls} style={style} aria-current={s.active ? 'true' : undefined}>
         {body}
       </Link>
     );
   if (s.onClick)
     return (
-      <button type="button" onClick={s.onClick} aria-pressed={!!s.active} className={cls}>
+      <button type="button" onClick={s.onClick} aria-pressed={!!s.active} className={cls} style={style}>
         {body}
       </button>
     );
-  return <span className={cls}>{body}</span>;
-}
-
-/**
- * Telefonda yana kayan tek satır (sayaç çipleri gibi). Sağda devamı varsa kenar silikleşir: kaydırılabildiği belli olur
- * (Cenk 22.12: "kaydırmalı falan görünmüyor"). Sayfa hiçbir zaman yana taşmaz; yalnız bu şerit kayar.
- */
-export function ScrollStrip({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState(false);
-  const check = () => {
-    const el = ref.current;
-    if (!el) return;
-    const left = Math.abs(el.scrollLeft);
-    setMore(el.scrollWidth - el.clientWidth - left > 4);
-  };
-  useLayoutEffect(() => {
-    check();
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
   return (
-    <div
-      ref={ref}
-      onScroll={check}
-      data-more={more || undefined}
-      className={cn(
-        'flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-        'data-[more]:[mask-image:linear-gradient(to_left,transparent,#000_2.5rem)]',
-        className,
-      )}
-      {...rest}
-    >
-      {children}
-    </div>
+    <span className={cls} style={style}>
+      {body}
+    </span>
   );
 }
 
@@ -240,12 +248,12 @@ const KEEP = '.btn-primary, [data-header-keep]';
 /**
  * Sayfa başlığı (koyu bant). Telefonda (Cenk 22.12 "liste üstü çok yer kaplıyor") en fazla iki ince satır:
  * 1) ikon + başlık + birincil işlem + "⋯" (diğer işlemler dokununca başlığın altında açılır),
- * 2) sayaç çipleri tek satırda (sığmazsa kayar, kenar silikleşir). Açıklama telefonda işlem/sayaç varsa gizlenir.
+ * 2) sayılar bandın altında tek parça şeritte, kaydırmasız (BandStats). Açıklama telefonda işlem/sayaç varsa gizlenir.
  * Masaüstü (24.12.2026 denetim, ekran-masaustu-saha-03: "bant ekranın üçte birini alıyor"): bant inceldi; sayaç varken
  * açıklama cümlesi gösterilmez (başlığın üzerine gelince ipucu olarak okunur), sayaç çipleri küçüldü. Liste ekranın üst
  * kısmında başlar.
- * Tablette (768-1279, denetim 24.12.2026 ekran-tablet-03) bant alçalır: açıklama sayaç varsa gizlenir, sayaçlar tek
- * satırda kayar; böylece yatay tablette listenin ilk kayıtları ilk ekranda görünür. Masaüstü (1280+) görünümü değişmez.
+ * Tablette (768-1279, denetim 24.12.2026 ekran-tablet-03) bant alçalır: açıklama sayaç varsa gizlenir, sayılar tek
+ * satırlık şerittedir; böylece yatay tablette listenin ilk kayıtları ilk ekranda görünür. Masaüstü (1280+) görünümü değişmez.
  */
 export function PageHeader({
   title,
@@ -260,7 +268,7 @@ export function PageHeader({
   /** Düğmeler. Telefonda `btn-primary` ve `data-header-keep` olanlar görünür; diğerleri "Diğer işlemler" altında. */
   actions?: ReactNode;
   icon?: ReactNode;
-  /** Sayfaya özel özet sayılar; telefonda yana kayan tek satır olur. */
+  /** Sayfaya özel özet sayılar; telefonda kaydırmasız tek parça şerit olur. */
   stats?: BandStat[];
   /** Sayılar veri gelince belirecekse true: yerleri baştan ayrılır, veri gelince sayfa aşağı kaymaz (hiz-erisilebilirlik-07). */
   statsPending?: boolean;
@@ -329,14 +337,8 @@ export function PageHeader({
           </div>
         )}
       </div>
-      {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 h-9 sm:mt-3" />}
-      {hasStats && !reserve && (
-        <ScrollStrip data-testid="page-header-stats" className="relative -mx-4 mt-2.5 px-4 sm:mx-0 sm:mt-3 sm:px-0 max-md:sm:flex-wrap max-md:sm:overflow-visible max-md:sm:[mask-image:none] xl:flex-wrap xl:overflow-visible xl:[mask-image:none]">
-          {stats!.map((s) => (
-            <BandStatChip key={s.key} s={s} />
-          ))}
-        </ScrollStrip>
-      )}
+      {reserve && <div aria-hidden data-testid="page-header-stats-pending" className="mt-2.5 -mb-3 h-[3.375rem] sm:mt-3 sm:-mb-4 xl:mb-0 xl:h-9" />}
+      {hasStats && !reserve && <BandStats stats={stats!} />}
     </section>
   );
 }
@@ -486,21 +488,23 @@ export function StatTile({
 }
 
 /**
- * Özet kartları dizisi. Masaüstünde ızgara (sütunları `className` ile verin, ör. `sm:grid-cols-3`); telefonda kartlar
- * küçülür ve tek satırda yana kayar: liste ilk ekranda görünsün (Cenk 22.12 "sayaçlar çok yer kaplıyor").
+ * Özet kartları dizisi. Masaüstünde ızgara (sütunları `className` ile verin, ör. `sm:grid-cols-3`); telefonda üst banttaki
+ * şerit gibi yan yana, kaydırmasız küçük kartlar: sayı üstte, adı altta; hepsi tek ekranda (Cenk 26.12.2026).
  */
 export function StatTileRow({ className, children }: { className?: string; children: ReactNode }) {
+  const n = Children.toArray(children).length;
   return (
-    <ScrollStrip
+    <div
       data-testid="stat-tile-row"
+      style={{ ['--tiles' as string]: n <= 4 ? n : 3 }}
       className={cn(
-        'gap-3 sm:grid sm:overflow-visible',
-        'max-sm:[&>*]:shrink-0 max-sm:[&>*]:px-3 max-sm:[&>*]:py-2 max-sm:[&_[data-tile-icon]]:size-8 max-sm:[&_[data-tile-icon]]:rounded-lg max-sm:[&_[data-tile-icon]>svg]:size-4 max-sm:[&_[data-tile-value]]:text-lg max-sm:[&_[data-tile-label]]:text-xs max-sm:[&_[data-tile-label]]:whitespace-nowrap max-sm:[&>*>span:first-child]:gap-2.5',
+        'grid gap-2 max-sm:grid-cols-[repeat(var(--tiles),minmax(0,1fr))] sm:gap-3',
+        'max-sm:[&>*]:items-center max-sm:[&>*]:px-1.5 max-sm:[&>*]:py-2 max-sm:[&>*]:text-center max-sm:[&_[data-tile-icon]]:hidden max-sm:[&_[data-tile-value]]:text-lg max-sm:[&_[data-tile-label]]:text-xs',
         className,
       )}
     >
       {children}
-    </ScrollStrip>
+    </div>
   );
 }
 

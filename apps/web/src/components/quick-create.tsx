@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { useBackClose } from '@/lib/back-nav';
 import { resolveQuickMenu } from '@artlift/shared';
 import { useCan, useIsCustomer, useMe } from '@/lib/session';
+import { keepOpenOnToast } from '@/lib/toast-touch';
 import { isFieldPerson } from './nav';
 import { useQuickPages, type QuickPage } from './quick-pages';
 import { QuickSavedViews } from './saved-views';
@@ -234,6 +235,7 @@ export function QuickCreateButton({ data, sheetOpen, setSheetOpen, compact }: { 
           <D.Overlay className={cn('dialog-overlay fixed inset-x-0 top-0 z-50 bg-night/55 backdrop-blur-sm md:hidden', compact ? TAB_BOTTOM : 'bottom-0')} />
           <D.Content
             data-testid="quick-sheet"
+            onInteractOutside={keepOpenOnToast}
             onPointerDownOutside={(e) => {
               // "+" düğmesine basmak sayfayı kapatır (düğmenin kendi tıklaması); burada ayrıca kapatıp yeniden açmasın.
               if ((e.target as Element | null)?.closest?.('[data-quick-tab]')) e.preventDefault();

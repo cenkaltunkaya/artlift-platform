@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { cn } from '@/lib/cn';
 import { useIsCustomer } from '@/lib/session';
 import { useVisibleArea } from '@/lib/viewport';
+import { keepOpenOnToast } from '@/lib/toast-touch';
 import { FavoritePicker, MenuFavorites, useMenuFavorites } from './menu-favorites';
 import { MenuTile } from './menu-tile';
 import type { ResolvedItem } from './nav';
@@ -57,6 +58,7 @@ export function PhoneMenu({ ref, tabBar, onNavigate }: { /** Radix kapanış ani
         else setView(view === 'pick' ? 'edit' : 'menu');
       }}
       // Alt çubuktaki düğmeler kendi işini yapar (Menü kapatır, sekme gider); burada ayrıca kapatılmaz.
+      onInteractOutside={keepOpenOnToast}
       onPointerDownOutside={(e) => {
         if ((e.target as Element | null)?.closest?.('[data-tabbar]')) e.preventDefault();
       }}

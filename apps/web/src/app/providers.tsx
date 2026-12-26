@@ -1,5 +1,6 @@
 'use client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { DocumentTitle } from '@/components/document-title';
@@ -8,6 +9,7 @@ import { SessionExpiredDialog } from '@/components/session-expired';
 import { ApiError, WRITE_EVENT } from '@/lib/api';
 
 export function Providers({ children }: { children: ReactNode }) {
+  const t = useTranslations('common');
   const [qc] = useState(
     () =>
       new QueryClient({
@@ -38,8 +40,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <DocumentTitle />
       <SessionExpiredDialog />
       {children}
-      {/* Bildirimler alttaki sabit Kaydet çubuğunun (ve telefonda alt menünün) üstünde çıksın; düğmeyi kapatmasın. */}
-      <Toaster position="bottom-right" richColors closeButton offset={{ bottom: 88 }} mobileOffset={{ bottom: 'calc(8.5rem + env(safe-area-inset-bottom))' }} />
+      {/* Bildirimler yukarıdan iner (Cenk 26.12.2026: altta çalışırken önüne çıkıyordu); yukarı itince ya da çarpıyla kapanır.
+          Görünümü ve büyük çarpısı globals.css "Bildirimler" bölümünde. */}
+      <Toaster position="top-center" richColors closeButton offset={{ top: 12 }} mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)', left: 8, right: 8 }} toastOptions={{ closeButtonAriaLabel: t('close') }} />
     </QueryClientProvider>
   );
 }

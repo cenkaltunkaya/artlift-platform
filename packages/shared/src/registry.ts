@@ -292,6 +292,21 @@ export type CreateElevatorInput = z.input<typeof createElevatorSchema>;
 export const updateElevatorSchema = z.object(elevatorFields).partial().extend({ version: z.number().int() });
 export type UpdateElevatorInput = z.input<typeof updateElevatorSchema>;
 
+/**
+ * Cariye doğrudan asansör ekleme (26.12.2026 Cenk: tek apartmanda bina ayrıca açtırılmaz).
+ * Carinin etkin binası yoksa sunucu cari adıyla bir bina açar; tek binası varsa onu kullanır;
+ * birden çok binası (blok) varsa `buildingId` zorunludur. Asansörler "Asansör 1, 2..." adıyla açılır,
+ * ayrıntıları sonra asansör kartından tamamlanır.
+ */
+export const QUICK_ELEVATOR_MAX = 20;
+export const quickElevatorsSchema = z.object({
+  count: z.coerce.number().int().min(1, 'errors.invalid_number').max(QUICK_ELEVATOR_MAX, 'errors.invalid_number'),
+  buildingId: z.uuid().optional(),
+  /** Ad öneki (ekran dilinde "Asansör" / "Elevator"); boşsa "Asansör". */
+  baseName: z.string().trim().min(1).max(60).optional(),
+});
+export type QuickElevatorsInput = z.input<typeof quickElevatorsSchema>;
+
 /** Liste sorgusu: arama, durum (aktif/arşiv), üst kayıt filtresi, sayfalama. */
 export const registryListSchema = z.object({
   q: z.string().trim().max(100).optional(),

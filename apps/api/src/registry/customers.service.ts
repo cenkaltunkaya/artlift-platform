@@ -10,7 +10,7 @@ import { AccountService } from '../account/account.service.js';
 import { balancesOf, money } from '../account/ledger.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
+import { buildingSearch, customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
 import { SearchWatchService } from '../field/search-watch.service.js';
 import { customerScopeWhere, limitCustomerView, ownCustomerIds, requireScopedSearch } from '../field/assigned-scope.js';
 import { resolveContact } from './contacts.service.js';
@@ -119,6 +119,15 @@ export class CustomersService {
         }),
       );
       await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'customer.update', entityType: 'customer', entityId: id, before, after, ip });
+      // 26.12.2026: tek binalı caride bina ekranda gizlidir; adı cari adıyla aynıysa cari adı değişince birlikte değişir.
+      if (after.name !== before.name) {
+        const blds = await tx.building.findMany({ where: { customerId: id, archivedAt: null }, select: { id: true, name: true, region: true, address: true, district: true, managerName: true }, take: 2 });
+        const only = blds.length === 1 ? blds[0]! : null;
+        if (only && searchKey(only.name) === searchKey(before.name)) {
+          await tx.building.update({ where: { id: only.id }, data: { name: after.name, search: buildingSearch({ ...only, name: after.name }), version: { increment: 1 } } });
+          await this.audit.log(tx, { tenantId: auth.tenantId, userId: auth.userId, action: 'building.update', entityType: 'building', entityId: only.id, before: { name: only.name }, after: { name: after.name, auto: true }, ip });
+        }
+      }
       return after;
     });
   }

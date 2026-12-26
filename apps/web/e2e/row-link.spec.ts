@@ -51,12 +51,13 @@ test('tablo satırına basınca o satırın kaydı açılır, listedeki son kay�
     expect((await wrongRows(page)).wrong, url).toEqual([]);
   }
 
-  // Gerçek tıklama: adın üstüne değil, satırın boş yerine.
+  // Gerçek tıklama: adın üstüne değil, Rol hücresine (telefon hücresi aramayı açar).
   await page.goto('/staff');
   const row = page.getByTestId('staff-table').getByRole('row').filter({ hasText: `SatırA${tag}` });
-  await row.scrollIntoViewIfNeeded();
-  const box = (await row.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height / 2);
+  const cell = row.getByTestId('staff-last-login');
+  await cell.scrollIntoViewIfNeeded();
+  const box = (await cell.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(new RegExp(`/staff/${techs[0]!.id}`));
   await expect(page.getByRole('heading', { level: 1, name: new RegExp(`SatırA${tag}`) })).toBeVisible();
 });

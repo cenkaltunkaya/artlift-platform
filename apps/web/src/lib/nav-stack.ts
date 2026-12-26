@@ -46,8 +46,16 @@ let state: State = { entries: [], pos: -1 };
 let version = 0;
 let installed = false;
 let popCount = 0;
-/** Bir sonraki popstate bizim geri aldığımız bekçi adımıdır (dropGuard): atlama yapılmaz. */
-let cleaning = false;
+/** Bir sonraki popstate kullanıcının değil bizim hareketimizdir (sahipsiz adımı atlama ya da geri alma): yeniden atlanmaz. */
+let ownMove = false;
+let ownTimer: number | undefined;
+function moveBy(delta: number) {
+  ownMove = true;
+  window.clearTimeout(ownTimer);
+  // Geçmişin başındaysa tarayıcı popstate göndermez; işaret sonraki gerçek geri tuşuna kalmasın.
+  ownTimer = window.setTimeout(() => (ownMove = false), 500);
+  window.history.go(delta);
+}
 let lastAnchor: { path: string; at: number } | null = null;
 let rawPush: History['pushState'] | null = null;
 const listeners = new Set<() => void>();
@@ -140,8 +148,8 @@ function onPop() {
   const back = next < pos;
   // Kapanmış pencerelerin bekçi adımları yokmuş gibi: geri tuşunun gerçek hedefi, onlar atlanınca bir önceki adımdır.
   const target = back ? liveIndex(liveIndex(pos) - 1) : next;
-  const skipping = back && !cleaning && (!!entries[pos]?.stale || !!entries[next]!.stale);
-  cleaning = false;
+  const skipping = back && !ownMove && (!!entries[pos]?.stale || !!entries[next]!.stale);
+  ownMove = false;
   state.pos = next;
   entries[next]!.url = url;
   emit();
@@ -149,8 +157,7 @@ function onPop() {
     let i = target;
     // Hedef kullanılmış bir formsa (canlı bekçi değilse) o da atlanır.
     while (i > 0 && entries[i]!.done && !entries[i]!.guard) i--;
-    history.go(Math.max(i, -1) - next);
-    return;
+    return moveBy(i - next);
   }
   // Tarayıcının kendi geri hareketi kaydedilmiş bir forma düştüyse formu atla.
   if (back && entries[next]!.done) {
@@ -272,8 +279,7 @@ function liveIndex(i: number) {
 export function dropGuard(id: string) {
   const cur = state.entries[state.pos];
   if (cur?.guard !== id || pathOf(cur.url) !== location.pathname) return;
-  cleaning = true;
-  window.history.back();
+  moveBy(-1);
 }
 
 /** Şu an bir bekçi adımının (id verilirse o bileşenin bekçisinin) üstünde miyiz? Sahipsiz bekçiler sayılmaz. */

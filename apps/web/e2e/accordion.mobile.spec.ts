@@ -41,30 +41,35 @@ test.describe('telefon (390 px)', () => {
     const faults = page.getByRole('button', { name: 'Açık arızalar', exact: true });
     const buildingLink = page.getByRole('link', { name: new RegExp(`E2E Akordeon Blok`) });
 
-    // Açılışta yalnız cari hesap açık; binalar kapalı ama özetinde bina sayısı görünür.
-    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    // 26.12.2026: açılışta hepsi kapalı; özetlerde bakiye ve bina sayısı görünür. Kapalı kartta düğme yoktur.
+    await expect(account).toHaveAttribute('aria-expanded', 'false');
     await expect(account).toHaveAttribute('aria-controls', /.+/);
     await expect(buildings).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('1 bina', { exact: true })).toBeVisible();
     await expect(buildingLink).toBeHidden();
-    await expect(page.getByText('Açık borç')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Bina ekle' })).toBeHidden();
+    await expect(page.getByTestId('card-actions').filter({ visible: true })).toHaveCount(0);
     await shot(page, 'cari-acilis');
 
-    // Başlığın ortasında "Bina ekle" düğmesi var; kullanıcı gibi başlık yazısına dokun.
-    const tapTitle = { position: { x: 60, y: 24 } };
-    await buildings.click(tapTitle);
+    // Başlık satırının her yeri açar; sağ uçtaki okun hemen yanı da (eskiden orada düğme vardı).
+    await account.click();
+    await expect(account).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('Açık borç')).toBeVisible();
+    const box = (await buildings.boundingBox())!;
+    await page.mouse.click(box.x + box.width - 80, box.y + box.height / 2);
     await expect(buildings).toHaveAttribute('aria-expanded', 'true');
     await expect(account).toHaveAttribute('aria-expanded', 'false');
     await expect(buildingLink).toBeVisible();
     await expect(page.getByText('Açık borç')).toBeHidden();
     await shot(page, 'cari-binalar-acik');
 
-    await faults.click(tapTitle);
+    await faults.click();
     await expect(faults).toHaveAttribute('aria-expanded', 'true');
     await expect(buildings).toHaveAttribute('aria-expanded', 'false');
     await expect(buildingLink).toBeHidden();
 
-    // Başlıktaki düğmeler kapalıyken de çalışır (başlığı açıp kapatmaz, sayfaya gider).
+    // Kart açılınca işlemi başlığın altında, kendi satırında.
+    await buildings.click();
     await page.getByRole('link', { name: 'Bina ekle' }).click();
     await expect(page).toHaveURL(new RegExp(`/buildings/new\\?customer=${c.id}`));
 
@@ -74,6 +79,35 @@ test.describe('telefon (390 px)', () => {
     await page.keyboard.press('Enter');
     await expect(buildings).toHaveAttribute('aria-expanded', 'true');
     void b;
+  });
+
+  test('cari: hızlı kutular ve ⋯ menüsü (26.12.2026)', async ({ page }) => {
+    await loginOwner(page);
+    const { c, tag } = await seed(page);
+    await page.goto(`/customers/${c.id}`);
+    const tiles = page.getByTestId('quick-tiles');
+    await expect(tiles.getByRole('link')).toHaveText(['Tahsilat gir', 'Ekstre', 'Arıza aç', 'Teklif ver']);
+    // Düzenle / Pasife al / Arşivle sayfada düğme değil, menüde.
+    await expect(page.getByRole('button', { name: 'Arşivle' })).toBeHidden();
+    await expect(page.getByTestId('record-edit')).toBeHidden();
+    const more = page.getByTestId('record-menu-button').first();
+    await more.click();
+    for (const name of ['Düzenle', 'Pasife al', 'Arşivle']) await expect(page.getByRole('menuitem', { name })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Düzenle' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Firma / bina adı', { exact: false }).first().fill(`E2E Akordeon Yeni ${tag}`);
+    await dialog.getByRole('button', { name: 'Kaydet' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(`E2E Akordeon Yeni ${tag}`);
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Arşivle' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Arşivle' }).click();
+    await expect(page.getByRole('button', { name: 'Arşivden çıkar' })).toBeVisible();
+    await expect(tiles).toHaveCount(0);
+    await page.getByRole('button', { name: 'Arşivden çıkar' }).click();
+    // Arıza aç: asansör araması carinin adıyla dolu gelir.
+    await tiles.getByRole('link', { name: 'Arıza aç' }).click();
+    await expect(page).toHaveURL(/\/faults\/new\?q=/);
+    await expect(page.getByText(`E2E Akordeon Blok ${tag}`).first()).toBeVisible();
   });
 
   test('asansör formunda bölümler değişir, hatalı alanın bölümü kaydette açılır', async ({ page }) => {

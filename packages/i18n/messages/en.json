@@ -2478,6 +2478,11 @@
       "fromFault": "Fault {number}",
       "fromMaintenance": "Maintenance {number}",
       "resolvedBy": "Fixed by: {name}"
+    },
+    "quick": {
+      "label": "Quick actions",
+      "fault": "Report fault",
+      "quote": "New quote"
     }
   },
   "contacts": {

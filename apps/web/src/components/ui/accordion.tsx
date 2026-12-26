@@ -8,10 +8,20 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
  * `mobileOnly`: yalnız telefonda/tablette akordeon; geniş ekranda (lg+) her şey açık ve başlıklar düz kalır
  * (Cenk 19.12: cari ve asansör detayı telefonda çok uzuyor). `FormSection` de `id` verilince aynı grupta katlanır.
  */
-type GroupCtx = { open: string | null; toggle: (key: string) => void; show: (key: string) => void; off: boolean; compact: boolean };
+type GroupCtx = { open: string | null; toggle: (key: string) => void; show: (key: string) => void; off: boolean; compact: boolean; separate: boolean };
 const Group = createContext<GroupCtx | null>(null);
 /** `compact`: başlık tek satırlık ayar satırı olur; açıklama ve düğmeler yalnız açıkken görünür. */
-type ItemCtx = { open: boolean; toggle: () => void; controls?: string; compact?: boolean };
+type ItemCtx = {
+  open: boolean;
+  toggle: () => void;
+  controls?: string;
+  compact?: boolean;
+  /**
+   * Kayıt sayfasının telefon akordeonu (Cenk 26.12.2026: "oka basarken yandaki düğmeye mi basacağım"): başlık satırında
+   * yalnız aç/kapat vardır, satırın her yeri açar; düğmeler kart açılınca başlığın altında kendi satırında durur.
+   */
+  separate?: boolean;
+};
 const Item = createContext<ItemCtx | null>(null);
 
 /**
@@ -221,7 +231,7 @@ export function AccordionGroup({ children, defaultOpen = null, mobileOnly = fals
     if (key) setOpen(key);
   }, []);
   const toggle = useCallback((key: string) => setOpen((cur) => (cur === key ? null : key)), []);
-  return <Group.Provider value={{ open, toggle, show: setOpen, off: mobileOnly && wide, compact }}>{children}</Group.Provider>;
+  return <Group.Provider value={{ open, toggle, show: setOpen, off: mobileOnly && wide, compact, separate: mobileOnly && !compact }}>{children}</Group.Provider>;
 }
 
 /** Açılan bölümün başlığı ekranın üstüne gelsin (üstteki bölüm kapanınca sayfa kaymasın diye). */
@@ -247,7 +257,7 @@ export function AccordionItem({ id, children }: { id: string; children: ReactNod
   const toggle = useCallback(() => group?.toggle(id), [group, id]);
   if (group?.off) return <div className="empty:hidden">{children}</div>;
   return (
-    <Item.Provider value={{ open, toggle, controls: domId, compact: group?.compact }}>
+    <Item.Provider value={{ open, toggle, controls: domId, compact: group?.compact, separate: group?.separate }}>
       <div
         ref={ref}
         id={domId}

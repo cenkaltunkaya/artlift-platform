@@ -1416,3 +1416,8 @@ Dosyalar: `apps/web/public/sw.js` (önbellek + anlık bildirim), `apps/web/src/l
 - Şema değişmedi: `elevator.label_color` + `label_fix_deadline` (son onaylı denetimden türer) tek kaynaktır. Ortak hesap `apps/api/src/inspections/red-label.ts` (`redLabelSummary`: en yakın son tarih, kalan gün, kırmızı asansör sayısı).
 - `GET /quotes/red-labels` (`quote.read`, en acil 500 satır): asansör başına satır + ilgili revizyon teklifi ve iş emri; aşamayı `redLabelStage` (shared) hesaplar. İş emri yalnız `workorder.read` / `workorder.manage` ile yanıta girer.
 - `GET /quotes/tracking`, teklif ayrıntısı (ofis), `GET /work-orders` ve iş emri ayrıntısı `redLabel` alanı taşır (yalnız `REVISION`; portal yanıtlarında yok).
+
+### Kayıt kartının telefon düzeni (26.12.2026)
+- `AccordionGroup mobileOnly` içindeki `CardHeader` iki satır çizer (`ItemCtx.separate`): dokununca açılan başlık ve kart açıkken görünen işlem satırı (`data-testid="card-actions"`). `FoldItem` ve ayar listesi (`compact`) eski düzendedir.
+- `QuickTiles` (ui/quick-tiles.tsx): en çok dört hızlı kutu. `RecordHeader menu`: telefonda sağ üstteki "⋯" (`useRecordMenu`). `useArchive`: düğme ve menünün ortak arşivleme işlemi.
+- `RecordMenu` telefonda sayfada kalan bir işlem seçilince önce geri tuşu bekçisini geçmişten alır, sonra işlemi başlatır (sonraki "‹ Geri" boşa gitmesin).

@@ -54,7 +54,8 @@ test('geri, gelinen yere döner: cari pasife alınınca Cariler (süzgeçli), te
   await row.click();
   await expect(h1(page)).toContainText(`E2E Geri Cari ${tag}`);
   await expect(headerBack(page)).toHaveText(/Cariler/);
-  await page.getByRole('button', { name: 'Pasife al' }).click();
+  await page.getByTestId('record-menu-button').first().click();
+  await page.getByRole('menuitem', { name: 'Pasife al' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Pasife al' }).click();
   await expect(page.getByText('Cari pasife alındı').first()).toBeVisible();
   // İşlemden sonra da hedef değişmez.

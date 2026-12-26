@@ -32,6 +32,42 @@ export function CardHeader({
   const compact = !!acc?.compact;
   const folded = compact && !acc?.open;
   const desc = folded ? undefined : acc && !acc.open && summary !== undefined && summary !== null && summary !== false ? summary : description;
+  if (acc?.separate) {
+    // İki ayrı satır: dokununca açılan başlık ve (kart açıkken) işlemler. Kapalıyken ikinci satırı akordeon gizler.
+    return (
+      <>
+        <div className="relative flex min-h-16 cursor-pointer items-center gap-3 border-b border-line px-4 py-2.5 select-none">
+          <button
+            type="button"
+            aria-expanded={acc.open}
+            aria-controls={acc.controls}
+            onClick={acc.toggle}
+            className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <span className="sr-only">{title}</span>
+          </button>
+          {icon && (
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand [&>svg]:size-4.5">
+              {icon}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold">{title}</h2>
+            {desc && <div className="text-sm text-muted">{desc}</div>}
+          </div>
+          <ChevronDown aria-hidden className={cn('pointer-events-none size-5 shrink-0 text-muted transition-transform', acc.open && 'rotate-180 text-brand')} />
+        </div>
+        {actions && (
+          <div
+            data-testid="card-actions"
+            className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 empty:hidden [&>a]:h-11 [&>button]:h-11 max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1"
+          >
+            {actions}
+          </div>
+        )}
+      </>
+    );
+  }
   return (
     <div className={cn('flex justify-between gap-3 border-b border-line', compact ? 'min-h-11 items-center px-3 py-1 sm:px-4' : 'items-start px-5 py-4', acc ? 'relative cursor-pointer select-none pe-12 max-sm:flex-wrap max-sm:gap-y-2' : 'flex-wrap')}>
       {acc && (

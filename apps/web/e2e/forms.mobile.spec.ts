@@ -85,8 +85,11 @@ test('telefonda formlar ve açılır bölümler sayfayı sağa taşırmaz', asyn
   }
   // Rehberden seçilmiş yetkili kartında ad, telefon · e-posta ve "Değiştir" ekrana sığar.
   await page.goto(`/customers/${c.id}`);
-  await page.getByRole('button', { name: /^İletişim ve adres/ }).click();
+  // 26.12.2026: cari formu telefonda da "⋯ > Düzenle" penceresinde.
+  await page.getByTestId('record-menu-button').first().click();
+  await page.getByRole('menuitem', { name: 'Düzenle' }).click();
   const picked = page.getByTestId('contact-picked');
+  await picked.scrollIntoViewIfNeeded();
   await expect(picked).toBeVisible();
   const box = (await picked.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(390);

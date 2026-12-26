@@ -59,7 +59,7 @@ describe('mimari-13: para tablolarında yabancı anahtarlar', () => {
 describe('mimari-13 (kalan): para dışındaki bağlar', () => {
   /** Bilerek yabancı anahtarsız bırakılan sütunlar (nedenleri: docs/02-mimari.md, mimari-13). */
   const GENEL = new Set(['tenant_id', 'ref_id', 'used_ref_id', 'linked_id', 'target_id', 'scope_id', 'device_id', 'installation_id', 'transfer_group_id', 'client_request_id']);
-  const TEK = new Set(['audit_log.user_id', 'tenant.logo_file_id', 'work_order_step.en81_item_id', 'mobile_device.session_id']);
+  const TEK = new Set(['audit_log.user_id', 'tenant.logo_file_id', 'work_order_step.en81_item_id', 'mobile_device.session_id', 'important_mark.record_id']);
 
   it('uuid tutan her bağ sütununda yabancı anahtar var (yeni tablo açan kişi kısıtı unutursa kırılır)', async () => {
     const { rows } = await db.query<{ t: string; c: string }>(
@@ -75,7 +75,7 @@ describe('mimari-13 (kalan): para dışındaki bağlar', () => {
       `SELECT confdeltype, condeferrable, condeferred, count(*)::int AS n FROM pg_constraint
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confdeltype = 'a' GROUP BY 1, 2, 3`,
     );
-    expect(rows).toEqual([{ confdeltype: 'a', condeferrable: true, condeferred: true, n: 152 }]);
+    expect(rows).toEqual([{ confdeltype: 'a', condeferrable: true, condeferred: true, n: 153 }]);
   });
 
   it('var olmayan kişiye bildirim yazılamaz; kısıttan önceki kopuk satır başka alanı güncellenirken engel olmaz', async () => {

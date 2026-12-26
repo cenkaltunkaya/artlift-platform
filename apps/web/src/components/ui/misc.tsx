@@ -195,7 +195,7 @@ function BandStats({ stats }: { stats: BandStat[] }) {
 function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top: boolean; start: boolean }) {
   const hot = s.tone === 'danger' && s.alert;
   const cls = cn(
-    'relative flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-center outline-offset-[-2px] transition-colors sm:flex-1',
+    'relative flex min-w-0 flex-col items-center justify-start gap-1 px-1 py-2 text-center outline-offset-[-2px] transition-colors sm:flex-1',
     'xl:h-9 xl:flex-none xl:shrink-0 xl:flex-row xl:gap-2.5 xl:rounded-lg xl:px-3 xl:py-0 xl:text-start xl:outline-offset-2 xl:ring-1 xl:ring-inset',
     'border-white/12 xl:border-0',
     top && 'max-sm:border-t',
@@ -212,7 +212,7 @@ function BandStatCell({ s, span, top, start }: { s: BandStat; span: number; top:
         {dot('xl:hidden')}
         {s.value}
       </span>
-      <span className={cn('flex items-center gap-1.5 text-[0.6875rem] leading-tight text-balance xl:text-sm xl:leading-tight xl:whitespace-nowrap', s.active ? 'text-night/75' : 'text-white/75 xl:text-white/70')}>
+      <span className={cn('flex items-center gap-1.5 text-xs leading-tight tracking-tight text-balance xl:text-sm xl:leading-tight xl:tracking-normal xl:whitespace-nowrap', s.active ? 'text-night/75' : 'text-white/75 xl:text-white/70')}>
         {dot('max-xl:hidden')}
         {s.label}
       </span>

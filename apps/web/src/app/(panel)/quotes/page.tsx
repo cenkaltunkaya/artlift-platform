@@ -263,7 +263,7 @@ function QuotesList() {
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<FileText className="size-8" />}
-            title={query || type || status ? t('emptyFilter') : t(`empty.${view}`)}
+            title={query ? t('emptySearch') : type || status ? t('emptyFilter') : t(`empty.${view}`)}
             action={
               (query || type || status || view !== 'all') && (
                 <ClearSearch

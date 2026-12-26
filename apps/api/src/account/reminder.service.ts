@@ -1,3 +1,4 @@
+import { managingCompanyOf } from '../registry/managed-scope.js';
 import { HttpStatus, Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { PrismaService } from '../db/prisma.service.js';
@@ -26,7 +27,9 @@ export type ReminderChannel = 'SMS' | 'EMAIL' | 'APP';
  */
 export async function reminderAppRecipients(tx: Tx, customerId: string): Promise<{ userIds: string[]; pushOn: number }> {
   const buildings = await tx.building.findMany({ where: { customerId, archivedAt: null }, select: { id: true } });
-  const or = [{ scopeType: 'CUSTOMER' as const, scopeId: customerId }, ...(buildings.length ? [{ scopeType: 'BUILDING' as const, scopeId: { in: buildings.map((b) => b.id) } }] : [])];
+  // Yönetim şirketi (ADR-0013): binanın borç hatırlatması, binayı yöneten şirketin yöneticilerine de gider.
+  const company = await managingCompanyOf(tx, customerId);
+  const or = [{ scopeType: 'CUSTOMER' as const, scopeId: customerId }, ...(company ? [{ scopeType: 'CUSTOMER' as const, scopeId: company }] : []), ...(buildings.length ? [{ scopeType: 'BUILDING' as const, scopeId: { in: buildings.map((b) => b.id) } }] : [])];
   const users = await tx.user.findMany({
     where: {
       status: 'ACTIVE',

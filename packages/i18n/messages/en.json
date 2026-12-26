@@ -2158,6 +2158,12 @@
     "cash_account_invalid_target": "This operation is not allowed on this account.",
     "central_cash_missing": "Main cash account not found. Check the cash and bank settings.",
     "cheque_invalid_transition": "The cheque cannot be moved to this status.",
+    "customer_has_managed": "This management company has buildings linked to it. Unlink them or link them to another company first.",
+    "customer_has_buildings": "A customer that has its own buildings cannot become a management company. Create the company as a separate customer and link this one to it.",
+    "customer_is_management": "Buildings and elevators are not added directly to a management company. Use \"Add building\" to add a managed building.",
+    "management_company_has_parent": "A management company cannot be linked to another management company.",
+    "parent_customer_invalid": "The selected customer is not a management company.",
+    "management_company_manager_only": "Only managers can be added to a management company. Add residents and caretakers to their own building.",
     "customer_has_balance": "A customer with a balance cannot be archived. You can deactivate it instead.",
     "customer_required": "Select a customer.",
     "elevator_not_of_customer": "The elevator does not belong to this customer.",
@@ -2414,6 +2420,12 @@
       "emailEnabled": "Send email",
       "addVat": "Add VAT to invoices",
       "eInvoice": "E-invoice taxpayer",
+      "kind": "Record type",
+      "isManagementCompany": "Management company (its managed buildings are added under it)",
+      "parent": "Management company",
+      "parentHint": "Select if a management company manages this building. The building keeps its own account.",
+      "parentNone": "None",
+      "lockedParent": "This building will be linked to {name}. Its account, statement and contract remain its own.",
       "sectionIdentity": "Customer details",
       "sectionIdentityHint": "Customer type, name and accounting code.",
       "sectionContact": "Contact and address",
@@ -2479,6 +2491,30 @@
       "fromFault": "Fault {number}",
       "fromMaintenance": "Maintenance {number}",
       "resolvedBy": "Fixed by: {name}"
+    },
+    "kind": {
+      "BUILDING": {
+        "label": "Apartment / Complex",
+        "hint": "Elevators are added directly"
+      },
+      "COMPANY": {
+        "label": "Company / Individual",
+        "hint": "Factory, workplace, parts customer"
+      },
+      "MANAGEMENT": {
+        "label": "Management company",
+        "hint": "Its managed buildings are added under it"
+      }
+    },
+    "managed": {
+      "title": "Managed buildings",
+      "summary": "{count, plural, =0 {No buildings} one {# building} other {# buildings}}",
+      "add": "Add building",
+      "total": "Total balance of all buildings",
+      "empty": "No buildings are linked to this company",
+      "emptyHint": "Use \"Add building\" to add the buildings it manages. Each building keeps a separate account.",
+      "newTitle": "Add managed building",
+      "newDescription": "The building is created as a separate customer with its own account."
     },
     "elevatorCount": {
       "label": "How many elevators?",

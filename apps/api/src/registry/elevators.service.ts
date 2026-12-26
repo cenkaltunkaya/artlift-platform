@@ -160,10 +160,11 @@ export class ElevatorsService {
       // Kapsam dışı carinin varlığı sızmaz: 404.
       const customer = await tx.customer.findFirst({
         where: { AND: [{ id: customerId }, await customerScopeWhere(tx, auth)] },
-        select: { id: true, name: true, city: true, district: true, address: true, contactId: true, contactName: true, phone: true, email: true, archivedAt: true },
+        select: { id: true, name: true, city: true, district: true, address: true, contactId: true, contactName: true, phone: true, email: true, archivedAt: true, isManagementCompany: true },
       });
       if (!customer) throw Errors.notFound();
       if (customer.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+      if (customer.isManagementCompany) throw Errors.conflict('CUSTOMER_IS_MANAGEMENT');
       const buildings = await tx.building.findMany({ where: { customerId, archivedAt: null }, select: { id: true }, orderBy: { createdAt: 'asc' }, take: 2 });
       let buildingId: string;
       let createdBuilding = false;

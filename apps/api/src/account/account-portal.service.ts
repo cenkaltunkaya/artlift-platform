@@ -1,3 +1,4 @@
+import { MANAGEMENT_ROLE_KEY, withManagedCustomers } from '../registry/managed-scope.js';
 import { LIST_CAP } from '@artlift/shared';
 import { Injectable } from '@nestjs/common';
 import { PrismaService, type Tx } from '../db/prisma.service.js';
@@ -59,7 +60,9 @@ export class AccountPortalService {
       const buildingUser = a.role.systemKey === RESIDENT_ROLE;
       const canPay = !buildingUser && perms.has('portal.pay') && auth.permissions.has('portal.pay');
       if (a.scopeType === 'CUSTOMER' && !buildingUser) {
-        grant(a.scopeId, { level: 'FULL', pay: canPay });
+        // Yönetim şirketi (ADR-0013): şirket yöneticisi, yönettiği her binanın (bağlı carinin) hesabını ayrı ayrı görür ve öder.
+        const ids = a.role.systemKey === MANAGEMENT_ROLE_KEY ? await withManagedCustomers(tx, [a.scopeId]) : [a.scopeId];
+        for (const id of ids) grant(id, { level: 'FULL', pay: canPay });
         continue;
       }
       // Bina ataması: yönetici binanın carisini görür (23.12.2026: çok binalı caride de). Sakin çok binalı caride (site)

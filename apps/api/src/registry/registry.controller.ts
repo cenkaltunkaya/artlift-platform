@@ -92,6 +92,13 @@ export class CustomersController {
     return this.customers.update(auth, id, body, requestMeta(req).ip);
   }
 
+  /** Yönetim şirketinin yönettiği binalar (bağlı cariler) ve toplam bakiye. */
+  @Get(':id/managed')
+  @RequirePermission('customer.read')
+  managed(@CurrentAuth() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.customers.managed(auth, id);
+  }
+
   /** 26.12.2026: cariye doğrudan asansör ekleme (tek apartmanda bina ayrıca açtırılmaz). */
   @Post(':id/elevators')
   @RequirePermission('elevator.create')

@@ -394,6 +394,12 @@ model Customer {
   accountingExportedAt     DateTime?      @map("accounting_exported_at") @db.Timestamptz(3)
   /// Aday cari bakım listesine, portala ve QR etiketine girmez (Aşama 7).
   status                   CustomerStatus @default(ACTIVE)
+  /// Yönetim şirketi (26.12.2026, ADR-0013): apartman yönetim şirketi; yönettiği apartmanlar ona bağlı carilerdir.
+  isManagementCompany      Boolean        @default(false) @map("is_management_company")
+  /// Bu cariyi yöneten yönetim şirketi (tek seviye). Hesap her caride ayrı kalır; bağ yalnız görünürlük içindir.
+  parentCustomerId         String?        @map("parent_customer_id") @db.Uuid
+  parent                   Customer?      @relation("ManagedBy", fields: [parentCustomerId], references: [id], onDelete: Restrict)
+  managed                  Customer[]     @relation("ManagedBy")
   notes                    String?
   search                   String         @default("")
   importRef                String?        @map("import_ref")
@@ -416,6 +422,7 @@ model Customer {
 
   @@index([tenantId, archivedAt])
   @@index([tenantId, status])
+  @@index([tenantId, parentCustomerId])
   @@map("customer")
 }
 

@@ -7,7 +7,7 @@ import { toPage } from '../common/pagination.js';
 import type { AuthContext } from '../common/request.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AccountService } from '../account/account.service.js';
-import { balancesOf, money } from '../account/ledger.js';
+import { balancesOf, D, money } from '../account/ledger.js';
 import { PORTAL_AUTO_TYPES, PortalService } from '../portal/portal.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { buildingSearch, customerSearch, customerSelect, customerStatusWhere, searchWhere } from './views.js';
@@ -39,7 +39,7 @@ export class CustomersService {
     if (!q.cursor) await this.searchWatch.record(auth, q.q);
     return this.prisma.tx(auth.tenantId, async (tx) => {
       // Aşama 14: teknisyen (ASSIGNED) yalnız işlerinin carilerini görür.
-      const where: Prisma.CustomerWhereInput = { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), AND: [...searchWhere(q.q), await customerScopeWhere(tx, auth)] };
+      const where: Prisma.CustomerWhereInput = { ...archivedWhere(q.archived), ...customerStatusWhere({ customerStatus: q.customerStatus }), ...(q.management ? { isManagementCompany: true } : {}), AND: [...searchWhere(q.q), await customerScopeWhere(tx, auth)] };
       // Sütuna göre sıralama (ekran-masaustu-saha-04). Bina/asansör sayısı hesaplanan değerdir: eşleşen carilerin
       // sayıları alınıp bellekte sıralanır (cari sayısı binlerle sınırlı), sayfa imleci son satırın kimliğidir.
       const desc = q.sort?.startsWith('-') ?? false;
@@ -90,6 +90,7 @@ export class CustomersService {
   create(auth: AuthContext, input: CreateInput, ip: string) {
     return this.prisma.tx(auth.tenantId, async (tx) => {
       if (input.code) await this.assertCodeFree(tx, input.code);
+      await this.assertManagement(tx, null, input);
       const data = await this.withContact(tx, auth, ip, input, null);
       const created = await this.catchCode(
         tx.customer.create({
@@ -109,6 +110,7 @@ export class CustomersService {
       if (before.version !== input.version) throw Errors.versionConflict();
       const { version: _v, ...raw } = input;
       if (raw.code && raw.code.toLowerCase() !== before.code?.toLowerCase()) await this.assertCodeFree(tx, raw.code);
+      await this.assertManagement(tx, before, raw);
       const data = await this.withContact(tx, auth, ip, raw, before);
       const merged = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };
       const after = await this.catchCode(
@@ -183,6 +185,8 @@ export class CustomersService {
       const before = await tx.customer.findUnique({ where: { id }, select: customerSelect });
       if (!before) throw Errors.notFound();
       if (before.archivedAt) return before;
+      // Yönetim şirketi, yönettiği binalar başka şirkete bağlanmadan ya da bağı kaldırılmadan arşivlenmez.
+      if (before.isManagementCompany && (await tx.customer.count({ where: { parentCustomerId: id, archivedAt: null } }))) throw Errors.conflict('CUSTOMER_HAS_MANAGED');
       // Bakiyesi olan cari arşivlenmez; "pasife al" önerilir (Aşama 10).
       await this.account.assertNoBalance(tx, id);
       const now = new Date();
@@ -282,6 +286,58 @@ export class CustomersService {
       // Boş telefon/e-posta yalnız rehberden seçilen kişiyle dolar (adla eşleşen kişiden bilgi taşınmaz).
       ...(input.contactId ? { phone: phone || contact.phone, email: email || contact.email } : {}),
     };
+  }
+
+  /**
+   * Yönetim şirketinin yönettiği binalar (bağlı cariler): her birinin asansör sayısı ve, cari hesabı görebilen role,
+   * bakiyesi ile toplam. Her bağlı carinin hesabı kendi içindedir; toplam yalnız gösterim içindir (ADR-0013).
+   */
+  managed(auth: AuthContext, id: string) {
+    return this.prisma.tx(auth.tenantId, async (tx) => {
+      const c = await tx.customer.findFirst({ where: { AND: [{ id }, await customerScopeWhere(tx, auth)] }, select: { id: true, isManagementCompany: true } });
+      if (!c) throw Errors.notFound();
+      if (!c.isManagementCompany) return { items: [], total: null };
+      const rows = await tx.customer.findMany({
+        where: { parentCustomerId: id, archivedAt: null, AND: [await customerScopeWhere(tx, auth)] },
+        select: { id: true, name: true, code: true, district: true, address: true, status: true, deactivatedAt: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      });
+      const ids = rows.map((r) => r.id);
+      const counts = await this.counts(tx, ids);
+      const balances = auth.permissions.has('account.read') ? await balancesOf(tx, ids) : null;
+      const total = balances ? rows.reduce((sum, r) => sum.plus(balances.get(r.id) ?? 0), D(0)) : null;
+      return {
+        items: rows.map((r) => ({
+          ...r,
+          ...(counts.get(r.id) ?? { buildingCount: 0, elevatorCount: 0 }),
+          ...(balances ? { balance: money(balances.get(r.id)) ?? '0.00' } : {}),
+        })),
+        total: total ? (money(total) ?? '0.00') : null,
+      };
+    });
+  }
+
+  /**
+   * Yönetim şirketi kuralları (26.12.2026, ADR-0013). Bağ tek seviyedir: üst cari bu firmanın (RLS) arşivlenmemiş bir
+   * yönetim şirketi olmalı; yönetim şirketi başka şirkete bağlanamaz; yönettiği binası olan şirketin işareti kaldırılamaz;
+   * kendi binası olan cari şirkete çevrilemez (binalar şirketin altına ayrı cari olarak eklenir).
+   */
+  private async assertManagement(
+    tx: Tx,
+    before: { id: string; isManagementCompany: boolean; parentCustomerId: string | null } | null,
+    input: { isManagementCompany?: boolean; parentCustomerId?: string | null },
+  ) {
+    const company = input.isManagementCompany ?? before?.isManagementCompany ?? false;
+    const parentId = input.parentCustomerId !== undefined ? input.parentCustomerId : (before?.parentCustomerId ?? null);
+    if (company && parentId) throw Errors.badRequest('MANAGEMENT_COMPANY_HAS_PARENT');
+    if (before && before.isManagementCompany && !company && (await tx.customer.count({ where: { parentCustomerId: before.id } }))) throw Errors.conflict('CUSTOMER_HAS_MANAGED');
+    if (before && !before.isManagementCompany && company && (await tx.building.count({ where: { customerId: before.id, archivedAt: null } }))) throw Errors.conflict('CUSTOMER_HAS_BUILDINGS');
+    if (parentId && parentId !== before?.parentCustomerId) {
+      if (parentId === before?.id) throw Errors.badRequest('PARENT_CUSTOMER_INVALID');
+      const parent = await tx.customer.findUnique({ where: { id: parentId }, select: { isManagementCompany: true, archivedAt: true } });
+      if (!parent || !parent.isManagementCompany) throw Errors.badRequest('PARENT_CUSTOMER_INVALID');
+      if (parent.archivedAt) throw Errors.conflict('PARENT_ARCHIVED');
+    }
   }
 
   private async counts(tx: Tx, ids: string[]) {
